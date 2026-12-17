@@ -1,0 +1,29 @@
+# Dépendances et sorties de build
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+
+# Secrets et clés (jamais dans Git)
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+
+# Binaires livrables
+*.apk
+*.aab
+
+# Android généré (cap sync et build copient ces fichiers)
+android/app/src/main/assets/public/
+android/app/src/main/assets/PRIVACY_POLICY.md
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+
+# Local à la machine
+.claude/settings.local.json
+*.log
+.DS_Store
+Thumbs.db

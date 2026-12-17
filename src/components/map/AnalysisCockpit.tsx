@@ -1,0 +1,112 @@
+import { useMemo, useRef, useState } from 'react';
+import type { ActivityRecord } from '../../types/altyo';
+import { formatDuration, formatPace, type MapLayerVariant } from '../../types/altyoMap';
+import { buildActivitySummary, indexAtKm, profileOf } from '../../lib/altyoMapData';
+import { ElevationProfile } from '../ElevationProfile';
+import { AltyoMapCanvas, type AltyoMapHandle } from './AltyoMapCanvas';
+import { shareFromActivity } from '../../lib/shareCard';
+import { ShareCardButton } from '../share/ShareCardButton';
+import type { PointOfInterest } from '../../lib/mapLayers';
+
+const ZONE_COLOR = ['#52677D', '#00D2FF', '#3DDC97', '#FF9500', '#ef4444'];
+const card = 'rounded-2xl bg-slate-900 border border-slate-800 p-3';
+const fr = (n: number, d = 0) => n.toFixed(d).replace('.', ',');
+
+/** Analyse d'une sortie : carte (satellite ou relief), graphique d'altitude qu'on parcourt du doigt, et cartes de synthèse. */
+export function AnalysisCockpit({ activities, maxHr, pois = [] }: { activities: ActivityRecord[]; maxHr?: number; pois?: PointOfInterest[] }) {
+  const gps = useMemo(() => activities.filter((a) => a.points.length >= 2), [activities]);
+  const [id, setId] = useState(gps[0]?.id ?? '');
+  const [variant, setVariant] = useState<MapLayerVariant>('SATELLITE');
+  const [notice, setNotice] = useState('');
+  const map = useRef<AltyoMapHandle>(null);
+  const readout = useRef<HTMLDivElement>(null);
+  const act = gps.find((a) => a.id === id) ?? gps[0];
+  const s = useMemo(() => (act ? buildActivitySummary(act, maxHr) : null), [act, maxHr]);
+  const route = useMemo(() => (s ? s.points.map((p) => [p.lng, p.lat] as [number, number]) : []), [s]);
+  const profile = useMemo(() => (s ? profileOf(s.points) : []), [s]);
+  const share = useMemo(() => (act ? shareFromActivity(act) : null), [act]);
+
+  if (!s) return <p className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-xs text-slate-400">Aucune sortie avec une trace GPS à analyser. Enregistrez ou importez une sortie.</p>;
+
+  // Glissé sur le graphique : le curseur de la carte et la ligne de mesures bougent sans repasser par React
+  const scrub = (km: number) => {
+    const p = s.points[indexAtKm(s.points, km)];
+    map.current?.setCursor(p.lng, p.lat);
+    if (readout.current) readout.current.textContent = `${fr(p.distanceKm, 2)} km · ${Math.round(p.altitudeM)} m · pente ${fr(p.gradePct, 1)} % · allure ${formatPace(p.paceSecPerKm)} · VAP ${formatPace(p.vapSecPerKm)}${p.heartRateBpm ? ` · ${p.heartRateBpm} bpm` : ''}`;
+  };
+  const zoneTotal = s.zoneDistributionSec ? s.zoneDistributionSec.reduce((a, b) => a + b, 0) : 0;
+  const avgPace = s.totalDistanceKm > 0 ? s.totalDurationSec / s.totalDistanceKm : 0;
+
+  return (
+    <div className="space-y-3">
+      {gps.length > 1 && (
+        <label className="block text-xs text-slate-300 pl-12">Sortie analysée
+          <select value={act.id} onChange={(e) => { setId(e.target.value); setNotice(''); }} className="mt-1 w-full min-h-[44px] rounded-xl bg-slate-900 border border-slate-700 px-3 text-slate-100">
+            {gps.slice(0, 60).map((a) => <option key={a.id} value={a.id}>{a.date.slice(0, 10)} · {a.title} · {fr(a.distanceKm, 1)} km</option>)}
+          </select>
+        </label>
+      )}
+      <div className="relative rounded-2xl overflow-hidden border border-slate-800">
+        <AltyoMapCanvas ref={map} mode="ANALYSIS_COCKPIT" variant={variant} route={route} fitKey={s.id} terrain3d={variant !== 'IGN_SCAN25'} exaggeration={1.4} onTerrainFallback={setNotice} className="relative h-[40vh] min-h-[260px] bg-slate-950" ariaLabel="Carte de la sortie analysée" />
+        <div className="absolute top-2 left-14 flex gap-1.5" role="group" aria-label="Fond de la carte">
+          {([['SATELLITE', 'Satellite'], ['CLAY_3D', 'Relief'], ['IGN_SCAN25', 'Plan']] as const).map(([v, l]) => (
+            <button key={v} type="button" aria-pressed={variant === v} onClick={() => { setNotice(''); setVariant(v); }} className={`px-3 min-h-[44px] rounded-xl border text-xs font-semibold ${variant === v ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'border-slate-600 text-slate-200 bg-slate-950/80'}`}>{l}</button>
+          ))}
+        </div>
+        {notice && <p role="status" className="absolute left-2 right-2 bottom-14 rounded-lg bg-amber-500/90 text-slate-950 text-xs font-medium px-3 py-2">{notice}</p>}
+      </div>
+
+      <div className={card}>
+        <ElevationProfile profile={profile} height={96} onScrub={scrub} label="Profil d’altitude de la sortie" />
+        <div ref={readout} className="mt-1 min-h-[18px] text-[11px] font-mono text-slate-300" aria-live="off">Glissez le doigt sur le graphique pour suivre le tracé.</div>
+      </div>
+
+      <ShareCardButton source={share} pois={pois} />
+
+      <section aria-label="Synthèse de la sortie" className="grid grid-cols-2 gap-3 text-xs">
+        <div className={card}>
+          <div className="text-slate-400">{s.dateLabel}</div>
+          <div className="font-display text-xl font-bold">{fr(s.totalDistanceKm, 1)} km</div>
+          <div className="text-slate-300">+{Math.round(s.totalElevationGainM)} m · {formatDuration(s.totalDurationSec)}</div>
+        </div>
+        <div className={card}>
+          <div className="text-slate-400">Charge d’entraînement</div>
+          <div className="font-display text-xl font-bold">{Math.round(s.trainingLoadScore)}</div>
+          <div className="text-slate-300">Récupération : indisponible</div>
+        </div>
+        <div className={card}>
+          <div className="text-slate-400">Efficacité</div>
+          <div className="text-slate-200">Allure <b className="font-mono">{formatPace(avgPace)}</b> /km</div>
+          <div className="text-slate-200">VAP <b className="font-mono">{formatPace(s.avgVapSecPerKm)}</b> /km</div>
+          <div className="text-slate-200">VAM <b className="font-mono">{s.avgVamMh ? `${s.avgVamMh} m/h` : '—'}</b></div>
+        </div>
+        <div className={card}>
+          <div className="text-slate-400 mb-1">Zones d’effort</div>
+          {s.zoneDistributionSec && zoneTotal > 0 ? s.zoneDistributionSec.map((sec, i) => (
+            <div key={i} className="flex items-center gap-1.5 text-[11px] leading-5">
+              <span className="w-5 text-slate-300">Z{i + 1}</span>
+              <span className="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden"><span className="block h-full" style={{ width: `${(sec / zoneTotal) * 100}%`, background: ZONE_COLOR[i] }} /></span>
+              <span className="w-9 text-right text-slate-300">{Math.round((sec / zoneTotal) * 100)} %</span>
+            </div>
+          )) : <p className="text-slate-500">Fréquence cardiaque ou FC max indisponible.</p>}
+        </div>
+        <div className={`${card} col-span-2`}>
+          <div className="text-slate-400 mb-1">Splits par ascension</div>
+          {s.ascents.length === 0 ? <p className="text-slate-500">Aucune montée d’au moins 40 m détectée.</p> : (
+            <ul className="space-y-1">
+              {s.ascents.map((a) => (
+                <li key={a.id}>
+                  <button type="button" onClick={() => { const p = s.points[indexAtKm(s.points, a.startKm)]; map.current?.setCursor(p.lng, p.lat); map.current?.easeTo({ center: [p.lng, p.lat], zoom: 14.5, duration: 600 }); }} className="w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl border border-slate-700 px-3 text-left">
+                    <span className="font-semibold text-slate-100">{a.name}</span>
+                    <span className="text-slate-300">+{a.elevationGainM} m · {formatDuration(a.durationSec)} · {formatPace(a.avgPaceSecPerKm)}/km · {a.avgVamMh ? `${a.avgVamMh} m/h` : 'VAM —'}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+      <p className="text-[11px] text-slate-500">VAP : allure ramenée à plat (modèle de Minetti, course à pied) ; hors course, c’est l’allure mesurée. Récupération : aucune source dans ALTYO.</p>
+    </div>
+  );
+}

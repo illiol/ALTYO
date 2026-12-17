@@ -1,0 +1,54 @@
+name: Publier la politique de confidentialité (GitHub Pages)
+
+# Lancement manuel uniquement (onglet Actions › Run workflow) : rien n'est publié sans action de votre part.
+# Seule la page de confidentialité est publiée, pas l'application.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Refuser une politique incomplète
+        run: |
+          if grep -n "À compléter" public/confidentialite.html; then
+            echo "::error::Champs « À compléter » encore présents dans public/confidentialite.html : complétez-les avant de publier."
+            exit 1
+          fi
+
+      - name: Préparer le site (politique seule)
+        run: |
+          mkdir -p _site
+          cp public/confidentialite.html _site/confidentialite.html
+          cp public/confidentialite.html _site/index.html
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}confidentialite.html
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

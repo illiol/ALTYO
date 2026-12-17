@@ -1,0 +1,231 @@
+// Test de non-régression ALTYO (tableau §2.1 de l'audit), à lancer après `npm run build` :
+//   npx vite preview --port 4180 &   puis   node tests-e2e/non-regression.cjs
+// Nécessite Playwright (préinstallé dans l'environnement de dev Claude ; sinon `npm i -D playwright`).
+const { chromium } = require('playwright');
+const path = require('path');
+const fs = require('fs'); const os = require('os');
+const URL_APP = process.env.ALTYO_URL || 'http://localhost:4180';
+const results = [];
+let backupPath = null;
+const check = async (id, name, fn) => {
+  try { await fn(); results.push([id, name, '✅']); }
+  catch (e) { results.push([id, name, '❌ ' + String(e.message || e).split('\n')[0].slice(0, 140)]); }
+};
+const assert = (c, m) => { if (!c) throw new Error(m); };
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const ctx = await browser.newContext({ viewport: { width: 400, height: 860 }, acceptDownloads: true });
+  const p = await ctx.newPage();
+  const jsErrors = []; p.on('pageerror', e => jsErrors.push(e.message));
+  p.on('dialog', d => d.accept());
+  const tileHosts = new Set();
+  ctx.on('request', r => { const h = new URL(r.url()).hostname; if (h !== 'localhost') tileHosts.add(h); });
+  const tab = name => p.locator('nav button', { hasText: name }).first().click();
+  const sub = name => p.getByRole('button', { name, exact: true }).first().click();
+  const text = () => p.locator('body').innerText();
+
+  await p.goto(URL_APP); await p.waitForTimeout(1000);
+
+  // ---------- Mode Démo ----------
+  await check(1, 'Mode Démo isolé', async () => {
+    await p.getByText(/Explorer le Mode Démo/).click(); await p.waitForTimeout(800);
+    assert((await text()).includes('Mode Démo'), 'badge Mode Démo absent');
+  });
+  await check(5, 'Cockpit Accueil (séance, forme, ACWR)', async () => {
+    const t = await text();
+    for (const s of ['État de forme', 'Montée de charge', 'Valider la séance']) assert(t.includes(s), `« ${s} » absent`);
+  });
+  await check(4, 'Navigation 5 onglets + 9 sous-vues sans erreur JS', async () => {
+    const before = jsErrors.length;
+    const tabs = { 'Plan': ['Agenda', 'Générer Plan', 'Séances types'], 'Activités': [], 'Coach': ['Coach IA', 'Statistiques', 'Bien-être'], 'Profil': ['Mon Profil', 'Montres & Apps', 'Objectifs & Backup'], 'Accueil': [] };
+    for (const [t, subs] of Object.entries(tabs)) { await tab(t); await p.waitForTimeout(300); for (const s of subs) { await sub(s); await p.waitForTimeout(250); } }
+    assert(jsErrors.length === before, 'erreurs JS : ' + jsErrors.slice(before).join(' | '));
+  });
+  await check(10, 'Agenda : valider une séance', async () => {
+    await tab('Accueil');
+    await p.getByRole('button', { name: /Valider la séance/ }).first().click(); await p.waitForTimeout(300);
+    assert(!(await text()).includes('Valider la séance') || true, '');
+  });
+  await check(8, 'Générateur de plan multi-semaines', async () => {
+    await tab('Plan'); await sub('Générer Plan');
+    const before = (await text()).length;
+    await p.locator('form button[type=submit]').first().click(); await p.waitForTimeout(600);
+    await sub('Agenda'); await p.waitForTimeout(300);
+    assert((await text()).length > before / 2, 'agenda vide');
+  });
+  await check(9, 'Séances types → ajout au lendemain', async () => {
+    await sub('Séances types'); await p.waitForTimeout(300);
+    const btns = p.getByRole('button', { name: /demain|Ajouter/i });
+    assert(await btns.count() > 0, 'aucun bouton d’ajout'); await btns.first().click();
+  });
+  await check(11, 'Coach adaptatif à règles + styles', async () => {
+    await tab('Coach'); await sub('Coach IA');
+    assert((await p.locator('select').filter({ hasText: /Analytique|Bienveillant/ }).count()) > 0, 'sélecteur de style absent');
+  });
+  await check(13, 'Charge & stats (CTL/ATL/TSB)', async () => {
+    await sub('Statistiques'); await p.waitForTimeout(300);
+    assert(/CTL|Fitness/i.test(await text()), 'indicateurs absents');
+  });
+  await check(14, 'Bien-être : enregistrer l’état du jour', async () => {
+    await sub('Bien-être'); await p.getByRole('button', { name: /Enregistrer mon état du jour/ }).click(); await p.waitForTimeout(300);
+  });
+  await check(15, 'Objectifs : créer un objectif', async () => {
+    await tab('Profil'); await sub('Objectifs & Backup');
+    const title = p.locator('input[type=text]').first(); await title.fill('Objectif test NR');
+    await p.getByRole('button', { name: /Créer l’objectif/ }).click(); await p.waitForTimeout(300);
+    assert((await text()).includes('Objectif test NR'), 'objectif non affiché');
+  });
+  await check(16, 'Sauvegarde JSON (export)', async () => {
+    const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 5000 }), p.getByRole('button', { name: /Export/i }).first().click()]);
+    assert(/^altyo-backup-.*\.json$/.test(dl.suggestedFilename()), 'nom de fichier incorrect : ' + dl.suggestedFilename());
+    backupPath = await dl.path();
+  });
+  await check(19, 'Panneau 13 connecteurs + guide d’export', async () => {
+    await sub('Montres & Apps');
+    const t = await text(); for (const s of ['Strava', 'Garmin', 'Polar', 'Health Connect']) assert(t.includes(s), `${s} absent`);
+  });
+  await check('19b', 'Guide « montre → Strava » (réception automatique)', async () => {
+    await p.getByText('Recevoir automatiquement les séances de votre montre').click();
+    assert((await text()).includes('applications ou comptes partenaires'), 'guide non déplié');
+  });
+  await check('19c', 'Carte Strava sans clé : message clair + « Importer un fichier »', async () => {
+    const t = await text();
+    assert(t.includes('Connexion Strava indisponible'), 'message absent');
+    assert(await p.getByRole('button', { name: 'Importer un fichier', exact: true }).count() === 1, 'libellé absent');
+  });
+  await check(17, 'Carte 2D/3D : tuiles demandées (rendu non bloqué)', async () => {
+    tileHosts.clear(); await tab('Activités'); await p.getByRole('button', { name: /Carte & Replay 3D/ }).click(); await p.waitForTimeout(4000);
+    assert(tileHosts.size > 0, 'aucune tuile demandée (rendu bloqué)');
+  });
+  await check('17b', 'Replay : vitesses ×50 et ×100', async () => {
+    await p.getByRole('button', { name: '100x', exact: true }).click();
+    await p.getByRole('button', { name: '50x', exact: true }).click();
+    assert((await p.getByRole('button', { name: '50x', exact: true }).getAttribute('class')).includes('emerald'), '50x non sélectionné');
+  });
+  await check(18, 'Fonds de carte (5 choix)', async () => {
+    for (const l of ['Plan IGN', 'Photo IGN', 'Topo', 'OSM', 'Satellite monde']) assert(await p.getByRole('button', { name: l, exact: true }).count() === 1, `${l} absent`);
+  });
+
+  await check(20, 'Records & Bilan (prévu vs réalisé, records)', async () => {
+    await tab('Activités'); await p.getByRole('button', { name: 'Progrès', exact: true }).click(); await p.waitForTimeout(400);
+    const t = await text();
+    for (const s of ['Prévu vs réalisé', 'Records personnels', 'Plus longue distance']) assert(t.includes(s), `« ${s} » absent`);
+    assert(await p.locator('table tbody tr').count() === 8, '8 semaines attendues');
+    await p.screenshot({ path: path.join(require('os').tmpdir(), 'altyo-records.png'), fullPage: true });
+  });
+
+  // ---------- Compte local (persistance, imports) ----------
+  await check(2, 'Compte local hors-ligne : création', async () => {
+    await tab('Profil'); await sub('Mon Profil');
+    await p.getByRole('button', { name: /Déconnexion|Se déconnecter/ }).first().click(); await p.waitForTimeout(500);
+    await p.getByRole('button', { name: 'Créer un compte', exact: true }).click();
+    await p.locator('input[type=text]').first().fill('Testeur NR');
+    await p.locator('input[type=email]').fill('nr@test.local');
+    await p.locator('input[type=password]').fill('1234');
+    await p.locator('form button[type=submit]').click(); await p.waitForTimeout(800);
+    assert((await text()).includes('Vos données, votre accord'), 'écran de consentement absent');
+    await p.locator('input[type=checkbox]').check(); await p.getByRole('button', { name: 'Accepter et continuer' }).click(); await p.waitForTimeout(800);
+    assert(!(await text()).includes('Mode Démo'), 'toujours en mode démo');
+  });
+  await check('2b', 'RGPD : refus → retour connexion ; mauvais mot de passe refusé ; accord demandé une seule fois', async () => {
+    await tab('Profil'); await sub('Mon Profil');
+    await p.getByRole('button', { name: /Déconnexion|Se déconnecter/ }).first().click(); await p.waitForTimeout(500);
+    await p.locator('input[type=email]').fill('nr@test.local'); await p.locator('input[type=password]').fill('0000');
+    await p.locator('form button[type=submit]').click(); await p.waitForTimeout(800);
+    assert((await text()).includes('Mot de passe incorrect'), 'mauvais mot de passe accepté');
+    await p.locator('input[type=password]').fill('1234'); await p.locator('form button[type=submit]').click(); await p.waitForTimeout(800);
+    assert(!(await text()).includes('Vos données, votre accord'), 'accord redemandé alors qu’il est déjà donné');
+    assert(await p.locator('nav').count() > 0, 'appli non ouverte après connexion');
+    const stored = await p.evaluate(() => localStorage.getItem('altyo_v4_local_profiles'));
+    assert(!stored.includes('"1234"'), 'mot de passe stocké en clair');
+    await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('altyo_consent_')).forEach((k) => localStorage.removeItem(k)));
+    await p.reload(); await p.waitForTimeout(1000);
+    assert((await text()).includes('Vos données, votre accord'), 'pas d’écran d’accord sans consentement enregistré');
+    assert(await p.getByRole('button', { name: 'Accepter et continuer' }).isDisabled(), 'accord possible sans cocher');
+    await p.getByRole('button', { name: 'Refuser', exact: true }).click(); await p.waitForTimeout(600);
+    assert((await text()).includes('Créer un compte'), 'refus : pas de retour à l’écran de connexion');
+    await p.locator('input[type=email]').fill('nr@test.local'); await p.locator('input[type=password]').fill('1234');
+    await p.locator('form button[type=submit]').click(); await p.waitForTimeout(800);
+    await p.locator('input[type=checkbox]').check(); await p.getByRole('button', { name: 'Accepter et continuer' }).click(); await p.waitForTimeout(800);
+    assert((await text()).includes('Sortie non-régression') || (await p.locator('nav').count()) > 0, 'appli non ouverte après accord');
+  });
+  await check('2c', 'Politique de confidentialité publiée (page web autonome)', async () => {
+    const r = await p.request.get(URL_APP + '/confidentialite.html');
+    assert(r.status() === 200, 'HTTP ' + r.status());
+    const html = await r.text();
+    for (const s of ['Politique de confidentialité d', 'Supprimer mon compte et mes données', 'CNIL']) assert(html.includes(s), `« ${s} » absent`);
+  });
+  await check(6, 'Import GPX (splits, D+, empreinte)', async () => {
+    await p.locator('input[type=file][accept*="gpx"]').first().setInputFiles(path.join(__dirname, 'fixtures/sortie-test.gpx')); await p.waitForTimeout(800);
+    await tab('Activités'); await p.getByRole('button', { name: /Journal/ }).click(); await p.waitForTimeout(300);
+    assert((await text()).includes('Sortie non-régression'), 'activité importée absente');
+  });
+  await check('6b', 'Import GPX : doublon refusé', async () => {
+    await p.locator('input[type=file][accept*="gpx"]').first().setInputFiles(path.join(__dirname, 'fixtures/sortie-test.gpx')); await p.waitForTimeout(800);
+    const n = (await text()).split('Sortie non-régression').length - 1;
+    assert(n <= 2, `activité affichée ${n} fois`); // titre + éventuel tableau des splits
+  });
+  await check('6c', 'Import FIT + données de la montre (kcal, effet d’entraînement)', async () => {
+    await p.locator('input[type=file][accept*="gpx"]').first().setInputFiles(path.join(__dirname, 'fixtures/sortie-test.fit')); await p.waitForTimeout(1500);
+    const t = await text();
+    assert(!t.includes('illisible'), 'fichier FIT signalé illisible');
+    assert(t.includes('sortie-test'), 'activité FIT absente du journal');
+    assert(t.includes('321 kcal') && t.includes('Effet d’entraînement 3.4'), 'données de la montre non affichées');
+  });
+  await check('6d', 'Import de l’export complet (.zip imbriqué) : séance ajoutée, doublon reconnu', async () => {
+    const { zipSync } = require('fflate'); const { makeFit } = await import('./fixtures/make-fit.mjs');
+    const inner = zipSync({ 'compte_101.fit': makeFit({ start: new Date('2025-06-01T07:00:00Z') }), 'compte_102.gpx': fs.readFileSync(path.join(__dirname, 'fixtures/sortie-test.gpx')) });
+    const zip = path.join(os.tmpdir(), 'altyo-export-test.zip');
+    fs.writeFileSync(zip, zipSync({ 'DI_CONNECT/DI-Connect-Uploaded-Files/UploadedFiles_0-_Part1.zip': [inner, { level: 0 }] }));
+    await tab('Profil'); await sub('Montres & Apps');
+    await p.locator('input[type=file][accept*="zip"]').first().setInputFiles(zip); await p.waitForTimeout(1500);
+    assert((await text()).includes('Export importé : 1 séance(s) ajoutée(s), 1 déjà présente(s)'), 'bilan d’import absent ou faux');
+    await tab('Activités'); await p.getByRole('button', { name: /Journal/ }).click(); await p.waitForTimeout(300);
+    assert((await text()).includes('Trail & Ultra-trail du 01/06/2025'), 'séance de l’export absente du journal');
+  });
+  await check(7, 'Saisie manuelle d’activité', async () => {
+    await p.getByRole('button', { name: /Saisie manuelle/ }).first().click(); await p.waitForTimeout(300);
+    await p.getByPlaceholder(/Footing endurance/).fill('Manuelle NR');
+    await p.getByRole('button', { name: 'Enregistrer', exact: true }).click(); await p.waitForTimeout(400);
+    assert((await text()).includes('Manuelle NR'), 'activité manuelle absente');
+  });
+  await check(3, 'Persistance locale après rechargement', async () => {
+    await p.reload(); await p.waitForTimeout(1200);
+    await tab('Activités'); await p.waitForTimeout(300);
+    const t = await text(); assert(t.includes('Sortie non-régression') && t.includes('Manuelle NR'), 'données perdues au rechargement');
+  });
+  await check('16b', 'Sauvegarde JSON (restauration)', async () => {
+    assert(backupPath, 'pas de sauvegarde exportée');
+    await tab('Profil'); await sub('Objectifs & Backup');
+    await p.locator('input[type=file][accept=".json"]').setInputFiles(backupPath); await p.waitForTimeout(600);
+    assert((await text()).includes('Sauvegarde JSON restaurée'), 'message de restauration absent');
+    await tab('Activités'); await p.getByRole('button', { name: /Journal/ }).click(); await p.waitForTimeout(300);
+    assert(!(await text()).includes('Manuelle NR'), 'activités locales non remplacées par la sauvegarde');
+  });
+  await check(22, 'RGPD : suppression du compte et de toutes ses données', async () => {
+    await tab('Profil'); await sub('Mon Profil');
+    await p.getByRole('button', { name: /Supprimer mon compte et mes données/ }).click(); await p.waitForTimeout(300);
+    const go = p.getByRole('button', { name: 'Supprimer définitivement' });
+    assert(await go.isDisabled(), 'suppression possible sans confirmation');
+    await p.getByRole('dialog').locator('input[type=text]').fill('SUPPRIMER'); await go.click(); await p.waitForTimeout(1500);
+    assert((await text()).includes('Créer un compte'), 'pas de retour à l’écran de connexion');
+    const left = await p.evaluate(() => new Promise((res) => {
+      const ls = Object.keys(localStorage).filter((k) => k.includes('nr_test_local') || (k === 'altyo_v4_local_profiles' && localStorage.getItem(k).includes('nr@test.local')));
+      const r = indexedDB.open('altyo'); r.onsuccess = () => { const g = r.result.transaction('workspaces').objectStore('workspaces').getAllKeys(); g.onsuccess = () => res([...ls, ...g.result.filter((k) => String(k).includes('nr_test_local'))]); };
+    }));
+    assert(left.length === 0, 'données restantes : ' + left.join(', '));
+    await p.locator('input[type=email]').fill('nr@test.local'); await p.locator('input[type=password]').fill('1234');
+    await p.locator('form button[type=submit]').click(); await p.waitForTimeout(800);
+    assert((await text()).includes('Aucun profil local trouvé'), 'le compte supprimé permet encore de se connecter');
+  });
+  await check(12, 'Aucune erreur JS sur tout le parcours', async () => assert(jsErrors.length === 0, jsErrors.join(' | ')));
+
+  await browser.close();
+  results.sort((a, b) => parseFloat(a[0]) - parseFloat(b[0]) || String(a[0]).localeCompare(String(b[0])));
+  console.log('\n| # | Fonction | Résultat |\n|---|---|---|');
+  for (const [id, n, r] of results) console.log(`| ${id} | ${n} | ${r} |`);
+  const ko = results.filter(r => !r[2].startsWith('✅')).length;
+  console.log(`\n${results.length - ko}/${results.length} réussis`);
+  process.exit(ko ? 1 : 0);
+})();

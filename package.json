@@ -1,0 +1,43 @@
+{
+  "name": "altyo-v4-6",
+  "private": true,
+  "version": "4.30.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run --dir src && node --experimental-strip-types --no-warnings supabase/functions/_shared/strava.test.mjs && node --experimental-strip-types --no-warnings supabase/functions/_shared/garmin.test.mjs && node --experimental-strip-types --no-warnings supabase/functions/_shared/garminPush.test.mjs && node --experimental-strip-types --no-warnings supabase/functions/_shared/analysis.test.mjs",
+    "test:e2e": "node tests-e2e/non-regression.cjs && node tests-e2e/stockage-500.cjs && node tests-e2e/gps.cjs"
+  },
+  "dependencies": {
+    "@capacitor-community/background-geolocation": "^1.3.2",
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/app": "^6.0.3",
+    "@capacitor/browser": "^6.0.6",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/local-notifications": "^6.1.3",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/space-grotesk": "^5.3.1",
+    "@supabase/supabase-js": "^2.45.4",
+    "fflate": "0.8.3",
+    "fit-file-parser": "^6.2.12",
+    "lucide-react": "^0.453.0",
+    "maplibre-gl": "^4.7.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2",
+    "@types/react": "^18.3.11",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.3",
+    "autoprefixer": "^10.4.20",
+    "jsdom": "^25.0.1",
+    "postcss": "^8.4.47",
+    "tailwindcss": "^3.4.14",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.9",
+    "vitest": "^2.1.3"
+  }
+}

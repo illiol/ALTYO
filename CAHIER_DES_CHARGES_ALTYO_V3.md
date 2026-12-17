@@ -849,4 +849,27 @@ prochaines étapes) et mise à jour du JOURNAL, des ANOMALIES et de la ROADMAP.
 Ne déclare rien « terminé » qui n'ait été vérifié sur appareil.
 ```
 
+### Annexe J — Écarts entre ce cahier des charges et l'application réelle (carte), état V4.41
+
+Ce cahier vise une application Android native (Kotlin, MapLibre Native). L'application réellement livrée est **React + TypeScript + Capacitor + MapLibre GL JS** (WebView). Le tableau donne l'état des exigences cartographiques ; « vérifié » = vérifié sur ordinateur (navigateur, GPS simulé), jamais sur téléphone.
+
+| Exigence | État V4.41 | Commentaire |
+|---|---|---|
+| M6-01 Moteur natif | **Écart assumé** | MapLibre GL JS dans la WebView ; hors-ligne par Cache API et non par paquets natifs |
+| M6-02 Fonds | Fait | Plan, Photo, Plan clair, Classique, État-major, Photos 1950-65 ; choix mémorisé pour toutes les cartes |
+| M6-03 Traces colorées | Partiel | Profil coloré par pente en navigation ; tranches de pente sur la carte (indicatif) |
+| M6-04 Suivi de trace | Fait | Alerte hors tracé avec flèche et vibration, bandeau configurable, verrouillage tactile, enregistrement simultané |
+| M6-05 / M6-06 Pentes, ombrage | Fait | Couches IGN (France) et ombrage ; non présentés comme évaluation de risque |
+| M6-07 POI | Fait | Provenance + date ; ajout manuel, import GPX, « Marquer ici » en marche |
+| M6-08 Régions hors-ligne | Partiel | Couloir autour d'un parcours ou zone libre (écran), IGN seulement, pause/compléter ; pas de fond monde ni de relief hors ligne |
+| M6-09 Vérification des tuiles | Fait | Relecture d'un échantillon et du nombre de tuiles au montage ; badges Vérifiée / Partielle / Cache vidé |
+| M6-10 Erreurs de tuiles | Partiel | Bandeau explicite ; pas de tuile « indisponible » dessinée |
+| M6-11 Mode 2D économe | Fait (batterie) | Batterie ≤ 20 %, réglage Auto / Économe / Toujours 3D ; **la température n'est pas lisible dans un navigateur** : non faite |
+| M7-06 Dégradation contrôlée | Fait (3D → plat) | Images/seconde, mémoire, batterie ; pas de palier « 2D inclinée » intermédiaire |
+| M6-12 Édition d'itinéraire | Fait | Tracé par points, profil, export GPX |
+
+**Principes d'ergonomie appliqués (audit du 17/12/2026)** : cibles tactiles ≥ 44 px (commandes de carte 48 px), texte de données ≥ 12 px, mode « plein soleil » à contraste maximal, une seule barre de modes, un seul composant « Couches », barre d'état GPS / réseau / carte hors ligne, rien ne saute quand une alerte apparaît (pile du haut sans positions fixes).
+
+**À vérifier sur téléphone** (non fait) : écran verrouillé, cap en haut, WebGL, GPS d'arrière-plan avec guidage + enregistrement, batterie, téléchargement réel de tuiles, lecture avec des gants au soleil.
+
 *Fin du document.*

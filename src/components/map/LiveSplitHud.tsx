@@ -4,6 +4,8 @@ import type { RecordingDraft } from '../../lib/gpsRecorder';
 import { formatDuration, formatPace, type LiveTelemetry } from '../../types/altyoMap';
 import { keepScreenOn } from '../../lib/keepAwake';
 import { AltyoMapCanvas, type AltyoMapHandle } from './AltyoMapCanvas';
+import { SunModeButton } from '../SunModeButton';
+import { TouchLockOverlay } from '../TouchLockOverlay';
 
 type Snap = 'PEEK' | 'SPLIT' | 'EXPANDED';
 const RATIO: Record<Snap, number> = { PEEK: 0.2, SPLIT: 0.5, EXPANDED: 0.86 };
@@ -23,8 +25,8 @@ interface Props {
 function Stat({ label, value, unit, big }: { label: string; value: string; unit?: string; big?: boolean }) {
   return (
     <div className="rounded-xl bg-slate-900/80 p-2 text-center">
-      <div className="text-[11px] text-slate-400">{label}</div>
-      <div className={`font-mono font-bold leading-tight ${big ? 'text-3xl' : 'text-xl'}`}>{value}{unit && <span className="text-xs text-slate-400"> {unit}</span>}</div>
+      <div className="text-xs text-slate-300">{label}</div>
+      <div className={`font-mono font-bold leading-tight ${big ? 'text-3xl' : 'text-xl'}`}>{value}{unit && <span className="text-xs text-slate-300"> {unit}</span>}</div>
     </div>
   );
 }
@@ -35,8 +37,6 @@ export function LiveSplitHud({ draft, tele, onPause, onResume, onStop, onClose }
   const [snap, setSnap] = useState<Snap>('SPLIT');
   const [drag, setDrag] = useState<number | null>(null);
   const [locked, setLocked] = useState(false);
-  const [holding, setHolding] = useState(false);
-  const holdTimer = useRef(0);
   const start = useRef({ y: 0, h: 0, moved: false });
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
   const height = drag ?? RATIO[snap] * vh;
@@ -69,14 +69,12 @@ export function LiveSplitHud({ draft, tele, onPause, onResume, onStop, onClose }
     setDrag(null);
   };
 
-  const holdStart = () => { setHolding(true); holdTimer.current = window.setTimeout(() => { setLocked(false); setHolding(false); }, 1200); };
-  const holdEnd = () => { window.clearTimeout(holdTimer.current); setHolding(false); };
   const zoneBar = tele.heartRateBpm && tele.hrZone ? (
     <div className="space-y-1" aria-label={`Zone cardiaque ${tele.hrZone}`}>
       <div className="flex gap-1">{ZONE_COLOR.map((c, i) => <span key={i} className="flex-1 h-3 rounded" style={{ background: c, opacity: tele.hrZone === i + 1 ? 1 : 0.25 }} />)}</div>
       <div className="text-xs text-slate-300">Zone {tele.hrZone} · {tele.heartRateBpm} bpm</div>
     </div>
-  ) : <p className="text-xs text-slate-500">Fréquence cardiaque : aucun capteur relié, la sortie est suivie au GPS seul.</p>;
+  ) : <p className="text-xs text-slate-400">Fréquence cardiaque : aucun capteur relié, la sortie est suivie au GPS seul.</p>;
 
   return (
     <div className="fixed inset-0 z-[100] bg-slate-950 text-slate-100" role="dialog" aria-label="Enregistrement en cours">
@@ -110,13 +108,13 @@ export function LiveSplitHud({ draft, tele, onPause, onResume, onStop, onClose }
           {snap === 'EXPANDED' && (
             <>
               <div className="rounded-xl bg-slate-900/80 p-3 space-y-1">
-                <div className="text-[11px] text-slate-400">Montée en cours</div>
+                <div className="text-xs text-slate-300">Montée en cours</div>
                 {tele.currentAscentGainM !== null
-                  ? <div className="font-mono text-xl font-bold">+{tele.currentAscentGainM} m <span className="text-xs text-slate-400">depuis le bas · {tele.vamMh !== null ? `${tele.vamMh} m/h` : 'VAM —'}</span></div>
-                  : <div className="text-sm text-slate-400">Pas de montée en cours.</div>}
+                  ? <div className="font-mono text-xl font-bold">+{tele.currentAscentGainM} m <span className="text-xs text-slate-300">depuis le bas · {tele.vamMh !== null ? `${tele.vamMh} m/h` : 'VAM —'}</span></div>
+                  : <div className="text-sm text-slate-300">Pas de montée en cours.</div>}
               </div>
               <div className="rounded-xl bg-slate-900/80 p-3">{zoneBar}</div>
-              <p className="text-[11px] text-slate-500">VAP : allure ramenée à plat d’après la pente des 60 dernières secondes (modèle de Minetti, course à pied).</p>
+              <p className="text-xs text-slate-400">VAP : allure ramenée à plat d’après la pente des 60 dernières secondes (modèle de Minetti, course à pied).</p>
             </>
           )}
           <div className="flex gap-2 pt-1">
@@ -124,6 +122,7 @@ export function LiveSplitHud({ draft, tele, onPause, onResume, onStop, onClose }
               ? <button type="button" onClick={onPause} className={`${btn} flex-1 bg-amber-400 text-slate-950`}><Pause className="w-5 h-5" aria-hidden="true" /> Pause</button>
               : <button type="button" onClick={onResume} className={`${btn} flex-1 bg-emerald-500 text-slate-950`}><Play className="w-5 h-5" aria-hidden="true" /> Reprendre</button>}
             {snap !== 'PEEK' && <button type="button" onClick={onStop} className={`${btn} flex-1 bg-sky-500 text-slate-950`}><Square className="w-5 h-5" aria-hidden="true" /> Terminer</button>}
+            <SunModeButton className="shrink-0" />
             <button type="button" onClick={() => setLocked(true)} aria-label="Verrouiller l’écran" className={`${btn} shrink-0 border border-slate-600`}><Lock className="w-5 h-5" aria-hidden="true" /></button>
             <button type="button" onClick={onClose} aria-label="Revenir à la vue classique" className={`${btn} shrink-0 border border-slate-600`}><Minimize2 className="w-5 h-5" aria-hidden="true" /></button>
           </div>
@@ -131,15 +130,10 @@ export function LiveSplitHud({ draft, tele, onPause, onResume, onStop, onClose }
       </div>
 
       {locked && (
-        <div className="absolute inset-0 z-[110] bg-black/70 flex flex-col items-center justify-center gap-4 touch-none select-none" role="dialog" aria-label="Écran verrouillé" onPointerDown={(e) => e.stopPropagation()}>
-          <Lock className="w-10 h-10 text-slate-300" aria-hidden="true" />
+        <TouchLockOverlay onUnlock={() => setLocked(false)}>
           <div className="font-mono text-4xl font-bold">{formatDuration(tele.movingSec)}</div>
           <div className="font-mono text-xl text-slate-300">{fr(tele.distanceKm, 2)} km</div>
-          <button type="button" onPointerDown={holdStart} onPointerUp={holdEnd} onPointerLeave={holdEnd} onPointerCancel={holdEnd} onKeyDown={(e) => { if (e.key === 'Enter') setLocked(false); }} className="relative overflow-hidden min-h-[56px] px-6 rounded-2xl border-2 border-slate-400 text-base font-semibold">
-            <span className="relative z-10">Maintenir 1 s pour déverrouiller</span>
-            <span className="absolute inset-y-0 left-0 bg-sky-500/50" style={{ width: holding ? '100%' : '0%', transition: holding ? 'width 1200ms linear' : 'none' }} />
-          </button>
-        </div>
+        </TouchLockOverlay>
       )}
     </div>
   );

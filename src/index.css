@@ -56,9 +56,16 @@ table td {
 
 /* Thème clair : contrastes préservés en plein soleil */
 :root[data-theme="clair"] { color-scheme: light; }
+:root[data-theme="soleil"] { color-scheme: light; }
 :root[data-theme="clair"] .text-slate-950 { color: rgb(11 15 20); }
+:root[data-theme="soleil"] .text-slate-950 { color: rgb(11 15 20); }
 :root[data-theme="clair"] .hover\:text-white:hover { color: rgb(var(--slate-50)); }
+:root[data-theme="soleil"] .hover\:text-white:hover { color: rgb(var(--slate-50)); }
 :root[data-theme="clair"] h3.text-white { color: rgb(var(--slate-50)); }
+:root[data-theme="soleil"] h3.text-white { color: rgb(var(--slate-50)); }
 :root[data-theme="clair"] header.sticky { background-color: rgb(11 15 20 / 0.96); border-color: #1B2638; }
+:root[data-theme="soleil"] header.sticky { background-color: rgb(11 15 20 / 0.96); border-color: #1B2638; }
 :root[data-theme="clair"] header.sticky .text-amber-300,
+:root[data-theme="soleil"] header.sticky .text-amber-300,
 :root[data-theme="clair"] header.sticky .text-amber-400 { color: #FFC266; }
+:root[data-theme="soleil"] header.sticky .text-amber-400 { color: #FFC266; }

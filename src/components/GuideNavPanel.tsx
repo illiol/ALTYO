@@ -42,14 +42,14 @@ export function GuideNavPanel({ guide, speedKmh, onPosition, onStop }: Props) {
           )}
           {arrived && <p role="status" className="rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 p-3 font-semibold text-sm">Arrivée atteinte.</p>}
           <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5"><div className="text-[11px] text-slate-400">Reste</div><div className="font-display text-lg font-bold">{km(fix.remainingM)}</div></div>
-            <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5"><div className="text-[11px] text-slate-400">Écart au tracé</div><div className={`font-display text-lg font-bold ${off ? 'text-rose-300' : ''}`}>{fix.offRouteM} m</div></div>
-            <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5"><div className="text-[11px] text-slate-400">Arrivée vers</div><div className="font-display text-lg font-bold">{eta ? eta.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'}</div></div>
+            <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5"><div className="text-xs text-slate-300">Reste</div><div className="font-display text-lg font-bold">{km(fix.remainingM)}</div></div>
+            <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5"><div className="text-xs text-slate-300">Écart au tracé</div><div className={`font-display text-lg font-bold ${off ? 'text-rose-300' : ''}`}>{fix.offRouteM} m</div></div>
+            <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5"><div className="text-xs text-slate-300">Arrivée vers</div><div className="font-display text-lg font-bold">{eta ? eta.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—'}</div></div>
           </div>
           <div className="h-2 rounded-full bg-slate-800 overflow-hidden" role="progressbar" aria-label="Avancement sur le parcours" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fix.progress * 100)}>
             <div className="h-full bg-pink-400" style={{ width: `${Math.round(fix.progress * 100)}%` }} />
           </div>
-          <p className="text-slate-400">
+          <p className="text-slate-300">
             {Math.round(fix.progress * 100)} % du parcours · précision du GPS {fix.accuracy ? `±${Math.round(fix.accuracy)} m` : 'indisponible'}
             {!eta && ' · heure d’arrivée indisponible (pas assez de sorties de ce sport pour estimer votre allure)'}
           </p>
@@ -58,7 +58,7 @@ export function GuideNavPanel({ guide, speedKmh, onPosition, onStop }: Props) {
       <label className="flex items-center gap-2 min-h-[44px] text-slate-300">
         <input type="checkbox" checked={center} onChange={(e) => setCenter(e.target.checked)} className="w-4 h-4 accent-[#00D2FF]" /> Garder la carte centrée sur moi
       </label>
-      <p className="text-slate-500">Aide à l’orientation, pas un guidage garanti : en montagne, fiez-vous aussi à la carte et au terrain. Votre position reste sur le téléphone.</p>
+      <p className="text-slate-400">Aide à l’orientation, pas un guidage garanti : en montagne, fiez-vous aussi à la carte et au terrain. Votre position reste sur le téléphone.</p>
     </section>
   );
 }

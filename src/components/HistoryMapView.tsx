@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import type { ActivityRecord, SportId } from '../types/altyo';
 import { getSportById } from '../data/sportsCatalog';
-import { BASE_LABEL, choicesAt, rasterOf, resolveBase, styleOf, type BaseChoice } from '../lib/basemaps';
+import { BASE_LABEL, choicesAt, loadBaseChoice, rasterOf, resolveBase, saveBaseChoice, styleOf, type BaseChoice } from '../lib/basemaps';
 import { RECENT_DAYS, availableSports, availableYears, buildHeat, buildTimeline, filterActivities, summaryAt, timelineGeoJson, type HistoryFilter } from '../lib/historyMap';
 
 const HEAT_STYLE = [
@@ -19,7 +19,8 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
   const [ownMode, setMode] = useState<'chaleur' | 'temps'>('chaleur');
   const mode = forcedMode ?? ownMode; // imposé par l'écran Cartes (qui porte alors le choix chaleur / temps)
   const [filter, setFilter] = useState<HistoryFilter>({ sport: 'all', year: 'all' });
-  const [baseChoice, setBaseChoice] = useState<BaseChoice>('plan');
+  const [baseChoice, setBaseChoice] = useState<BaseChoice>(loadBaseChoice);
+  useEffect(() => { saveBaseChoice(baseChoice); }, [baseChoice]);
   const [tileError, setTileError] = useState('');
   const [mapGen, setMapGen] = useState(0); // +1 à chaque carte prête : les effets de données se rejouent sur la nouvelle carte
   const [cursor, setCursor] = useState(0);

@@ -103,7 +103,7 @@ export async function syncGarminPersonal(o: GarminPersonalOptions): Promise<Garm
         const file = await http({ url: `${GARMIN_PERSONAL_HOST}/download-service/files/activity/${it.activityId}`, headers: auth, binary: true });
         if (file.status < 200 || file.status > 299) { if (file.status === 429 || file.status === 401 || file.status === 403) throw bad(file.status); r.failed++; continue; }
         try {
-          const arc = await importActivityArchive(new Blob([file.bytes as Uint8Array<ArrayBuffer>]), o.userId, o.fallbackSport);
+          const arc = await importActivityArchive(file.bytes ?? new Blob([]), o.userId, o.fallbackSport);
           for (const a of arc.activities) {
             if (it.activityName) a.title = it.activityName;
             r.activities.push(a);

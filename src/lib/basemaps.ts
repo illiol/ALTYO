@@ -98,3 +98,10 @@ export function resolveBase(choice: BaseChoice, lat: number, lon: number): MapBa
   if (choice === 'photo1950') return fr ? 'ortho1950' : 'satellite';
   return choice === 'plan' ? (fr ? 'ign' : 'monde') : fr ? 'ortho' : 'satellite';
 }
+
+const BASE_KEY = 'altyo.map.base.v1';
+/** Fond choisi : le même sur toutes les cartes, conservé d'une visite à l'autre. */
+export function loadBaseChoice(): BaseChoice {
+  try { const v = localStorage.getItem(BASE_KEY); return BASE_CHOICES.some((c) => c.id === v) ? (v as BaseChoice) : 'plan'; } catch { return 'plan'; }
+}
+export const saveBaseChoice = (c: BaseChoice) => { try { localStorage.setItem(BASE_KEY, c); } catch { /* non conservé */ } };

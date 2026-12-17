@@ -2214,8 +2214,8 @@ export function App() {
           <div className="space-y-3">
             {(() => {
               const groups = [
-                { id: 'preparer', label: 'Préparer', modes: [['navigation', 'Guider'], ['maquette', 'Maquette 3D']] },
-                { id: 'relire', label: 'Relire', modes: [['analyse', 'Bilan'], ['replay', 'Replay 3D']] },
+                { id: 'parcours', label: 'Parcours', modes: [['navigation', 'Guider'], ['maquette', 'Maquette 3D']] },
+                { id: 'sortie', label: 'Sortie', modes: [['analyse', 'Bilan'], ['replay', 'Replay 3D']] },
                 { id: 'historique', label: 'Historique', modes: [['chaleur', 'Chaleur'], ['temps', 'Temps']] }
               ] as const;
               const current = groups.find((g) => g.modes.some((m) => m[0] === cartesMode)) ?? groups[2];
@@ -2259,18 +2259,22 @@ export function App() {
                   activities={workspace.activities}
                   guides={workspace.guides ?? []}
                   pois={[...racePois, ...(workspace.pois ?? [])]}
+                  onAddPoi={(p) => setWorkspace((prev) => (prev ? { ...prev, pois: [...(prev.pois ?? []), p] } : prev))}
                   onChangeGuides={(g) => setWorkspace((prev) => (prev ? { ...prev, guides: g } : prev))}
                 />
               </Suspense>
             ) : cartesMode === 'replay' ? (
               <Suspense fallback={<p className="text-xs text-slate-400">Chargement de la carte…</p>}>
                 <Map2D3DView
+                  activeTab="replay"
                   activities={workspace.activities}
                   selectedActivityId={replayActivityId}
                   pois={workspace.pois ?? []}
                   racePois={racePois}
                   onAddPoi={(p) => setWorkspace((prev) => (prev ? { ...prev, pois: [...(prev.pois ?? []), p] } : prev))}
                   onRemovePoi={(id) => setWorkspace((prev) => (prev ? { ...prev, pois: (prev.pois ?? []).filter((x) => x.id !== id) } : prev))}
+                  guides={workspace.guides ?? []}
+                  onChangeGuides={(g) => setWorkspace((prev) => (prev ? { ...prev, guides: g } : prev))}
                   ftpWatts={workspace.profile.ftpWatts}
                 />
               </Suspense>

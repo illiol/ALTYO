@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
-import { applyTheme, getTheme, resolveTheme, setTheme } from '../lib/theme';
+import { applyTheme, getTheme, resolveTheme, setTheme, toggleSunMode } from '../lib/theme';
 
 describe('thème', () => {
   beforeEach(() => { localStorage.clear(); document.head.innerHTML = '<meta name="theme-color" content="#0B1120">'; delete document.documentElement.dataset.theme; });
@@ -21,5 +21,12 @@ describe('thème', () => {
     expect(document.querySelector('meta[name="theme-color"]')!.getAttribute('content')).toBe('#F1F5FA');
     applyTheme('tech');
     expect(document.documentElement.dataset.theme).toBe('tech');
+  });
+  it('plein soleil : bascule et retour au thème précédent', () => {
+    setTheme('foret');
+    expect(toggleSunMode()).toBe('soleil');
+    expect(document.documentElement.dataset.theme).toBe('soleil');
+    expect(toggleSunMode()).toBe('foret');
+    expect(getTheme()).toBe('foret');
   });
 });

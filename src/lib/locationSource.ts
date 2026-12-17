@@ -1,6 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { BackgroundGeolocationPlugin } from '@capacitor-community/background-geolocation';
 import { Fix } from './gpsRecorder';
+import { rememberPosition } from './lastPosition';
 
 const BackgroundGeolocation = registerPlugin<BackgroundGeolocationPlugin>('BackgroundGeolocation');
 
@@ -16,6 +17,8 @@ export async function watchLocation(
   onError: (message: string, needsSettings?: boolean) => void,
   notice: { title: string; message: string } = { title: 'ALTYO enregistre votre sortie', message: 'Arrêtez l’enregistrement dans l’appli pour couper le GPS.' }
 ): Promise<() => void> {
+  const rawOnFix = onFix;
+  onFix = (f) => { rememberPosition(f.lat, f.lon); rawOnFix(f); };
   if (isNativeGps()) {
     const id = await BackgroundGeolocation.addWatcher(
       {

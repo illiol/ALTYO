@@ -28,7 +28,7 @@ const concat = (parts: Uint8Array[]): Uint8Array => {
  * n'est jamais chargé en entier. `onFile` reçoit chaque .fit/.gpx/.tcx décompressé, un à la fois.
  */
 export async function walkArchive(
-  archive: Blob,
+  archive: Blob | Uint8Array | ArrayBuffer,
   onFile: (name: string, bytes: Uint8Array) => Promise<void>
 ): Promise<void> {
   const ready: { name: string; bytes: Uint8Array }[] = [];
@@ -64,20 +64,32 @@ export async function walkArchive(
   };
 
   const root = open(0);
-  const reader = archive.stream().getReader();
-  for (let first = true; ; first = false) {
-    const { value, done } = await reader.read();
-    // Signature « PK » d'un .zip (fflate ignorerait sans erreur un fichier d'un autre type)
-    if (first && !(value && value.length >= 4 && value[0] === 0x50 && value[1] === 0x4b && (value[2] === 3 || value[2] === 5)))
-      throw new Error('Ce fichier n’est pas une archive .zip.');
-    root.push(value ?? new Uint8Array(0), done);
-    if (failure) throw new Error(`Archive illisible : ${(failure as Error).message ?? failure}`);
-    // Les séances trouvées dans ce morceau sont traitées avant de lire la suite (mémoire bornée)
-    while (ready.length) {
-      const f = ready.shift()!;
-      await onFile(f.name, f.bytes);
+  const chunks: Uint8Array[] = [];
+  if (archive instanceof Uint8Array) {
+    chunks.push(archive);
+  } else if (archive instanceof ArrayBuffer) {
+    chunks.push(new Uint8Array(archive));
+  } else if (archive && typeof (archive as any).arrayBuffer === 'function') {
+    const buf = await (archive as Blob).arrayBuffer();
+    chunks.push(new Uint8Array(buf));
+  } else if (archive && typeof (archive as any).stream === 'function') {
+    const reader = (archive as Blob).stream().getReader();
+    while (true) {
+      const { value, done } = await reader.read();
+      if (value && value.length) chunks.push(value);
+      if (done) break;
     }
-    if (done) break;
+  } else {
+    throw new Error('Archive illisible : flux non pris en charge.');
+  }
+  const allBytes = concat(chunks);
+  if (!(allBytes.length >= 4 && allBytes[0] === 0x50 && allBytes[1] === 0x4b && (allBytes[2] === 3 || allBytes[2] === 5)))
+    throw new Error('Ce fichier n’est pas une archive .zip.');
+  root.push(allBytes, true);
+  if (failure) throw new Error(`Archive illisible : ${(failure as Error).message ?? failure}`);
+  while (ready.length) {
+    const f = ready.shift()!;
+    await onFile(f.name, f.bytes);
   }
 }
 
@@ -94,7 +106,7 @@ const lighten = (a: ActivityRecord) => {
 
 /** Export complet d'un compte (Garmin « Exporter vos données », ou tout .zip de .fit/.gpx/.tcx) → activités ALTYO. */
 export async function importActivityArchive(
-  archive: Blob,
+  archive: Blob | Uint8Array | ArrayBuffer,
   userId: string,
   fallbackSport: SportId,
   onProgress?: (r: ArchiveImportResult) => void

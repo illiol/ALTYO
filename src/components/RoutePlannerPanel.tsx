@@ -57,14 +57,14 @@ export function RoutePlannerPanel({ points, activities, defaultSport, onUndo, on
 
       {points.length >= 2 && (
         <div className="grid grid-cols-3 gap-2" aria-live="polite">
-          <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5"><div className="text-[11px] text-slate-400">Distance</div><div className="font-display text-lg font-bold">{fr(stats.distanceKm)} km</div></div>
-          <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5"><div className="text-[11px] text-slate-400">D+ / D−</div><div className="font-display text-lg font-bold">{loading ? '…' : stats.gainM === null ? 'indispo.' : `+${Math.round(stats.gainM)} m`}</div>{!loading && stats.lossM !== null && <div className="text-slate-400">−{Math.round(stats.lossM)} m</div>}</div>
-          <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5"><div className="text-[11px] text-slate-400">Durée estimée</div><div className="font-display text-lg font-bold">{loading ? '…' : dur ? fmtDuration(dur) : '—'}</div></div>
+          <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5"><div className="text-xs text-slate-300">Distance</div><div className="font-display text-lg font-bold">{fr(stats.distanceKm)} km</div></div>
+          <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5"><div className="text-xs text-slate-300">D+ / D−</div><div className="font-display text-lg font-bold">{loading ? '…' : stats.gainM === null ? 'indispo.' : `+${Math.round(stats.gainM)} m`}</div>{!loading && stats.lossM !== null && <div className="text-slate-300">−{Math.round(stats.lossM)} m</div>}</div>
+          <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5"><div className="text-xs text-slate-300">Durée estimée</div><div className="font-display text-lg font-bold">{loading ? '…' : dur ? fmtDuration(dur) : '—'}</div></div>
         </div>
       )}
       {points.length >= 2 && !loading && !complete && <p role="status" className="text-amber-300">Altitudes indisponibles (réseau ?) : le dénivelé n’est pas calculé et le GPX sera sans altitude.</p>}
-      {points.length >= 2 && !loading && complete && !dur && <p className="text-slate-400">Durée indisponible : aucune sortie « {sport.label} » dans votre historique pour estimer votre allure.</p>}
-      {points.length >= 2 && dur && <p className="text-slate-500">Estimation d’après vos 5 dernières sorties de {sport.label.toLowerCase()}{sport.effort ? ' (distance + 1 km par 100 m de D+)' : ''}. Altitudes du fond de carte : ordre de grandeur, pas un relevé GPS.</p>}
+      {points.length >= 2 && !loading && complete && !dur && <p className="text-slate-300">Durée indisponible : aucune sortie « {sport.label} » dans votre historique pour estimer votre allure.</p>}
+      {points.length >= 2 && dur && <p className="text-slate-400">Estimation d’après vos 5 dernières sorties de {sport.label.toLowerCase()}{sport.effort ? ' (distance + 1 km par 100 m de D+)' : ''}. Altitudes du fond de carte : ordre de grandeur, pas un relevé GPS.</p>}
 
       <label className="block text-slate-300">Sport pour l’estimation
         <select value={sportId} onChange={(e) => setSportId(e.target.value)} className="mt-1 w-full min-h-[44px] rounded-xl bg-slate-950 border border-slate-700 px-3 text-slate-100">

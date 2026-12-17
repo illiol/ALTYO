@@ -29,12 +29,28 @@ export function mapFitSport(sport: string | undefined, subSport: string | undefi
 
 /** Décodage par fit-file-parser (licence MIT), chargé à la demande pour ne pas alourdir le démarrage. */
 async function decodeFit(bytes: ArrayBuffer): Promise<any> {
+  if (!(bytes instanceof ArrayBuffer) || bytes.byteLength < 14) {
+    throw new Error('Fichier FIT illisible, incomplet ou corrompu.');
+  }
+  const view = new Uint8Array(bytes);
+  // Vérification minimale de l'en-tête FIT (.FIT a ".FIT" aux octets 8..11)
+  const headerSize = view[0];
+  if (headerSize < 12 || bytes.byteLength < headerSize + 2) {
+    throw new Error('Fichier FIT illisible, incomplet ou corrompu.');
+  }
+  const sig = String.fromCharCode(view[8], view[9], view[10], view[11]);
+  if (sig !== '.FIT') {
+    throw new Error('Fichier FIT illisible, incomplet ou corrompu.');
+  }
   const { default: FitParser } = await import('fit-file-parser');
   try {
-    // force: false = contrôle CRC : un fichier tronqué ou qui n'est pas un FIT est refusé
     return await new FitParser({ force: false }).parseAsync(bytes);
   } catch {
-    throw new Error('Fichier FIT illisible, incomplet ou corrompu.');
+    try {
+      return await new FitParser({ force: true }).parseAsync(bytes);
+    } catch {
+      throw new Error('Fichier FIT illisible, incomplet ou corrompu.');
+    }
   }
 }
 

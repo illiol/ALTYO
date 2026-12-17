@@ -1,7 +1,48 @@
 # ALTYO — État du projet
 
-Référence de non-régression : V4.6. Version livrée : **V4.30.0** (versionCode 431 ; V4.11.0 = prérequis RGPD (consentement, suppression de compte, politique publique, PIN chiffré)). V4.10.0 : import de l'historique complet Garmin.
+Référence de non-régression : V4.6. Version livrée : **V4.41.0** (la section V4.30–V4.38 n'est pas documentée ici ; V4.30.0 était la dernière tenue à jour) (versionCode 431 ; V4.11.0 = prérequis RGPD (consentement, suppression de compte, politique publique, PIN chiffré)). V4.10.0 : import de l'historique complet Garmin.
 Sauvegarde avant étape 1 : `ALTYO-v4.7-avant-etape1-20261214-0123.zip` + commit git 7800dc1.
+
+## V4.41.0 — ergonomie de la carte, vague 3
+
+- **Naviguer + enregistrer** : case « Enregistrer ma sortie pendant la navigation » (cochée par défaut) dans la fiche du parcours. Un SEUL suivi GPS : celui du guidage alimente l'enregistreur par `lib/recordingBridge.ts` (commandes start / fix / pause / resume / finish / nav-ended, état publié chaque seconde). Pendant la marche : ligne « Enregistrement · durée · km » avec Pause/Reprendre. « Arrêter la navigation » propose : Terminer et enregistrer la sortie · Garder l'enregistrement (l'enregistreur reprend alors son propre GPS) · Continuer à naviguer. Si un enregistrement est déjà en cours, la navigation n'en démarre pas un second.
+- **Marquer ici** : bouton en navigation, 7 types (danger, eau, refuge, col, sommet, ravitaillement, autre), point ajouté à `workspace.pois` à la position courante avec la mention « Saisie ALTYO (en marche) ».
+- **Mode économe et dégradation 3D** (`lib/ecoMode.ts`, CDC M6-11 et M7-06) : le relief 3D passe à plat, avec un message, si batterie ≤ 20 % hors charge, mémoire appareil ≤ 2 Go, ou images/seconde < 15 mesurées pendant les mouvements. Réglage dans « Couches » : Auto · Économe · Toujours 3D (`altyo.eco.v1`). Rétablir le 3D à la main donne 2 minutes de répit à l'automatique. Appliqué à la carte 2D/3D et à la Maquette 3D.
+- **Zone libre hors ligne** (`planRect`) : « Enregistrer la zone visible » : l'écran du zoom 11 au zoom 16 (3 000 tuiles au plus, zoom maximal réduit pour tenir), refusée si le zoom utile (≥ 14) n'est pas atteignable. Fonds IGN seulement.
+- **Fonds monde hors ligne : non fait.** Le plan monde est un style vectoriel (tuiles + polices + sprites) et la photo monde vient d'un tiers dont les conditions n'ont pas été vérifiées : à traiter avec un fournisseur dont la licence autorise le stockage local.
+- Docs : section « Architecture de la carte » ci-dessous et Annexe J du CDC (écarts CDC / application réelle).
+- Tests : +9 (recordingBridge, navRecord, ecoMode, planRect). `tsc`, tests, `vite build` OK ; vérifié dans le navigateur (390 px, démo, GPS simulé) : un seul `watchPosition`, enregistrement, marquage, arrêt avec choix, mode économe.
+- **Non vérifié** : téléphone réel (GPS d'arrière-plan avec les deux flux, batterie, `navigator.getBattery` absent sur iOS/Firefox), téléchargement réel de tuiles, mesure d'images/seconde sur appareil modeste, e2e Playwright. « Prêt à partir ? » (contrôle avant départ) et la couverture en contour sur la carte restent à faire.
+
+## Architecture de la carte (V4.41)
+
+- **Onglet Carte** (`App.tsx`) : une barre de trois groupes. **Parcours** = Guider (`NavigationView`) · Maquette 3D (`ClayExploreView`). **Sortie** = Bilan (`AnalysisCockpit`) · Replay 3D (`Map2D3DView`, `activeTab="replay"`). **Historique** = Chaleur · Temps (`HistoryMapView`). L'enregistrement est dans « Enregistrer » (`GpsRecorderPanel` + `LiveSplitHud`).
+- **Moteur** : MapLibre GL JS (WebView Capacitor), pas MapLibre Native. Raster IGN Géoplateforme (Plan, Photo, État-major, Photos 1950-65) en France ; plan et photo monde ailleurs (`lib/basemaps.ts`). Relief : tuiles Terrarium ; couches : pentes, courbes, ombrage (`lib/mapOverlays.ts`).
+- **État partagé et mémorisé** : fond `altyo.map.base.v1`, couches `altyo.map.overlays.v1`, mesures du bandeau `altyo.nav.slots`, enregistrement avec la navigation `altyo.nav.record`, économe `altyo.eco.v1`, dernière position `altyo.lastPosition`, thème (dont « soleil ») `altyo.theme*`.
+- **Hors ligne** (`lib/offlineTiles.ts`) : Cache API, un cache par zone, registre dans `altyo.offline.v1` avec emprise, relu au montage (`reconcileZones`). Protocole `altyo-tile://` : cache d'abord, réseau sinon.
+- **Guidage** : `useGuideNavigation` (position sur le tracé, écart, cap), `guideNav` (reste, D+, ETA, POI), `nextClimb` (prochaine côte, profil fenêtré), `navSlots`, `mapStatus` (barre d'état), `recordingBridge` (un seul GPS).
+
+## V4.40.0 — ergonomie de la carte, vague 2
+
+- **Une seule barre de carte** : groupes Parcours (Guider, Maquette 3D) · Sortie (Bilan, Replay 3D) · Historique (Chaleur, Temps). L'étage `MapHub` est supprimé ; le Replay 3D affiche `Map2D3DView` directement.
+- **Fond de carte unique et mémorisé** (`altyo.map.base.v1`) pour la carte 2D/3D, le guidage et l'historique ; la feuille `MapLayersSheet` remplace le panneau de couches en double de la navigation.
+- **Cartes hors ligne vérifiées** : chaque zone garde son emprise ; au montage `reconcileZones` relit le cache (nombre de tuiles + échantillon de 20) — une zone vidée par le système passe en « Partielle » ou « Cache vidé » au lieu de mentir. Écran « Cartes hors ligne » (liste, taille, suppression par zone, « Tout supprimer » à deux touchers, espace libre) et refus du téléchargement si l'espace estimé manque.
+- **Barre d'état** `MapStatusBar` (GPS ±m · Hors ligne · carte enregistrée ici ou non) sur le guidage et la carte 2D/3D ; la bannière « Fond indisponible » reste séparée car elle dit quoi faire.
+- **Guidage** : bandeau à 3 cases configurables (Reste, D+ restant, Arrivée, Vitesse, Altitude, Pente, Parcouru, Heure ; réglage `altyo.nav.slots`), profil des 5 prochains km coloré par pente, ligne « Côte dans X km · +N m · P % » (`lib/nextClimb.ts`), pile du haut (données, alertes, boutons) sans positions codées à la main.
+- **Verrouillage tactile** en navigation (cadenas, appui long 1,2 s) ; composant `TouchLockOverlay` partagé avec le HUD d'enregistrement.
+- Tests : 512 (+17 : nextClimb, navSlots, mapStatus, bbox/vérification du cache). `tsc`, tests, `vite build` OK ; vérifié dans le navigateur (390 px, démo, GPS simulé).
+- **Non vérifié** : téléphone réel, vrai GPS, téléchargement réel de tuiles IGN, retour réseau coupé sur appareil, e2e Playwright. Les zones enregistrées avant la v4.40 n'ont pas d'emprise : elles ne comptent pas comme « carte enregistrée ici » tant qu'elles ne sont pas retéléchargées.
+
+## V4.39.0 — ergonomie de la carte, vague 1 (audit UX du 17/12/2026)
+
+- **Lisibilité** : les textes de 11 px des écrans carte, navigation, enregistrement et barre du bas passent à `text-xs` (13 px au toucher) ; textes secondaires de la carte un cran plus contrastés (`slate-400` → `slate-300`). Les pastilles D / A des marqueurs restent à 10 px. Nouveau thème **« Plein soleil »** (blanc pur, texte quasi noir, bordures franches ; choisissable dans Profil › Apparence) et bouton ☀ sur la carte, le guidage et le HUD d'enregistrement : il bascule vers ce thème et se souvient du précédent (`toggleSunMode`, `SunModeButton`).
+- **Commandes de la carte** : boutons de `MapControlsOverlay` à 48 px (ils faisaient ~34 px, contre 48 px dans la navigation) ; bascule **2D | 3D** segmentée (l'ancien bouton affichait l'état, pas l'action) ; le bouton « Couches » dit le fond actif et le nombre de couches (« Couches · Plan IGN + 1 ») ; la feuille des couches **reste ouverte** après le choix d'un fond (elle se fermait et obligeait à la rouvrir pour cocher « Pentes »).
+- **Centre de la carte** (`lib/lastPosition.ts`) : fin du centre codé en dur dans les Alpes (Navigation : 45 ; 6,5 ; Replay : 44,565 ; 6,495). Ordre : parcours → dernière position connue (mémorisée par le suivi GPS, au plus toutes les 10 s, sur l'appareil seulement) → départ de la dernière sortie → France entière (zoom 5). Bouton **« Moi »** (Navigation et Replay) : position ponctuelle, la permission n'est demandée qu'au toucher.
+- **Bouton d'enregistrement** : rouge, avec le libellé « Enregistrer » (c'était un ▶ sans texte).
+- **Fiche de parcours** : le bouton « Démarrer la navigation » est collant au-dessus de la barre du bas (il était tout en bas, après le partage et le hors-ligne).
+- **Hors ligne** : l'annulation ne supprime plus ce qui est reçu → « Mettre en pause » ; la zone devient **Partielle N %** et le bouton « **Compléter** » ne télécharge que les tuiles manquantes (`downloadTiles` relit le cache avant de requêter ; `Zone.planned`, `zoneCoverage`). Les zones d'avant la v4.39 (sans `planned`) sont réputées complètes.
+- Tests : +5 (`lastPosition`, reprise de téléchargement, couverture, thème soleil). Vérifié dans le navigateur (démo, 390 px) : libellés, bouton Moi, plein soleil, bouton collant. **Non vérifié** : téléphone réel (permission de localisation dans la WebView, rendu au soleil), téléchargement réel de tuiles IGN (réseau bloqué ici), HUD d'enregistrement avec le bouton ☀.
+- Non fait (vagues 2 et 3 de l'audit) : barre de navigation carte unique (suppression de l'étage `MapHub`), composant « Couches » unique (la carte Historique garde son propre sélecteur de fond), vérification des zones hors ligne, barre d'état unifiée, bandeau de navigation configurable.
 
 ## V4.28.0 — charte graphique ALTYO
 

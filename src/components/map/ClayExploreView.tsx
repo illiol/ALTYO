@@ -3,6 +3,7 @@ import type { ActivityRecord } from '../../types/altyo';
 import type { GuideRoute } from '../../lib/guide';
 import type { MapLayerVariant } from '../../types/altyoMap';
 import { decimateTrackPoints } from '../../lib/replay3d';
+import { useEcoGuard } from '../../lib/ecoMode';
 import { AltyoMapCanvas, CLAY_COLOR, type AltyoMapHandle } from './AltyoMapCanvas';
 import { POI_LABEL, type PointOfInterest, type PoiType } from '../../lib/mapLayers';
 import { POI_MAX, mergePois, poisFromGpx } from '../../lib/poiImport';
@@ -25,6 +26,7 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
   const [contours, setContours] = useState(true);
   const [notice, setNotice] = useState('');
   const map = useRef<AltyoMapHandle>(null);
+  useEcoGuard(() => map.current?.getMap() ?? null, terrain3d, (why) => { setTerrain3d(false); setNotice(why); });
   const [adding, setAdding] = useState(false);
   const [pending, setPending] = useState<{ lng: number; lat: number } | null>(null);
   const [pName, setPName] = useState('');
@@ -76,7 +78,7 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
 
       <section aria-label="Parcours affiché" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-xs">
         {guides.length + gps.length === 0 ? (
-          <p className="text-slate-400">Aucun parcours ni sortie à poser sur la maquette. Importez un fichier ou tracez un parcours dans « Navigation ».</p>
+          <p className="text-slate-300">Aucun parcours ni sortie à poser sur la maquette. Importez un fichier ou tracez un parcours dans « Navigation ».</p>
         ) : (
           <label className="block text-slate-300">Parcours ou sortie
             <select value={key} onChange={(e) => setKey(e.target.value)} className="mt-1 w-full min-h-[44px] rounded-xl bg-slate-950 border border-slate-700 px-3 text-slate-100">
@@ -91,11 +93,11 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
         </label>
         <label className="flex items-center gap-2 min-h-[40px] text-slate-200 font-medium"><input type="checkbox" checked={contours} onChange={(e) => setContours(e.target.checked)} className="w-4 h-4 accent-[#00D2FF]" /> Courbes de niveau gravées (France)</label>
         {source && <ShareCardButton source={source} pois={[...racePois, ...pois]} />}
-        <p className="text-slate-500">Relief : modèle d’altitude mondial, précision de l’ordre de la dizaine de mètres. Courbes : IGN – Géoplateforme. Pas un bulletin d’avalanche.</p>
+        <p className="text-slate-400">Relief : modèle d’altitude mondial, précision de l’ordre de la dizaine de mètres. Courbes : IGN – Géoplateforme. Pas un bulletin d’avalanche.</p>
       </section>
       <section aria-label="Points remarquables" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-xs">
         <h3 className="text-sm font-semibold">Points remarquables ({pois.length}/{POI_MAX})</h3>
-        <p className="text-slate-400">Refuges, ravitaillements, points d’eau, cols… Ils s’affichent sur la carte, sur l’image de partage et dans le guidage (alerte à l’approche). Ils restent sur ce téléphone.</p>
+        <p className="text-slate-300">Refuges, ravitaillements, points d’eau, cols… Ils s’affichent sur la carte, sur l’image de partage et dans le guidage (alerte à l’approche). Ils restent sur ce téléphone.</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" aria-pressed={adding} onClick={() => { setAdding((v) => !v); setPending(null); setPoiMsg(''); }} className={chip(adding)}>{adding ? 'Touchez la carte…' : 'Ajouter sur la carte'}</button>
           <label className="px-3 min-h-[44px] rounded-xl border border-slate-600 text-slate-200 font-semibold flex items-center cursor-pointer">Importer un GPX
@@ -118,12 +120,12 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
             {pois.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-2 text-slate-300">
                 <span className="truncate">{POI_LABEL[p.type]} · {p.name}</span>
-                <button type="button" onClick={() => onChangePois(pois.filter((x) => x.id !== p.id))} className="min-h-[36px] px-2 text-slate-400 hover:text-rose-400">Supprimer</button>
+                <button type="button" onClick={() => onChangePois(pois.filter((x) => x.id !== p.id))} className="min-h-[36px] px-2 text-slate-300 hover:text-rose-400">Supprimer</button>
               </li>
             ))}
           </ul>
         )}
-        {racePois.length > 0 && <p className="text-slate-500">{racePois.length} point(s) viennent des GPX de vos courses cibles (non modifiables ici).</p>}
+        {racePois.length > 0 && <p className="text-slate-400">{racePois.length} point(s) viennent des GPX de vos courses cibles (non modifiables ici).</p>}
       </section>
     </div>
   );

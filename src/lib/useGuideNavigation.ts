@@ -4,7 +4,7 @@ import { bearingDeg, buildRouteIndex, distM, isOffRoute, locateOnRoute, type Rou
 import { watchLocation } from './locationSource';
 import type { Fix } from './gpsRecorder';
 
-export interface NavFix extends RouteFix { lat: number; lon: number; accuracy: number | null; heading: number | null; off: boolean }
+export interface NavFix extends RouteFix { lat: number; lon: number; accuracy: number | null; heading: number | null; off: boolean; alt?: number | null; time?: number }
 
 const HEADING_MIN_M = 8;      // cap calculé seulement après un vrai déplacement : à l'arrêt le GPS « tourne » sur place
 const BUZZ_EVERY_MS = 10000;  // tant que vous êtes hors tracé, la vibration se répète
@@ -37,7 +37,7 @@ export function useGuideNavigation(guide: GuideRoute | null, notice: { title: st
           st.heading = bearingDeg(st.anchor.lat, st.anchor.lon, f.lat, f.lon);
           st.anchor = { lat: f.lat, lon: f.lon };
         }
-        const nf: NavFix = { ...r, lat: f.lat, lon: f.lon, accuracy: f.accuracy ?? null, heading: st.heading, off: isOffRoute(r.offRouteM, f.accuracy) };
+        const nf: NavFix = { ...r, lat: f.lat, lon: f.lon, alt: f.alt, time: f.time, accuracy: f.accuracy ?? null, heading: st.heading, off: isOffRoute(r.offRouteM, f.accuracy) };
         setError('');
         setFix(nf);
         onFixRef.current?.(nf);

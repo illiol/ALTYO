@@ -299,3 +299,55 @@
   --amber-900: 255 235 204;
   --amber-950: 255 246 229;
 }
+
+/* Plein soleil : blanc pur, texte quasi noir, bordures franches (lisible en extérieur, écran à pleine luminosité) */
+:root[data-theme="soleil"] {
+  --slate-50: 0 0 0;
+  --slate-100: 5 10 20;
+  --slate-200: 10 20 38;
+  --slate-300: 20 32 54;
+  --slate-400: 40 54 78;
+  --slate-500: 62 78 104;
+  --slate-600: 96 112 138;
+  --slate-700: 120 134 158;
+  --slate-800: 170 182 202;
+  --slate-900: 255 255 255;
+  --slate-950: 255 255 255;
+  --sky-50: 0 38 77;
+  --sky-100: 0 58 117;
+  --sky-200: 0 76 153;
+  --sky-300: 0 102 204;
+  --sky-400: 0 121 184;
+  --sky-500: 0 212 255;
+  --sky-600: 0 163 224;
+  --sky-700: 0 114 255;
+  --sky-800: 153 238 255;
+  --sky-900: 204 246 255;
+  --sky-950: 229 251 255;
+  --emerald-50: 0 38 77;
+  --emerald-100: 0 58 117;
+  --emerald-200: 0 76 153;
+  --emerald-300: 0 102 204;
+  --emerald-400: 0 121 184;
+  --emerald-500: 0 212 255;
+  --emerald-600: 0 163 224;
+  --emerald-700: 0 114 255;
+  --emerald-800: 153 238 255;
+  --emerald-900: 204 246 255;
+  --emerald-950: 229 251 255;
+  --amber-50: 61 30 0;
+  --amber-100: 107 54 0;
+  --amber-200: 143 72 0;
+  --amber-300: 154 80 0;
+  --amber-400: 179 92 0;
+  --amber-500: 255 149 0;
+  --amber-600: 224 123 0;
+  --amber-700: 255 194 102;
+  --amber-800: 255 214 153;
+  --amber-900: 255 235 204;
+  --amber-950: 255 246 229;
+  --altyo-accent: 0 153 224;
+  --altyo-ok: 5 150 105;
+  --altyo-warn: 217 119 6;
+  --altyo-danger: 225 29 72;
+}

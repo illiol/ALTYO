@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
-import { Play, Pause, Box, Map as MapIcon, Layers, Upload, RotateCcw, Locate, Route as RouteIcon } from 'lucide-react';
+import { Play, Pause, Upload, RotateCcw, Locate } from 'lucide-react';
 import { ActivityRecord } from '../types/altyo';
 import {
   buildReplaySamples,
@@ -14,15 +14,21 @@ import {
 } from '../lib/replay3d';
 import { evaluateGhost, formatGap, gapMs } from '../lib/ghost';
 import { POI_LABEL, type PoiType, type PointOfInterest } from '../lib/mapLayers';
-import { BASE_LABEL, TILE_LAYERS, choicesAt, inFrance, isPlan, rasterOf, resolveBase, styleOf, type BaseChoice } from '../lib/basemaps';
-import { GUIDE_ACCEPT, GUIDE_MAX, addGuide, buildGuide, type GuideRoute } from '../lib/guide';
+import { BASE_LABEL, TILE_LAYERS, inFrance, isPlan, loadBaseChoice, rasterOf, resolveBase, saveBaseChoice, styleOf, type BaseChoice } from '../lib/basemaps';
+import { GUIDE_ACCEPT, addGuide, buildGuide, type GuideRoute } from '../lib/guide';
 import { detectClimbs, kmMarks, summitIndex } from '../lib/trackInsights';
 import { TrackInsightsPanel } from './TrackInsightsPanel';
 import { GuideNavPanel } from './GuideNavPanel';
 import { RoutePlannerPanel } from './RoutePlannerPanel';
+import { MapControlsOverlay } from './MapControlsOverlay';
+import { MapStatusBar } from './MapStatusBar';
+import { useEcoGuard } from '../lib/ecoMode';
+import { coverageAt, statusChips, useOnline } from '../lib/mapStatus';
+import { loadZones } from '../lib/offlineTiles';
+import { initialView, locateOnce } from '../lib/lastPosition';
 import type { LonLat } from '../lib/routePlanner';
 import { typicalSpeedKmh } from '../lib/guideNav';
-import { OVERLAYS, loadOverlays, overlayAvailable, saveOverlays, type OverlayId, type OverlayPrefs } from '../lib/mapOverlays';
+import { OVERLAYS, loadOverlays, overlayAvailable, saveOverlays, type OverlayPrefs } from '../lib/mapOverlays';
 
 export { TILE_LAYERS } from '../lib/basemaps';
 export type { BaseLayerId } from '../lib/basemaps';
@@ -35,18 +41,20 @@ interface Props {
   racePois?: PointOfInterest[];
   onAddPoi?: (p: PointOfInterest) => void;
   onRemovePoi?: (id: string) => void;
-  /** Parcours de guidage importés (GPX), conservés sur l'appareil. */
+  /** Parcours de guidage importés ou tracés (GPX), conservés sur l'appareil. */
   guides?: GuideRoute[];
   onChangeGuides?: (g: GuideRoute[]) => void;
   /** FTP de l'athlète (W) : sert à colorer la trace par zones de puissance. */
   ftpWatts?: number;
+  /** Onglet actif depuis MapHub ('prepare' = Préparer, 'replay' = Historique, 'navigate' = Navigation). */
+  activeTab?: 'prepare' | 'replay' | 'navigate';
 }
 
 const EXAGGERATION = 1.35;
 const PITCH = 62;
 const BEARING = 20;
 const GUIDE_COLOR = '#f472b6';
-const DEFAULT_CENTER = { lat: 44.565, lon: 6.495 };
+
 
 const METRICS: { id: ColorMetric3D; label: string; legend: { color: string; text: string }[] }[] = [
   {
@@ -87,7 +95,6 @@ const METRICS: { id: ColorMetric3D; label: string; legend: { color: string; text
   }
 ];
 
-/** Couleurs proposées selon le sport (trail d'abord, puis vélo, puis ski de rando) ; la puissance seulement si la trace en contient et que la FTP est connue. */
 export function metricsFor(sport: string, hasPower: boolean, hasFtp: boolean): ColorMetric3D[] {
   if (['trail', 'running', 'hiking'].includes(sport)) return ['slope', 'slopeBands', 'pace', 'hr', 'vam'];
   if (['road_cycling', 'mtb', 'gravel'].includes(sport)) return hasPower && hasFtp ? ['slope', 'speed', 'power', 'hr', 'vam'] : ['slope', 'speed', 'hr', 'vam'];
@@ -106,7 +113,6 @@ function formatElapsed(ms: number): string {
 
 const fmtDuration = (sec: number) => `${Math.floor(sec / 3600)} h ${String(Math.floor((sec % 3600) / 60)).padStart(2, '0')}`;
 
-/** Ski : les repères de terrain se lisent en degrés (25°, 30°, 35° ≈ 47 %, 58 %, 70 %), pas en pourcentage de sentier. */
 const SKI_BANDS: [number, number, number] = [47, 58, 70];
 const SKI_LEGEND = [{ color: '#00D2FF', text: 'moins de 25°' }, { color: '#FF9500', text: '25 à 30°' }, { color: '#FF6B00', text: '30 à 35°' }, { color: '#ef4444', text: '35° et plus (montée ou descente)' }];
 
@@ -133,13 +139,28 @@ const bounds = (coords: [number, number][]): [[number, number], [number, number]
   return [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]];
 };
 
-export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, pois = [], racePois = [], onAddPoi, onRemovePoi, guides = [], onChangeGuides, ftpWatts }) => {
+export const Map2D3DView: React.FC<Props> = ({
+  activities,
+  selectedActivityId,
+  pois = [],
+  racePois = [],
+  onAddPoi,
+  onRemovePoi,
+  guides = [],
+  onChangeGuides,
+  ftpWatts,
+  activeTab = 'replay'
+}) => {
   const gpsActivities = useMemo(() => activities.filter((a) => a.points.length >= 2), [activities]);
   const [primaryId, setPrimaryId] = useState<string>(selectedActivityId || gpsActivities[0]?.id || '');
   const [compareId, setCompareId] = useState<string>('');
   const [viewMode, setViewMode] = useState<'3d' | '2d'>('3d');
-  const [baseChoice, setBaseChoice] = useState<BaseChoice>('plan');
-  const [baseOpen, setBaseOpen] = useState(false);
+  const [ecoNotice, setEcoNotice] = useState('');
+  useEffect(() => { if (viewMode === '3d') setEcoNotice(''); }, [viewMode]);
+  useEcoGuard(() => mapInstanceRef.current, viewMode === '3d', (why) => { setViewMode('2d'); setEcoNotice(why); });
+  const [baseChoice, setBaseChoice] = useState<BaseChoice>(loadBaseChoice);
+  useEffect(() => { saveBaseChoice(baseChoice); }, [baseChoice]);
+  const [layersOpen, setLayersOpen] = useState(false);
   const [tileError, setTileError] = useState('');
 
   const [cameraMode, setCameraMode] = useState<Camera3DMode>('overview');
@@ -153,10 +174,21 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
   const [poiName, setPoiName] = useState('');
   const [poiNote, setPoiNote] = useState('');
 
-  const [guideId, setGuideId] = useState('');
+  const [guideId, setGuideId] = useState<string>(guides[0]?.id ?? '');
   const [guideMsg, setGuideMsg] = useState('');
   const guideInputRef = useRef<HTMLInputElement | null>(null);
   const guideFitRef = useRef('');
+
+  useEffect(() => {
+    if (!guides.length) {
+      setGuideId('');
+      return;
+    }
+    if (!guideId || !guides.some((g) => g.id === guideId)) {
+      setGuideId(guides[0].id);
+    }
+  }, [guides, guideId]);
+
   const guide = useMemo(() => guides.find((g) => g.id === guideId) ?? null, [guides, guideId]);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
@@ -165,7 +197,6 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
   const markerInstanceRef = useRef<maplibregl.Marker | null>(null);
   const ghostMarkerRef = useRef<maplibregl.Marker | null>(null);
   const bearingRef = useRef(BEARING);
-  // Le cap change d'un point à l'autre : on le lisse (15 % vers la cible, par le plus court chemin) pour que la caméra ne saccade pas
   const smoothBearing = (target?: number) => {
     if (target === undefined || Number.isNaN(target)) return bearingRef.current;
     const diff = ((target - bearingRef.current + 540) % 360) - 180;
@@ -199,7 +230,7 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
   const hasPower = useMemo(() => samples.some((x) => x.power), [samples]);
   const availableMetrics = useMemo(() => metricsFor(primaryTrack?.sport ?? '', hasPower, !!ftpWatts), [primaryTrack?.sport, hasPower, ftpWatts]);
   useEffect(() => { if (!availableMetrics.includes(colorMetric)) setColorMetric(availableMetrics[0]); }, [availableMetrics, colorMetric]);
-  // Référence des couleurs : allure → vitesse moyenne de la sortie ; puissance → FTP
+
   const isSki = ['ski_touring', 'ski_nordic'].includes(primaryTrack?.sport ?? '');
   const bands = isSki ? SKI_BANDS : undefined;
   const metricRef = colorMetric === 'power' ? ftpWatts : primaryTrack?.avgSpeedKmh;
@@ -209,20 +240,31 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
   const [planning, setPlanning] = useState(false);
   const [planPts, setPlanPts] = useState<LonLat[]>([]);
   const planningRef = useRef(false);
-  planningRef.current = planning;
+  planningRef.current = planning && activeTab === 'prepare';
   const posMarkerRef = useRef<maplibregl.Marker | null>(null);
   const posMapRef = useRef<maplibregl.Map | null>(null);
   const [overlays, setOverlays] = useState<OverlayPrefs>(loadOverlays);
   const overlaysRef = useRef(overlays);
   overlaysRef.current = overlays;
 
-  // Fond de carte : « Plan » ou « Photo » au choix de l'utilisateur, fournisseur selon le lieu de la sortie (ou du guidage)
-  const where = samples[0] ?? (guide ? { lon: guide.line[0][0], lat: guide.line[0][1] } : DEFAULT_CENTER);
+  // Ouvrir l'onglet Préparer active directement le tracé sur la carte
+  useEffect(() => {
+    setLayersOpen(false);
+    if (activeTab === 'prepare') setPlanning(true);
+    else setPlanning(false);
+  }, [activeTab]);
+
+  const fallbackView = useMemo(() => initialView({}), []); // dernière position connue, sinon la France
+  const where =
+    activeTab === 'navigate' && guide?.line.length
+      ? { lon: guide.line[0][0], lat: guide.line[0][1] }
+      : samples[0] ?? (guide?.line.length ? { lon: guide.line[0][0], lat: guide.line[0][1] } : fallbackView);
   const whereLon = 'lon' in where ? where.lon : 0;
   const resolvedBase = resolveBase(baseChoice, where.lat, whereLon);
   const france = inFrance(where.lat, whereLon);
+  const online = useOnline();
+  const statusLine = statusChips({ online, gps: 'off', coverage: coverageAt(loadZones(), whereLon, where.lat) });
 
-  // Fantôme : la 2e sortie rejouée en même temps, seulement si c'est le même parcours avec de vraies heures GPS
   const ghost = useMemo(
     () => (primaryTrack && compareTrack && samples.length ? evaluateGhost(primaryTrack, samples, compareTrack) : null),
     [primaryTrack, compareTrack, samples]
@@ -241,7 +283,6 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
     setPlaying(false);
   }, [primaryTrack?.id]);
 
-  // Smooth requestAnimationFrame playback loop
   useEffect(() => {
     if (!playing || totalDurationMs <= 0) return;
     let rafId = 0;
@@ -263,7 +304,6 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
     return () => cancelAnimationFrame(rafId);
   }, [playing, speedMultiplier, totalDurationMs]);
 
-  // Carte MapLibre : recréée seulement quand le fond ou les traces affichées changent
   useEffect(() => {
     if (!mapContainerRef.current) return;
     if (mapInstanceRef.current) {
@@ -294,15 +334,14 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
           }
         : styleOf(resolvedBase),
       center: [start.lon, start.lat],
-      zoom: 13.2,
+      zoom: samples[0] || guide?.line.length ? 13.2 : fallbackView.zoom,
       pitch: viewMode === '3d' ? PITCH : 0,
       bearing: viewMode === '3d' ? BEARING : 0,
-      maxPitch: 75 // le défaut (60) ramenait le PITCH de 62 à 60
+      maxPitch: 75
     });
 
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
 
-    // Sans ce message, un serveur de tuiles indisponible laisse simplement un fond noir
     map.on('error', (e: any) => {
       const src = e?.sourceId;
       if (src === 'terrainDem') setTileError('Relief 3D indisponible (réseau) : la carte reste affichée à plat.');
@@ -319,12 +358,12 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
 
     const el = document.createElement('div');
     el.className = 'relative w-7 h-7 flex items-center justify-center';
-    el.innerHTML = '<span class="absolute inset-0 rounded-full bg-amber-400/50 motion-safe:animate-ping"></span><span class="relative w-5 h-5 rounded-full bg-amber-400 border-2 border-white shadow-[0_0_18px_rgba(251,191,36,0.95)]"></span>'; // texte fixe, aucune donnée utilisateur
+    el.innerHTML = '<span class="absolute inset-0 rounded-full bg-amber-400/50 motion-safe:animate-ping"></span><span class="relative w-5 h-5 rounded-full bg-amber-400 border-2 border-white shadow-[0_0_18px_rgba(251,191,36,0.95)]"></span>';
     markerInstanceRef.current = samples.length ? new maplibregl.Marker({ element: el }).setLngLat([start.lon, start.lat]).addTo(map) : null;
     if (samples.length >= 2) {
       const pin = (txt: string, title: string, cls: string) => {
         const e = document.createElement('div');
-        e.className = `w-6 h-6 rounded-full border-2 border-white text-[11px] font-bold flex items-center justify-center shadow ${cls}`;
+        e.className = `w-6 h-6 rounded-full border-2 border-white text-xs font-bold flex items-center justify-center shadow ${cls}`;
         e.textContent = txt; e.title = title;
         return e;
       };
@@ -338,13 +377,12 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
       ghostMarkerRef.current = new maplibregl.Marker({ element: gEl }).setLngLat([ghostRef.current.samples[0].lon, ghostRef.current.samples[0].lat]).addTo(map);
     }
 
-    // Carte → profil : toucher la trace place le curseur du profil (marqueur et profil restent synchronisés)
     map.on('click', (e) => {
-      if (planningRef.current) { setPlanPts((p) => [...p, [e.lngLat.lng, e.lngLat.lat]]); return; } // mode planification : le toucher pose un point
+      if (planningRef.current) { setPlanPts((p) => [...p, [e.lngLat.lng, e.lngLat.lat]]); return; }
       const i = nearestSampleIndex(samples, e.lngLat.lng, e.lngLat.lat);
       if (i < 0) return;
       const p = map.project([samples[i].lon, samples[i].lat]);
-      if (Math.hypot(p.x - e.point.x, p.y - e.point.y) > 40) return; // loin de la trace : on ignore
+      if (Math.hypot(p.x - e.point.x, p.y - e.point.y) > 40) return;
       setPlaying(false);
       setElapsedMs(samples[i].tMs);
     });
@@ -355,32 +393,29 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
         if (viewMode === '3d') map.setTerrain({ source: 'terrainDem', exaggeration: EXAGGERATION });
       }
       mapLoadedRef.current = true;
-      // Couches IGN (France) : ajoutées masquées ou visibles selon les réglages, sous la trace (insérées avant ses couches)
       for (const o of OVERLAYS) {
         if (!o.url || !overlayAvailable(o, resolvedBase, france)) continue;
         try {
           map.addSource(`ov-${o.id}`, { type: 'raster', tiles: [o.url], tileSize: 256, attribution: o.attribution, maxzoom: 17 });
           map.addLayer({ id: `ov-${o.id}`, type: 'raster', source: `ov-${o.id}`, layout: { visibility: overlaysRef.current.on[o.id] ? 'visible' : 'none' }, paint: { 'raster-opacity': overlaysRef.current.opacity } });
-        } catch { /* la couche est un plus : la carte reste utilisable sans elle */ }
+        } catch { /* optionnel */ }
       }
       if (isPlan(resolvedBase)) {
-        // ombrage du relief : sans lui, le plan reste plat à l'œil même en 3D (inutile sur une photo, qui a ses ombres)
         try {
           map.addSource('hillshadeDem', dem);
           map.addLayer({ id: 'relief-shade', type: 'hillshade', source: 'hillshadeDem', layout: { visibility: overlaysRef.current.on.ombrage ? 'visible' : 'none' }, paint: { 'hillshade-exaggeration': 0.5, 'hillshade-shadow-color': '#0B1120', 'hillshade-highlight-color': '#ffffff', 'hillshade-accent-color': '#64748b' } });
-        } catch { /* l'ombrage est un plus : la trace reste affichée sans lui */ }
+        } catch { /* optionnel */ }
       }
       if (samples.length >= 2) {
         map.addSource('full-route', {
           type: 'geojson',
           data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: samples.map((s) => [s.lon, s.lat, s.ele]) } }
         });
-        // liseré blanc : la trace reste lisible sur un plan clair comme sur une photo
         map.addLayer({ id: 'full-route-ghost', type: 'line', source: 'full-route', paint: { 'line-color': '#ffffff', 'line-width': 9, 'line-opacity': 0.75 } });
         map.addSource('colored-route', { type: 'geojson', data: buildColoredGeoJson(samples, colorMetric, metricRef, bands) });
-        map.addLayer({ id: 'colored-route-layer', type: 'line', source: 'colored-route', paint: { 'line-color': ['get', 'color'], 'line-width': 5.5, 'line-opacity': 0.5 } }); // le reste à parcourir est atténué
+        map.addLayer({ id: 'colored-route-layer', type: 'line', source: 'colored-route', paint: { 'line-color': ['get', 'color'], 'line-width': 5.5, 'line-opacity': 0.5 } });
         map.addSource('progress-route', { type: 'geojson', data: buildColoredGeoJson(samples.slice(0, 1), colorMetric, metricRef, bands) });
-        map.addLayer({ id: 'progress-route-layer', type: 'line', source: 'progress-route', paint: { 'line-color': ['get', 'color'], 'line-width': 6.5 } }); // la partie déjà parcourue, pleine couleur
+        map.addLayer({ id: 'progress-route-layer', type: 'line', source: 'progress-route', paint: { 'line-color': ['get', 'color'], 'line-width': 6.5 } });
 
         if (cameraModeRef.current === 'overview' || viewMode === '2d') {
           map.fitBounds(bounds(samples.map((s) => [s.lon, s.lat])), { padding: 36, pitch: viewMode === '3d' ? 52 : 0, duration: 400 });
@@ -407,14 +442,12 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
     };
   }, [resolvedBase, primaryTrack, compareTrack]);
 
-  // Le fantôme avance à son propre rythme enregistré, sur le même temps écoulé
   useEffect(() => {
     if (!ghost?.ok) return;
     const g = getSampleAtElapsedMs(ghost.samples, elapsedMs);
     if (g) ghostMarkerRef.current?.setLngLat([g.lon, g.lat]);
   }, [elapsedMs, ghost]);
 
-  // Couches : visibilité et transparence changent sans recréer la carte
   useEffect(() => {
     saveOverlays(overlays);
     const map = mapInstanceRef.current;
@@ -427,7 +460,6 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
     }
   }, [overlays]);
 
-  // Bascule 2D / 3D sans recharger les tuiles
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map || !mapLoadedRef.current) return;
@@ -440,7 +472,6 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
     }
   }, [viewMode]);
 
-  // Couleur du tracé : mise à jour sans recréer la carte
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map || !mapLoadedRef.current || samples.length < 2) return;
@@ -448,7 +479,6 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
     if (src) src.setData(buildColoredGeoJson(samples, colorMetric, metricRef, bands));
   }, [colorMetric, samples, metricRef, isSki]);
 
-  // Partie déjà parcourue : redessinée au plus tous les 150 ms (le tracé complet compte jusqu'à 900 segments)
   const progressIdxRef = useRef(0);
   progressIdxRef.current = activeSample?.index ?? 0;
   useEffect(() => {
@@ -466,11 +496,9 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
     return () => clearInterval(id);
   }, [samples, colorMetric, metricRef, isSki, resolvedBase, primaryTrack, compareTrack]);
 
-  // Marqueur et caméra pendant le replay. Déplacer la caméra avant la fin du chargement (avec relief 3D) bloquait
-  // définitivement la boucle de rendu MapLibre : aucune tuile n'était demandée → fond de carte noir
   useEffect(() => {
     const map = mapInstanceRef.current;
-    if (!map || !activeSample || !mapLoadedRef.current) return;
+    if (!map || !activeSample || !mapLoadedRef.current || activeTab !== 'replay') return;
     markerInstanceRef.current?.setLngLat([activeSample.lon, activeSample.lat]);
 
     if (cameraMode === 'follow') {
@@ -490,9 +518,8 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
         duration: 250
       });
     }
-  }, [activeSample, cameraMode, viewMode, samples]);
+  }, [activeSample, cameraMode, viewMode, samples, activeTab]);
 
-  // Parcours de guidage : pointillés roses sur la carte ; cadrage seulement quand on le choisit (pas à chaque redessin)
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map) return;
@@ -513,7 +540,6 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
     else map.once('load', apply);
   }, [guide, resolvedBase, primaryTrack, compareTrack]);
 
-  // Planificateur : ligne et points numérotés (marqueurs HTML), redessinés si la carte est recréée
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map) return;
@@ -536,7 +562,6 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
     return () => ms.forEach((m) => m.remove());
   }, [planPts, resolvedBase, primaryTrack, compareTrack]);
 
-  // Repères automatiques : km, point culminant, départ des montées (marqueurs HTML : pas de police à charger)
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map || !showMarks || samples.length < 2) return;
@@ -564,7 +589,6 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
     return () => ms.forEach((m) => m.remove());
   }, [samples, climbs, showMarks, resolvedBase, primaryTrack, compareTrack]);
 
-  // Points d'intérêt : marqueurs avec fiche (texte brut : les noms viennent aussi de fichiers GPX)
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map || !showPois) return;
@@ -588,7 +612,6 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
     return () => markers.forEach((m) => m.remove());
   }, [pois, racePois, showPois, resolvedBase, primaryTrack, compareTrack]);
 
-  // Point bleu de ma position pendant le guidage (recréé si la carte a été recréée entre-temps)
   const handlePosition = (lat: number, lon: number, center: boolean) => {
     const map = mapInstanceRef.current;
     if (!map) return;
@@ -644,7 +667,6 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     });
 
-    // Profil coloré avec la même métrique et les mêmes couleurs que la trace sur la carte
     const runs: { color: string; points: string[] }[] = [];
     samples.forEach((s, idx) => {
       if (idx === 0) return;
@@ -672,7 +694,6 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
     if (samples.length < 2) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
-    // Même axe que le dessin (index d'échantillon) : le curseur tombe exactement là où on a touché
     setElapsedMs(samples[Math.round(ratio * (samples.length - 1))].tMs);
   };
 
@@ -681,21 +702,26 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
     if (!playing) setCameraMode('follow');
     setPlaying((p) => !p);
   };
-  const overlayBtn = 'px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700 text-slate-100 text-xs font-semibold flex items-center gap-1.5 backdrop-blur';
+
   const chip = (on: boolean) =>
-    `px-3 py-2 rounded-lg text-xs border ${on ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300' : 'border-slate-700 bg-slate-950 text-slate-400'}`;
+    `px-3 py-2 rounded-lg text-xs border ${on ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300' : 'border-slate-700 bg-slate-950 text-slate-300'}`;
   const metric = METRICS.find((m) => m.id === colorMetric) ?? METRICS[0];
+
+  const tabDescription =
+    activeTab === 'prepare'
+      ? 'Touchez la carte pour poser les points du parcours, puis enregistrez-le pour le retrouver en Navigation.'
+      : activeTab === 'navigate'
+      ? 'Choisissez ou importez un parcours enregistré, puis lancez le guidage pour suivre votre trace.'
+      : 'Choisissez une sortie pour lire ses informations, rejouer la trace et toucher le profil d’altitude.';
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-slate-400 pl-12 min-h-[40px]">
-        Votre sortie sur la carte, en relief 3D ou à plat. Touchez la trace pour lire l’altitude et la pente à cet endroit, ou rejouez la sortie plus bas.
-      </p>
+      <p className="text-xs text-slate-300 pl-12 min-h-[40px] flex items-center">{tabDescription}</p>
 
       <div className="relative rounded-2xl overflow-hidden border border-slate-800 bg-slate-900">
         <div ref={mapContainerRef} className="w-full h-[58vh] min-h-[340px] max-h-[620px]" />
 
-        {gpsActivities.length > 0 && (
+        {activeTab === 'replay' && gpsActivities.length > 0 && (
           <select
             aria-label="Choisir une sortie"
             value={primaryTrack?.id || ''}
@@ -708,75 +734,56 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
           </select>
         )}
 
-        <div className="absolute top-2 right-2 z-10 flex flex-col items-end gap-2">
-          <button type="button" onClick={() => setViewMode(viewMode === '3d' ? '2d' : '3d')} className={overlayBtn} aria-label={viewMode === '3d' ? 'Passer en carte à plat' : 'Passer en relief 3D'}>
-            {viewMode === '3d' ? <><Box className="w-3.5 h-3.5" /> 3D</> : <><MapIcon className="w-3.5 h-3.5" /> 2D</>}
-          </button>
-          <button type="button" onClick={() => setBaseOpen((o) => !o)} className={overlayBtn} aria-expanded={baseOpen}>
-            <Layers className="w-3.5 h-3.5" /> Couches
-          </button>
-          {baseOpen && (
-            <div className="rounded-xl bg-slate-950/95 border border-slate-700 p-2.5 space-y-2.5 w-64 max-h-[46vh] overflow-y-auto text-xs">
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Fond de carte">
-                {choicesAt(where.lat, whereLon).map((c) => (
-                  <button type="button" key={c.id} onClick={() => { setBaseChoice(c.id); setBaseOpen(false); }} aria-pressed={baseChoice === c.id} className={chip(baseChoice === c.id)}>{c.label}</button>
-                ))}
-              </div>
-              <p className="text-slate-400">{BASE_LABEL[resolvedBase]}. « Plan » et « Photo » changent de fournisseur selon le lieu de la sortie.</p>
-              <div className="border-t border-slate-800 pt-2 space-y-2" role="group" aria-label="Couches superposées">
-                {OVERLAYS.filter((o) => overlayAvailable(o, resolvedBase, france)).map((o) => (
-                  <div key={o.id}>
-                    <label title={o.hint} className="flex items-center gap-2 min-h-[32px] text-slate-100 font-medium">
-                      <input type="checkbox" checked={overlays.on[o.id]} onChange={(e) => setOverlays((p) => ({ ...p, on: { ...p.on, [o.id as OverlayId]: e.target.checked } }))} className="w-4 h-4 accent-[#00D2FF]" />
-                      {o.label}
-                    </label>
-                    {overlays.on[o.id] && o.id === 'pentes' && <p className="text-slate-400 pl-6">{o.hint}</p>}
-                  </div>
-                ))}
-                {OVERLAYS.some((o) => o.url && overlayAvailable(o, resolvedBase, france)) ? (
-                  <label className="block text-slate-300">Transparence des couches
-                    <input type="range" min={0.2} max={1} step={0.1} value={overlays.opacity} onChange={(e) => setOverlays((p) => ({ ...p, opacity: Number(e.target.value) }))} className="w-full accent-[#00D2FF]" />
-                  </label>
-                ) : <p className="text-slate-500">Pentes et courbes de niveau : France seulement (couches IGN).</p>}
-              </div>
-            </div>
-          )}
-          {onChangeGuides && (
-            <button type="button" onClick={() => setPlanning((v) => !v)} aria-pressed={planning} className={`${overlayBtn} ${planning ? 'ring-2 ring-emerald-400' : ''}`} aria-label="Planifier un parcours sur la carte">
-              <RouteIcon className="w-3.5 h-3.5" /> Planifier
-            </button>
-          )}
-          {onChangeGuides && (
-            <button type="button" onClick={() => guideInputRef.current?.click()} className={overlayBtn} aria-label="Importer un parcours (GPX, KML, TCX ou GeoJSON)">
-              <Upload className="w-3.5 h-3.5" /> Guidage
-            </button>
-          )}
-        </div>
+        <MapControlsOverlay
+          viewMode={viewMode}
+          onToggleViewMode={() => setViewMode((v) => (v === '3d' ? '2d' : '3d'))}
+          layersOpen={layersOpen}
+          onToggleLayers={() => setLayersOpen((o) => !o)}
+          onCloseLayers={() => setLayersOpen(false)}
+          lat={where.lat}
+          lon={whereLon}
+          france={france}
+          baseChoice={baseChoice}
+          resolvedBase={resolvedBase}
+          onSelectBase={setBaseChoice}
+          overlays={overlays}
+          onChangeOverlays={setOverlays}
+          activeTab={activeTab}
+          canEditGuides={!!onChangeGuides}
+          planning={planning}
+          onTogglePlanning={() => setPlanning((v) => !v)}
+          onTriggerImport={() => guideInputRef.current?.click()}
+          onLocate={() => locateOnce().then((p) => handlePosition(p.lat, p.lon, true), (e) => setTileError(e?.message ?? 'Position introuvable.'))}
+        />
+
         <input ref={guideInputRef} type="file" accept={GUIDE_ACCEPT} className="hidden" onChange={(e) => { handleGuideFile(e.target.files?.[0]); e.target.value = ''; }} />
 
-        {gpsActivities.length === 0 && !guide && (
+        {activeTab === 'replay' && gpsActivities.length === 0 && !guide && (
           <p className="absolute left-3 right-24 bottom-3 z-10 rounded-lg bg-slate-950/90 border border-slate-700 text-xs text-slate-300 p-2">
-            Aucune trace GPS pour l’instant. Importez une sortie (fichier GPX, TCX ou FIT) ou ajoutez un parcours de guidage.
+            Aucune trace GPS pour l’instant. Importez une sortie (GPX, TCX ou FIT) ou préparez un parcours dans l’onglet Préparer.
           </p>
         )}
-        {totalDurationMs > 0 && (
+        {activeTab === 'replay' && totalDurationMs > 0 && (
           <button
             type="button"
             onClick={togglePlay}
             aria-label={playing ? 'Mettre le replay en pause' : 'Lancer le replay'}
             className="absolute top-14 left-2 z-10 h-12 min-w-[48px] px-4 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm shadow-lg shadow-black/50 flex items-center justify-center gap-2 active:scale-95 transition"
           >
-            {playing ? <Pause className="w-5 h-5" /> : <><Play className="w-5 h-5" />{elapsedMs === 0 && <span>Rejouer la sortie</span>}</>}
+            {playing ? <Pause className="w-5 h-5" /> : <><Play className="w-5 h-5" />{elapsedMs === 0 && <span>Rejouer</span>}</>}
           </button>
         )}
+        {ecoNotice && <div role="status" className="absolute bottom-12 left-2 right-14 z-10 rounded-lg bg-slate-950/90 border border-amber-400/60 text-amber-200 text-xs font-medium px-3 py-2 flex items-center gap-2"><span className="flex-1">{ecoNotice}{/économe/.test(ecoNotice) ? '' : ' Touchez « 3D » pour le rétablir.'}</span><button type="button" onClick={() => setEcoNotice('')} aria-label="Fermer le message" className="min-h-[44px] min-w-[44px]">✕</button></div>}
+        <MapStatusBar chips={statusLine} className="absolute bottom-2 left-2 right-14 z-10 pointer-events-none" />
         {tileError && (
-          <div role="alert" className="absolute bottom-2 left-2 right-14 z-10 rounded-lg bg-amber-500/90 text-slate-950 text-xs font-medium px-3 py-2">
+          <div role="alert" className="absolute bottom-12 left-2 right-14 z-10 rounded-lg bg-amber-500/90 text-slate-950 text-xs font-medium px-3 py-2">
             {tileError}
           </div>
         )}
       </div>
 
-      {planning && onChangeGuides && (
+      {/* MODE PRÉPARER */}
+      {activeTab === 'prepare' && planning && onChangeGuides && (
         <RoutePlannerPanel
           points={planPts}
           activities={activities}
@@ -792,37 +799,94 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
               if (r.error) return r.error;
               onChangeGuides(r.list);
               setGuideId(g.id);
-              setGuideMsg(`« ${g.name} » enregistré : ${g.distanceKm} km${g.gainM != null ? `, dénivelé positif ${Math.round(g.gainM)} m` : ''}. Touchez « Me guider » pour le suivre.`);
+              setGuideMsg(`« ${g.name} » enregistré (${g.distanceKm} km${g.gainM != null ? `, +${Math.round(g.gainM)} m D+` : ''}). Retrouvez-le dans Navigation.`);
               setPlanning(false);
               setPlanPts([]);
             } catch (e: any) { return e?.message ?? 'Tracé illisible.'; }
           }}
         />
       )}
-      {guideMsg && <p className="text-xs text-slate-300" role="status">{guideMsg}</p>}
-      {guide && !following && (
-        <button type="button" onClick={() => setFollowing(true)} className="w-full min-h-[48px] rounded-xl bg-gradient-to-r from-altyo-cyan to-altyo-blue text-slate-950 text-sm font-semibold flex items-center justify-center gap-2">
-          <Locate className="w-4 h-4" aria-hidden="true" /> Me guider sur « {guide.name} »
-        </button>
-      )}
-      {guide && following && <GuideNavPanel guide={guide} speedKmh={typicalSpeedKmh(activities, primaryTrack?.sport ?? 'trail')} onPosition={handlePosition} onStop={stopFollowing} />}
 
-      {primaryTrack && (
+      {/* MODE NAVIGATION */}
+      {activeTab === 'navigate' && (
+        <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">Parcours de guidage</h3>
+            {onChangeGuides && (
+              <button
+                type="button"
+                onClick={() => guideInputRef.current?.click()}
+                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5"
+              >
+                <Upload className="w-3.5 h-3.5 text-emerald-400" /> Importer un parcours
+              </button>
+            )}
+          </div>
+
+          {guides.length > 0 ? (
+            <select
+              aria-label="Choisir un parcours à suivre"
+              value={guideId}
+              onChange={(e) => {
+                setGuideId(e.target.value);
+                stopFollowing();
+              }}
+              className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100"
+            >
+              {guides.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name} — {g.distanceKm} km{g.gainM != null ? ` · +${Math.round(g.gainM)} m` : ''}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <p className="text-xs text-slate-300">
+              Aucun parcours enregistré pour le moment. Tracez-en un dans l’onglet <strong className="text-slate-200">Préparer</strong> ou importez un fichier GPX/KML/TCX.
+            </p>
+          )}
+
+          {guide && !following && (
+            <button
+              type="button"
+              onClick={() => setFollowing(true)}
+              className="w-full min-h-[48px] rounded-xl bg-gradient-to-r from-altyo-cyan to-altyo-blue text-slate-950 text-sm font-semibold flex items-center justify-center gap-2"
+            >
+              <Locate className="w-4 h-4" aria-hidden="true" /> Me guider sur « {guide.name} »
+            </button>
+          )}
+
+          {guide && following && (
+            <GuideNavPanel
+              guide={guide}
+              speedKmh={typicalSpeedKmh(activities, primaryTrack?.sport ?? 'trail')}
+              onPosition={handlePosition}
+              onStop={stopFollowing}
+            />
+          )}
+        </div>
+      )}
+
+      {guideMsg && <p className="text-xs text-emerald-300" role="status">{guideMsg}</p>}
+
+      {/* MODE HISTORIQUE (rejeu + informations complètes de la sortie) */}
+      {activeTab === 'replay' && primaryTrack && (
         <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
           <div>
             <h3 className="text-sm font-semibold">{primaryTrack.title}</h3>
-            <p className="text-xs text-slate-400">
-              {primaryTrack.distanceKm} km · dénivelé positif {Math.round(primaryTrack.elevationGainM)} m · {fmtDuration(primaryTrack.durationSec)}
+            <p className="text-xs text-slate-300">
+              {primaryTrack.date.slice(0, 10)} · {primaryTrack.distanceKm} km · dénivelé positif +{Math.round(primaryTrack.elevationGainM)} m · {fmtDuration(primaryTrack.durationSec)}
+              {primaryTrack.avgSpeedKmh ? ` · moy ${primaryTrack.avgSpeedKmh} km/h` : ''}
+              {primaryTrack.trainingLoad ? ` · charge ${primaryTrack.trainingLoad}` : ''}
             </p>
           </div>
 
           {activeSample && (
             <dl className="grid grid-cols-2 sm:grid-cols-5 gap-x-3 gap-y-1 text-xs">
-              <div><dt className="text-slate-400">Altitude</dt><dd className="font-semibold">{Math.round(activeSample.ele)} m</dd></div>
-              <div><dt className="text-slate-400">Pente</dt><dd className="font-semibold">{activeSample.slopePct > 0 ? `+${activeSample.slopePct}` : activeSample.slopePct} %</dd></div>
-              <div><dt className="text-slate-400">Distance parcourue</dt><dd className="font-semibold">{activeSample.distKm} km</dd></div>
-              <div><dt className="text-slate-400">Vitesse</dt><dd className="font-semibold">{activeSample.speedKmh} km/h</dd></div>
-              <div><dt className="text-slate-400">Fréquence cardiaque</dt><dd className="font-semibold">{activeSample.hr ? `${activeSample.hr} battements/min` : 'indisponible'}</dd></div>
+              <div><dt className="text-slate-300">Altitude</dt><dd className="font-semibold">{Math.round(activeSample.ele)} m</dd></div>
+              <div><dt className="text-slate-300">Pente</dt><dd className="font-semibold">{activeSample.slopePct > 0 ? `+${activeSample.slopePct}` : activeSample.slopePct} %</dd></div>
+              <div><dt className="text-slate-300">Distance parcourue</dt><dd className="font-semibold">{activeSample.distKm} km</dd></div>
+              <div><dt className="text-slate-300">Vitesse</dt><dd className="font-semibold">{activeSample.speedKmh} km/h</dd></div>
+              <div><dt className="text-slate-300">Fréquence cardiaque</dt><dd className="font-semibold">{activeSample.hr ? `${activeSample.hr} battements/min` : 'indisponible'}</dd></div>
             </dl>
           )}
 
@@ -856,11 +920,11 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
 
               {elevationChart && (
                 <div className="space-y-1">
-                  <div className="flex justify-between text-[11px] text-slate-400">
+                  <div className="flex justify-between text-xs text-slate-300">
                     <span>Profil d’altitude (touchez le graphique pour déplacer le curseur)</span>
                     <span>de {elevationChart.minE} à {elevationChart.maxE} m</span>
                   </div>
-                  {elevationChart.metricMissing && <p className="text-[11px] text-slate-500">Fréquence cardiaque indisponible pour cette trace.</p>}
+                  {elevationChart.metricMissing && <p className="text-xs text-slate-400">Fréquence cardiaque indisponible pour cette trace.</p>}
                   <svg viewBox="0 0 400 72" onClick={handleProfileClick} className="w-full h-20 rounded-xl bg-slate-950 border border-slate-800 cursor-crosshair">
                     <polygon points={elevationChart.areaPolygon} fill="rgba(56, 189, 248, 0.14)" />
                     {elevationChart.climbBands.map((b, i) => <rect key={i} x={b.x} y={0} width={b.w} height={72} fill="rgba(255, 149, 0, 0.13)" />)}
@@ -877,73 +941,76 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
         </div>
       )}
 
-      {primaryTrack && samples.length >= 5 && (
+      {activeTab === 'replay' && primaryTrack && samples.length >= 5 && (
         <TrackInsightsPanel samples={samples} activity={primaryTrack} onSeek={(i) => { setPlaying(false); setElapsedMs(samples[i].tMs); }} />
       )}
-      <details className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-xs [&>*:not(summary)]:mt-3">
-        <summary className="cursor-pointer text-sm font-semibold">Options de la carte</summary>
 
-        <div className="space-y-2">
-          <p className="text-slate-300 font-medium">Couleur de la trace</p>
-          <div className="flex flex-wrap gap-2">
-            {availableMetrics.map((id) => METRICS.find((m) => m.id === id)!).map((m) => (
-              <button type="button" key={m.id} onClick={() => setColorMetric(m.id)} className={chip(colorMetric === m.id)}>{m.label}</button>
-            ))}
-          </div>
-          <label className="flex items-center gap-2 text-slate-300 font-medium"><input type="checkbox" checked={showMarks} onChange={(e) => setShowMarks(e.target.checked)} /> Repères sur la carte (km, montées, point culminant)</label>
-          <ul className="flex flex-wrap gap-x-3 gap-y-1 text-slate-400">
-            {(metric.id === 'slopeBands' && isSki ? SKI_LEGEND : metric.legend).map((l) => (
-              <li key={l.text} className="flex items-center gap-1"><span className="inline-block w-3 h-1.5 rounded" style={{ background: l.color }} aria-hidden="true" />{l.text}</li>
-            ))}
-          </ul>
-        </div>
+      {activeTab === 'replay' && (
+        <details className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-xs [&>*:not(summary)]:mt-3">
+          <summary className="cursor-pointer text-sm font-semibold">Options de la trace et comparaison</summary>
 
-        {gpsActivities.length > 1 && primaryTrack && (
-          <label className="block space-y-1">
-            <span className="text-slate-300 font-medium">Comparer avec une autre sortie (fantôme)</span>
-            <select value={compareId} onChange={(e) => setCompareId(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
-              <option value="">Aucune</option>
-              {gpsActivities.filter((a) => a.id !== primaryTrack.id).map((a) => (
-                <option key={a.id} value={a.id}>{a.title} ({a.distanceKm} km, +{a.elevationGainM} m)</option>
+          <div className="space-y-2">
+            <p className="text-slate-300 font-medium">Couleur de la trace</p>
+            <div className="flex flex-wrap gap-2">
+              {availableMetrics.map((id) => METRICS.find((m) => m.id === id)!).map((m) => (
+                <button type="button" key={m.id} onClick={() => setColorMetric(m.id)} className={chip(colorMetric === m.id)}>{m.label}</button>
               ))}
-            </select>
-          </label>
-        )}
-
-        <div className="space-y-2">
-          <label className="flex items-center gap-2 text-slate-300 font-medium">
-            <input type="checkbox" checked={showPois} onChange={(e) => setShowPois(e.target.checked)} /> Points d’intérêt sur la carte ({pois.length + racePois.length})
-          </label>
-          {showPois && onAddPoi && primaryTrack && (
-            <div className="space-y-1">
-              <p className="text-slate-400">Le point est posé à la position du curseur de la sortie.</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <select value={poiType} onChange={(e) => setPoiType(e.target.value as PoiType)} aria-label="Type de point" className="rounded-lg bg-slate-950 border border-slate-700 px-2 py-2">
-                  {(Object.keys(POI_LABEL) as PoiType[]).map((t) => <option key={t} value={t}>{POI_LABEL[t]}</option>)}
-                </select>
-                <input value={poiName} onChange={(e) => setPoiName(e.target.value)} placeholder="Nom" aria-label="Nom du point" className="rounded-lg bg-slate-950 border border-slate-700 px-2 py-2" />
-                <input value={poiNote} onChange={(e) => setPoiNote(e.target.value)} placeholder="Note (facultatif)" aria-label="Note du point" className="rounded-lg bg-slate-950 border border-slate-700 px-2 py-2" />
-                <button type="button" disabled={!activeSample || !poiName.trim()} onClick={handleAddPoi} className="px-3 py-2 rounded-lg bg-sky-500/20 text-sky-300 disabled:opacity-40">Ajouter ce point</button>
-              </div>
-              {pois.length > 0 && (
-                <ul className="space-y-0.5 text-slate-400">
-                  {pois.map((p) => (
-                    <li key={p.id} className="flex justify-between gap-2">
-                      <span>{POI_LABEL[p.type]} · {p.name} · {p.date}</span>
-                      {onRemovePoi && <button type="button" onClick={() => onRemovePoi(p.id)} className="text-slate-500 hover:text-rose-400">Supprimer</button>}
-                    </li>
-                  ))}
-                </ul>
-              )}
             </div>
-          )}
-        </div>
-      </details>
+            <label className="flex items-center gap-2 text-slate-300 font-medium"><input type="checkbox" checked={showMarks} onChange={(e) => setShowMarks(e.target.checked)} /> Repères sur la carte (km, montées, point culminant)</label>
+            <ul className="flex flex-wrap gap-x-3 gap-y-1 text-slate-300">
+              {(metric.id === 'slopeBands' && isSki ? SKI_LEGEND : metric.legend).map((l) => (
+                <li key={l.text} className="flex items-center gap-1"><span className="inline-block w-3 h-1.5 rounded" style={{ background: l.color }} aria-hidden="true" />{l.text}</li>
+              ))}
+            </ul>
+          </div>
 
-      {primaryTrack && compareTrack && (
+          {gpsActivities.length > 1 && primaryTrack && (
+            <label className="block space-y-1">
+              <span className="text-slate-300 font-medium">Comparer avec une autre sortie (fantôme)</span>
+              <select value={compareId} onChange={(e) => setCompareId(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
+                <option value="">Aucune</option>
+                {gpsActivities.filter((a) => a.id !== primaryTrack.id).map((a) => (
+                  <option key={a.id} value={a.id}>{a.title} ({a.distanceKm} km, +{a.elevationGainM} m)</option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-slate-300 font-medium">
+              <input type="checkbox" checked={showPois} onChange={(e) => setShowPois(e.target.checked)} /> Points d’intérêt sur la carte ({pois.length + racePois.length})
+            </label>
+            {showPois && onAddPoi && primaryTrack && (
+              <div className="space-y-1">
+                <p className="text-slate-300">Le point est posé à la position du curseur de la sortie.</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select value={poiType} onChange={(e) => setPoiType(e.target.value as PoiType)} aria-label="Type de point" className="rounded-lg bg-slate-950 border border-slate-700 px-2 py-2">
+                    {(Object.keys(POI_LABEL) as PoiType[]).map((t) => <option key={t} value={t}>{POI_LABEL[t]}</option>)}
+                  </select>
+                  <input value={poiName} onChange={(e) => setPoiName(e.target.value)} placeholder="Nom" aria-label="Nom du point" className="rounded-lg bg-slate-950 border border-slate-700 px-2 py-2" />
+                  <input value={poiNote} onChange={(e) => setPoiNote(e.target.value)} placeholder="Note (facultatif)" aria-label="Note du point" className="rounded-lg bg-slate-950 border border-slate-700 px-2 py-2" />
+                  <button type="button" disabled={!activeSample || !poiName.trim()} onClick={handleAddPoi} className="px-3 py-2 rounded-lg bg-sky-500/20 text-sky-300 disabled:opacity-40">Ajouter ce point</button>
+                </div>
+                {pois.length > 0 && (
+                  <ul className="space-y-0.5 text-slate-300">
+                    {pois.map((p) => (
+                      <li key={p.id} className="flex justify-between gap-2">
+                        <span>{POI_LABEL[p.type]} · {p.name} · {p.date}</span>
+                        {onRemovePoi && <button type="button" onClick={() => onRemovePoi(p.id)} className="text-slate-400 hover:text-rose-400">Supprimer</button>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+        </details>
+      )}
+
+      {activeTab === 'replay' && primaryTrack && compareTrack && (
         <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2 text-xs">
           <h4 className="font-semibold text-slate-200">Comparaison de deux sorties</h4>
-          <div className="grid grid-cols-4 gap-2 text-slate-400 border-b border-slate-800 pb-1">
+          <div className="grid grid-cols-4 gap-2 text-slate-300 border-b border-slate-800 pb-1">
             <span />
             <span className="text-emerald-400">Sortie affichée</span>
             <span className="text-sky-400">Comparée</span>
@@ -973,7 +1040,7 @@ export const Map2D3DView: React.FC<Props> = ({ activities, selectedActivityId, p
               <strong className="text-emerald-300">{formatGap(gapMs(samples, ghost.samples, elapsedMs) ?? 0)}</strong> (à distance parcourue égale, en proportion).
             </p>
           ) : (
-            ghost && 'reason' in ghost && <p className="pt-1 border-t border-slate-800 text-slate-400">{ghost.reason}</p>
+            ghost && 'reason' in ghost && <p className="pt-1 border-t border-slate-800 text-slate-300">{ghost.reason}</p>
           )}
         </div>
       )}

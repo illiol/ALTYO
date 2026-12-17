@@ -26,7 +26,7 @@ export function AnalysisCockpit({ activities, maxHr, pois = [] }: { activities: 
   const profile = useMemo(() => (s ? profileOf(s.points) : []), [s]);
   const share = useMemo(() => (act ? shareFromActivity(act) : null), [act]);
 
-  if (!s) return <p className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-xs text-slate-400">Aucune sortie avec une trace GPS à analyser. Enregistrez ou importez une sortie.</p>;
+  if (!s) return <p className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-xs text-slate-300">Aucune sortie avec une trace GPS à analyser. Enregistrez ou importez une sortie.</p>;
 
   // Glissé sur le graphique : le curseur de la carte et la ligne de mesures bougent sans repasser par React
   const scrub = (km: number) => {
@@ -58,41 +58,41 @@ export function AnalysisCockpit({ activities, maxHr, pois = [] }: { activities: 
 
       <div className={card}>
         <ElevationProfile profile={profile} height={96} onScrub={scrub} label="Profil d’altitude de la sortie" />
-        <div ref={readout} className="mt-1 min-h-[18px] text-[11px] font-mono text-slate-300" aria-live="off">Glissez le doigt sur le graphique pour suivre le tracé.</div>
+        <div ref={readout} className="mt-1 min-h-[18px] text-xs font-mono text-slate-300" aria-live="off">Glissez le doigt sur le graphique pour suivre le tracé.</div>
       </div>
 
       <ShareCardButton source={share} pois={pois} />
 
       <section aria-label="Synthèse de la sortie" className="grid grid-cols-2 gap-3 text-xs">
         <div className={card}>
-          <div className="text-slate-400">{s.dateLabel}</div>
+          <div className="text-slate-300">{s.dateLabel}</div>
           <div className="font-display text-xl font-bold">{fr(s.totalDistanceKm, 1)} km</div>
           <div className="text-slate-300">+{Math.round(s.totalElevationGainM)} m · {formatDuration(s.totalDurationSec)}</div>
         </div>
         <div className={card}>
-          <div className="text-slate-400">Charge d’entraînement</div>
+          <div className="text-slate-300">Charge d’entraînement</div>
           <div className="font-display text-xl font-bold">{Math.round(s.trainingLoadScore)}</div>
           <div className="text-slate-300">Récupération : indisponible</div>
         </div>
         <div className={card}>
-          <div className="text-slate-400">Efficacité</div>
+          <div className="text-slate-300">Efficacité</div>
           <div className="text-slate-200">Allure <b className="font-mono">{formatPace(avgPace)}</b> /km</div>
           <div className="text-slate-200">VAP <b className="font-mono">{formatPace(s.avgVapSecPerKm)}</b> /km</div>
           <div className="text-slate-200">VAM <b className="font-mono">{s.avgVamMh ? `${s.avgVamMh} m/h` : '—'}</b></div>
         </div>
         <div className={card}>
-          <div className="text-slate-400 mb-1">Zones d’effort</div>
+          <div className="text-slate-300 mb-1">Zones d’effort</div>
           {s.zoneDistributionSec && zoneTotal > 0 ? s.zoneDistributionSec.map((sec, i) => (
-            <div key={i} className="flex items-center gap-1.5 text-[11px] leading-5">
+            <div key={i} className="flex items-center gap-1.5 text-xs leading-5">
               <span className="w-5 text-slate-300">Z{i + 1}</span>
               <span className="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden"><span className="block h-full" style={{ width: `${(sec / zoneTotal) * 100}%`, background: ZONE_COLOR[i] }} /></span>
               <span className="w-9 text-right text-slate-300">{Math.round((sec / zoneTotal) * 100)} %</span>
             </div>
-          )) : <p className="text-slate-500">Fréquence cardiaque ou FC max indisponible.</p>}
+          )) : <p className="text-slate-400">Fréquence cardiaque ou FC max indisponible.</p>}
         </div>
         <div className={`${card} col-span-2`}>
-          <div className="text-slate-400 mb-1">Splits par ascension</div>
-          {s.ascents.length === 0 ? <p className="text-slate-500">Aucune montée d’au moins 40 m détectée.</p> : (
+          <div className="text-slate-300 mb-1">Splits par ascension</div>
+          {s.ascents.length === 0 ? <p className="text-slate-400">Aucune montée d’au moins 40 m détectée.</p> : (
             <ul className="space-y-1">
               {s.ascents.map((a) => (
                 <li key={a.id}>
@@ -106,7 +106,7 @@ export function AnalysisCockpit({ activities, maxHr, pois = [] }: { activities: 
           )}
         </div>
       </section>
-      <p className="text-[11px] text-slate-500">VAP : allure ramenée à plat (modèle de Minetti, course à pied) ; hors course, c’est l’allure mesurée. Récupération : aucune source dans ALTYO.</p>
+      <p className="text-xs text-slate-400">VAP : allure ramenée à plat (modèle de Minetti, course à pied) ; hors course, c’est l’allure mesurée. Récupération : aucune source dans ALTYO.</p>
     </div>
   );
 }

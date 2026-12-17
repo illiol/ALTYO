@@ -11,6 +11,7 @@ const SWATCH: Record<ThemeChoice, string> = {
   glacier: 'linear-gradient(135deg,#F3F8FC 55%,#1E88D6 55%)',
   nuitrouge: 'linear-gradient(135deg,#000000 55%,#E03A2F 55%)',
   papier: 'linear-gradient(135deg,#F2E9D8 55%,#C4572B 55%)',
+  soleil: 'linear-gradient(135deg,#FFFFFF 55%,#000000 55%)',
   auto: 'linear-gradient(135deg,#0B1120 50%,#F1F5FA 50%)'
 };
 

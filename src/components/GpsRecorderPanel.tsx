@@ -15,6 +15,7 @@ import {
 import { isNativeGps, openLocationSettings, watchLocation } from '../lib/locationSource';
 import { idbDelete, idbGet, idbPut } from '../lib/storage';
 import { liveTelemetry } from '../lib/altyoMapData';
+import { NO_REC, recordingBridge, type RecCommand } from '../lib/recordingBridge';
 
 // Chargée à la demande : MapLibre n'est téléchargé que pour l'enregistrement en direct
 const LiveSplitHud = lazy(() => import('./map/LiveSplitHud').then((m) => ({ default: m.LiveSplitHud })));
@@ -45,6 +46,9 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
   const [restored, setRestored] = useState(false);
   const [hud, setHud] = useState(true); // carte plein écran avec tiroir ; « vue classique » la referme
   const stopWatch = useRef<(() => void) | null>(null);
+  const external = useRef(false); // « Naviguer + enregistrer » : les positions viennent du guidage, un seul GPS
+  const [extState, setExtState] = useState(false);
+  const [busError, setBusError] = useState('');
   const lastSave = useRef(0);
   const draftRef = useRef<RecordingDraft | null>(null);
   draftRef.current = draft;
@@ -75,7 +79,7 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
   }, [Boolean(draft)]);
 
   const ensureWatching = async () => {
-    if (stopWatch.current) return true;
+    if (stopWatch.current || external.current) return true;
     setError(null);
     try {
       stopWatch.current = await watchLocation(
@@ -129,6 +133,7 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
     try {
       const activity = finishRecording(draft!);
       stopWatching();
+      external.current = false; setExtState(false);
       onFinish(activity);
       setDraft(null);
       save(null);
@@ -140,11 +145,41 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
   const handleDiscard = () => {
     if (!window.confirm('Supprimer cet enregistrement ? Les points GPS seront perdus.')) return;
     stopWatching();
+    external.current = false; setExtState(false);
     setDraft(null);
     save(null);
   };
 
+  // Commandes du guidage (démarrer, pause, reprise, terminer, positions). Un ref évite de se réabonner à chaque rendu.
+  const cmdRef = useRef<(c: RecCommand) => void>(() => undefined);
+  cmdRef.current = (c) => {
+    const d = draftRef.current;
+    if (c.type === 'start') {
+      if (d) return; // déjà en cours : le guidage ne démarre pas un second enregistrement
+      const nd = startRecording(userId, c.sport, c.title, Date.now());
+      external.current = true; setExtState(true); setBusError('');
+      setDraft(nd); setHud(false); setRestored(false); save(nd);
+    } else if (c.type === 'fix') {
+      if (!external.current || !d) return;
+      setDraft((prev) => (prev ? addFix(prev, c.fix) : prev));
+      if (Date.now() - lastSave.current >= SAVE_EVERY_MS && draftRef.current) save(draftRef.current);
+    } else if (c.type === 'pause') { if (d) handlePause(); }
+    else if (c.type === 'resume') { if (d) handleResume(); }
+    else if (c.type === 'finish') {
+      try { if (d) { const activity = finishRecording(d); stopWatching(); external.current = false; setExtState(false); onFinish(activity); setDraft(null); save(null); } }
+      catch (e: any) { setBusError(e?.message ?? String(e)); }
+    } else if (c.type === 'nav-ended') {
+      if (!external.current) return;
+      external.current = false; setExtState(false);
+      if (d?.status === 'recording') void ensureWatching(); // le guidage s'arrête : l'enregistreur reprend son propre GPS
+    }
+  };
+  useEffect(() => recordingBridge.onCommand((c) => cmdRef.current(c)), []);
+
   const stats = draft ? liveStats(draft, now) : null;
+  useEffect(() => {
+    recordingBridge.publish(draft && stats ? { active: true, status: draft.status, external: extState, movingSec: stats.movingSec, distanceKm: stats.distanceKm, error: busError } : NO_REC);
+  });
   const lost = draft ? isSignalLost(draft, now) : false;
   const tele = draft ? liveTelemetry(draft, now, maxHr) : null;
 
@@ -170,7 +205,7 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
       <h3 className="text-sm font-semibold">Enregistrer une sortie</h3>
 
       {!isNativeGps() && (
-        <p className="text-[11px] text-amber-300">
+        <p className="text-xs text-amber-300">
           Version navigateur : l’enregistrement s’arrête si l’écran se verrouille. Utilisez l’appli Android pour enregistrer en poche.
         </p>
       )}
@@ -214,21 +249,21 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
         <>
           <div className="grid grid-cols-2 gap-3 text-center">
             <div className="rounded-xl bg-slate-950 p-3">
-              <div className="text-[11px] text-slate-400">Temps en mouvement</div>
+              <div className="text-xs text-slate-400">Temps en mouvement</div>
               <div className="text-2xl font-bold font-mono" data-testid="gps-time">{clock(stats!.movingSec)}</div>
             </div>
             <div className="rounded-xl bg-slate-950 p-3">
-              <div className="text-[11px] text-slate-400">Distance</div>
+              <div className="text-xs text-slate-400">Distance</div>
               <div className="text-2xl font-bold font-mono" data-testid="gps-distance">{stats!.distanceKm.toFixed(2)} km</div>
             </div>
             <div className="rounded-xl bg-slate-950 p-3">
-              <div className="text-[11px] text-slate-400">Allure moyenne</div>
+              <div className="text-xs text-slate-400">Allure moyenne</div>
               <div className="text-lg font-semibold font-mono">
                 {stats!.paceMinPerKm ? `${Math.floor(stats!.paceMinPerKm)}:${String(Math.round((stats!.paceMinPerKm % 1) * 60)).padStart(2, '0')} /km` : '—'}
               </div>
             </div>
             <div className="rounded-xl bg-slate-950 p-3">
-              <div className="text-[11px] text-slate-400">Points GPS</div>
+              <div className="text-xs text-slate-400">Points GPS</div>
               <div className="text-lg font-semibold font-mono" data-testid="gps-points">{stats!.points}</div>
             </div>
           </div>

@@ -1,6 +1,14 @@
-# ALTYO V4.7 — Coach Sportif Intelligent Multisport & Cartographie 2D/3D
+# ALTYO V4.41 — Coach Sportif Intelligent Multisport & Cartographie 2D/3D
 
 Application mobile hybride (React + TypeScript + Tailwind + MapLibre GL 3D + Capacitor Android + Supabase).
+
+## Nouveautés V4.39 à V4.41 (carte et navigation)
+- **Mode plein soleil**, boutons à 48 px, bouton « Moi », centre de carte sur la dernière position connue.
+- **Une seule barre de carte** (Parcours · Sortie · Historique), un seul composant « Couches », fond mémorisé.
+- **Hors ligne vérifié** : cartes enregistrées relues dans le cache, écran « Cartes hors ligne », pause/compléter, zone libre (écran).
+- **Guidage** : bandeau à 3 mesures au choix, profil des 5 prochains km coloré par pente, prochaine côte, verrouillage tactile, « Marquer ici », **Naviguer + enregistrer** avec un seul GPS.
+- **Mode économe** : le relief 3D passe à plat si la batterie est faible ou si la carte ralentit.
+- Détail et limites : `PROJECT_STATUS.md` (sections V4.39 à V4.41 et « Architecture de la carte ») ; écarts avec le cahier des charges : Annexe J.
 
 ## Nouveautés V4.6 (Ergonomie, Performance & Fluidité)
 - **Navigation mobile ergonomique en 5 onglets fixes** (`Accueil`, `Plan`, `Activités`, `Forme & Coach`, `Profil`) avec sous-vues claires et zone tactile sécurisée (`safe-area-inset`).

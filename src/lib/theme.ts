@@ -1,8 +1,8 @@
-export type ThemeId = 'tech' | 'clair' | 'foret' | 'glacier' | 'nuitrouge' | 'papier';
+export type ThemeId = 'tech' | 'clair' | 'foret' | 'glacier' | 'nuitrouge' | 'papier' | 'soleil';
 export type ThemeChoice = ThemeId | 'auto';
-export const THEME_LABEL: Record<ThemeChoice, string> = { tech: 'ALTYO Tech (sombre)', clair: 'Clair', foret: 'Forêt (vert profond)', glacier: 'Glacier (clair, bleu glace)', nuitrouge: 'Nuit rouge (noir et rouge)', papier: 'Papier (beige cartographique)', auto: 'Suivre le téléphone' };
+export const THEME_LABEL: Record<ThemeChoice, string> = { tech: 'ALTYO Tech (sombre)', clair: 'Clair', foret: 'Forêt (vert profond)', glacier: 'Glacier (clair, bleu glace)', nuitrouge: 'Nuit rouge (noir et rouge)', papier: 'Papier (beige cartographique)', soleil: 'Plein soleil (blanc, contraste maximal)', auto: 'Suivre le téléphone' };
 const KEY = 'altyo.theme';
-const BAR: Record<ThemeId, string> = { tech: '#0B1120', clair: '#F1F5FA', foret: '#0A1A12', glacier: '#F3F8FC', nuitrouge: '#000000', papier: '#F2E9D8' };
+const BAR: Record<ThemeId, string> = { tech: '#0B1120', clair: '#F1F5FA', foret: '#0A1A12', glacier: '#F3F8FC', nuitrouge: '#000000', papier: '#F2E9D8', soleil: '#FFFFFF' };
 const IDS = Object.keys(BAR) as ThemeId[];
 
 export function getTheme(): ThemeChoice {
@@ -24,4 +24,19 @@ export function setTheme(c: ThemeChoice) {
 export function initTheme() {
   applyTheme();
   if (typeof matchMedia === 'function') matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => { if (getTheme() === 'auto') applyTheme('auto'); });
+}
+
+const PREV_KEY = 'altyo.theme.beforeSun';
+/** Bascule rapide « plein soleil » depuis la carte : se souvient du thème d'avant pour y revenir. Renvoie le thème appliqué. */
+export function toggleSunMode(): ThemeChoice {
+  const cur = getTheme();
+  if (cur !== 'soleil') {
+    try { localStorage.setItem(PREV_KEY, cur); } catch { /* non conservé */ }
+    setTheme('soleil');
+    return 'soleil';
+  }
+  let back: ThemeChoice = 'tech';
+  try { const v = localStorage.getItem(PREV_KEY); if (v === 'auto' || (v && v !== 'soleil' && v in BAR)) back = v as ThemeChoice; } catch { /* défaut */ }
+  setTheme(back);
+  return back;
 }

@@ -25,6 +25,7 @@ export function RacePlanCockpitPanel({
   onSyncNow,
   onUpdatePacingParams,
   onResolveConflict,
+  waypointCount,
 }: Props) {
   const totalMin = Math.round(pacingPlan.totalDurationS / 60);
 

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALTYO 4.7 – Fiche de mise en service pas à pas</title>
+<style>
+  :root { --vert:#059669; --bleu:#0369a1; --orange:#c2410c; --rouge:#b91c1c; --gris:#475569; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 820px; margin: 0 auto; padding: 1.2rem; line-height: 1.6; color: #0f172a; }
+  h1 { font-size: 1.7rem; margin-bottom: .2rem; }
+  h2 { margin-top: 2.4rem; padding-top: .8rem; border-top: 3px solid #e2e8f0; font-size: 1.35rem; }
+  h3 { margin-top: 1.4rem; font-size: 1.08rem; }
+  .sous-titre { color: var(--gris); margin-top: 0; }
+  .duree { display:inline-block; font-size:.8rem; font-weight:600; background:#e0f2fe; color:var(--bleu); padding:.1rem .55rem; border-radius:999px; margin-left:.4rem; vertical-align: middle; }
+  .boite { border-radius: 10px; padding: .8rem 1rem; margin: 1rem 0; }
+  .info { background:#f0f9ff; border-left: 5px solid var(--bleu); }
+  .ok { background:#ecfdf5; border-left: 5px solid var(--vert); }
+  .attention { background:#fff7ed; border-left: 5px solid var(--orange); }
+  .danger { background:#fef2f2; border-left: 5px solid var(--rouge); }
+  code, kbd { font-family: ui-monospace, Consolas, monospace; background:#f1f5f9; padding:.1rem .35rem; border-radius:4px; font-size:.92em; word-break: break-all; }
+  pre { background:#0f172a; color:#e2e8f0; padding:.8rem 1rem; border-radius:8px; overflow-x:auto; font-size:.9rem; }
+  pre code { background:none; color:inherit; padding:0; }
+  ol.etapes > li { margin-bottom: .55rem; }
+  li input[type=checkbox] { transform: scale(1.2); margin-right: .4rem; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .93rem; }
+  th, td { border: 1px solid #cbd5e1; padding: .45rem .6rem; text-align: left; vertical-align: top; }
+  th { background: #f1f5f9; }
+  .public { color: var(--vert); font-weight: 600; }
+  .secret { color: var(--rouge); font-weight: 600; }
+  nav ol { columns: 2; font-size: .95rem; }
+  @media (max-width: 600px) { nav ol { columns: 1; } }
+  @media print { h2 { page-break-before: auto; } .boite, pre, table { page-break-inside: avoid; } }
+</style>
+</head>
+<body>
+
+<h1>ALTYO 4.7 – Mise en service pas à pas</h1>
+<p class="sous-titre">Fiche pour débutant : ce qu'il vous reste à faire pour que tout fonctionne. Temps total : environ 1 h 30, à faire en une ou plusieurs fois.</p>
+
+<div class="boite ok">
+  <strong>Bonne nouvelle :</strong> l'APK fourni (<code>ALTYO-v4.9-debug.apk</code>) fonctionne <strong>dès maintenant</strong> sur votre téléphone, sans aucun réglage, en <strong>mode Démo</strong> ou avec un <strong>compte local</strong> (données gardées sur le téléphone) : plan d'entraînement, import de fichiers GPX/TCX, statistiques, replay 3D, objectifs, sauvegarde.<br>
+  Les étapes de cette fiche servent à activer <strong>3 fonctions en ligne</strong> : le compte en ligne (données sauvegardées sur internet), la <strong>connexion Strava</strong> et le <strong>Coach IA Gemini</strong>.
+</div>
+
+<nav>
+<strong>Sommaire</strong>
+<ol>
+  <li><a href="#fait">Ce que j'ai fait</a></li>
+  <li><a href="#pourquoi">Pourquoi je ne peux pas faire la suite à votre place</a></li>
+  <li><a href="#e0">Étape 0 – Installer l'APK de test</a></li>
+  <li><a href="#e1">Étape 1 – Supabase (la base en ligne) + Google</a></li>
+  <li><a href="#e2">Étape 2 – Application Strava</a></li>
+  <li><a href="#e3">Étape 3 – Clé Gemini</a></li>
+  <li><a href="#e4">Étape 4 – Installer les fonctions serveur</a></li>
+  <li><a href="#e5">Étape 5 – Compiler l'APK final (GitHub)</a></li>
+  <li><a href="#e6">Étape 6 – Tester</a></li>
+  <li><a href="#e7">Étape 7 (option) – Play Store</a></li>
+  <li><a href="#manque">Ce qui ne marche pas encore</a></li>
+  <li><a href="#vigilance">Points de vigilance</a></li>
+  <li><a href="#depannage">Dépannage</a></li>
+  <li><a href="#recap">Récapitulatif des clés</a></li>
+</ol>
+</nav>
+
+<h2 id="fait">1. Ce que j'ai fait</h2>
+<p>J'ai pris la <strong>V4.6</strong> comme base, parce qu'elle contient toutes vos fonctions, et j'y ai ajouté les apports de la V7. Le résultat est la <strong>V4.7</strong>.</p>
+<h3>Bugs corrigés</h3>
+<ul>
+  <li><strong>Le build GitHub ne produisait jamais d'APK</strong> : 4 tests sur 7 échouaient, ce qui arrêtait la compilation.</li>
+  <li><strong>Risque de plantage</strong> des listes de sports, dans 5 écrans (Plan, Objectifs, Profil…).</li>
+  <li><strong>Synchronisation en ligne des séances cassée</strong> : la base refusait les séances ou les dupliquait, et les erreurs étaient cachées.</li>
+  <li><strong>Mode Démo</strong> : aucune séance n'était prévue « aujourd'hui », donc l'accueil était vide.</li>
+  <li><strong>Sécurité</strong> : les jetons d'accès Strava et montres étaient lisibles depuis l'application. Ils ne le sont plus.</li>
+  <li><strong>Script de base de données</strong> : il plantait si on le lançait deux fois. Il peut maintenant être relancé sans risque.</li>
+  <li><strong>Carte 3D sans fond de plan</strong> : la caméra bougeait avant la fin du chargement, ce qui bloquait le dessin de la carte. Aucune tuile n'était jamais demandée.</li>
+</ul>
+<h3>Ajouts</h3>
+<ul>
+  <li><strong>Connexion Google</strong>, en plus de la connexion par e-mail et mot de passe.</li>
+  <li><strong>Fonds de carte IGN</strong> (Plan IGN par défaut et Photo IGN), avec un message si un fond ne se charge pas.</li>
+  <li><strong>Vraie connexion Strava</strong> : bouton « Connecter » (Profil → Montres &amp; Apps). Vos activités des 90 derniers jours sont importées avec leur trace GPS et leur fréquence cardiaque, puis les nouvelles à chaque reconnexion.</li>
+  <li><strong>Coach IA Gemini</strong> (Forme &amp; Coach → Coach IA) : il analyse votre dernière activité et vous écrivez votre difficulté (« mollet douloureux », « pas dispo jeudi »…). Il propose alors comment adapter vos prochaines séances.</li>
+  <li><strong>Version Play Store signée</strong>, préparée dans GitHub.</li>
+  <li><strong>Politique de confidentialité en français</strong>, conforme à ce que fait l'appli.</li>
+  <li>Script SQL unique à copier-coller : <code>supabase/INSTALL_SQL_EDITOR.sql</code>.</li>
+</ul>
+<p><strong>Vérifié :</strong> 8 tests automatiques, tous les écrans ouverts sans erreur dans un navigateur, le script SQL testé deux fois sur une vraie base PostgreSQL, l'APK compilé.<br>
+<strong>Non vérifié :</strong> les fonctions serveur (Strava, Gemini) n'ont jamais tourné, car il faut votre projet Supabase et vos clés. L'étape 6 sert à les tester.</p>
+
+<h2 id="pourquoi">2. Pourquoi je ne peux pas faire la suite à votre place</h2>
+<p>Chaque étape demande de <strong>créer un compte à votre nom</strong>, d'accepter des conditions d'utilisation, parfois de valider un e-mail ou un code reçu par SMS. Je n'ai pas accès à vos comptes, et je ne dois pas en créer en votre nom. Les clés secrètes ne doivent pas non plus passer par une conversation.</p>
+<p><strong>En revanche</strong>, une fois l'étape 1 faite, vous pouvez m'envoyer les 3 valeurs <span class="public">publiques</span> (adresse Supabase, clé anon, Client ID Strava). Je vous recompile alors l'APK final et vous évitez l'étape 5.</p>
+
+<h2 id="e0">3. Étape 0 – Installer l'APK de test <span class="duree">5 min</span></h2>
+<ol class="etapes">
+  <li>Envoyez-vous le fichier <code>ALTYO-v4.9-debug.apk</code> sur le téléphone Android (par e-mail, Google Drive ou câble USB).</li>
+  <li>Sur le téléphone, ouvrez le fichier dans l'application <em>Fichiers</em> ou <em>Téléchargements</em>.</li>
+  <li>Android affiche « Pour votre sécurité, l'installation d'applications inconnues est bloquée » : touchez <strong>Paramètres</strong>, activez <strong>Autoriser cette source</strong>, puis revenez en arrière.</li>
+  <li>Touchez <strong>Installer</strong>. Si Google Play Protect avertit « Appli non vérifiée », choisissez <strong>Plus de détails → Installer quand même</strong>. C'est normal pour une application qui ne vient pas du Play Store.</li>
+  <li>Ouvrez ALTYO, puis <strong>Explorer le Mode Démo</strong> pour découvrir l'appli, ou <strong>Créer un compte</strong>, qui sera local tant que l'étape 5 n'est pas faite.</li>
+</ol>
+
+<h2 id="e1">4. Étape 1 – Supabase, la base de données en ligne <span class="duree">20 min</span></h2>
+<p>Supabase stocke les comptes et les données, et fait tourner les petites fonctions serveur (Strava, Gemini). L'offre gratuite suffit.</p>
+
+<h3>1a. Créer le compte et le projet</h3>
+<ol class="etapes">
+  <li><input type="checkbox"> Allez sur <strong>supabase.com</strong> → <strong>Start your project</strong>. Inscrivez-vous, par exemple avec « Continue with GitHub » si vous créez d'abord le compte GitHub de l'étape 5, ou avec votre e-mail.</li>
+  <li><input type="checkbox"> Cliquez sur <strong>New project</strong>. Remplissez :
+    <ul>
+      <li><strong>Name</strong> : <code>altyo</code></li>
+      <li><strong>Database Password</strong> : cliquez sur <em>Generate a password</em>, puis <strong>notez-le précieusement</strong>, il sera demandé à l'étape 4.</li>
+      <li><strong>Region</strong> : choisissez une région <strong>Europe</strong> (Paris ou Francfort), c'est important pour le RGPD.</li>
+    </ul>
+  </li>
+  <li><input type="checkbox"> Cliquez sur <strong>Create new project</strong> et attendez environ 2 minutes.</li>
+</ol>
+
+<h3>1b. Créer les tables</h3>
+<ol class="etapes">
+  <li><input type="checkbox"> Dans le menu de gauche, ouvrez <strong>SQL Editor</strong>.</li>
+  <li><input type="checkbox"> Sur votre ordinateur, ouvrez le fichier <code>supabase/INSTALL_SQL_EDITOR.sql</code> du projet avec le Bloc-notes, sélectionnez tout (<kbd>Ctrl</kbd>+<kbd>A</kbd>) et copiez (<kbd>Ctrl</kbd>+<kbd>C</kbd>).</li>
+  <li><input type="checkbox"> Collez-le dans l'éditeur Supabase, puis cliquez sur <strong>Run</strong>, en bas à droite.</li>
+  <li><input type="checkbox"> Le message attendu est <em>« Success. No rows returned »</em>. Pour vérifier : menu <strong>Table Editor</strong>, vous devez voir des tables <code>altyo_activities</code>, <code>altyo_sessions</code>… Si Supabase affiche un avertissement sur une opération destructive (<em>destructive operation</em>), confirmez : c'est le nettoyage d'une ancienne règle d'accès.</li>
+</ol>
+
+<h3>1c. Simplifier l'inscription <span class="duree">recommandé</span></h3>
+<div class="boite attention">
+  Par défaut, Supabase envoie un e-mail de confirmation à chaque inscription. Mais son service d'e-mails gratuit est très limité : il n'envoie qu'à quelques adresses autorisées et seulement quelques messages par heure. Vos amis ne recevraient donc pas l'e-mail.
+</div>
+<ol class="etapes">
+  <li><input type="checkbox"> Menu <strong>Authentication</strong> → <strong>Sign In / Providers</strong>, ou <em>Providers</em> selon la version → <strong>Email</strong>.</li>
+  <li><input type="checkbox"> Désactivez <strong>Confirm email</strong>, puis <strong>Save</strong>.</li>
+</ol>
+<p>Conséquence : n'importe qui ayant l'APK peut créer un compte avec une adresse e-mail non vérifiée. C'est acceptable pour un petit groupe privé.</p>
+
+<h3>1d. Récupérer l'adresse et la clé publique</h3>
+<ol class="etapes">
+  <li><input type="checkbox"> Cliquez sur le bouton <strong>Connect</strong> en haut de la page, ou allez dans <strong>Project Settings → API Keys</strong> (ou <em>Data API</em>).</li>
+  <li><input type="checkbox"> Notez :
+    <ul>
+      <li><strong>Project URL</strong>, sous la forme <code>https://abcdefgh.supabase.co</code> : c'est <code>VITE_SUPABASE_URL</code>.</li>
+      <li>La clé <strong>anon public</strong> (longue, commence par <code>eyJ…</code>) ou <strong>Publishable key</strong> (commence par <code>sb_publishable_…</code>) : c'est <code>VITE_SUPABASE_ANON_KEY</code>.</li>
+      <li>La <strong>Reference ID</strong> du projet, c'est-à-dire les lettres <code>abcdefgh</code> de l'adresse : elle sert à l'étape 4.</li>
+    </ul>
+  </li>
+</ol>
+<div class="boite danger"><strong>Ne copiez jamais</strong> la clé <code>service_role</code> ni la <em>Secret key</em> dans l'application, sur GitHub ou dans une conversation. Elles donnent un accès total à la base.</div>
+
+<h3>1e. Connexion Google <span class="duree">15 min, optionnel</span></h3>
+<p>À faire uniquement si vous voulez le bouton « Continuer avec Google ». La connexion par e-mail fonctionne sans.</p>
+<ol class="etapes">
+  <li><input type="checkbox"> Allez sur <strong>console.cloud.google.com</strong> et connectez-vous avec votre compte Google. En haut, cliquez sur le sélecteur de projet → <strong>Nouveau projet</strong> → nom <code>ALTYO</code> → <strong>Créer</strong>, puis sélectionnez ce projet.</li>
+  <li><input type="checkbox"> Menu ☰ → <strong>API et services</strong> → <strong>Écran de consentement OAuth</strong> (selon la version : <em>Google Auth Platform</em>) → <strong>Commencer</strong>. Remplissez :
+    <ul>
+      <li><strong>Nom de l'application</strong> : <code>ALTYO</code> ; <strong>adresse e-mail d'assistance</strong> : la vôtre.</li>
+      <li><strong>Audience</strong> : <strong>Externe</strong>.</li>
+      <li>Coordonnées : votre e-mail, puis acceptez et créez.</li>
+    </ul>
+  </li>
+  <li><input type="checkbox"> Rubrique <strong>Audience</strong> → <strong>Utilisateurs tests</strong> → <strong>Ajouter des utilisateurs</strong> : ajoutez votre adresse Gmail et celles de vos testeurs. Tant que l'application est « en test », <strong>seules ces adresses peuvent se connecter</strong> (100 au maximum), ce qui convient bien à une bêta privée.</li>
+  <li><input type="checkbox"> Rubrique <strong>Clients</strong> (ou <em>Identifiants → Créer des identifiants → ID client OAuth</em>) → <strong>Créer un client</strong> :
+    <ul>
+      <li><strong>Type d'application</strong> : <strong>Application Web</strong> (et non Android : c'est Supabase qui dialogue avec Google).</li>
+      <li><strong>URI de redirection autorisés</strong> → <strong>Ajouter un URI</strong> : <code>https://VOTRE_REFERENCE_ID.supabase.co/auth/v1/callback</code>. Supabase affiche l'adresse exacte à copier à l'étape suivante, sous le nom <em>Callback URL</em>.</li>
+    </ul>
+    Cliquez sur <strong>Créer</strong>, puis copiez l'<strong>ID client</strong> et le <strong>code secret du client</strong> (<span class="secret">secret</span>).
+  </li>
+  <li><input type="checkbox"> Dans Supabase : <strong>Authentication → Sign In / Providers → Google</strong> → activez <strong>Enable Sign in with Google</strong>, collez l'ID client et le code secret → <strong>Save</strong>.</li>
+  <li><input type="checkbox"> Dans Supabase : <strong>Authentication → URL Configuration → Redirect URLs → Add URL</strong> : <code>com.altyo.outdoor://oauth-callback</code> → <strong>Save</strong>. <strong>Sans cette ligne, Google renvoie vers une page d'erreur au lieu de revenir dans l'appli.</strong></li>
+</ol>
+<p>Le bouton « Continuer avec Google » n'apparaît que dans un APK compilé avec les clés Supabase (étape 5).</p>
+
+<h3>1f. Connexion Apple <span class="duree">30 min, optionnel, payant</span></h3>
+<p>À faire uniquement si vous voulez le bouton « Continuer avec Apple ». Il faut un <strong>compte Apple Developer (99 $/an)</strong>. Je n'ai pas pu revérifier ces écrans (sites Apple et Supabase bloqués depuis mon environnement) : les intitulés peuvent varier légèrement.</p>
+<ol class="etapes">
+  <li><input type="checkbox"> Sur <strong>developer.apple.com</strong> → <strong>Certificates, Identifiers &amp; Profiles</strong> → <strong>Identifiers</strong> : créez un <strong>App ID</strong> (ex. <code>com.altyo.outdoor</code>) avec la capacité <strong>Sign in with Apple</strong>.</li>
+  <li><input type="checkbox"> Toujours dans <strong>Identifiers</strong>, créez un <strong>Services ID</strong> (ex. <code>com.altyo.outdoor.signin</code>), activez <strong>Sign in with Apple</strong> → <strong>Configure</strong> : domaine <code>VOTRE_REFERENCE_ID.supabase.co</code>, Return URL <code>https://VOTRE_REFERENCE_ID.supabase.co/auth/v1/callback</code>.</li>
+  <li><input type="checkbox"> Rubrique <strong>Keys</strong> : créez une clé avec <strong>Sign in with Apple</strong> et téléchargez le fichier <code>.p8</code> (<span class="secret">secret</span>, téléchargeable une seule fois). Notez aussi le <strong>Key ID</strong> et votre <strong>Team ID</strong>.</li>
+  <li><input type="checkbox"> Dans Supabase : <strong>Authentication → Sign In / Providers → Apple</strong> → activez-le, Client ID = le Services ID, et la clé secrète générée à partir du <code>.p8</code> (Supabase indique comment la produire) → <strong>Save</strong>. <strong>Cette clé expire au bout de 6 mois</strong> : notez la date pour la renouveler.</li>
+  <li><input type="checkbox"> L'adresse <code>com.altyo.outdoor://oauth-callback</code> doit figurer dans <strong>Redirect URLs</strong> (déjà fait en 1e).</li>
+  <li><input type="checkbox"> Sur GitHub (étape 5b), onglet <strong>Variables</strong> (et non Secrets) : créez <code>VITE_APPLE_SIGNIN</code> = <code>1</code>, puis recompilez. Sans cette variable, le bouton Apple reste caché.</li>
+</ol>
+
+<h3>1g. Connexion Strava <span class="duree">2 min</span></h3>
+<p>Le bouton « Continuer avec Strava » utilise l'application Strava de l'étape 2 et la fonction <code>strava-login</code> (étape 4c). Strava ne fournit pas d'e-mail : un compte ALTYO créé avec Strava n'a pas d'adresse e-mail réelle. Si vous avez déjà relié Strava à un compte ALTYO (Montres &amp; Apps), « Continuer avec Strava » ouvre ce compte-là.</p>
+
+<h2 id="e2">5. Étape 2 – Créer l'application Strava <span class="duree">5 min</span></h2>
+<ol class="etapes">
+  <li><input type="checkbox"> Connecté à votre compte Strava sur un ordinateur, allez sur <strong>strava.com/settings/api</strong>.</li>
+  <li><input type="checkbox"> Remplissez le formulaire :
+    <ul>
+      <li><strong>Application Name</strong> : <code>ALTYO</code></li>
+      <li><strong>Category</strong> : <em>Training</em></li>
+      <li><strong>Website</strong> : n'importe quelle adresse valide, par exemple celle de votre futur dépôt GitHub.</li>
+      <li><strong>Authorization Callback Domain</strong> : <code>oauth-callback</code></li>
+    </ul>
+  </li>
+  <li><input type="checkbox"> Ajoutez une icône si Strava la demande, acceptez les conditions et créez l'application.</li>
+  <li><input type="checkbox"> Notez le <strong>Client ID</strong> (un nombre, <span class="public">public</span>) et le <strong>Client Secret</strong> (cliquez sur « Show », <span class="secret">secret</span>).</li>
+</ol>
+<div class="boite attention">
+  <strong>À savoir :</strong> Strava limite généralement une nouvelle application au <strong>seul propriétaire</strong> (vous). Pour que d'autres personnes connectent leur compte Strava, il faut demander une augmentation de capacité (<em>athlete capacity</em>) via le formulaire développeur Strava. Je n'ai pas pu consulter leur site pour confirmer la démarche actuelle.
+</div>
+
+<h2 id="e3">6. Étape 3 – Créer la clé Gemini <span class="duree">3 min</span></h2>
+<ol class="etapes">
+  <li><input type="checkbox"> Allez sur <strong>aistudio.google.com</strong> et connectez-vous avec un compte Google.</li>
+  <li><input type="checkbox"> Cliquez sur <strong>Get API key</strong> → <strong>Create API key</strong>.</li>
+  <li><input type="checkbox"> Copiez la clé, qui commence en général par <code>AIza…</code>. Elle est <span class="secret">secrète</span>.</li>
+</ol>
+
+<h2 id="e4">7. Étape 4 – Installer les fonctions serveur <span class="duree">20 min</span></h2>
+
+<h3>4a. Enregistrer les 3 secrets dans Supabase</h3>
+<ol class="etapes">
+  <li><input type="checkbox"> Dans Supabase : menu <strong>Edge Functions</strong> → <strong>Secrets</strong>, ou <em>Project Settings → Edge Functions</em>.</li>
+  <li><input type="checkbox"> Ajoutez ces 3 secrets, un par ligne (nom à gauche, valeur à droite) :
+    <table>
+      <tr><th>Nom (exactement)</th><th>Valeur</th></tr>
+      <tr><td><code>STRAVA_CLIENT_ID</code></td><td>le Client ID Strava (étape 2)</td></tr>
+      <tr><td><code>STRAVA_CLIENT_SECRET</code></td><td>le Client Secret Strava (étape 2)</td></tr>
+      <tr><td><code>GEMINI_API_KEY</code></td><td>la clé Gemini (étape 3)</td></tr>
+    </table>
+  </li>
+  <li><input type="checkbox"> Cliquez sur <strong>Save</strong>. Les autres valeurs (adresse et clés Supabase) sont fournies automatiquement aux fonctions.</li>
+</ol>
+
+<h3>4b. Installer Node.js sur votre ordinateur</h3>
+<ol class="etapes">
+  <li><input type="checkbox"> Allez sur <strong>nodejs.org</strong>, téléchargez la version <strong>LTS</strong> et installez-la (Suivant → Suivant → Terminer).</li>
+  <li><input type="checkbox"> Décompressez <code>ALTYO-v4.9-projet.zip</code>, par exemple dans <code>Documents\altyo</code>.</li>
+  <li><input type="checkbox"> Ouvrez un terminal <strong>dans ce dossier</strong>. Sous Windows : ouvrez le dossier dans l'Explorateur, cliquez dans la barre d'adresse, tapez <code>cmd</code> puis <kbd>Entrée</kbd>.</li>
+</ol>
+
+<h3>4c. Envoyer les fonctions sur Supabase</h3>
+<p>Tapez ces commandes une par une et validez chacune avec <kbd>Entrée</kbd> :</p>
+<pre><code>npx supabase login</code></pre>
+<p>Un navigateur s'ouvre : autorisez l'accès, puis revenez au terminal.</p>
+<pre><code>npx supabase link --project-ref VOTRE_REFERENCE_ID</code></pre>
+<p>Remplacez <code>VOTRE_REFERENCE_ID</code> par les lettres notées à l'étape 1d. Si le mot de passe de la base est demandé, saisissez celui de l'étape 1a. Les caractères ne s'affichent pas pendant la saisie, c'est normal.</p>
+<pre><code>npx supabase functions deploy strava-oauth
+npx supabase functions deploy strava-sync
+npx supabase functions deploy gemini-coach
+npx supabase functions deploy strava-webhook --no-verify-jwt
+npx supabase functions deploy strava-login</code></pre>
+<p>Chaque commande doit se terminer par <em>« Deployed Functions… »</em>. Vérification : dans Supabase → <strong>Edge Functions</strong>, les 5 fonctions apparaissent.</p>
+<div class="boite info">
+  Si une commande parle de <strong>Docker</strong>, relancez-la en ajoutant <code>--use-api</code> à la fin, par exemple <code>npx supabase functions deploy strava-sync --use-api</code>.<br>
+  <strong>Ne déployez pas</strong> <code>wearables-oauth</code> ni <code>wearables-webhook</code> : ce sont d'anciennes ébauches qui ne fonctionnent pas.
+</div>
+
+<h3>4d. Recevoir les séances Strava dès leur création <span class="duree">5 min, une seule fois</span></h3>
+<ol class="etapes">
+  <li><input type="checkbox"> Si la base a été créée avant la v4.8 : Supabase → <strong>SQL Editor</strong>, collez le contenu de <code>supabase/migrations/20261215_altyo_v48_strava_inbox.sql</code>, puis <strong>Run</strong>.</li>
+  <li><input type="checkbox"> Choisissez un mot de passe de votre invention (lettres et chiffres, 20 caractères), puis ajoutez-le comme secret Supabase sous le nom <code>STRAVA_VERIFY_TOKEN</code> (même écran qu'en 4a).</li>
+  <li><input type="checkbox"> Dans le terminal, tapez sur une seule ligne, en remplaçant les 4 valeurs en majuscules :
+<pre><code>curl -X POST https://www.strava.com/api/v3/push_subscriptions -F client_id=VOTRE_CLIENT_ID -F client_secret=VOTRE_CLIENT_SECRET -F callback_url=https://VOTRE_REFERENCE_ID.supabase.co/functions/v1/strava-webhook -F verify_token=VOTRE_STRAVA_VERIFY_TOKEN</code></pre>
+  Réponse attendue : <code>{"id":…}</code>. Strava n'accepte qu'un abonnement par application.</li>
+</ol>
+<div class="boite attention">Cette commande contient le Client Secret : tapez-la uniquement dans votre terminal, ne la copiez ni dans un message ni dans un fichier. Je n'ai pas pu revérifier cette commande sur la documentation Strava (site bloqué depuis mon environnement) : en cas d'erreur, envoyez-moi le message sans le secret.</div>
+
+<h2 id="e5">8. Étape 5 – Compiler l'APK final <span class="duree">15 min</span></h2>
+<div class="boite ok"><strong>Raccourci :</strong> envoyez-moi l'adresse Supabase, la clé anon et le Client ID Strava (ces 3 valeurs sont publiques) : je compile l'APK pour vous et vous pouvez sauter cette étape.</div>
+<p>Pour le faire vous-même avec GitHub, qui compile l'APK gratuitement :</p>
+<h3>5a. Créer le dépôt</h3>
+<ol class="etapes">
+  <li><input type="checkbox"> Créez un compte sur <strong>github.com</strong> (Sign up).</li>
+  <li><input type="checkbox"> Installez <strong>GitHub Desktop</strong> (desktop.github.com) et connectez-vous. C'est plus simple que l'envoi par le site, qui est limité à 100 fichiers alors que le projet en compte environ 115.</li>
+  <li><input type="checkbox"> Dans GitHub Desktop : <strong>File → Add local repository</strong> → choisissez le dossier <code>altyo</code> décompressé. Quand il propose « create a repository », acceptez → <strong>Create repository</strong>.</li>
+  <li><input type="checkbox"> Cliquez sur <strong>Publish repository</strong> et <strong>laissez cochée « Keep this code private »</strong>.</li>
+</ol>
+<h3>5b. Ajouter les secrets de compilation</h3>
+<ol class="etapes">
+  <li><input type="checkbox"> Sur github.com, ouvrez votre dépôt → <strong>Settings</strong> → <strong>Secrets and variables</strong> → <strong>Actions</strong> → <strong>New repository secret</strong>.</li>
+  <li><input type="checkbox"> Créez ces 3 secrets :
+    <table>
+      <tr><th>Name</th><th>Secret</th></tr>
+      <tr><td><code>VITE_SUPABASE_URL</code></td><td>Project URL (1d)</td></tr>
+      <tr><td><code>VITE_SUPABASE_ANON_KEY</code></td><td>clé anon / publishable (1d)</td></tr>
+      <tr><td><code>VITE_STRAVA_CLIENT_ID</code></td><td>Client ID Strava (2)</td></tr>
+    </table>
+  </li>
+</ol>
+<h3>5c. Lancer la compilation et récupérer l'APK</h3>
+<ol class="etapes">
+  <li><input type="checkbox"> Onglet <strong>Actions</strong> → à gauche <strong>Build ALTYO V4.7 APK</strong> → bouton <strong>Run workflow</strong> → <strong>Run workflow</strong>.</li>
+  <li><input type="checkbox"> Attendez la coche verte, en général 5 à 10 minutes. Une croix rouge signale une erreur : cliquez dessus et envoyez-moi le message.</li>
+  <li><input type="checkbox"> Cliquez sur l'exécution terminée, puis tout en bas, dans <strong>Artifacts</strong>, sur <strong>ALTYO-V4.7-debug-apk</strong>. Vous obtenez un .zip qui contient l'APK.</li>
+  <li><input type="checkbox"> Installez-le comme à l'étape 0. Il remplace la version de test, et vos données locales sont conservées.</li>
+</ol>
+
+<h2 id="e6">9. Étape 6 – Tester que tout marche <span class="duree">10 min</span></h2>
+<ol class="etapes">
+  <li><input type="checkbox"> <strong>Compte en ligne</strong> : en bas de l'écran de connexion doit s'afficher « <em>Synchronisation Cloud Supabase active</em> ». Si vous voyez « Mode local hors-ligne actif », l'APK a été compilé sans les clés Supabase. Choisissez <strong>Créer un compte</strong> (e-mail et mot de passe), puis connectez-vous. Dans Supabase → <strong>Authentication → Users</strong>, votre compte apparaît.</li>
+  <li><input type="checkbox"> <strong>Google</strong> (si étape 1e faite) : déconnectez-vous, puis <strong>Continuer avec Google</strong>. Choisissez votre compte : l'appli doit revenir d'elle-même sur l'accueil.</li>
+  <li><input type="checkbox"> <strong>Apple</strong> (si étape 1f faite) : même test avec <strong>Continuer avec Apple</strong>.</li>
+  <li><input type="checkbox"> <strong>Strava</strong> : déconnectez-vous, puis <strong>Continuer avec Strava</strong> et autorisez : l'appli revient sur l'accueil, et vos activités Strava arrivent toutes seules. Dans Supabase → <strong>Authentication → Users</strong>, un compte <code>strava-…@strava.altyo.invalid</code> apparaît (sauf si Strava était déjà relié à un compte).</li>
+  <li><input type="checkbox"> <strong>Carte</strong> : Activités → Carte &amp; Replay 3D. Le Plan IGN doit s'afficher en relief, puis testez les autres fonds.</li>
+  <li><input type="checkbox"> <strong>Synchronisation</strong> : importez un fichier GPX. Dans Supabase → <strong>Table Editor → altyo_activities</strong>, une ligne apparaît.</li>
+  <li><input type="checkbox"> <strong>Strava</strong> : Profil → Montres &amp; Apps → Strava → <strong>Connecter</strong>. Autorisez sur la page Strava, et l'appli revient d'elle-même avec « Strava synchronisé : N nouvelle(s) activité(s) ».</li>
+  <li><input type="checkbox"> <strong>Synchro automatique</strong> : enregistrez une sortie avec la montre ; une fois arrivée dans Strava, rouvrez ALTYO : elle apparaît sans rien toucher.</li>
+  <li><input type="checkbox"> <strong>Coach Gemini</strong> : Forme &amp; Coach → Coach IA. Écrivez une difficulté, puis <strong>Demander au Coach Gemini</strong> : une réponse en quelques puces doit s'afficher.</li>
+</ol>
+
+<h2 id="e7">10. Étape 7 (optionnelle) – Publier sur le Play Store</h2>
+<ol class="etapes">
+  <li>Créez un compte <strong>Google Play Console</strong> (25 $ une seule fois, avec vérification d'identité).</li>
+  <li>Créez votre <strong>clé de signature</strong> avec Android Studio (<em>Build → Generate Signed Bundle → Create new…</em>) ou avec la commande indiquée dans le README. <strong>Sauvegardez-la en 2 endroits</strong> : sans elle, vous ne pourrez plus publier de mise à jour.</li>
+  <li>Ajoutez les secrets GitHub <code>ALTYO_KEYSTORE_BASE64</code> et <code>ALTYO_KEYSTORE_PASSWORD</code> (voir le README). Le workflow produit alors <code>app-release.aab</code>, à envoyer au Play Store.</li>
+  <li>Complétez les passages entre <code>[crochets]</code> de <code>PRIVACY_POLICY.md</code> et publiez-la en ligne (Google Sites ou GitHub Pages) : le Play Store exige une adresse.</li>
+  <li>Il faut aussi une icône. Envoyez-moi votre logo et je l'intègre.</li>
+  <li>Pour un compte développeur personnel récent, Google exige en général un <strong>test fermé avec au moins 12 testeurs pendant 14 jours</strong> avant la publication publique. Pour un petit groupe, la distribution par APK ou un test fermé peut suffire.</li>
+</ol>
+
+<h2 id="manque">11. Ce qui ne fonctionne pas encore</h2>
+<table>
+  <tr><th>Fonction</th><th>État</th><th>Ce qu'il faudrait</th></tr>
+  <tr><td>Garmin, Polar, Coros, Suunto, Wahoo, Fitbit, Withings, Oura, Whoop, Ultrahuman</td><td>Import par <strong>fichier GPX/TCX</strong> uniquement</td><td>Une connexion directe par marque, sur le modèle de Strava. Chacune exige un accès développeur chez la marque, parfois réservé aux entreprises (Garmin).</td></tr>
+  <tr><td>Health Connect (Samsung, Xiaomi, Huawei…)</td><td>Branché dans l'APK (Android 9 ou plus), <strong>non testé sur un vrai téléphone</strong></td><td>Suivre le protocole Health Connect de PROJECT_STATUS.md. Pour le Play Store : remplir la déclaration des données de santé dans la Play Console.</td></tr>
+  <tr><td>Apple Watch</td><td>Impossible</td><td>Une version iPhone, qui demande un Mac et un compte Apple Developer (99 $/an).</td></tr>
+  <tr><td>Objectifs et programmes</td><td>Gardés <strong>sur le téléphone</strong>, non sauvegardés en ligne</td><td>À ajouter à la synchronisation. En attendant : Profil → Objectifs &amp; Backup → export .json.</td></tr>
+  <tr><td>Séances créées avant la v4.7</td><td>Restent locales</td><td>Rien à faire : les nouvelles séances se synchronisent.</td></tr>
+</table>
+
+<h2 id="vigilance">12. Points de vigilance</h2>
+<div class="boite attention">
+<ul>
+  <li><strong>Strava et l'IA :</strong> les conditions de l'API Strava encadrent l'usage de leurs données, y compris avec des services d'IA. Je n'ai pas pu les lire, car le site Strava est bloqué depuis mon environnement. <strong>Lisez la section sur l'IA de strava.com/legal/api</strong> avant d'utiliser le Coach Gemini sur des activités importées de Strava. Si c'est interdit, le coach peut se limiter aux activités importées par fichier.</li>
+  <li><strong>Gemini gratuit et RGPD :</strong> avec l'offre gratuite, Google peut utiliser les données envoyées pour améliorer ses produits. Le texte de difficulté peut contenir des informations de santé. Pour un usage au-delà de vos tests, prévoyez l'offre payante, ou un fournisseur européen comme Mistral, que je peux brancher.</li>
+  <li><strong>Supabase gratuit :</strong> un projet inutilisé pendant 7 jours est <strong>mis en pause</strong>. Il suffit de le réactiver depuis le tableau de bord (bouton <em>Restore</em>).</li>
+  <li><strong>Sauvegarde :</strong> exportez régulièrement vos données (Profil → Objectifs &amp; Backup).</li>
+</ul>
+</div>
+
+<h2 id="depannage">13. Dépannage</h2>
+<table>
+  <tr><th>Message ou symptôme</th><th>Cause probable</th><th>Solution</th></tr>
+  <tr><td>Pas de bouton « Connecter » sur Strava</td><td>APK compilé sans <code>VITE_STRAVA_CLIENT_ID</code></td><td>Vérifiez le secret GitHub (5b), puis recompilez.</td></tr>
+  <tr><td>« demande un compte en ligne »</td><td>Vous êtes en mode Démo ou en compte local</td><td>Déconnectez-vous et créez un compte avec l'APK final (étape 5).</td></tr>
+  <tr><td>Page Strava « invalid redirect_uri »</td><td>Domaine de rappel incorrect</td><td>Vérifiez sur strava.com/settings/api que le domaine est exactement <code>oauth-callback</code>. Si ça persiste, envoyez-moi la capture.</td></tr>
+  <tr><td>Strava autorisé mais l'appli ne revient pas</td><td>Lien de retour non pris en charge par le téléphone</td><td>Revenez dans ALTYO à la main et envoyez-moi le modèle du téléphone.</td></tr>
+  <tr><td>« Secrets STRAVA_CLIENT_ID… manquants » ou « GEMINI_API_KEY non configuré »</td><td>Étape 4a incomplète</td><td>Vérifiez l'orthographe exacte des noms de secrets.</td></tr>
+  <tr><td>« Non authentifié » / erreur 401</td><td>Session expirée</td><td>Déconnectez-vous puis reconnectez-vous dans l'appli.</td></tr>
+  <tr><td>« Limite Strava atteinte »</td><td>Strava limite le nombre d'appels (environ 100 toutes les 15 minutes)</td><td>Attendez 15 minutes et relancez « Connecter ».</td></tr>
+  <tr><td>« Requested function was not found » / 404</td><td>Fonction non déployée</td><td>Refaites l'étape 4c.</td></tr>
+  <tr><td>Croix rouge dans GitHub Actions</td><td>Variable selon l'erreur</td><td>Ouvrez l'étape en rouge et envoyez-moi le texte de l'erreur.</td></tr>
+  <tr><td>Fond de carte vide avec le message « Fond … indisponible »</td><td>Pas d'internet, ou serveur de cartes en panne</td><td>Choisissez un autre fond (Plan IGN, Photo IGN, OSM, Satellite monde). Le Plan IGN et la Photo IGN ne couvrent que la France.</td></tr>
+  <tr><td>Fond de carte vide sans aucun message</td><td>Ancienne version de l'appli</td><td>Installez la version 4.7 corrigée.</td></tr>
+  <tr><td>Pas de bouton « Continuer avec Google »</td><td>APK compilé sans les clés Supabase</td><td>Faites l'étape 5, ou envoyez-moi les 3 valeurs publiques.</td></tr>
+  <tr><td>Google affiche « Accès bloqué » ou « app non validée »</td><td>Adresse non déclarée comme utilisateur test</td><td>Ajoutez-la dans Google Cloud → Audience → Utilisateurs tests (étape 1e).</td></tr>
+  <tr><td>Google renvoie vers une page d'erreur ou « localhost »</td><td>Adresse de retour manquante dans Supabase</td><td>Ajoutez <code>com.altyo.outdoor://oauth-callback</code> dans Authentication → URL Configuration (étape 1e).</td></tr>
+  <tr><td>« Unsupported provider: provider is not enabled »</td><td>Google non activé dans Supabase</td><td>Faites l'étape 1e, puis Save.</td></tr>
+</table>
+
+<h2 id="recap">14. Récapitulatif des clés</h2>
+<table>
+  <tr><th>Valeur</th><th>Où la trouver</th><th>Nature</th><th>Où la mettre</th></tr>
+  <tr><td>Project URL</td><td>Supabase → Connect / API Keys</td><td class="public">publique</td><td>GitHub : <code>VITE_SUPABASE_URL</code></td></tr>
+  <tr><td>Clé anon / publishable</td><td>Supabase → API Keys</td><td class="public">publique</td><td>GitHub : <code>VITE_SUPABASE_ANON_KEY</code></td></tr>
+  <tr><td>Reference ID</td><td>Adresse du projet Supabase</td><td class="public">publique</td><td>Commande <code>supabase link</code></td></tr>
+  <tr><td>Mot de passe de la base</td><td>Noté à la création (1a)</td><td class="secret">secret</td><td>Commande <code>supabase link</code> uniquement</td></tr>
+  <tr><td>Client ID Strava</td><td>strava.com/settings/api</td><td class="public">publique</td><td>GitHub <code>VITE_STRAVA_CLIENT_ID</code> + Supabase <code>STRAVA_CLIENT_ID</code></td></tr>
+  <tr><td>Client Secret Strava</td><td>strava.com/settings/api</td><td class="secret">secret</td><td>Supabase uniquement : <code>STRAVA_CLIENT_SECRET</code></td></tr>
+  <tr><td>Clé Gemini</td><td>aistudio.google.com</td><td class="secret">secret</td><td>Supabase uniquement : <code>GEMINI_API_KEY</code></td></tr>
+  <tr><td>ID client Google</td><td>Google Cloud → Clients</td><td class="public">publique</td><td>Supabase → Providers → Google</td></tr>
+  <tr><td>Code secret du client Google</td><td>Google Cloud → Clients</td><td class="secret">secret</td><td>Supabase → Providers → Google uniquement</td></tr>
+  <tr><td>Clé service_role / Secret key</td><td>Supabase</td><td class="secret">secret</td><td><strong>Nulle part</strong> : Supabase la fournit seul aux fonctions</td></tr>
+</table>
+<p style="color:var(--gris);font-size:.9rem">Fiche générée pour ALTYO 4.7. Un blocage ? Envoyez-moi le numéro de l'étape et le message d'erreur exact, ou une capture d'écran.</p>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# Configuration minimale pour la CLI Supabase (link / functions deploy)
+project_id = "altyo"
+
+[functions.strava-webhook]
+verify_jwt = false
+
+# Le retour de Garmin (navigateur) n'a pas de jeton de session ; l'état à usage unique protège ce chemin
+[functions.wearables-oauth]
+verify_jwt = false
+
+# Garmin envoie ses notifications sans jeton Supabase ; le contrôle d'adresse IP protège ce chemin
+[functions.garmin-webhook]
+verify_jwt = false

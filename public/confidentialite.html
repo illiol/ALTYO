@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALTYO — Politique de confidentialité</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.55; max-width: 760px; margin: 0 auto; padding: 24px 18px 48px; color: #1e293b; background: #fff; }
+  h1 { font-size: 1.6rem; margin-bottom: .2rem; }
+  h2 { font-size: 1.15rem; margin-top: 2rem; border-bottom: 1px solid #e2e8f0; padding-bottom: .3rem; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+  th, td { border: 1px solid #e2e8f0; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f1f5f9; }
+  .todo { background: #fef3c7; padding: 0 4px; border-radius: 3px; }
+  .meta { color: #64748b; font-size: .9rem; }
+  @media (prefers-color-scheme: dark) {
+    body { color: #e2e8f0; background: #0B1120; }
+    th { background: #1e293b; } th, td, h2 { border-color: #334155; }
+    .todo { background: #78350f; } .meta { color: #94a3b8; }
+  }
+</style>
+</head>
+<body>
+<h1>Politique de confidentialité d'ALTYO</h1>
+<p class="meta">Version 1 — 14 décembre 2026</p>
+
+<p>ALTYO est une application de suivi d'entraînement (trail, course, vélo, sports de montagne). Cette page explique quelles données elle traite, pourquoi, où elles sont conservées et comment les effacer.</p>
+
+<h2>1. Responsable du traitement</h2>
+<p><span class="todo">[À compléter : nom de la structure, adresse postale]</span><br>
+Contact pour toute question ou demande sur vos données : <span class="todo">[À compléter : adresse e-mail de contact]</span></p>
+
+<h2>2. Données traitées</h2>
+<table>
+  <tr><th>Catégorie</th><th>Exemples</th></tr>
+  <tr><td>Compte</td><td>Nom, adresse e-mail, mot de passe (compte local : conservé uniquement sous forme chiffrée irréversible sur l'appareil)</td></tr>
+  <tr><td>Profil sportif</td><td>Sport principal, niveau, heures d'entraînement visées, FC max et FC de repos, VMA, FTP, limitations physiques, matériel</td></tr>
+  <tr><td>Localisation</td><td>Traces GPS de vos séances (positions, altitude, heure)</td></tr>
+  <tr><td>Données de santé</td><td>Fréquence cardiaque, calories, effet d'entraînement, bien-être (fatigue, sommeil, courbatures, stress, hydratation, notes)</td></tr>
+  <tr><td>Entraînement</td><td>Séances, distance, durée, dénivelé, cadence, puissance, plans, objectifs</td></tr>
+</table>
+<p>Les données de santé et de localisation sont des données sensibles. ALTYO ne les traite qu'avec votre <strong>consentement explicite</strong>, demandé à la première connexion (article 9.2.a du RGPD). Le reste des données sert à fournir le service que vous demandez.</p>
+
+<h2>3. Finalités</h2>
+<ul>
+  <li>Afficher vos séances, cartes, statistiques, records et charge d'entraînement.</li>
+  <li>Générer vos plans d'entraînement et les conseils du coach.</li>
+  <li>Sauvegarder et synchroniser vos données entre vos appareils, si vous utilisez un compte en ligne.</li>
+</ul>
+<p>Aucune publicité, aucune revente, aucun outil de mesure d'audience, aucun profilage commercial.</p>
+
+<h2>4. Où sont conservées vos données</h2>
+<ul>
+  <li><strong>Mode Démo</strong> : données fictives, rien n'est enregistré.</li>
+  <li><strong>Compte local</strong> : tout reste sur votre appareil.</li>
+  <li><strong>Compte en ligne</strong> : une copie est conservée chez Supabase (hébergement de la base de données), région <span class="todo">[À compléter : région du projet Supabase]</span>. Chaque compte ne peut lire que ses propres données.</li>
+</ul>
+
+<h2>5. Services tiers, seulement si vous les activez</h2>
+<table>
+  <tr><th>Service</th><th>Quand</th><th>Ce qui est échangé</th></tr>
+  <tr><td>Strava</td><td>Si vous connectez votre compte Strava</td><td>ALTYO lit vos activités Strava ; les jetons d'accès restent sur le serveur, jamais dans l'application</td></tr>
+  <tr><td>Santé Connect (Android)</td><td>Si vous l'autorisez</td><td>ALTYO lit sur votre téléphone les séances, la fréquence cardiaque, la distance et, séance par séance, la trace GPS ; rien n'est écrit dans Santé Connect</td></tr>
+  <tr><td>Google Gemini (Coach IA)</td><td>Seulement quand vous appuyez sur « Demander au Coach Gemini », avec un compte en ligne</td><td>Un résumé chiffré de votre dernière séance et de votre semaine, et votre ressenti si vous l'écrivez ; ni nom, ni e-mail, ni trace GPS</td></tr>
+  <tr><td>Fonds de carte : IGN Géoplateforme, OpenStreetMap, OpenTopoMap, Esri, relief Amazon Web Services</td><td>Quand vous affichez une carte</td><td>Les morceaux de carte de la zone affichée ; le fournisseur voit votre adresse IP et la zone demandée</td></tr>
+</table>
+
+<h2>6. Durée de conservation</h2>
+<p>Vos données sont conservées tant que votre compte existe. Elles sont effacées dès que vous supprimez votre compte depuis l'application.</p>
+
+<h2>7. Vos droits</h2>
+<ul>
+  <li><strong>Accès et portabilité</strong> : Profil › Objectifs &amp; Backup › Export, fichier JSON de toutes vos données.</li>
+  <li><strong>Rectification</strong> : Profil › Mon Profil. Pour une séance erronée, écrivez au contact ci-dessus ou supprimez votre compte.</li>
+  <li><strong>Effacement</strong> : Profil › Mon Profil › « Supprimer mon compte et mes données ». L'effacement est immédiat, sur l'appareil et sur le serveur. L'accès Strava est révoqué en même temps.</li>
+  <li><strong>Retrait du consentement</strong> : il se fait en supprimant votre compte (ci-dessus) ; ALTYO ne peut pas fonctionner sans traiter vos données d'entraînement. Les autorisations Santé Connect se retirent dans Santé Connect › Autorisations des applis › ALTYO.</li>
+  <li><strong>Réclamation</strong> : vous pouvez saisir la CNIL (www.cnil.fr).</li>
+</ul>
+
+<h2>8. Sécurité</h2>
+<ul>
+  <li>Aucune clé secrète dans l'application : les clés des services tiers restent sur le serveur.</li>
+  <li>Isolation par compte dans la base de données (règles d'accès par utilisateur).</li>
+  <li>Mot de passe des comptes locaux chiffré de façon irréversible.</li>
+</ul>
+
+<h2>9. Modifications</h2>
+<p>Si cette politique change sur un point important, ALTYO vous redemande votre accord à la connexion suivante.</p>
+</body>
+</html>

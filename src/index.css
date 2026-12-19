@@ -1,0 +1,71 @@
+@import 'maplibre-gl/dist/maplibre-gl.css';
+@import './themes.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Thème Sommet : titres en Space Grotesk */
+h1, h2, h3 {
+  font-family: 'Space Grotesk', Inter, system-ui, sans-serif;
+}
+
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+body {
+  margin: 0;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background-color: rgb(var(--slate-950));
+  color: rgb(var(--slate-100));
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Chiffres tabulaires pour éviter les sauts de largeur sur les métriques temps réel */
+.font-display,
+.tabular-nums,
+dd,
+table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.safe-top {
+  padding-top: max(0.75rem, var(--safe-top));
+}
+
+.safe-bottom {
+  padding-bottom: max(0.5rem, var(--safe-bottom));
+}
+
+/* Écran tactile : zones de toucher >= 48 px (norme outdoor/gants fins) */
+@media (pointer: coarse) {
+  main button:not(.maplibregl-ctrl *):not(.maplibregl-marker),
+  main select,
+  main summary {
+    min-height: 48px;
+  }
+  main .text-xs {
+    font-size: 0.8125rem;
+    line-height: 1.15rem;
+  }
+}
+
+/* Thème clair : contrastes préservés en plein soleil */
+:root[data-theme="clair"] { color-scheme: light; }
+:root[data-theme="soleil"] { color-scheme: light; }
+:root[data-theme="clair"] .text-slate-950 { color: rgb(11 15 20); }
+:root[data-theme="soleil"] .text-slate-950 { color: rgb(11 15 20); }
+:root[data-theme="clair"] .hover\:text-white:hover { color: rgb(var(--slate-50)); }
+:root[data-theme="soleil"] .hover\:text-white:hover { color: rgb(var(--slate-50)); }
+:root[data-theme="clair"] h3.text-white { color: rgb(var(--slate-50)); }
+:root[data-theme="soleil"] h3.text-white { color: rgb(var(--slate-50)); }
+:root[data-theme="clair"] header.sticky { background-color: rgb(11 15 20 / 0.96); border-color: #1B2638; }
+:root[data-theme="soleil"] header.sticky { background-color: rgb(11 15 20 / 0.96); border-color: #1B2638; }
+:root[data-theme="clair"] header.sticky .text-amber-300,
+:root[data-theme="soleil"] header.sticky .text-amber-300,
+:root[data-theme="clair"] header.sticky .text-amber-400 { color: #FFC266; }
+:root[data-theme="soleil"] header.sticky .text-amber-400 { color: #FFC266; }

@@ -147,10 +147,11 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
     const n = guide.line.length;
     return guide.line.map(([lon, lat], i) => {
       const ratio = i / Math.max(n - 1, 1);
-      const ele = profile?.length
+      const rawEle = profile?.length
         ? profile[Math.min(profile.length - 1, Math.round(ratio * (profile.length - 1)))]?.ele
-        : undefined;
-      return { lat, lon, ele, tMs: i * 1000 };
+        : null;
+      const elevationM = typeof rawEle === 'number' && Number.isFinite(rawEle) ? rawEle : null;
+      return { lat, lon, elevationM, timestampMs: i * 1000 };
     });
   }, [guide?.line, profile]);
   const racePlan = useRacePlan(racePlanPoints, [], guide?.profile?.length ? 'trace' : 'mnt');

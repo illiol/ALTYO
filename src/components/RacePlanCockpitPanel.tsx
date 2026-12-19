@@ -5,6 +5,7 @@ interface Props {
   activePlan: RacePlanRecord | null;
   onSelectPlan: (id: string) => void;
   pacingPlan: PacingPlanResult;
+  waypointCount?: number;
   conflicts: ConflictResolutionItem<RacePlanRecord>[];
   syncing: boolean;
   syncError: string | null;
@@ -67,28 +68,31 @@ export function RacePlanCockpitPanel({
         </div>
         <div className="rounded-lg bg-slate-950/70 p-2">
           <div className="text-slate-400">Waypoints</div>
-          <div className="font-semibold text-slate-100">{pacingPlan.waypoints.length}</div>
+          <div className="font-semibold text-slate-100">{waypointCount ?? 0}</div>
         </div>
         <div className="rounded-lg bg-slate-950/70 p-2">
           <div className="text-slate-400">Source MNT</div>
           <div className="truncate font-semibold text-slate-100">
-            {pacingPlan.elevationSource ?? 'trace'}
+            {activePlan?.elevationSource ?? 'trace'}
           </div>
         </div>
       </div>
 
       {activePlan && (
         <label className="flex items-center justify-between gap-3 text-xs text-slate-300">
-          <span>Coefficient fatigue</span>
+          <span>Fatigue / km</span>
           <input
             type="range"
             min={0}
-            max={0.4}
-            step={0.02}
-            value={activePlan.pacingParams.fatigue.coeff}
+            max={0.05}
+            step={0.002}
+            value={activePlan.pacingParams.fatigue.distanceFactorPerKm}
             onChange={(e) =>
               onUpdatePacingParams({
-                fatigue: { ...activePlan.pacingParams.fatigue, coeff: Number(e.target.value) },
+                fatigue: {
+                  ...activePlan.pacingParams.fatigue,
+                  distanceFactorPerKm: Number(e.target.value),
+                },
               })
             }
           />

@@ -1,7 +1,17 @@
 # ALTYO — État du projet
 
-Référence de non-régression : V4.6. Version livrée : **V4.41.0** (la section V4.30–V4.38 n'est pas documentée ici ; V4.30.0 était la dernière tenue à jour) (versionCode 431 ; V4.11.0 = prérequis RGPD (consentement, suppression de compte, politique publique, PIN chiffré)). V4.10.0 : import de l'historique complet Garmin.
+Référence de non-régression : V4.6. Version livrée : **V4.42.0** (versionCode 442) (la section V4.30–V4.38 n'est pas documentée ici ; V4.30.0 était la dernière tenue à jour) (versionCode 431 ; V4.11.0 = prérequis RGPD (consentement, suppression de compte, politique publique, PIN chiffré)). V4.10.0 : import de l'historique complet Garmin.
 Sauvegarde avant étape 1 : `ALTYO-v4.7-avant-etape1-20261214-0123.zip` + commit git 7800dc1.
+
+## V4.42.0 — forme (FC de repos, HRV), coach Gemini, connexion
+
+- **État de forme** : FC de repos (+5 / +10 bpm) et HRV (−12 % / −25 %) comparées à la médiane personnelle J-31 à J-4 (7 mesures minimum) ; une seule mesure basse ne dépasse jamais « prudence ». Saisie facultative dans le journal du jour ; lecture Health Connect (RestingHeartRate, HRV RMSSD) avec autorisations facultatives (un refus n'empêche plus l'import des séances).
+- **Adaptation du plan** : `analyzeCompletedActivity` reçoit l'état de forme ; récupération → séance suivante en Z1 ; prudence → séance intense proche allégée de 20 % ; jamais de rattrapage de volume en état de fatigue.
+- **Gemini** : module serveur commun `_shared/gemini.ts` (modèles, appel, erreurs en français) pour gemini-chat, gemini-analyze et gemini-coach ; mode `ping` pour « Tester le coach IA » ; explication d'une proposition à la demande ; analyse automatique désactivée par défaut (politique de confidentialité).
+- **Connexion** : message explicite quand l'APK est compilé sans serveur ; écran Paramètres › Diagnostic ; reprise des données d'un compte local dans le compte en ligne (fusion sans doublon).
+- **Compilation** : échec explicite si `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` manquent ; workflow `deploy-functions.yml` (secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`).
+- **Tests** : 538 tests unitaires + module Gemini ; tests de bout en bout recalés sur la navigation actuelle (non-régression 30/30, stockage 5/5, GPS 9/9).
+- **Reste à faire** : accueil « coach du jour », fiche activité détaillée, coach qui propose des ajustements, plan adaptatif sur 7 jours, hiver (feuille de route du 20/12/2026).
 
 ## V4.41.0 — ergonomie de la carte, vague 3
 

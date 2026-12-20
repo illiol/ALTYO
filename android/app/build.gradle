@@ -8,8 +8,8 @@ android {
         applicationId "com.altyo.outdoor"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 441
-        versionName "4.41.0"
+        versionCode 442
+        versionName "4.42.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

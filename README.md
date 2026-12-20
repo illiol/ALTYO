@@ -1,6 +1,12 @@
-# ALTYO V4.41 — Coach Sportif Intelligent Multisport & Cartographie 2D/3D
+# ALTYO V4.42 — Coach Sportif Intelligent Multisport & Cartographie 2D/3D
 
 Application mobile hybride (React + TypeScript + Tailwind + MapLibre GL 3D + Capacitor Android + Supabase).
+
+## Nouveautés V4.42 (forme, coach Gemini, connexion)
+- **État de forme** : FC de repos et HRV comparées à votre référence personnelle (saisie dans le journal du jour, ou lues dans Health Connect).
+- **Adaptation du plan** : les propositions du coach tiennent compte de l'état de forme et citent les données qui les motivent ; bouton « Expliquer avec le coach Gemini ».
+- **Paramètres › Diagnostic** : serveur, compte, session et test du coach IA ; reprise d'un compte local dans un compte en ligne.
+- **Fiabilité** : appel Gemini commun aux 3 fonctions serveur, erreurs en clair, compilation bloquée si les secrets Supabase manquent, déploiement automatique des fonctions Gemini.
 
 ## Nouveautés V4.39 à V4.41 (carte et navigation)
 - **Mode plein soleil**, boutons à 48 px, bouton « Moi », centre de carte sur la dernière position connue.

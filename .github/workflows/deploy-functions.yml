@@ -6,7 +6,7 @@ name: Déployer les fonctions Gemini (Supabase)
 #   SUPABASE_PROJECT_REF  : identifiant du projet (l'adresse https://<identifiant>.supabase.co)
 on:
   push:
-    paths: ['supabase/functions/**']
+    paths: ['supabase/functions/**', '.github/workflows/deploy-functions.yml']
   workflow_dispatch:
 
 jobs:

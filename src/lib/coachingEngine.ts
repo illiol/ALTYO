@@ -200,7 +200,7 @@ export function applyProposalToSession(s: PlannedSession, a: CoachRecommendation
   return s;
 }
 
-function describeConsequences(next: PlannedSession | undefined, a: CoachRecommendation['proposedAction']): string {
+export function describeConsequences(next: PlannedSession | undefined, a: CoachRecommendation['proposedAction']): string {
   if (a.type === 'keep_plan' || !next || !a.targetSessionId) return 'Aucune séance du plan n’est modifiée.';
   const after = applyProposalToSession(next, a);
   const zone = after.intensityZone !== next.intensityZone ? ` et passe de ${next.intensityZone} à ${after.intensityZone}` : '';

@@ -62,3 +62,17 @@ describe('Accueil : phrases', () => {
     expect(homePhrase(f({ weekHours: 7, targetHours: 6 }), 'coach', 'analytique', 0).text).toContain('117 %');
   });
 });
+
+import { sessionAdvice } from '../lib/homeSummary';
+describe('Conseil sur la séance du jour', () => {
+  const dure = { title: 'Fractionné', intensityZone: 'Z4' as const, targetDurationMin: 60 };
+  it('suit les décisions du moteur selon la situation', () => {
+    expect(sessionAdvice('surcharge', dure)).toMatch(/très facile en Z1 ou par du repos/);
+    expect(sessionAdvice('prudence', dure)).toMatch(/environ 20 %/);
+    expect(sessionAdvice('frais', dure)).toMatch(/en entier/);
+    expect(sessionAdvice('prudence', { ...dure, intensityZone: 'Z2' })).toBe('Prévu aujourd’hui : « Fractionné » (60 min, Z2).');
+  });
+  it('ne dit rien sans séance prévue', () => {
+    expect(sessionAdvice('frais', null)).toBeNull();
+  });
+});

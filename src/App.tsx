@@ -41,6 +41,7 @@ import {
   NavTab,
   Progression,
   PlannedSession,
+  SessionFeedback,
   SportId,
   TrainingProgram,
   WellnessEntry
@@ -83,7 +84,7 @@ import { GearAlerts, GearPanel, GearSelect } from './components/GearPanel';
 import { MediaExportPanel } from './components/MediaExportPanel';
 import type { GuideRoute } from './lib/guide';
 import type { DaySlot } from './types/altyo';
-import { homePhrase, type HomeVersion } from './lib/homeSummary';
+import { homePhrase, sessionAdvice, type HomeVersion } from './lib/homeSummary';
 import { estimatedMaxHr } from './lib/bodyProfile';
 import { needsRef, paceMinPerKm, zoneTarget } from './lib/performance';
 import { ActivityList, TrackThumb } from './components/ActivityJournal';
@@ -95,6 +96,10 @@ import { ThresholdCalculators } from './components/ThresholdCalculators';
 import { PlanCalendar } from './components/PlanCalendar';
 import { PlanPreview } from './components/PlanPreview';
 import { PlanRecalibrate } from './components/PlanRecalibrate';
+import { QuickWellness } from './components/QuickWellness';
+import { SessionDetail } from './components/SessionDetail';
+import { ValidateSession } from './components/ValidateSession';
+import { feedbackProposal } from './lib/feedbackAdjust';
 import { activitiesToCsv, planToIcs } from './lib/exportFiles';
 import { downloadBlob } from './lib/exportMedia';
 import { BodyProfileScreen } from './components/BodyProfileScreen';
@@ -148,7 +153,8 @@ import {
   syncGarminInbox,
   stravaClientId,
   stravaConnectedKey,
-  explainProposalWithGemini
+  explainProposalWithGemini,
+  rephraseDailyWithGemini
 } from './lib/cloudServices';
 import { App as CapApp } from '@capacitor/app';
 import {
@@ -514,6 +520,25 @@ export function App() {
       setExplain(null);
     } catch (e: any) {
       setExplain({ id: rec.id, error: `Explication indisponible : ${e?.message ?? e}` });
+    }
+  };
+
+  // Mot du coach Gemini : demandé par le sportif (jamais automatique), gardé pour la journée tant que le conseil des règles ne change pas
+  const COACH_DAY_KEY = 'altyo.coachDay.v1';
+  const [coachDay, setCoachDay] = useState<{ date: string; rule: string; text?: string; error?: string; loading?: boolean } | null>(() => {
+    try { return JSON.parse(localStorage.getItem(COACH_DAY_KEY) || 'null'); } catch { return null; }
+  });
+  const handleCoachDay = async (rule: string) => {
+    if (!workspace) return;
+    const date = new Date().toISOString().slice(0, 10);
+    setCoachDay({ date, rule, loading: true });
+    try {
+      const text = (await rephraseDailyWithGemini(rule, workspace.profile.coachStyle, memoryForAi(workspace.coachMemory))).trim();
+      const v = { date, rule, text };
+      setCoachDay(v);
+      try { localStorage.setItem(COACH_DAY_KEY, JSON.stringify(v)); } catch { /* stockage indisponible : vaut pour cette ouverture */ }
+    } catch (e: any) {
+      setCoachDay({ date, rule, error: `Coach Gemini indisponible : ${e?.message ?? e}` });
     }
   };
 
@@ -982,18 +1007,25 @@ export function App() {
     });
   };
 
-  const handleToggleSessionStatus = (sessionId: string) => {
+  // Valider une séance (avec l'avis éventuel) ou annuler ; un avis « trop dure / pas pu finir / trop facile »
+  // ajoute une proposition d'ajustement de la prochaine séance du même genre, à accepter ou refuser
+  const handleToggleSessionStatus = (sessionId: string, feedback?: SessionFeedback) => {
     if (!workspace) return;
-    setWorkspace((prev) => {
-      if (!prev) return prev;
-      const updated = prev.sessions.map((s) =>
-        s.id === sessionId ? { ...s, status: (s.status === 'completed' ? 'planned' : 'completed') as PlannedSession['status'] } : s
+    const updated = workspace.sessions.map((s) =>
+      s.id !== sessionId ? s : s.status === 'completed' ? { ...s, status: 'planned' as const, feedback: undefined } : { ...s, status: 'completed' as const, feedback }
+    );
+    const done = updated.find((s) => s.id === sessionId);
+    const rec = done?.status === 'completed' ? feedbackProposal(done, updated, { userId: workspace.profile.id, style: workspace.profile.coachStyle, readiness: readiness ?? undefined }) : null;
+    setWorkspace((prev) => (prev ? { ...prev, sessions: updated, recommendations: rec ? [rec, ...prev.recommendations] : prev.recommendations } : prev));
+    if (canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, updated);
+    if (feedback && feedback !== 'ok') {
+      setImportBanner(
+        rec ? `Proposition du coach : ${rec.proposedAction.label}. À accepter ou refuser dans le Coach.`
+        : feedback === 'easy' ? 'Noté. Si la prochaine séance du même genre te paraît aussi facile, ALTYO proposera de l’allonger.'
+        : 'Noté. Aucune séance du même genre n’est prévue : rien à ajuster pour l’instant.'
       );
-      if (canSyncCloud(prev.profile)) {
-        pushSessionsToCloud(prev.profile, updated);
-      }
-      return { ...prev, sessions: updated };
-    });
+      setTimeout(() => setImportBanner(''), 5000);
+    }
   };
 
   const handleAddLibrarySessionToTomorrow = (tpl: PlannedSession) => {
@@ -1042,11 +1074,18 @@ export function App() {
     setNewGoalTitle('');
   };
 
+  // Un seul enregistrement pour le journal complet (Coach › Bien-être) et la saisie rapide de l'accueil
+  const saveWellnessEntry = (entry: WellnessEntry) => {
+    setWorkspace((prev) => (prev ? { ...prev, wellness: [entry, ...prev.wellness.filter((w) => w.date !== entry.date)] } : prev));
+    setImportBanner('Journal bien-être enregistré et score de fraîcheur mis à jour.');
+    setTimeout(() => setImportBanner(''), 3500);
+  };
+
   const handleSaveWellness = (e: React.FormEvent) => {
     e.preventDefault();
     if (!workspace) return;
     const today = new Date().toISOString().slice(0, 10);
-    const entry: WellnessEntry = {
+    saveWellnessEntry({
       date: today,
       fatigueScore,
       sleepHours,
@@ -1058,17 +1097,7 @@ export function App() {
       // Facultatives : un champ vide reste absent (jamais 0) ; les valeurs aberrantes sont écartées par le moteur
       ...(Number(restingHrInput) > 0 ? { restingHr: Number(restingHrInput) } : {}),
       ...(Number(hrvInput) > 0 ? { hrvMs: Number(hrvInput) } : {})
-    };
-    setWorkspace((prev) =>
-      prev
-        ? {
-            ...prev,
-            wellness: [entry, ...prev.wellness.filter((w) => w.date !== today)]
-          }
-        : prev
-    );
-    setImportBanner('Journal bien-être enregistré et score de fraîcheur mis à jour.');
-    setTimeout(() => setImportBanner(''), 3500);
+    });
   };
 
   const handleExportBackupJson = () => {
@@ -1198,19 +1227,18 @@ export function App() {
 
   const { due: backupDue, daysSince: backupDays } = backupStatus(backupState, workspace.activities.length > 0);
   const refs = { vmaKmh: workspace.profile.vmaKmh, ftpWatts: workspace.profile.ftpWatts, thresholdPaceSecKm: workspace.profile.thresholdPaceSecKm };
-  // Repère manquant : un lien qui ouvre directement le calcul (au lieu d'un chemin « A › B » à retrouver soi-même)
-  const targetLine = (sport: SportId, zone: PlannedSession['intensityZone']): React.ReactNode => {
-    const t = zoneTarget(sport, zone, refs);
-    if (t) return <p className="text-xs text-emerald-300">{t}</p>;
-    const ref = needsRef(sport);
-    if (!ref) return null;
-    return (
+  // Déroulé précis de la séance (blocs, durées, cibles) ; repère manquant : un lien qui ouvre directement le calcul
+  const sessionDetail = (s: PlannedSession): React.ReactNode => {
+    const ref = needsRef(s.sport);
+    const missing = ref === 'vma' ? !refs.vmaKmh && !refs.thresholdPaceSecKm : ref === 'ftp' ? !refs.ftpWatts : false;
+    const refLink = missing ? (
       <p className="text-xs text-emerald-300">
         <button type="button" onClick={() => { setActiveTab('plan'); setPlanSubView('bibliotheque'); }} className="underline underline-offset-2 hover:text-emerald-200 min-h-[32px]">
           Calculez votre {ref === 'vma' ? 'VMA' : 'FTP'}
-        </button>{' '}pour voir {ref === 'vma' ? 'l’allure cible' : 'la puissance cible'}.
+        </button>{' '}pour avoir {ref === 'vma' ? 'l’allure' : 'la puissance'} de chaque bloc.
       </p>
-    );
+    ) : null;
+    return <SessionDetail session={s} refs={{ ...refs, maxHr: workspace.profile.maxHr }} refLink={refLink} />;
   };
 
   const renderPlanned = (s: PlannedSession) => (
@@ -1230,8 +1258,7 @@ export function App() {
               <span className="text-slate-500">{phaseLabel(s.phase)}</span>
             </div>
             <h3 className="font-semibold text-sm">{s.title}</h3>
-            <p className="text-xs text-slate-400">{s.description}</p>
-            {targetLine(s.sport, s.intensityZone)}
+            {sessionDetail(s)}
             {s.exercises && s.exercises.length > 0 && (
               <details className="pt-1">
                 <summary className="cursor-pointer text-xs text-emerald-300 min-h-[44px] flex items-center">Exercices ({s.exercises.length})</summary>
@@ -1406,10 +1433,28 @@ export function App() {
                 version, workspace.profile.coachStyle
               );
               const pct = target > 0 ? Math.min(100, Math.round((metrics.weeklyHours / target) * 100)) : 0;
+              const todaySession = workspace.sessions.find((x) => x.date === todayStr && x.status !== 'completed');
+              const advice = sessionAdvice(phrase.situation, todaySession);
+              const rule = advice ? `${phrase.text} ${advice}` : phrase.text;
+              const fromGemini = coachDay && coachDay.date === todayStr && coachDay.rule === rule ? coachDay : null;
               return (
                 <section aria-label="Votre semaine" className="rounded-3xl bg-slate-900 border border-slate-800 p-5 space-y-3">
                   <p className="text-[11px] uppercase tracking-wider text-slate-400">{version === 'coach' ? 'Votre coach vous dit' : 'Votre semaine'}</p>
-                  <p className="text-lg font-semibold leading-snug">{phrase.text}</p>
+                  {fromGemini?.text ? (
+                    <p className="text-lg font-semibold leading-snug">{fromGemini.text}<span className="block mt-1 text-[11px] font-normal text-slate-500">Reformulé par le coach Gemini à partir des règles d’ALTYO</span></p>
+                  ) : (
+                    <>
+                      <p className="text-lg font-semibold leading-snug">{phrase.text}</p>
+                      {advice && <p className="text-sm text-sky-200 leading-snug">{advice}</p>}
+                    </>
+                  )}
+                  {canSyncCloud(workspace.profile) && !fromGemini?.text && (
+                    <button type="button" onClick={() => handleCoachDay(rule)} disabled={!!fromGemini?.loading}
+                      className="min-h-[40px] px-3 rounded-full border border-sky-500/40 text-xs font-semibold text-sky-200 hover:bg-sky-500/10 flex items-center gap-1.5 disabled:opacity-50">
+                      <Bot className="w-3.5 h-3.5" aria-hidden="true" /> {fromGemini?.loading ? 'Le coach réfléchit…' : 'Le mot du coach Gemini'}
+                    </button>
+                  )}
+                  {fromGemini?.error && <p role="alert" className="text-xs text-rose-300">{fromGemini.error}</p>}
                   <div className="space-y-1">
                     <div className="flex justify-between text-xs text-slate-400">
                       <span>7 derniers jours</span>
@@ -1446,7 +1491,7 @@ export function App() {
                     <p className="text-xs text-slate-300">
                       {fmtDateFr(nextSession.date)} • {getSportById(nextSession.sport).label} • {nextSession.targetDurationMin} min
                     </p>
-                    <p className="text-xs text-slate-300 leading-relaxed line-clamp-2">{nextSession.description}</p>
+                    {sessionDetail(nextSession)}
                   </>
                 ) : (
                   <>
@@ -1457,13 +1502,7 @@ export function App() {
                 <div className="flex flex-wrap gap-2 pt-1">
                   {nextSession ? (
                     <>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleSessionStatus(nextSession.id)}
-                        className="min-h-[44px] px-5 rounded-full bg-gradient-to-r from-altyo-cyan to-altyo-blue text-slate-950 text-xs font-semibold flex items-center gap-1.5"
-                      >
-                        <CheckCircle2 className="w-4 h-4" /> Valider la séance
-                      </button>
+                      <ValidateSession done={false} onValidate={(fb) => handleToggleSessionStatus(nextSession.id, fb)} />
                       <button
                         type="button"
                         onClick={() => {
@@ -1489,6 +1528,14 @@ export function App() {
                   )}
                 </div>
               </div>
+
+            {/* Journal du jour en trois touches : disparaît dès qu'une saisie existe pour aujourd'hui */}
+            {!workspace.wellness.some((w) => w.date === todayStr) && (
+              <QuickWellness
+                onSave={(q) => saveWellnessEntry({ date: todayStr, ...q })}
+                onMore={() => { setActiveTab('forme'); setFormeSubView('bienetre'); }}
+              />
+            )}
 
             {/* État du jour : le verdict d'abord, l'explication en mots simples sur demande (une seule carte au lieu de deux) */}
             {readiness && <ReadinessCard readiness={readiness} />}
@@ -1729,7 +1776,7 @@ export function App() {
                       today={todayStr}
                       goalDate={workspace.programs[0]?.goalDate}
                       sportLabel={(sp) => getSportById(sp).label}
-                      targetLine={targetLine}
+                      detail={sessionDetail}
                       onToggle={handleToggleSessionStatus}
                       onNewProgram={() => setPlanSubView('generateur')}
                     />
@@ -1997,8 +2044,7 @@ export function App() {
                           </span>
                         </div>
                         <h3 className="font-semibold text-sm">{tpl.title}</h3>
-                        <p className="text-xs text-slate-400">{tpl.description}</p>
-                        {targetLine(tpl.sport, tpl.intensityZone)}
+                        {sessionDetail(tpl)}
                         {tpl.exercises && tpl.exercises.length > 0 && (
                           <ul className="text-[11px] text-slate-300 list-disc pl-4 pt-1 space-y-0.5">
                             {tpl.exercises.map((ex, i) => (

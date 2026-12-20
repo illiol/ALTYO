@@ -6,15 +6,18 @@ import {
   addDays, addMonths, fmtHours, groupByDate, isoWeekNumber, monthGrid, monthLabel, rangeStats, weekDays, yearMonths,
   ZONE_COLOR, type CalView
 } from '../lib/planCalendar';
-import type { PlannedSession, SportId } from '../types/altyo';
+import type { PlannedSession, SessionFeedback, SportId } from '../types/altyo';
+import { ValidateSession } from './ValidateSession';
 
 interface Props {
   sessions: PlannedSession[];
   today: string; // AAAA-MM-JJ
   goalDate?: string;
   sportLabel: (sport: SportId) => string;
-  targetLine: (sport: SportId, zone: PlannedSession['intensityZone']) => React.ReactNode;
-  onToggle: (id: string) => void;
+  /** Déroulé de la séance (ou sa description) */
+  detail: (s: PlannedSession) => React.ReactNode;
+  /** Valide (avec l'avis éventuel) ou annule la validation */
+  onToggle: (id: string, feedback?: SessionFeedback) => void;
   onNewProgram: () => void;
 }
 
@@ -38,7 +41,7 @@ const ZoneChip: React.FC<{ zone: PlannedSession['intensityZone']; done?: boolean
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Onglet Plan › Agenda : séance du jour, séances à venir, puis calendrier semaine / mois / année. */
-export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sportLabel, targetLine, onToggle, onNewProgram }) => {
+export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sportLabel, detail, onToggle, onNewProgram }) => {
   const [view, setViewState] = useState<CalView>(readView);
   const [anchor, setAnchor] = useState(today);
   const [selected, setSelected] = useState<string | null>(null);
@@ -110,7 +113,6 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
           </div>
         ) : (
           focus.map((s) => {
-            const target = targetLine(s.sport, s.intensityZone);
             const done = s.status === 'completed';
             return (
               <div key={s.id} className="rounded-2xl bg-slate-900 border border-emerald-500/60 p-4 space-y-2">
@@ -122,8 +124,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
                   <ZoneChip zone={s.intensityZone} />
                 </div>
                 <h4 className="font-semibold text-sm">{s.title}</h4>
-                <p className="text-xs text-slate-400">{s.description}</p>
-                {typeof target === "string" ? <p className="text-xs text-emerald-300">{target}</p> : target}
+                {detail(s)}
                 {!done && (
                   <details className="text-xs text-slate-400">
                     <summary className="cursor-pointer min-h-[32px] flex items-center text-amber-300">Plan B : version de {planBOf(s).durationMin} min</summary>
@@ -134,16 +135,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
                   <ul aria-label="Exercices" className="text-xs text-slate-300 list-disc pl-4 space-y-0.5">{s.exercises.map((ex, i) => <li key={i}>{ex}</li>)}</ul>
                 )}
                 <p className="text-xs text-slate-500">{s.targetDurationMin} min · charge {s.targetLoad} · {phaseLabel(s.phase)}</p>
-                <button
-                  type="button"
-                  onClick={() => onToggle(s.id)}
-                  className={`w-full px-4 py-2.5 min-h-[44px] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
-                    done ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-emerald-500 text-slate-950'
-                  }`}
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  {done ? 'Séance faite (toucher pour annuler)' : 'Valider la séance'}
-                </button>
+                <ValidateSession done={done} feedback={s.feedback} onValidate={(fb) => onToggle(s.id, fb)} className="w-full" />
               </div>
             );
           })

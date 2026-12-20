@@ -266,6 +266,12 @@ export async function explainProposalWithGemini(rec: CoachRecommendation, memory
   return res.analysis;
 }
 
+/** Mot du jour : envoie seulement le texte du conseil décidé par les règles (ni nom, ni e-mail, ni trace). */
+export async function rephraseDailyWithGemini(text: string, coachStyle: string, memory?: unknown): Promise<string> {
+  const res = await invoke<{ analysis: string }>('gemini-coach', { daily: text, coachStyle, memory });
+  return res.analysis;
+}
+
 export async function askGeminiCoach(input: GeminiCoachInput): Promise<string> {
   // On n'envoie ni nom ni e-mail, et pas la trace GPS : seulement les chiffres utiles
   const { activity: a, maxHr, week, ...rest } = input;

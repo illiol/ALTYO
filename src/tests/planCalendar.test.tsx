@@ -26,7 +26,7 @@ async function mount(onToggle = vi.fn()) {
   await act(async () => {
     createRoot(el!).render(
       <PlanCalendar sessions={sessions} today="2026-12-15" goalDate="2027-02-09" sportLabel={() => 'Course à pied'}
-        targetLine={(_, z) => (z === 'Z4' ? 'Allure cible : 4:00 /km' : null)} onToggle={onToggle} onNewProgram={() => {}} />
+        detail={(s) => (s.intensityZone === 'Z4' ? 'Allure cible : 4:00 /km' : null)} onToggle={onToggle} onNewProgram={() => {}} />
     );
   });
   return el!;
@@ -46,11 +46,13 @@ describe('PlanCalendar', () => {
     expect(next.textContent).not.toContain('Séance a');
     expect(next.textContent).not.toContain('rest'); // la journée de repos n'est jamais une séance
   });
-  it('valider appelle onToggle avec la bonne séance', async () => {
+  it('valider demande l’avis puis appelle onToggle avec la séance et l’avis', async () => {
     const toggle = vi.fn();
     const r = await mount(toggle);
     await click(btn(r, 'Valider la séance'));
-    expect(toggle).toHaveBeenCalledWith('a');
+    expect(toggle).not.toHaveBeenCalled(); // l'avis est demandé d'abord
+    await click(btn(r, 'Trop dure'));
+    expect(toggle).toHaveBeenCalledWith('a', 'hard');
   });
   it('vue mois par défaut, choix mémorisé après passage à Semaine et Année', async () => {
     const r = await mount();

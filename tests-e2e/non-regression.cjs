@@ -52,8 +52,9 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   });
   await check(10, 'Agenda : valider une séance', async () => {
     await tab('Accueil');
-    await p.getByRole('button', { name: /Valider la séance/ }).first().click(); await p.waitForTimeout(300);
-    assert(!(await text()).includes('Valider la séance') || true, '');
+    await p.getByRole('button', { name: /Valider la séance/ }).first().click(); await p.waitForTimeout(200);
+    await p.getByRole('button', { name: 'Trop dure' }).first().click(); await p.waitForTimeout(300);
+    assert(/Noté\.|Proposition du coach/.test(await text()), 'avis non pris en compte');
   });
   await check(8, 'Générateur de plan multi-semaines', async () => {
     await tab('Plan'); await sub('Programme');

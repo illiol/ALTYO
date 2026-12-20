@@ -103,3 +103,20 @@ export function homePhrase(f: HomeFacts, version: HomeVersion, style: CoachStyle
   const list = NEUTRE[situation];
   return { situation, text: list[day % list.length](f) };
 }
+
+export interface TodaySession { title: string; intensityZone: 'Z1' | 'Z2' | 'Z3' | 'Z4' | 'Z5'; targetDurationMin: number }
+
+/**
+ * Conseil du jour sur la séance prévue aujourd'hui, décidé par les mêmes seuils que le moteur d'adaptation
+ * (coachingEngine : récupération → séance facile, prudence → volume −20 % sur une séance intense).
+ * Aucune séance prévue : rien à dire (null), on n'invente pas de séance.
+ */
+export function sessionAdvice(situation: HomeSituation, s?: TodaySession | null): string | null {
+  if (!s) return null;
+  const intense = s.intensityZone === 'Z4' || s.intensityZone === 'Z5';
+  const plan = `« ${s.title} » (${s.targetDurationMin} min, ${s.intensityZone})`;
+  if (situation === 'surcharge' && s.intensityZone !== 'Z1') return `Prévu aujourd’hui : ${plan}. Remplacez-la par une sortie très facile en Z1 ou par du repos.`;
+  if (situation === 'prudence' && intense) return `Prévu aujourd’hui : ${plan}. Réduisez le volume d’environ 20 % et arrêtez-vous si les sensations ne suivent pas.`;
+  if (situation === 'frais' && intense) return `Prévu aujourd’hui : ${plan}. Bon jour pour la faire en entier.`;
+  return `Prévu aujourd’hui : ${plan}.`;
+}

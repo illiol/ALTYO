@@ -19,7 +19,7 @@ Les données de santé (fréquence cardiaque, fréquence cardiaque au repos, var
 ## 3. Utilisation
 - Afficher votre journal, vos statistiques de charge et le replay cartographique 3D.
 - Générer des plans d'entraînement et des recommandations (calcul effectué sur l'appareil).
-- **Coach IA Gemini (optionnel, sur demande)** : sont envoyés à Google Gemini le titre, le sport, la distance, la durée, le dénivelé, les altitudes, la FC moyenne et la charge de la dernière activité, vos 5 prochaines séances et le texte de difficulté que vous saisissez ; si vous demandez l'explication d'une proposition d'adaptation, son texte, qui peut citer votre fréquence cardiaque au repos et votre HRV. Ni votre nom, ni votre e-mail, ni votre trace GPS ne sont envoyés.
+- **Coach IA Gemini (optionnel, sur demande)** : sont envoyés à Google Gemini le titre, le sport, la distance, la durée, le dénivelé, les altitudes, la FC moyenne et la charge de la dernière activité, vos 5 prochaines séances et le texte de difficulté que vous saisissez ; si vous demandez l'explication d'une proposition d'adaptation, son texte, qui peut citer votre fréquence cardiaque au repos et votre HRV ; si vous appuyez sur « Le mot du coach Gemini », le conseil du jour (situation de la semaine et séance prévue). Ni votre nom, ni votre e-mail, ni votre trace GPS ne sont envoyés.
 
 ## 4. Stockage et prestataires
 - **Sur votre téléphone** : toutes vos données (fonctionnement hors-ligne).

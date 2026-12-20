@@ -38,8 +38,8 @@ export function paceMinPerKm(sport: SportId): number | undefined {
 }
 
 type Zone = 'Z1' | 'Z2' | 'Z3' | 'Z4' | 'Z5';
-const RUN_PCT_VMA: Record<Zone, [number, number]> = { Z1: [0.5, 0.6], Z2: [0.6, 0.72], Z3: [0.72, 0.82], Z4: [0.82, 0.92], Z5: [0.95, 1.05] };
-const BIKE_PCT_FTP: Record<Zone, [number, number]> = { Z1: [0.4, 0.55], Z2: [0.56, 0.75], Z3: [0.76, 0.9], Z4: [0.91, 1.05], Z5: [1.06, 1.2] };
+export const RUN_PCT_VMA: Record<Zone, [number, number]> = { Z1: [0.5, 0.6], Z2: [0.6, 0.72], Z3: [0.72, 0.82], Z4: [0.82, 0.92], Z5: [0.95, 1.05] };
+export const BIKE_PCT_FTP: Record<Zone, [number, number]> = { Z1: [0.4, 0.55], Z2: [0.56, 0.75], Z3: [0.76, 0.9], Z4: [0.91, 1.05], Z5: [1.06, 1.2] };
 
 export interface Refs { vmaKmh?: number; ftpWatts?: number; thresholdPaceSecKm?: number }
 

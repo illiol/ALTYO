@@ -114,6 +114,7 @@ export interface PlannedSession {
   id: string;
   userId: string;
   programId?: string;
+  feedback?: SessionFeedback; // avis donné en validant la séance
   date: string; // YYYY-MM-DD
   sport: SportId;
   title: string;
@@ -177,6 +178,9 @@ export interface GoalItem {
   race?: TargetRace; // course cible importée depuis un GPX (locale : les objectifs ne sont pas synchronisés au cloud)
 }
 
+/** Avis de l'athlète sur une séance réalisée (gardé sur l'appareil) */
+export type SessionFeedback = 'easy' | 'ok' | 'hard' | 'failed';
+
 export interface CoachRecommendation {
   id: string;
   userId: string;
@@ -222,10 +226,10 @@ export interface WellnessEntry {
   date: string;
   fatigueScore: number; // 1 (frais) - 10 (épuisé)
   sleepHours: number;
-  sleepQuality: number; // 1-5
+  sleepQuality?: number; // 1-5 (absent si saisie rapide depuis l'accueil)
   soreness: number; // 1-5
-  hydrationLiters: number;
-  stressLevel: number; // 1-5
+  hydrationLiters?: number;
+  stressLevel?: number; // 1-5
   notes?: string;
   restingHr?: number; // FC de repos du matin (bpm), facultative : jamais estimée
   hrvMs?: number; // HRV nocturne ou du matin, RMSSD en ms (valeur affichée par la montre), facultative

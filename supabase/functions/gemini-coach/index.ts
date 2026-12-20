@@ -25,6 +25,14 @@ ${memoryBlock}
 - Justification et données : ${clip(p?.rationale, 800)}
 - Conséquences exactes si elle est acceptée : ${clip(p?.consequences, 500)}`;
 
+/** Mot du jour : le conseil vient des règles d'ALTYO ; Gemini le redit avec le ton du coach, sans rien ajouter. */
+const dailyPrompt = (text: unknown, coachStyle: unknown, memoryBlock: string) => `Tu es le coach sportif de l'application ALTYO (style : ${clip(coachStyle, 30) || 'bienveillant'}).
+Redis au sportif le conseil du jour ci-dessous, en français, en 2 phrases au maximum, en le tutoyant, avec un ton naturel et motivant.
+Règles strictes : garde exactement la même consigne, n'ajoute aucun chiffre, aucune séance ni aucun conseil, ne change aucun chiffre cité,
+ne pose aucun diagnostic médical.
+${memoryBlock}
+Conseil du jour : ${clip(text, 600)}`;
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   try {
@@ -34,7 +42,7 @@ Deno.serve(async (req) => {
     // Sans ce contrôle, n'importe qui possédant la clé anon (lisible dans l'APK) consommerait votre quota
     if (!(await getUser(req))) return json({ error: 'Connectez-vous avec un compte en ligne pour utiliser le Coach Gemini' }, 401);
 
-    const { activity, difficulty, upcomingSessions, coachStyle, athleteMaxHr, week, memory, proposal, ping } = await req.json();
+    const { activity, difficulty, upcomingSessions, coachStyle, athleteMaxHr, week, memory, proposal, daily, ping } = await req.json();
     // « Tester le coach IA » (Paramètres) : vérifie clé, modèle et quota avec un appel minimal
     if (ping) {
       const t0 = Date.now();
@@ -51,7 +59,7 @@ Deno.serve(async (req) => {
       ? `\nMémoire du sportif (informations qu'il a choisi de partager ; à respecter, sans les contredire) :\n${memoryLines}\n`
       : '';
 
-    const prompt = proposal ? proposalPrompt(proposal, coachStyle, memoryBlock) : `Tu es le coach sportif de l'application ALTYO (style : ${clip(coachStyle, 30) || 'bienveillant'}).
+    const prompt = daily ? dailyPrompt(daily, coachStyle, memoryBlock) : proposal ? proposalPrompt(proposal, coachStyle, memoryBlock) : `Tu es le coach sportif de l'application ALTYO (style : ${clip(coachStyle, 30) || 'bienveillant'}).
 Réponds en français, en 5 puces maximum, concrètement et avec prudence.
 ${memoryBlock}
 Dernière activité :

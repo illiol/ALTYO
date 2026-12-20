@@ -21,7 +21,7 @@ export function geminiErrorMessage(status: number, apiMessage = ''): string {
   if (status === 400 && /api key/i.test(apiMessage)) return 'Clé Gemini invalide : vérifiez le secret GEMINI_API_KEY dans Supabase.';
   if (status === 401 || status === 403) return 'Clé Gemini refusée : l’API « Generative Language » n’est pas activée pour cette clé, ou la clé est restreinte.';
   if (status === 404) return 'Aucun modèle Gemini disponible : vérifiez le secret GEMINI_MODEL dans Supabase, ou supprimez-le.';
-  if (status >= 500) return 'Gemini est momentanément indisponible. Réessayez plus tard.';
+  if (status >= 500) return `Gemini est momentanément indisponible (${status}${apiMessage ? ` : ${apiMessage}` : ''}). Réessayez plus tard.`;
   return `Erreur Gemini (${status})${apiMessage ? ` : ${apiMessage}` : ''}`;
 }
 
@@ -41,7 +41,8 @@ export async function callGemini(apiKey: string, call: GeminiCall, preferredMode
       body: JSON.stringify({ ...(call.system ? { systemInstruction: { parts: [{ text: call.system }] } } : {}), contents, generationConfig })
     });
     data = await res.json().catch(() => ({}));
-    if (res.status !== 404) break;
+    // Modèle retiré (404), surchargé (5xx) ou quota du modèle épuisé (429, quota par modèle en gratuit) : on essaie le suivant
+    if (res.status !== 404 && res.status !== 429 && res.status < 500) break;
   }
   if (!res!.ok) return { status: res!.status, error: geminiErrorMessage(res!.status, data?.error?.message) };
   return { text: (data?.candidates?.[0]?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('').trim() };

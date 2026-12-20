@@ -28,6 +28,16 @@ await callGemini('k', { system: 'sys', turns: [{ role: 'user', text: 'a' }, { ro
 assert.deepEqual(calls[0].body.contents.map((c) => c.role), ['user', 'model']);
 assert.equal(calls[0].body.systemInstruction.parts[0].text, 'sys');
 
+// Premier modèle surchargé (503) : bascule sur le suivant
+calls.length = 0;
+globalThis.fetch = async (url, init) => {
+  calls.push({ url });
+  return url.includes('gemini-3.5-flash') ? reply(503, { error: { message: 'The model is overloaded.' } }) : reply(200, { candidates: [{ content: { parts: [{ text: 'OK' }] } }] });
+};
+assert.deepEqual(await callGemini('k', { prompt: 'x' }), { text: 'OK' });
+assert.equal(calls.length, 2);
+assert.match(geminiErrorMessage(503, 'The model is overloaded.'), /503 : The model is overloaded/);
+
 globalThis.fetch = async () => reply(429, { error: { message: 'Resource exhausted' } });
 const out = await callGemini('k', { prompt: 'x' });
 assert.equal(out.status, 429);

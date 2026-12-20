@@ -157,10 +157,26 @@ async function invoke<T>(name: string, body?: unknown): Promise<T> {
   const { data, error } = await supabase.functions.invoke(name, { body });
   if (error) {
     // Le message utile est dans le corps de la réponse de la fonction
-    const detail = await (error as any).context?.json?.().catch(() => null);
-    throw new Error(detail?.error ?? error.message);
+    const ctx = (error as any).context;
+    const detail = await ctx?.json?.().catch(() => null);
+    throw new Error(functionErrorMessage(name, ctx?.status, detail?.error, (error as any).name, error.message));
   }
   return data as T;
+}
+
+/** Erreur d'appel d'une fonction serveur, en clair : la cause et quoi faire. */
+export function functionErrorMessage(name: string, status: number | undefined, detail: string | undefined, errorName: string, raw: string): string {
+  if (detail) return detail;
+  if (status === 404) return `Fonction serveur « ${name} » introuvable : elle n’est pas déployée (supabase functions deploy ${name}).`;
+  if (status === 401) return 'Session expirée : reconnectez-vous.';
+  if (errorName === 'FunctionsFetchError') return 'Serveur injoignable : vérifiez la connexion internet.';
+  return raw;
+}
+
+/** « Tester le coach IA » : un appel minimal qui vérifie fonction déployée, clé, modèle et quota. */
+export async function testGemini(): Promise<{ ms: number }> {
+  const res = await invoke<{ analysis: string; ms: number }>('gemini-coach', { ping: true });
+  return { ms: res.ms };
 }
 
 export const exchangeStravaCode = (code: string) => invoke<{ connected: boolean }>('strava-oauth', { code });

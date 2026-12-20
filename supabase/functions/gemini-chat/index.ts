@@ -1,5 +1,6 @@
 // Conversation avec le coach : l'appli envoie l'historique récent + le contexte chiffré ; l'IA répond sans rien modifier au plan.
 // Deploy: supabase functions deploy gemini-chat   (secret requis : GEMINI_API_KEY, déjà utilisé par gemini-coach)
+import { callGemini } from '../_shared/gemini.ts';
 import { corsHeaders, getUser, json } from '../_shared/http.ts';
 import { unsupportedInText } from '../_shared/analysis.ts';
 
@@ -18,26 +19,6 @@ Règles impératives :
 CONTEXTE :
 ${JSON.stringify(context)}`;
 
-async function callGemini(apiKey: string, systemText: string, turns: { role: string; text: string }[]) {
-  // Google retire ses modèles : on essaie le modèle choisi (secret GEMINI_MODEL, facultatif) puis les suivants tant que la réponse est « introuvable »
-  const models = [Deno.env.get('GEMINI_MODEL'), 'gemini-3.5-flash', 'gemini-2.5-flash'].filter((m, i, all): m is string => !!m && all.indexOf(m) === i);
-  let res: Response | undefined, data: any;
-  for (const model of models) {
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemText }] },
-        contents: turns.map((t) => ({ role: t.role === 'coach' ? 'model' : 'user', parts: [{ text: t.text }] })),
-        generationConfig: { temperature: 0.4 }
-      })
-    });
-    data = await res.json();
-    if (res.status !== 404) break;
-  }
-  if (!res!.ok) return { status: res!.status, error: data?.error?.message || 'Erreur API Gemini' };
-  return { text: (data?.candidates?.[0]?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('').trim() };
-}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -58,7 +39,7 @@ Deno.serve(async (req) => {
     const sys = system(context, clip(coachStyle, 30));
     let correction = '';
     for (let attempt = 0; attempt < 2; attempt++) {
-      const out = await callGemini(apiKey, sys, correction ? [...turns, { role: 'user', text: correction }] : turns);
+      const out = await callGemini(apiKey, { system: sys, turns: correction ? [...turns, { role: 'user', text: correction }] : turns, temperature: 0.4 }, Deno.env.get('GEMINI_MODEL'));
       if ('error' in out) return json({ error: out.error }, out.status);
       if (!out.text) { correction = 'Ta réponse était vide : réponds au dernier message.'; continue; }
       const bad = unsupportedInText(out.text, known);

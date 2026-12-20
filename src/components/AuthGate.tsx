@@ -261,6 +261,13 @@ export const AuthGate: React.FC<Props> = ({ onAuthenticated, onEnterDemo }) => {
             </button>
           )}
 
+          {!isCloudConfigured && (
+            <p role="note" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200">
+              Connexion Google et coach Gemini indisponibles : cette version d’ALTYO a été compilée sans l’adresse du serveur
+              (VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY). Les comptes créés ici restent sur ce téléphone.
+            </p>
+          )}
+
           {isCloudConfigured && appleSignInEnabled && (
             <button
               type="button"

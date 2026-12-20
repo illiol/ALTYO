@@ -61,7 +61,8 @@ export async function runAnalysis(id: string, facts: SessionFacts, coachStyle: s
   emit();
 }
 
-export const autoAnalysisEnabled = (): boolean => { try { return localStorage.getItem(AUTO) !== '0'; } catch { return true; } };
+// Désactivée par défaut : la politique de confidentialité promet aucun envoi à Gemini sans action de l'utilisateur
+export const autoAnalysisEnabled = (): boolean => { try { return localStorage.getItem(AUTO) === '1'; } catch { return false; } };
 export const setAutoAnalysis = (on: boolean) => { try { localStorage.setItem(AUTO, on ? '1' : '0'); } catch { /* ignoré */ } emit(); };
 export const useAutoAnalysis = (): boolean => {
   useSyncExternalStore((cb) => { listeners.add(cb); return () => { listeners.delete(cb); }; }, () => version);

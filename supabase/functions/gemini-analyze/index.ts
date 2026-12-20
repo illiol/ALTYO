@@ -1,5 +1,6 @@
 // Analyse structurée d'une séance (rapport du coach). Les faits sont calculés par l'appli ; l'IA ne fait que les expliquer.
 // Deploy: supabase functions deploy gemini-analyze   (secret requis : GEMINI_API_KEY, déjà utilisé par gemini-coach)
+import { callGemini } from '../_shared/gemini.ts';
 import { corsHeaders, getUser, json } from '../_shared/http.ts';
 import { parseAnalysis, unsupportedNumbers } from '../_shared/analysis.ts';
 
@@ -23,23 +24,6 @@ Réponds UNIQUEMENT par un objet JSON de la forme :
 FAITS :
 ${JSON.stringify(facts)}${correction ? `\n\nTa réponse précédente a été refusée : ${correction}\nCorrige-la en respectant les règles.` : ''}`;
 
-async function callGemini(apiKey: string, prompt: string) {
-  // Google retire ses modèles : on essaie le modèle choisi (secret GEMINI_MODEL, facultatif) puis les suivants tant que la réponse est « introuvable »
-  const models = [Deno.env.get('GEMINI_MODEL'), 'gemini-3.5-flash', 'gemini-2.5-flash'].filter((m, i, all): m is string => !!m && all.indexOf(m) === i);
-  let res: Response | undefined, data: any;
-  for (const model of models) {
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.3 } })
-    });
-    data = await res.json();
-    if (res.status !== 404) break;
-  }
-  if (!res!.ok) return { status: res!.status, error: data?.error?.message || 'Erreur API Gemini' };
-  const text = (data?.candidates?.[0]?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('');
-  return { text };
-}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -55,7 +39,7 @@ Deno.serve(async (req) => {
     // Jusqu'à 2 essais : structure invalide ou chiffre absent des faits → on redemande une fois avec le motif
     let correction: string | undefined;
     for (let attempt = 0; attempt < 2; attempt++) {
-      const out = await callGemini(apiKey, buildPrompt(facts, style, correction));
+      const out = await callGemini(apiKey, { prompt: buildPrompt(facts, style, correction), json: true, temperature: 0.3 }, Deno.env.get('GEMINI_MODEL'));
       if ('error' in out) return json({ error: out.error }, out.status);
       const parsed = parseAnalysis(out.text);
       if (!parsed) { correction = 'format JSON invalide ou champs manquants.'; continue; }

@@ -1,5 +1,6 @@
 // Coach IA Gemini : analyse d'une activité + conseils d'adaptation selon le ressenti du sportif.
 // Deploy: supabase functions deploy gemini-coach   (secret requis : GEMINI_API_KEY)
+import { callGemini } from '../_shared/gemini.ts';
 import { corsHeaders, getUser, json } from '../_shared/http.ts';
 
 const clip = (v: unknown, max = 300) => String(v ?? '').slice(0, max);
@@ -33,7 +34,13 @@ Deno.serve(async (req) => {
     // Sans ce contrôle, n'importe qui possédant la clé anon (lisible dans l'APK) consommerait votre quota
     if (!(await getUser(req))) return json({ error: 'Connectez-vous avec un compte en ligne pour utiliser le Coach Gemini' }, 401);
 
-    const { activity, difficulty, upcomingSessions, coachStyle, athleteMaxHr, week, memory, proposal } = await req.json();
+    const { activity, difficulty, upcomingSessions, coachStyle, athleteMaxHr, week, memory, proposal, ping } = await req.json();
+    // « Tester le coach IA » (Paramètres) : vérifie clé, modèle et quota avec un appel minimal
+    if (ping) {
+      const t0 = Date.now();
+      const out = await callGemini(apiKey, { prompt: 'Réponds uniquement par le mot OK.' }, Deno.env.get('GEMINI_MODEL'));
+      return 'error' in out ? json({ error: out.error }, out.status) : json({ analysis: out.text, ms: Date.now() - t0 });
+    }
     const a = activity ?? {};
     const sessions = Array.isArray(upcomingSessions) ? upcomingSessions.slice(0, 5) : [];
     // Mémoire du coach : éléments que le sportif a choisi de partager (actifs), plafonnés ; absente avec une ancienne version de l'appli
@@ -64,22 +71,9 @@ ${difficulty ? `Le sportif signale : « ${clip(difficulty, 500)} ».
 Propose comment adapter les prochaines séances (réduire, décaler, remplacer). Ne jamais augmenter la charge de plus de 10 %.
 En cas de douleur, de blessure ou de symptôme inquiétant, recommande de consulter un professionnel de santé avant de reprendre.` : `Analyse l'effort à partir des données de la montre (zones de FC, effet d'entraînement, dénivelé, charge de la semaine) et donne un conseil concret pour la prochaine séance.`}`;
 
-    // Google retire ses modèles : on essaie le modèle choisi (secret GEMINI_MODEL, facultatif) puis les suivants tant que la réponse est « introuvable »
-    const models = [Deno.env.get('GEMINI_MODEL'), 'gemini-3.5-flash', 'gemini-2.5-flash'].filter((m, i, all): m is string => !!m && all.indexOf(m) === i);
-    let res: Response | undefined, data: any;
-    for (const model of models) {
-      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: 'POST',
-        // Clé en en-tête plutôt que dans l'URL (les URL finissent dans les journaux)
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-      });
-      data = await res.json();
-      if (res.status !== 404) break;
-    }
-    if (!res!.ok) return json({ error: data?.error?.message || 'Erreur API Gemini' }, res!.status);
-
-    return json({ analysis: (data?.candidates?.[0]?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('') || 'Analyse indisponible.' });
+    const out = await callGemini(apiKey, { prompt }, Deno.env.get('GEMINI_MODEL'));
+    if ('error' in out) return json({ error: out.error }, out.status);
+    return json({ analysis: out.text || 'Analyse indisponible.' });
   } catch (err) {
     return json({ error: String(err) }, 500);
   }

@@ -32,6 +32,11 @@ jobs:
           VITE_APPLE_SIGNIN: ${{ vars.VITE_APPLE_SIGNIN }}
           VITE_GARMIN_ENABLED: ${{ vars.VITE_GARMIN_ENABLED }}
         run: |
+          # Sans ces deux secrets, l'APK tourne hors ligne sans le dire : pas de connexion Google ni de coach Gemini
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
+            echo "::error::Secrets VITE_SUPABASE_URL et/ou VITE_SUPABASE_ANON_KEY absents (Settings > Secrets and variables > Actions)"
+            exit 1
+          fi
           npm ci
           npm test
           npm run build

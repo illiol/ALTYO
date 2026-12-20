@@ -117,6 +117,8 @@ import {
 } from './lib/cloudSync';
 import { mergeActivities, MergeResult } from './lib/dedup';
 import { loadWorkspace, saveWorkspace } from './lib/storage';
+import { mergeWorkspaces } from './lib/mergeWorkspace';
+import { LocalAccountImport } from './components/LocalAccountImport';
 import { AuthGate } from './components/AuthGate';
 import { ConsentScreen } from './components/ConsentScreen';
 import { SESSION_USER_KEY, hasConsent, recordConsent, deleteLocalUserData } from './lib/account';
@@ -1119,6 +1121,21 @@ export function App() {
     } catch {
       setImportBanner('Impossible de lire le fichier JSON.');
     }
+  };
+
+  // Compte en ligne : reprend les données d'un compte local de ce téléphone (rien d'écrasé, doublons ignorés)
+  const handleImportLocalAccount = async (localId: string): Promise<string> => {
+    const local = await loadWorkspace<Partial<UserWorkspace>>(localId);
+    if (!local || !workspace) return 'Aucune donnée trouvée pour ce compte local.';
+    const { merged, added } = mergeWorkspaces(workspace, local);
+    setWorkspace(merged);
+    // Les ajouts sont en fin de liste : on n'envoie au serveur que ceux-là
+    if (added.activities) await pushActivitiesToCloud(workspace.profile, merged.activities.slice(workspace.activities.length));
+    if (added.sessions) await pushSessionsToCloud(workspace.profile, merged.sessions.slice(workspace.sessions.length));
+    const n = (k: keyof typeof added) => added[k] ?? 0;
+    return Object.keys(added).length
+      ? `Importé : ${n('activities')} sortie(s), ${n('sessions')} séance(s), ${n('wellness')} jour(s) de journal, ${n('goals')} objectif(s). Le compte local reste intact sur ce téléphone.`
+      : 'Tout était déjà dans ce compte : rien à importer.';
   };
 
   const sessionLibrary = useMemo(() => {
@@ -2838,7 +2855,7 @@ export function App() {
               </>
             )}
 
-            {profilSubView === 'reglages' && <SettingsPanel />}
+            {profilSubView === 'reglages' && <SettingsPanel profile={workspace.profile} />}
             {profilSubView === 'montres' && (
               <WearableConnectionsPanel
                 userId={workspace.profile.id}
@@ -2860,6 +2877,7 @@ export function App() {
 
             {profilSubView === 'donnees' && (
               <div className="space-y-4">
+                {canSyncCloud(workspace.profile) && <LocalAccountImport onImport={handleImportLocalAccount} />}
                 <form
                   onSubmit={handleAddGoal}
                   className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-xs"

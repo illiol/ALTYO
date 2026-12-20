@@ -75,15 +75,14 @@ export const MapControlsOverlay: React.FC<Props> = ({
         onClick={onToggleLayers}
         className={OVERLAY_BTN_CLASS}
         aria-expanded={layersOpen}
+        aria-label={`Couches · ${BASE_LABEL[resolvedBase]}${activeOverlays ? ` + ${activeOverlays}` : ''}`}
       >
-        <Layers className="w-3.5 h-3.5" aria-hidden="true" />
-        <span className="max-w-[10.5rem] truncate">Couches · {BASE_LABEL[resolvedBase]}{activeOverlays ? ` + ${activeOverlays}` : ''}</span>
+        <Layers className="w-4 h-4" aria-hidden="true" />
       </button>
 
       {onLocate && (
         <button type="button" onClick={onLocate} className={OVERLAY_BTN_CLASS} aria-label="Me localiser sur la carte">
           <LocateFixed className="w-4 h-4" aria-hidden="true" />
-          <span>Moi</span>
         </button>
       )}
       <SunModeButton />

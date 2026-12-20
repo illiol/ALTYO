@@ -478,13 +478,12 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
             </div>
           )}
           <div className={`self-end mr-2 pointer-events-auto flex flex-col items-end gap-2 ${following ? '' : 'mt-2'}`}>
-            <button type="button" onClick={() => setLayersOpen((v) => !v)} aria-expanded={layersOpen} className={mapBtn}><Layers className="w-4 h-4" aria-hidden="true" /> <span className="max-w-[10rem] truncate">Couches · {BASE_LABEL[base]}{activeOverlays ? ` + ${activeOverlays}` : ''}</span></button>
+            <button type="button" onClick={() => setLayersOpen((v) => !v)} aria-expanded={layersOpen} aria-label={`Couches · ${BASE_LABEL[base]}${activeOverlays ? ` + ${activeOverlays}` : ''}`} className={mapBtn}><Layers className="w-5 h-5" aria-hidden="true" /></button>
             <MapLayersSheet open={layersOpen} onClose={() => setLayersOpen(false)} lat={where.lat} lon={where.lon} france={france} baseChoice={baseChoice} resolvedBase={base} onSelectBase={setBaseChoice} overlays={overlays} onChangeOverlays={setOverlays} overlayDefs={NAV_OVERLAYS} />
             <button type="button" onClick={() => setHeadUp((v) => !v)} aria-pressed={headUp} aria-label={headUp ? 'Carte orientée dans le sens de la marche : revenir au nord en haut' : 'Orienter la carte dans le sens de la marche'} className={`${mapBtn} ${headUp ? 'ring-2 ring-emerald-400' : ''}`}>
               <Compass className="w-5 h-5" style={{ transform: `rotate(${-mapBearing}deg)` }} aria-hidden="true" />
-              <span>{headUp ? 'Cap' : 'Nord'}</span>
             </button>
-            {!following && <button type="button" onClick={locateMe} disabled={locating} aria-label="Me localiser sur la carte" className={mapBtn}><LocateFixed className="w-5 h-5" aria-hidden="true" /> {locating ? '…' : 'Moi'}</button>}
+            {!following && <button type="button" onClick={locateMe} disabled={locating} aria-label="Me localiser sur la carte" className={mapBtn}>{locating ? '…' : <LocateFixed className="w-5 h-5" aria-hidden="true" />}</button>}
             <SunModeButton />
             {following && !follow && (
               <button type="button" onClick={() => { setFollow(true); const f = lastFix.current; if (f) mapRef.current?.easeTo({ center: [f.lon, f.lat], duration: 400 }); }} className={`${mapBtn} bg-sky-500 text-slate-950 border-sky-300`}>

@@ -1396,6 +1396,41 @@ export function App() {
               <h1 className="text-2xl font-bold mt-0.5">Bonjour {workspace.profile.fullName.split(' ')[0]}</h1>
             </div>
 
+            {/* Votre semaine : phrase selon la charge (version B neutre ou C ton du coach, au choix dans Profil) */}
+            {(() => {
+              const sevenDays = Date.now() - 7 * 86400000;
+              const weekSessions = workspace.activities.filter((a) => { const t = Date.parse(a.date); return Number.isNaN(t) || t >= sevenDays; }).length;
+              const target = workspace.profile.weeklyHoursTarget || 0;
+              const version = workspace.homeVersion ?? 'neutre';
+              const phrase = homePhrase(
+                { historyDays: metrics.historyDays, acwr: metrics.acwr, tsb: metrics.tsb, readiness: readiness ? readiness.state : 'indisponible', weekHours: metrics.weeklyHours, targetHours: target },
+                version, workspace.profile.coachStyle
+              );
+              const pct = target > 0 ? Math.min(100, Math.round((metrics.weeklyHours / target) * 100)) : 0;
+              return (
+                <section aria-label="Votre semaine" className="rounded-3xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+                  <p className="text-[11px] uppercase tracking-wider text-slate-400">{version === 'coach' ? 'Votre coach vous dit' : 'Votre semaine'}</p>
+                  <p className="text-lg font-semibold leading-snug">{phrase.text}</p>
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-xs text-slate-400">
+                      <span>7 derniers jours</span>
+                      <span>{metrics.weeklyHours} h{target > 0 ? ` sur ${target} h visées` : ''}</span>
+                    </div>
+                    {target > 0 && (
+                      <div className="h-2 rounded-full bg-slate-800 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Objectif d’heures de la semaine">
+                        <div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} />
+                      </div>
+                    )}
+                  </div>
+                  <dl className="grid grid-cols-3 gap-2 text-xs">
+                    <div><dt className="text-slate-400">Séances</dt><dd className="text-base font-semibold">{weekSessions}</dd></div>
+                    <div><dt className="text-slate-400">Distance</dt><dd className="text-base font-semibold">{metrics.weeklyDistanceKm} km</dd></div>
+                    <div><dt className="text-slate-400">Dénivelé positif</dt><dd className="text-base font-semibold">{metrics.weeklyElevGainM} m</dd></div>
+                  </dl>
+                </section>
+              );
+            })()}
+
             <WeekStrip sessions={workspace.sessions} activities={workspace.activities} onOpen={() => { setActiveTab('plan'); setPlanSubView('calendrier'); }} />
 
             {/* Séance du jour */}
@@ -1499,41 +1534,6 @@ export function App() {
 
             {/* Forme / fatigue / fraîcheur / montée de charge, en mots simples */}
             <FormeEnClair metrics={metrics} />
-
-            {/* Votre semaine : phrase selon la charge (version B neutre ou C ton du coach, au choix dans Profil) */}
-            {(() => {
-              const sevenDays = Date.now() - 7 * 86400000;
-              const weekSessions = workspace.activities.filter((a) => { const t = Date.parse(a.date); return Number.isNaN(t) || t >= sevenDays; }).length;
-              const target = workspace.profile.weeklyHoursTarget || 0;
-              const version = workspace.homeVersion ?? 'neutre';
-              const phrase = homePhrase(
-                { historyDays: metrics.historyDays, acwr: metrics.acwr, tsb: metrics.tsb, readiness: readiness ? readiness.state : 'indisponible', weekHours: metrics.weeklyHours, targetHours: target },
-                version, workspace.profile.coachStyle
-              );
-              const pct = target > 0 ? Math.min(100, Math.round((metrics.weeklyHours / target) * 100)) : 0;
-              return (
-                <section aria-label="Votre semaine" className="rounded-3xl bg-slate-900 border border-slate-800 p-5 space-y-3">
-                  <p className="text-[11px] uppercase tracking-wider text-slate-400">{version === 'coach' ? 'Votre coach vous dit' : 'Votre semaine'}</p>
-                  <p className="text-lg font-semibold leading-snug">{phrase.text}</p>
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-xs text-slate-400">
-                      <span>7 derniers jours</span>
-                      <span>{metrics.weeklyHours} h{target > 0 ? ` sur ${target} h visées` : ''}</span>
-                    </div>
-                    {target > 0 && (
-                      <div className="h-2 rounded-full bg-slate-800 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Objectif d’heures de la semaine">
-                        <div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} />
-                      </div>
-                    )}
-                  </div>
-                  <dl className="grid grid-cols-3 gap-2 text-xs">
-                    <div><dt className="text-slate-400">Séances</dt><dd className="text-base font-semibold">{weekSessions}</dd></div>
-                    <div><dt className="text-slate-400">Distance</dt><dd className="text-base font-semibold">{metrics.weeklyDistanceKm} km</dd></div>
-                    <div><dt className="text-slate-400">Dénivelé positif</dt><dd className="text-base font-semibold">{metrics.weeklyElevGainM} m</dd></div>
-                  </dl>
-                </section>
-              );
-            })()}
 
             {/* Dernière activité GPS + Objectifs actifs */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

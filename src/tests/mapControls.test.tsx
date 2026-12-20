@@ -152,9 +152,9 @@ describe('Map2D3DView, MapControlsOverlay et MapLayersSheet', () => {
   it('ouvre la feuille des couches : le choix d’un fond la laisse ouverte, il est mémorisé, et une couche s’active', async () => {
     await act(async () => { root.render(<Map2D3DView activities={[SAMPLE_ACT]} />); });
 
-    const layersBtn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent?.includes('Couches')) as HTMLButtonElement;
+    const layersBtn = Array.from(container.querySelectorAll('button')).find((b) => b.getAttribute('aria-label')?.startsWith('Couches')) as HTMLButtonElement;
     expect(layersBtn.getAttribute('aria-expanded')).toBe('false');
-    expect(layersBtn.textContent).toContain('Plan IGN'); // le bouton dit le fond actif
+    expect(layersBtn.getAttribute('aria-label')).toContain('Plan IGN'); // le nom du fond actif reste lu par le lecteur d’écran
 
     await act(async () => { layersBtn.click(); });
     expect(layersBtn.getAttribute('aria-expanded')).toBe('true');

@@ -36,7 +36,7 @@ Contact pour toute question ou demande sur vos données : <span class="todo">[À
   <tr><td>Compte</td><td>Nom, adresse e-mail, mot de passe (compte local : conservé uniquement sous forme chiffrée irréversible sur l'appareil)</td></tr>
   <tr><td>Profil sportif</td><td>Sport principal, niveau, heures d'entraînement visées, FC max et FC de repos, VMA, FTP, limitations physiques, matériel</td></tr>
   <tr><td>Localisation</td><td>Traces GPS de vos séances (positions, altitude, heure)</td></tr>
-  <tr><td>Données de santé</td><td>Fréquence cardiaque, calories, effet d'entraînement, bien-être (fatigue, sommeil, courbatures, stress, hydratation, notes)</td></tr>
+  <tr><td>Données de santé</td><td>Fréquence cardiaque, fréquence cardiaque au repos et variabilité cardiaque (HRV), calories, effet d'entraînement, bien-être (fatigue, sommeil, courbatures, stress, hydratation, notes)</td></tr>
   <tr><td>Entraînement</td><td>Séances, distance, durée, dénivelé, cadence, puissance, plans, objectifs</td></tr>
 </table>
 <p>Les données de santé et de localisation sont des données sensibles. ALTYO ne les traite qu'avec votre <strong>consentement explicite</strong>, demandé à la première connexion (article 9.2.a du RGPD). Le reste des données sert à fournir le service que vous demandez.</p>
@@ -60,8 +60,8 @@ Contact pour toute question ou demande sur vos données : <span class="todo">[À
 <table>
   <tr><th>Service</th><th>Quand</th><th>Ce qui est échangé</th></tr>
   <tr><td>Strava</td><td>Si vous connectez votre compte Strava</td><td>ALTYO lit vos activités Strava ; les jetons d'accès restent sur le serveur, jamais dans l'application</td></tr>
-  <tr><td>Santé Connect (Android)</td><td>Si vous l'autorisez</td><td>ALTYO lit sur votre téléphone les séances, la fréquence cardiaque, la distance et, séance par séance, la trace GPS ; rien n'est écrit dans Santé Connect</td></tr>
-  <tr><td>Google Gemini (Coach IA)</td><td>Seulement quand vous appuyez sur « Demander au Coach Gemini », avec un compte en ligne</td><td>Un résumé chiffré de votre dernière séance et de votre semaine, et votre ressenti si vous l'écrivez ; ni nom, ni e-mail, ni trace GPS</td></tr>
+  <tr><td>Santé Connect (Android)</td><td>Si vous l'autorisez</td><td>ALTYO lit sur votre téléphone les séances, la fréquence cardiaque, la distance et, séance par séance, la trace GPS ; si vous l'autorisez, la fréquence cardiaque au repos et l'HRV des 31 derniers jours (lues à chaque synchronisation, non enregistrées en ligne) ; rien n'est écrit dans Santé Connect</td></tr>
+  <tr><td>Google Gemini (Coach IA)</td><td>Seulement quand vous appuyez sur « Demander au Coach Gemini » ou « Expliquer avec le coach Gemini », avec un compte en ligne</td><td>Un résumé chiffré de votre dernière séance et de votre semaine, et votre ressenti si vous l'écrivez ; pour expliquer une proposition d'adaptation, son texte, qui peut citer votre fréquence cardiaque au repos et votre HRV ; ni nom, ni e-mail, ni trace GPS</td></tr>
   <tr><td>Fonds de carte : IGN Géoplateforme, OpenStreetMap, OpenTopoMap, Esri, relief Amazon Web Services</td><td>Quand vous affichez une carte</td><td>Les morceaux de carte de la zone affichée ; le fournisseur voit votre adresse IP et la zone demandée</td></tr>
 </table>
 

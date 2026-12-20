@@ -27,7 +27,7 @@ describe('Panneaux V4.14', () => {
   it('carte de récupération sans données : « Indisponible » et liste de ce qui manque', () => {
     const html = renderToStaticMarkup(<ReadinessCard readiness={readinessOf({ acwr: null, monotony: null }, undefined)} />);
     expect(html).toContain('Indisponible');
-    expect(html).toContain('Données manquantes (3)');
+    expect(html).toContain('Données manquantes (4)');
   });
 
   it('détail de charge sans aucune séance : indisponible, pas de zéro inventé', () => {

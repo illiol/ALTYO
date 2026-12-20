@@ -57,7 +57,7 @@ import {
   generateMultiWeekProgram,
   generateSessionLibrary
 } from './lib/coachingEngine';
-import { formHistory, readinessOf } from './lib/loadEngine';
+import { formHistory, mergeReadings, readinessOf, type PhysioReading } from './lib/loadEngine';
 import { LoadDetails, ReadinessCard, fmtMetric } from './components/ReadinessCard';
 import { FormeEnClair } from './components/FormeEnClair';
 import { WeekStrip } from './components/WeekStrip';
@@ -145,12 +145,14 @@ import {
   openStravaAuthorization,
   syncGarminInbox,
   stravaClientId,
-  stravaConnectedKey
+  stravaConnectedKey,
+  explainProposalWithGemini
 } from './lib/cloudServices';
 import { App as CapApp } from '@capacitor/app';
 import {
   connectHealthConnect,
   fetchHealthConnectActivities,
+  fetchHealthConnectBiometrics,
   fetchHealthConnectRoute,
   hcEnabledKey,
   isHealthConnectPlatform
@@ -319,6 +321,8 @@ export function App() {
   const [hydrationLiters, setHydrationLiters] = useState(2.2);
   const [stressLevel, setStressLevel] = useState(2);
   const [wellnessNotes, setWellnessNotes] = useState('');
+  const [restingHrInput, setRestingHrInput] = useState('');
+  const [hrvInput, setHrvInput] = useState('');
 
   // Privacy modal
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
@@ -328,6 +332,7 @@ export function App() {
   const [garminStatus, setGarminStatus] = useState('');
   const [garminConnected, setGarminConnected] = useState(false);
   const [hcStatus, setHcStatus] = useState('');
+  const [hcReadings, setHcReadings] = useState<PhysioReading[]>([]); // FC de repos / HRV lues dans Health Connect (relues à chaque synchro, non stockées)
   const [coachFocusId, setCoachFocusId] = useState<string | null>(null); // sortie dont on parle au coach (depuis son rapport)
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -485,10 +490,30 @@ export function App() {
       ),
     [workspace?.goals]
   );
+  // État de forme recalculé avec la ou les nouvelles activités (ACWR à jour), transmis à la proposition du coach
+  const readinessWith = (acts: ActivityRecord[]) => {
+    if (!workspace) return undefined;
+    const m = computeTrainingMetrics(acts, effectiveMaxHr(workspace.profile.maxHr, acts));
+    return readinessOf(m, workspace.wellness[0], Date.now(), mergeReadings(workspace.wellness, hcReadings));
+  };
   const readiness = useMemo(
-    () => (workspace && metrics ? readinessOf(metrics, workspace.wellness[0]) : null),
-    [workspace, metrics]
+    () => (workspace && metrics ? readinessOf(metrics, workspace.wellness[0], Date.now(), mergeReadings(workspace.wellness, hcReadings)) : null),
+    [workspace, metrics, hcReadings]
   );
+
+  // Gemini explique une proposition à la demande (bouton) : la politique de confidentialité promet aucun envoi sans action de l'utilisateur
+  const [explain, setExplain] = useState<{ id: string; error?: string } | null>(null);
+  const handleExplainRec = async (rec: CoachRecommendation) => {
+    if (!workspace) return;
+    setExplain({ id: rec.id });
+    try {
+      const text = (await explainProposalWithGemini(rec, memoryForAi(workspace.coachMemory))).trim();
+      setWorkspace((prev) => prev && { ...prev, recommendations: prev.recommendations.map((r) => (r.id === rec.id ? { ...r, aiExplanation: text } : r)) });
+      setExplain(null);
+    } catch (e: any) {
+      setExplain({ id: rec.id, error: `Explication indisponible : ${e?.message ?? e}` });
+    }
+  };
 
   // Rappels « séance du jour » : reprogrammés à l'ouverture et à chaque changement du plan ou du réglage
   useEffect(() => {
@@ -531,7 +556,8 @@ export function App() {
         added[0],
         [...added, ...workspace.activities],
         workspace.sessions,
-        effectiveMaxHr(workspace.profile.maxHr, [...added, ...workspace.activities])
+        effectiveMaxHr(workspace.profile.maxHr, [...added, ...workspace.activities]),
+        readinessWith([...added, ...workspace.activities])
       );
       const updatedGoals = applyActivitiesToGoals(workspace.goals, added);
 
@@ -566,7 +592,8 @@ export function App() {
         unique[0],
         [...unique, ...workspace.activities],
         workspace.sessions,
-        effectiveMaxHr(workspace.profile.maxHr, [...unique, ...workspace.activities])
+        effectiveMaxHr(workspace.profile.maxHr, [...unique, ...workspace.activities]),
+        readinessWith([...unique, ...workspace.activities])
       );
       const updatedGoals = applyActivitiesToGoals(workspace.goals, unique);
 
@@ -626,6 +653,10 @@ export function App() {
     try {
       setHcStatus('Lecture de Health Connect…');
       const acts = await fetchHealthConnectActivities(profile.id, profile.primarySport);
+      // Facultatif : un refus ou un échec n'affecte pas les séances ; le nombre de jours lus permet de vérifier sur le téléphone
+      fetchHealthConnectBiometrics()
+        .then((r) => { setHcReadings(r); if (r.length) setHcStatus((st) => `${st} · FC de repos / HRV : ${r.length} jour(s) lu(s)`); })
+        .catch(() => {});
       const { imported, duplicates } = acts.length ? importActivitiesRef.current(acts) : { imported: 0, duplicates: 0 };
       const pending = acts.filter((a) => a.hcRoutePending).length;
       setHcStatus(
@@ -826,7 +857,8 @@ export function App() {
       newAct,
       [newAct, ...workspace.activities],
       workspace.sessions,
-      effectiveMaxHr(workspace.profile.maxHr, [newAct, ...workspace.activities])
+      effectiveMaxHr(workspace.profile.maxHr, [newAct, ...workspace.activities]),
+        readinessWith([newAct, ...workspace.activities])
     );
     const updatedGoals = applyActivitiesToGoals(workspace.goals, [newAct]);
 
@@ -1020,7 +1052,10 @@ export function App() {
       soreness,
       hydrationLiters,
       stressLevel,
-      notes: wellnessNotes
+      notes: wellnessNotes,
+      // Facultatives : un champ vide reste absent (jamais 0) ; les valeurs aberrantes sont écartées par le moteur
+      ...(Number(restingHrInput) > 0 ? { restingHr: Number(restingHrInput) } : {}),
+      ...(Number(hrvInput) > 0 ? { hrvMs: Number(hrvInput) } : {})
     };
     setWorkspace((prev) =>
       prev
@@ -2382,6 +2417,26 @@ export function App() {
                         <p className="text-sm font-medium text-slate-100"><span className="sr-only">Modification proposée : </span>{rec.summary}</p>
                         <p className="text-xs text-slate-400"><strong className="text-slate-300">Justification :</strong> {rec.rationale}</p>
                         {rec.consequences && <p className="text-xs text-slate-400"><strong className="text-slate-300">Conséquences :</strong> {rec.consequences}</p>}
+                        {rec.aiExplanation && (
+                          <div className="rounded-xl bg-slate-950 border border-sky-500/30 p-3 text-xs text-slate-300 space-y-1">
+                            <p className="font-semibold text-sky-300">L’explication du coach Gemini</p>
+                            <p className="whitespace-pre-line">{rec.aiExplanation}</p>
+                            <p className="text-[10px] text-slate-500">Texte rédigé par IA. La modification elle-même est calculée par les règles d’ALTYO ci-dessus.</p>
+                          </div>
+                        )}
+                        {!rec.aiExplanation && canSyncCloud(workspace.profile) && (
+                          <div className="space-y-1">
+                            <button
+                              type="button"
+                              onClick={() => handleExplainRec(rec)}
+                              disabled={explain?.id === rec.id && !explain.error}
+                              className="px-3 py-2 min-h-[44px] rounded-xl border border-sky-500/40 text-sky-300 text-xs font-semibold disabled:opacity-60"
+                            >
+                              {explain?.id === rec.id && !explain.error ? 'Explication en cours…' : 'Expliquer avec le coach Gemini'}
+                            </button>
+                            {explain?.id === rec.id && explain.error && <p className="text-[11px] text-rose-300" role="alert">{explain.error}</p>}
+                          </div>
+                        )}
 
                         {rec.status === 'pending' ? (
                           <div className="flex gap-2 pt-1">
@@ -2486,6 +2541,35 @@ export function App() {
                         value={stressLevel}
                         onChange={(e) => setStressLevel(Number(e.target.value))}
                         className="w-full accent-emerald-500"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <label className="space-y-1">
+                      <span>FC de repos (bpm, facultatif)<HelpTip label={GLOSSARY.restingHr[0]}>{GLOSSARY.restingHr[1]}</HelpTip></span>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={25}
+                        max={120}
+                        value={restingHrInput}
+                        onChange={(e) => setRestingHrInput(e.target.value)}
+                        placeholder="Ex : 48"
+                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span>HRV (ms, facultatif)<HelpTip label={GLOSSARY.hrv[0]}>{GLOSSARY.hrv[1]}</HelpTip></span>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={5}
+                        max={300}
+                        value={hrvInput}
+                        onChange={(e) => setHrvInput(e.target.value)}
+                        placeholder="Ex : 62"
+                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
                       />
                     </label>
                   </div>

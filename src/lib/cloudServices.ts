@@ -4,7 +4,7 @@ import { App as CapApp } from '@capacitor/app';
 import { supabase } from './supabase';
 import { applyWatchSummary, buildActivityFromPoints, type WatchSummary } from './gpxParser';
 import { hrZoneSeconds, type TrainingMetricsSummary } from './coachingEngine';
-import { ActivityRecord, SportId } from '../types/altyo';
+import { ActivityRecord, CoachRecommendation, SportId } from '../types/altyo';
 
 export const OAUTH_REDIRECT = 'com.altyo.outdoor://oauth-callback';
 
@@ -237,6 +237,15 @@ export async function askCoachChat(context: unknown, messages: { role: 'user' | 
 /** Rapport d'analyse d'une séance : l'IA explique des faits déjà calculés (voir lib/sessionAnalysis). */
 export async function analyzeSession(facts: SessionFacts, coachStyle: string): Promise<SessionAnalysis> {
   const res = await invoke<{ analysis: SessionAnalysis }>('gemini-analyze', { facts, coachStyle });
+  return res.analysis;
+}
+
+/** Gemini explique une proposition déjà calculée par les règles ; il ne reçoit ni nom, ni e-mail, ni trace. */
+export async function explainProposalWithGemini(rec: CoachRecommendation, memory?: unknown): Promise<string> {
+  const { situation, rationale, consequences, proposedAction } = rec;
+  const res = await invoke<{ analysis: string }>('gemini-coach', {
+    coachStyle: rec.style, memory, proposal: { situation, label: proposedAction.label, rationale, consequences }
+  });
   return res.analysis;
 }
 

@@ -1,6 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { ActivityRecord, SportId, TrackPoint } from '../types/altyo';
 import { buildActivityFromPoints } from './gpxParser';
+import type { PhysioReading } from './loadEngine';
 
 // Lot B : Health Connect (Android). Le code natif est dans android/app/src/main/java/com/altyo/outdoor/HealthConnectPlugin.kt
 export interface HcSession {
@@ -22,6 +23,35 @@ interface HealthConnectPlugin {
   requestAccess(): Promise<{ granted: string[]; all: boolean }>;
   readSessions(o: { since: string }): Promise<{ sessions: HcSession[] }>;
   requestRoute(o: { id: string }): Promise<{ route: HcSession['route'] | null }>;
+  readDailyBiometrics(o: { days: number }): Promise<{ readings: HcBioReading[] }>;
+}
+
+/** Une mesure brute de Health Connect ; date = jour local de la mesure. */
+export interface HcBioReading { type: 'restingHr' | 'hrv'; date: string; value: number }
+
+/**
+ * Une valeur par jour : la FC de repos la plus basse (certaines montres en écrivent plusieurs),
+ * la moyenne des HRV de la journée (souvent une seule, mesurée la nuit).
+ */
+export function hcDailyReadings(raw: HcBioReading[]): PhysioReading[] {
+  const days = new Map<string, { rhr: number[]; hrv: number[] }>();
+  for (const r of raw) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date) || !Number.isFinite(r.value)) continue;
+    const d = days.get(r.date) ?? { rhr: [], hrv: [] };
+    (r.type === 'restingHr' ? d.rhr : d.hrv).push(r.value);
+    days.set(r.date, d);
+  }
+  return [...days].map(([date, d]) => ({
+    date,
+    ...(d.rhr.length ? { restingHr: Math.min(...d.rhr) } : {}),
+    ...(d.hrv.length ? { hrvMs: Math.round(d.hrv.reduce((s, v) => s + v, 0) / d.hrv.length) } : {})
+  }));
+}
+
+/** FC de repos et HRV des 31 derniers jours (référence de l'état de forme). Vide si non autorisé. */
+export async function fetchHealthConnectBiometrics(): Promise<PhysioReading[]> {
+  const { readings } = await HealthConnect.readDailyBiometrics({ days: 31 });
+  return hcDailyReadings(readings);
 }
 
 const HealthConnect = registerPlugin<HealthConnectPlugin>('HealthConnect');

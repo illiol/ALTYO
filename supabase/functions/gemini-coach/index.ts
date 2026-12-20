@@ -9,6 +9,21 @@ const opt = (label: string, v: unknown, unit = '') => (num(v) ? `\n- ${label} : 
 const zonesLine = (z: any, unit: string) =>
   z && typeof z === 'object' ? ['Z1', 'Z2', 'Z3', 'Z4', 'Z5'].map((k) => `${k} ${num(z[k])}${unit}`).join(', ') : '';
 
+/**
+ * Explication d'une proposition d'adaptation déjà décidée par les règles d'ALTYO (moteur déterministe) :
+ * Gemini reformule et explique, il ne décide rien et ne change aucun chiffre.
+ */
+const proposalPrompt = (p: any, coachStyle: unknown, memoryBlock: string) => `Tu es le coach sportif de l'application ALTYO (style : ${clip(coachStyle, 30) || 'bienveillant'}).
+Le moteur de règles d'ALTYO a proposé la modification de plan ci-dessous. Explique-la au sportif en français, en 3 phrases au maximum, en le tutoyant :
+pourquoi elle est proposée (en t'appuyant uniquement sur les données citées) et l'effet recherché.
+Règles strictes : ne propose aucune autre modification, ne change et n'invente aucun chiffre, ne cite aucune donnée absente ci-dessous,
+ne pose aucun diagnostic médical. Si une douleur ou un symptôme est mentionné, conseille de consulter un professionnel de santé.
+${memoryBlock}
+- Situation : ${clip(p?.situation, 500)}
+- Modification proposée : ${clip(p?.label, 200)}
+- Justification et données : ${clip(p?.rationale, 800)}
+- Conséquences exactes si elle est acceptée : ${clip(p?.consequences, 500)}`;
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   try {
@@ -18,7 +33,7 @@ Deno.serve(async (req) => {
     // Sans ce contrôle, n'importe qui possédant la clé anon (lisible dans l'APK) consommerait votre quota
     if (!(await getUser(req))) return json({ error: 'Connectez-vous avec un compte en ligne pour utiliser le Coach Gemini' }, 401);
 
-    const { activity, difficulty, upcomingSessions, coachStyle, athleteMaxHr, week, memory } = await req.json();
+    const { activity, difficulty, upcomingSessions, coachStyle, athleteMaxHr, week, memory, proposal } = await req.json();
     const a = activity ?? {};
     const sessions = Array.isArray(upcomingSessions) ? upcomingSessions.slice(0, 5) : [];
     // Mémoire du coach : éléments que le sportif a choisi de partager (actifs), plafonnés ; absente avec une ancienne version de l'appli
@@ -29,7 +44,7 @@ Deno.serve(async (req) => {
       ? `\nMémoire du sportif (informations qu'il a choisi de partager ; à respecter, sans les contredire) :\n${memoryLines}\n`
       : '';
 
-    const prompt = `Tu es le coach sportif de l'application ALTYO (style : ${clip(coachStyle, 30) || 'bienveillant'}).
+    const prompt = proposal ? proposalPrompt(proposal, coachStyle, memoryBlock) : `Tu es le coach sportif de l'application ALTYO (style : ${clip(coachStyle, 30) || 'bienveillant'}).
 Réponds en français, en 5 puces maximum, concrètement et avec prudence.
 ${memoryBlock}
 Dernière activité :

@@ -43,3 +43,39 @@ describe('Propositions du coach en quatre blocs', () => {
     expect(applyProposalToSession(s, { type: 'keep_plan', label: '' })).toBe(s);
   });
 });
+
+describe('Adaptation guidée par l’état de forme (FC de repos, HRV, ressenti)', () => {
+  const tired = (state: 'prudence' | 'recuperation') => ({
+    state, missing: [],
+    signals: [
+      { id: 'acwr', label: 'Charge récente / habituelle', value: 'ACWR 1', verdict: 'normal' as const },
+      { id: 'hrv', label: 'HRV (variabilité cardiaque)', value: '40 ms (référence 60, -33 %)', verdict: state }
+    ]
+  });
+
+  it('récupération : la prochaine séance devient une récupération, avec la donnée qui l’a motivée', () => {
+    const rec = analyzeCompletedActivity(act(40), [session()], [], 'analytique', undefined, tired('recuperation'));
+    expect(rec.proposedAction).toMatchObject({ type: 'add_recovery', targetSessionId: 's1' });
+    expect(rec.rationale).toContain('HRV (variabilité cardiaque) 40 ms (référence 60, -33 %)');
+    expect(rec.rationale).not.toContain('ACWR 1'); // seuls les signaux dégradés sont cités
+  });
+
+  it('prudence avant une séance intense proche : allègement de 20 %', () => {
+    const rec = analyzeCompletedActivity(act(40), [session()], [], 'analytique', undefined, tired('prudence'));
+    expect(rec.proposedAction).toMatchObject({ type: 'reduce_volume', deltaDurationMin: -12 });
+  });
+
+  it('fatigué : on ne rattrape jamais un volume manquant', () => {
+    const short = { ...act(20), durationSec: 1800 };
+    const s = { ...session(), date: '2026-05-01', intensityZone: 'Z2' as const };
+    const next = { ...session(), id: 's2', date: '2026-05-06', intensityZone: 'Z2' as const };
+    expect(analyzeCompletedActivity(short, [s, next], [], 'analytique').proposedAction.type).toBe('increase_volume');
+    expect(analyzeCompletedActivity(short, [s, next], [], 'analytique', undefined, tired('prudence')).proposedAction.type).toBe('keep_plan');
+  });
+
+  it('état normal ou inconnu : comportement inchangé', () => {
+    const a = analyzeCompletedActivity(act(40), [session()], [], 'analytique');
+    const b = analyzeCompletedActivity(act(40), [session()], [], 'analytique', undefined, { state: 'indisponible', signals: [], missing: [] });
+    expect(b.proposedAction).toEqual(a.proposedAction);
+  });
+});

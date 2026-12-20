@@ -194,6 +194,7 @@ export interface CoachRecommendation {
     deltaDurationMin?: number;
   };
   status: 'pending' | 'accepted' | 'rejected';
+  aiExplanation?: string; // reformulation par Gemini de la proposition ci-dessus ; ne modifie jamais proposedAction
 }
 
 export interface WearableProviderState {
@@ -226,4 +227,6 @@ export interface WellnessEntry {
   hydrationLiters: number;
   stressLevel: number; // 1-5
   notes?: string;
+  restingHr?: number; // FC de repos du matin (bpm), facultative : jamais estimée
+  hrvMs?: number; // HRV nocturne ou du matin, RMSSD en ms (valeur affichée par la montre), facultative
 }

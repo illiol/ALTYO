@@ -2,7 +2,7 @@ import { SPORTS_CATALOG } from '../data/sportsCatalog';
 import { paceMinPerKm } from './performance';
 import { NO_STRENGTH_SPORTS, pickStrengthDay, strengthTemplate } from './strengthSessions';
 import { slotMinutes } from './planSlots';
-import { HR_ZONES as ZONES, computeLoad, hrZoneSeconds, sumZones, type HrZone, type LoadSummary } from './loadEngine';
+import { HR_ZONES as ZONES, computeLoad, hrZoneSeconds, sumZones, type HrZone, type LoadSummary, type Readiness } from './loadEngine';
 import {
   ActivityRecord,
   CoachRecommendation,
@@ -212,7 +212,8 @@ export function analyzeCompletedActivity(
   sessions: PlannedSession[],
   recentActivities: ActivityRecord[],
   style: CoachStyle,
-  maxHr?: number
+  maxHr?: number,
+  readiness?: Readiness
 ): CoachRecommendation {
   const matchingSession = sessions.find(
     (s) => s.status === 'planned' && s.sport === activity.sport && Math.abs(Date.parse(s.date) - Date.parse(activity.date)) <= 2 * 86400000
@@ -256,7 +257,18 @@ export function analyzeCompletedActivity(
   const weekTotal = week.reduce((t, z) => t + sumZones(z), 0);
   const weekZ3Share = weekTotal ? week.reduce((t, z) => t + z.Z3, 0) / weekTotal : 0;
 
-  if (isHard && nextIsIntense && nextIsSoon && !isOverreaching) {
+  // État de forme (charge, ressenti, FC de repos, HRV) : seuls les signaux dégradés motivent une décision et sont cités
+  const tired = readiness && (readiness.state === 'prudence' || readiness.state === 'recuperation') ? readiness : null;
+  const tiredWhy = tired ? tired.signals.filter((s) => s.verdict !== 'normal').map((s) => `${s.label} ${s.value}`).join(' ; ') : '';
+
+  if (tired?.state === 'recuperation' && nextPlanned && nextPlanned.intensityZone !== 'Z1') {
+    rationale += ` État de forme « récupération » (${tiredWhy}) : la prochaine séance devient une séance de récupération.`;
+    proposedAction = {
+      type: 'add_recovery',
+      label: `Transformer « ${nextPlanned.title} » en récupération (Z1, -30 % durée)`,
+      targetSessionId: nextPlanned.id
+    };
+  } else if (isHard && nextIsIntense && nextIsSoon && !isOverreaching) {
     rationale += ` Séance intense d'après ta montre, suivie d'une séance intense prévue dans moins de 48 h : récupération conseillée avant de remettre de l'intensité.`;
     proposedAction = {
       type: 'add_recovery',
@@ -272,7 +284,15 @@ export function analyzeCompletedActivity(
       targetSessionId: nextPlanned.id,
       deltaDurationMin: -Math.round(nextPlanned.targetDurationMin * 0.2)
     };
-  } else if (isUnderTarget && nextPlanned) {
+  } else if (tired && nextIsIntense && nextIsSoon) {
+    rationale += ` État de forme « prudence » (${tiredWhy}) avant une séance intense : allègement conseillé.`;
+    proposedAction = {
+      type: 'reduce_volume',
+      label: `Alléger « ${nextPlanned!.title} » (-20 % de durée)`,
+      targetSessionId: nextPlanned!.id,
+      deltaDurationMin: -Math.round(nextPlanned!.targetDurationMin * 0.2)
+    };
+  } else if (isUnderTarget && nextPlanned && !tired) { // fatigué : on ne rattrape pas le volume manquant
     coreSummary += ` Volume réalisé inférieur de plus de 30% au prévu.`;
     rationale += ` Rééquilibrage progressif proposé sans surcharge brutale.`;
     proposedAction = {
@@ -283,6 +303,7 @@ export function analyzeCompletedActivity(
     };
   } else {
     coreSummary += ` Exécution cohérente avec ton niveau de forme actuel.`;
+    if (tired) rationale += ` À surveiller : ${tiredWhy}.`;
   }
   if (weekZ3Share > 0.35 && maxHr) {
     rationale += ` Sur 7 jours, ${Math.round(weekZ3Share * 100)} % du temps en Z3 : fais tes sorties faciles vraiment faciles (sous ${Math.round(maxHr * 0.7)} bpm) pour mieux récupérer et progresser.`;
@@ -339,9 +360,10 @@ export function generateAdaptiveRecommendation(
   activity: ActivityRecord,
   recentActivities: ActivityRecord[],
   sessions: PlannedSession[],
-  maxHr?: number
+  maxHr?: number,
+  readiness?: Readiness
 ): CoachRecommendation {
-  return analyzeCompletedActivity(activity, sessions, recentActivities, style, maxHr);
+  return analyzeCompletedActivity(activity, sessions, recentActivities, style, maxHr, readiness);
 }
 
 export function generateMultiWeekProgram(params: {

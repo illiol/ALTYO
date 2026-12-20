@@ -23,7 +23,7 @@ export function ReadinessCard({ readiness, className = '' }: { readiness: Readin
       <span className="text-xs text-slate-400">
         État de forme et de récupération
         <HelpTip label="l’état de forme et de récupération">
-          Le verdict est le plus prudent des signaux disponibles : charge récente par rapport à l’habituelle (prudence au-delà de 1,3, récupération au-delà de 1,5), monotonie des séances (prudence au-delà de 2) et ressenti saisi depuis moins de 3 jours (fatigue 6 ou 8 sur 10, sommeil sous 6 h ou 4 h, courbatures 4 ou 5 sur 5). Il faut au moins deux signaux pour juger ; sinon, la liste « Données manquantes » dit quoi renseigner.
+          Le verdict est le plus prudent des signaux disponibles : charge récente par rapport à l’habituelle (prudence au-delà de 1,3, récupération au-delà de 1,5), monotonie des séances (prudence au-delà de 2) et ressenti saisi depuis moins de 3 jours (fatigue 6 ou 8 sur 10, sommeil sous 6 h ou 4 h, courbatures 4 ou 5 sur 5), FC de repos et HRV comparées à votre propre référence des 4 dernières semaines (FC de repos +5 ou +10 bpm, HRV −12 % ou −25 % ; une seule mesure basse ne donne jamais plus que « prudence »). Il faut au moins deux signaux pour juger ; sinon, la liste « Données manquantes » dit quoi renseigner.
         </HelpTip>
       </span>
       <p className={`font-display text-xl font-bold ${COLOR[readiness.state]}`}>{LABEL[readiness.state]}</p>

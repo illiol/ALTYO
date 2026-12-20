@@ -42,9 +42,11 @@ const readStored = () => new Promise((resolve) => {
   await p.locator('input[type=text]').first().fill('Charge 500'); await p.locator('input[type=email]').fill('c500@test.local');
   await p.locator('input[type=password]').fill('1234'); await p.locator('form button[type=submit]').click(); await p.waitForTimeout(800);
   await p.locator('input[type=checkbox]').check(); await p.getByRole('button', { name: 'Accepter et continuer' }).click(); await p.waitForTimeout(800); // consentement RGPD (v4.11)
+  await p.getByRole('button', { name: 'Passer', exact: true }).click(); await p.waitForTimeout(400); // questions de premier lancement (facultatives)
 
   // 1) 500 activités via la restauration de sauvegarde, puis rechargement
-  await p.locator('nav button', { hasText: 'Profil' }).click(); await p.getByRole('button', { name: 'Objectifs & Backup', exact: true }).click();
+  // Profil : dans l'en-tête depuis la refonte
+  await p.getByRole('button', { name: /^Profil/ }).first().click(); await p.getByRole('button', { name: 'Objectifs & Backup', exact: true }).click();
   const t0 = Date.now();
   await p.locator('input[type=file][accept=".json"]').setInputFiles(file); await p.waitForTimeout(6000);
   await p.reload(); await p.waitForTimeout(4000);
@@ -57,7 +59,7 @@ const readStored = () => new Promise((resolve) => {
   ok = ok && r1 && visible > 0;
 
   const t1 = Date.now();
-  await p.getByRole('button', { name: 'Progrès', exact: true }).click(); await p.getByText('Records personnels').waitFor();
+  await p.getByRole('button', { name: 'Progrès', exact: true }).click(); await p.getByText('Records de tous les temps').waitFor();
   const dt = Date.now() - t1;
   console.log(`${dt < 3000 ? '✅' : '❌'} Records & Bilan sur 500 activités affiché en ${dt} ms`);
   ok = ok && dt < 3000;

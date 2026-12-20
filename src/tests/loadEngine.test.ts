@@ -81,7 +81,7 @@ describe('Récupération (3 états, signaux réels uniquement)', () => {
   it('sans signaux suffisants : indisponible, avec ce qui manque', () => {
     const r = readinessOf({ acwr: null, monotony: null }, undefined, NOW);
     expect(r.state).toBe('indisponible');
-    expect(r.missing.length).toBe(3);
+    expect(r.missing.length).toBe(4); // ACWR, monotonie, ressenti, FC de repos / HRV
   });
   it('ressenti du jour seul suffit (3 signaux) : normal', () => {
     expect(readinessOf({ acwr: null, monotony: null }, wellness(), NOW).state).toBe('normal');
@@ -95,5 +95,36 @@ describe('Récupération (3 états, signaux réels uniquement)', () => {
     expect(readinessOf({ acwr: 1, monotony: 1 }, wellness({ fatigueScore: 8 }), NOW).state).toBe('recuperation');
     expect(readinessOf({ acwr: 1, monotony: 2.4 }, undefined, NOW).state).toBe('prudence');
     expect(readinessOf({ acwr: 1, monotony: 1 }, wellness({ sleepHours: 5 }), NOW).state).toBe('prudence');
+  });
+});
+
+describe('FC de repos et HRV (référence personnelle)', () => {
+  // 10 jours de référence (J-4 à J-13) : FC repos 50, HRV 60 ms
+  const base = Array.from({ length: 10 }, (_, i) => ({ date: dayStr(4 + i), restingHr: 50, hrvMs: 60 }));
+  const ok = { acwr: 1, monotony: 1 };
+
+  it('valeurs proches de la référence : normal, avec les deux signaux affichés', () => {
+    const r = readinessOf(ok, undefined, NOW, [...base, { date: dayStr(0), restingHr: 51, hrvMs: 58 }]);
+    expect(r.state).toBe('normal');
+    expect(r.signals.map((s) => s.id)).toEqual(['acwr', 'monotony', 'restingHr', 'hrv']);
+    expect(r.signals.find((s) => s.id === 'hrv')!.value).toBe('58 ms (référence 60, -3 %)');
+  });
+  it('FC de repos +6 bpm : prudence ; +12 bpm sur deux matins : récupération', () => {
+    expect(readinessOf(ok, undefined, NOW, [...base, { date: dayStr(0), restingHr: 56 }]).state).toBe('prudence');
+    expect(readinessOf(ok, undefined, NOW, [...base, { date: dayStr(0), restingHr: 62 }, { date: dayStr(1), restingHr: 62 }]).state).toBe('recuperation');
+  });
+  it('une seule mesure très dégradée ne suffit pas à conclure à la récupération', () => {
+    expect(readinessOf(ok, undefined, NOW, [...base, { date: dayStr(0), hrvMs: 30 }]).state).toBe('prudence');
+    expect(readinessOf(ok, undefined, NOW, [...base, { date: dayStr(0), hrvMs: 40 }, { date: dayStr(1), hrvMs: 40 }]).state).toBe('recuperation');
+  });
+  it('référence insuffisante ou mesure absente : pas de verdict, raison indiquée', () => {
+    const r = readinessOf(ok, undefined, NOW, [...base.slice(0, 3), { date: dayStr(0), restingHr: 70 }]);
+    expect(r.state).toBe('normal');
+    expect(r.missing).toContain('FC de repos : 3 mesure(s) sur 7 nécessaires pour établir votre référence');
+    expect(r.missing).toContain('HRV : aucune mesure depuis 3 jours');
+  });
+  it('valeurs aberrantes ignorées (saisie erronée)', () => {
+    const r = readinessOf(ok, undefined, NOW, [...base, { date: dayStr(0), restingHr: 500, hrvMs: 0 }]);
+    expect(r.signals.map((s) => s.id)).toEqual(['acwr', 'monotony']);
   });
 });

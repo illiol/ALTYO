@@ -11,6 +11,9 @@ import androidx.health.connect.client.records.ExerciseRoute
 import androidx.health.connect.client.records.ExerciseRouteResult
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
+import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -25,6 +28,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
+import kotlin.reflect.KClass
 
 /**
  * Lecture Health Connect (Samsung Health, Fitbit, Pixel Watch… selon ce que chaque appli y écrit).
@@ -39,6 +46,11 @@ class HealthConnectPlugin : Plugin() {
         HealthPermission.getReadPermission(ExerciseSessionRecord::class),
         HealthPermission.getReadPermission(HeartRateRecord::class),
         HealthPermission.getReadPermission(DistanceRecord::class)
+    )
+    // Facultatives (état de forme) : demandées avec les autres, mais un refus n'empêche pas la lecture des séances
+    private val bioPermissions = setOf(
+        HealthPermission.getReadPermission(RestingHeartRateRecord::class),
+        HealthPermission.getReadPermission(HeartRateVariabilityRmssdRecord::class)
     )
     private var permissionLauncher: ActivityResultLauncher<Set<String>>? = null
     private var routeLauncher: ActivityResultLauncher<String>? = null
@@ -80,11 +92,11 @@ class HealthConnectPlugin : Plugin() {
         scope.launch {
             try {
                 val granted = client.permissionController.getGrantedPermissions()
-                if (granted.containsAll(permissions)) {
+                if (granted.containsAll(permissions + bioPermissions)) {
                     call.resolve(JSObject().put("granted", JSArray(granted)).put("all", true))
                 } else {
                     pendingPermissionCall = call
-                    permissionLauncher!!.launch(permissions)
+                    permissionLauncher!!.launch(permissions + bioPermissions)
                 }
             } catch (e: Exception) {
                 call.reject("Health Connect indisponible : ${e.message}")
@@ -117,6 +129,50 @@ class HealthConnectPlugin : Plugin() {
                 call.reject("Lecture Health Connect impossible : ${e.message}")
             }
         }
+    }
+
+    /**
+     * FC de repos et HRV (RMSSD) des `days` derniers jours, une ligne par mesure avec sa date locale.
+     * Chaque type n'est lu que si l'utilisateur l'a autorisé ; sinon il est simplement absent.
+     */
+    @PluginMethod
+    fun readDailyBiometrics(call: PluginCall) {
+        if (!supported()) return call.reject("Health Connect nécessite Android 9 ou plus récent.")
+        val days = (call.getInt("days") ?: 31).coerceIn(1, 60).toLong()
+        val end = Instant.now()
+        val start = end.minus(days, ChronoUnit.DAYS)
+        scope.launch {
+            try {
+                val granted = client.permissionController.getGrantedPermissions()
+                val out = JSArray()
+                val put = { type: String, time: Instant, offset: ZoneOffset?, value: Number ->
+                    val zone = offset ?: ZoneId.systemDefault().rules.getOffset(time)
+                    out.put(JSObject().put("type", type).put("date", time.atOffset(zone).toLocalDate().toString()).put("value", value))
+                }
+                if (HealthPermission.getReadPermission(RestingHeartRateRecord::class) in granted) {
+                    for (r in readAll(RestingHeartRateRecord::class, start, end)) put("restingHr", r.time, r.zoneOffset, r.beatsPerMinute)
+                }
+                if (HealthPermission.getReadPermission(HeartRateVariabilityRmssdRecord::class) in granted) {
+                    for (r in readAll(HeartRateVariabilityRmssdRecord::class, start, end)) put("hrv", r.time, r.zoneOffset, r.heartRateVariabilityMillis)
+                }
+                call.resolve(JSObject().put("readings", out))
+            } catch (e: SecurityException) {
+                call.reject("Autorisations Health Connect manquantes", "NOT_AUTHORIZED")
+            } catch (e: Exception) {
+                call.reject("Lecture Health Connect impossible : ${e.message}")
+            }
+        }
+    }
+
+    private suspend fun <T : Record> readAll(type: KClass<T>, start: Instant, end: Instant): List<T> {
+        val all = mutableListOf<T>()
+        var pageToken: String? = null
+        do {
+            val res = client.readRecords(ReadRecordsRequest(type, TimeRangeFilter.between(start, end), pageToken = pageToken))
+            all += res.records
+            pageToken = res.pageToken
+        } while (pageToken != null)
+        return all
     }
 
     /** Ouvre la fenêtre Health Connect qui demande l'accord pour la trace d'une séance. */

@@ -8,7 +8,7 @@ vi.mock('../lib/supabase', () => ({
   supabase: { functions: { invoke: async (name: string, opts: any) => { sent.name = name; sent.body = opts.body; return { data: { analysis: 'ok' }, error: null }; } } }
 }));
 
-const { askGeminiCoach } = await import('../lib/cloudServices');
+const { askGeminiCoach, explainProposalWithGemini } = await import('../lib/cloudServices');
 
 describe('Appel au Coach Gemini', () => {
   it('joint la mémoire fournie et ne contient pas la trace GPS ni de nom', async () => {
@@ -27,5 +27,24 @@ describe('Appel au Coach Gemini', () => {
   it('sans mémoire : le champ est simplement absent (ancienne forme de l’appel)', async () => {
     await askGeminiCoach({ upcomingSessions: [], coachStyle: 'direct' });
     expect(sent.body.memory).toBeUndefined();
+  });
+});
+
+describe('Explication Gemini d’une proposition d’adaptation', () => {
+  it('envoie seulement le texte de la proposition (aucune action modifiable, aucun identifiant)', async () => {
+    const rec: any = {
+      id: 'r', userId: 'user-123', createdAt: '', style: 'analytique', summary: 's', status: 'pending',
+      situation: 'Prochaine séance : Fractionné', rationale: 'HRV 40 ms (référence 60, -33 %)', consequences: 'de 60 à 42 min',
+      proposedAction: { type: 'add_recovery', label: 'Transformer en récupération', targetSessionId: 's1' }
+    };
+    expect(await explainProposalWithGemini(rec)).toBe('ok');
+    expect(sent.name).toBe('gemini-coach');
+    expect(sent.body.proposal).toEqual({
+      situation: 'Prochaine séance : Fractionné', label: 'Transformer en récupération',
+      rationale: 'HRV 40 ms (référence 60, -33 %)', consequences: 'de 60 à 42 min'
+    });
+    const wire = JSON.stringify(sent.body);
+    expect(wire).not.toContain('user-123');
+    expect(wire).not.toContain('targetSessionId');
   });
 });

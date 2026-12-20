@@ -230,14 +230,84 @@ export interface Readiness {
 const RANK: Record<ReadinessState, number> = { normal: 0, prudence: 1, recuperation: 2 };
 
 /**
- * Récupération : pire verdict parmi les signaux réellement disponibles (charge, monotonie, ressenti saisi depuis moins de 3 jours).
+ * Récupération : pire verdict parmi les signaux réellement disponibles (charge, monotonie, ressenti saisi depuis moins de 3 jours,
+ * FC de repos et HRV par rapport à la référence personnelle : voir physioSignals).
  * Moins de 2 signaux : « indisponible », avec la liste de ce qui manque. Seuils : ACWR 1,3 / 1,5 ; monotonie 2 (Foster) ;
  * fatigue 6 / 8 sur 10 ; sommeil 6 h / 4 h ; courbatures 4 / 5 sur 5.
  */
+export interface PhysioReading { date: string; restingHr?: number; hrvMs?: number }
+
+/** Mesures de la montre complétées par la saisie manuelle : pour un même jour et une même mesure, la saisie l'emporte. */
+export function mergeReadings(manual: PhysioReading[], device: PhysioReading[]): PhysioReading[] {
+  const byDate = new Map<string, PhysioReading>(device.map((r) => [r.date, { date: r.date, restingHr: r.restingHr, hrvMs: r.hrvMs }]));
+  for (const m of manual) {
+    if (m.restingHr == null && m.hrvMs == null) continue;
+    const d = byDate.get(m.date);
+    byDate.set(m.date, { date: m.date, restingHr: m.restingHr ?? d?.restingHr, hrvMs: m.hrvMs ?? d?.hrvMs });
+  }
+  return [...byDate.values()];
+}
+
+// Bornes de vraisemblance : au-delà, faute de frappe ou capteur défaillant, la valeur est ignorée
+const RHR_RANGE = [25, 120] as const;
+const HRV_RANGE = [5, 300] as const;
+const BASELINE_MIN = 7; // valeurs nécessaires pour établir la référence personnelle
+const BASELINE_DAYS = 31;
+
+const median = (v: number[]) => { const s = [...v].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+
+/**
+ * FC de repos et HRV comparées à la référence personnelle (médiane des jours J-31 à J-4), jamais à une norme de population.
+ * Mesure récente = moyenne des 3 derniers jours. Une seule mesure dégradée ne donne au plus que « prudence ».
+ * FC de repos : +5 bpm prudence, +10 bpm récupération. HRV : -12 % prudence, -25 % récupération.
+ */
+export function physioSignals(readings: PhysioReading[], now = Date.now()): { signals: ReadinessSignal[]; missing: string[] } {
+  const signals: ReadinessSignal[] = [];
+  const missing: string[] = [];
+  const recentFrom = now - 3 * DAY;
+  const baseFrom = now - BASELINE_DAYS * DAY;
+  const pick = (key: 'restingHr' | 'hrvMs', [lo, hi]: readonly [number, number]) => {
+    const ok = readings.filter((r) => { const v = r[key]; return typeof v === 'number' && v >= lo && v <= hi; });
+    const t = (r: PhysioReading) => Date.parse(r.date);
+    return {
+      recent: ok.filter((r) => t(r) >= recentFrom && t(r) <= now).map((r) => r[key] as number),
+      base: ok.filter((r) => t(r) >= baseFrom && t(r) < recentFrom).map((r) => r[key] as number)
+    };
+  };
+  const cap = (v: ReadinessState, n: number): ReadinessState => (v === 'recuperation' && n < 2 ? 'prudence' : v);
+  if (!readings.some((r) => r.restingHr != null || r.hrvMs != null)) {
+    return { signals, missing: ['FC de repos et HRV : jamais renseignées (facultatives : montre via Health Connect, ou journal du jour)'] };
+  }
+
+  const rhr = pick('restingHr', RHR_RANGE);
+  if (!rhr.recent.length) missing.push('FC de repos : aucune mesure depuis 3 jours');
+  else if (rhr.base.length < BASELINE_MIN) missing.push(`FC de repos : ${rhr.base.length} mesure(s) sur ${BASELINE_MIN} nécessaires pour établir votre référence`);
+  else {
+    const cur = rhr.recent.reduce((s, v) => s + v, 0) / rhr.recent.length;
+    const ref = median(rhr.base);
+    const d = Math.round(cur - ref);
+    signals.push({ id: 'restingHr', label: 'FC de repos', value: `${Math.round(cur)} bpm (référence ${Math.round(ref)}, ${d >= 0 ? '+' : ''}${d})`,
+      verdict: cap(d >= 10 ? 'recuperation' : d >= 5 ? 'prudence' : 'normal', rhr.recent.length) });
+  }
+
+  const hrv = pick('hrvMs', HRV_RANGE);
+  if (!hrv.recent.length) missing.push('HRV : aucune mesure depuis 3 jours');
+  else if (hrv.base.length < BASELINE_MIN) missing.push(`HRV : ${hrv.base.length} mesure(s) sur ${BASELINE_MIN} nécessaires pour établir votre référence`);
+  else {
+    const cur = hrv.recent.reduce((s, v) => s + v, 0) / hrv.recent.length;
+    const ref = median(hrv.base);
+    const pct = Math.round((cur / ref - 1) * 100);
+    signals.push({ id: 'hrv', label: 'HRV (variabilité cardiaque)', value: `${Math.round(cur)} ms (référence ${Math.round(ref)}, ${pct >= 0 ? '+' : ''}${pct} %)`,
+      verdict: cap(pct <= -25 ? 'recuperation' : pct <= -12 ? 'prudence' : 'normal', hrv.recent.length) });
+  }
+  return { signals, missing };
+}
+
 export function readinessOf(
   load: Pick<LoadSummary, 'acwr' | 'monotony'>,
   wellness: WellnessEntry | undefined,
-  now = Date.now()
+  now = Date.now(),
+  readings: PhysioReading[] = []
 ): Readiness {
   const signals: ReadinessSignal[] = [];
   const missing: string[] = [];
@@ -256,6 +326,9 @@ export function readinessOf(
   } else {
     missing.push('Ressenti du jour (fatigue, sommeil, courbatures) non saisi depuis plus de 3 jours');
   }
+  const physio = physioSignals(readings, now);
+  signals.push(...physio.signals);
+  missing.push(...physio.missing);
 
   if (signals.length < 2) return { state: 'indisponible', signals, missing };
   const state = signals.reduce<ReadinessState>((w, s) => (RANK[s.verdict] > RANK[w] ? s.verdict : w), 'normal');

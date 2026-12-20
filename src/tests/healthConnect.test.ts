@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { hcSessionToActivity, mapHcExercise, HcSession } from '../lib/healthConnect';
+import { hcDailyReadings, hcSessionToActivity, mapHcExercise, HcSession } from '../lib/healthConnect';
+import { mergeReadings, readinessOf } from '../lib/loadEngine';
 import { mergeActivities } from '../lib/dedup';
 import { buildActivityFromPoints } from '../lib/gpxParser';
 
@@ -63,5 +64,40 @@ describe('Health Connect (B)', () => {
   it('re-synchro de la même séance : pas de doublon', () => {
     const a = hcSessionToActivity(base, 'u1', 'trail');
     expect(mergeActivities([a], [hcSessionToActivity(base, 'u1', 'trail')]).activities).toHaveLength(1);
+  });
+});
+
+describe('FC de repos et HRV lues dans Health Connect', () => {
+  it('une valeur par jour : FC de repos la plus basse, HRV moyenne ; lignes invalides ignorées', () => {
+    const r = hcDailyReadings([
+      { type: 'restingHr', date: '2026-12-19', value: 52 },
+      { type: 'restingHr', date: '2026-12-19', value: 49 },
+      { type: 'hrv', date: '2026-12-19', value: 60 },
+      { type: 'hrv', date: '2026-12-19', value: 65 },
+      { type: 'hrv', date: '2026-12-20', value: 58 },
+      { type: 'hrv', date: 'pas une date', value: 40 },
+      { type: 'restingHr', date: '2026-12-20', value: NaN }
+    ]);
+    expect(r).toEqual([{ date: '2026-12-19', restingHr: 49, hrvMs: 63 }, { date: '2026-12-20', hrvMs: 58 }]);
+  });
+
+  it('la saisie manuelle l’emporte sur la montre, mesure par mesure', () => {
+    const merged = mergeReadings(
+      [{ date: '2026-12-20', hrvMs: 70 }, { date: '2026-12-18' }], // la 2e ligne (ressenti sans mesure) n'efface rien
+      [{ date: '2026-12-20', restingHr: 50, hrvMs: 55 }, { date: '2026-12-18', restingHr: 51 }]
+    );
+    expect(merged).toEqual([{ date: '2026-12-20', restingHr: 50, hrvMs: 70 }, { date: '2026-12-18', restingHr: 51, hrvMs: undefined }]);
+  });
+
+  it('chaîne complète : 3 semaines de montre suffisent à établir la référence', () => {
+    const NOW = Date.parse('2026-12-20T09:00:00Z');
+    const day = (ago: number) => new Date(NOW - ago * 86400000).toISOString().slice(0, 10);
+    const raw = [
+      ...Array.from({ length: 20 }, (_, i) => ({ type: 'hrv' as const, date: day(4 + i), value: 60 })),
+      { type: 'hrv' as const, date: day(0), value: 41 }, { type: 'hrv' as const, date: day(1), value: 43 }
+    ];
+    const r = readinessOf({ acwr: 1, monotony: 1 }, undefined, NOW, mergeReadings([], hcDailyReadings(raw)));
+    expect(r.state).toBe('recuperation');
+    expect(r.signals.find((s) => s.id === 'hrv')?.value).toBe('42 ms (référence 60, -30 %)');
   });
 });

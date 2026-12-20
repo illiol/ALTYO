@@ -116,7 +116,8 @@ export async function openProviderSignIn(provider: 'google' | 'apple') {
   if (!supabase) throw new Error('Supabase non configuré');
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,
-    options: { redirectTo: OAUTH_REDIRECT, skipBrowserRedirect: true }
+    // select_account : Google affiche toujours le choix du compte au lieu de reprendre le dernier utilisé
+    options: { redirectTo: OAUTH_REDIRECT, skipBrowserRedirect: true, ...(provider === 'google' ? { queryParams: { prompt: 'select_account' } } : {}) }
   });
   if (error || !data?.url) throw new Error(error?.message ?? 'Adresse de connexion absente');
   await Browser.open({ url: data.url });

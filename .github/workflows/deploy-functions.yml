@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.7.0 # version fixée : « latest » interroge l'API GitHub et peut être bloqué (limite de requêtes)
       - name: Déployer
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -27,5 +27,6 @@ jobs:
             exit 1
           fi
           for f in gemini-coach gemini-chat gemini-analyze; do
-            supabase functions deploy "$f" --project-ref "$SUPABASE_PROJECT_REF"
+            # --yes : confirmation exigée hors terminal ; --use-api : préparation côté serveur, sans Docker
+            supabase functions deploy "$f" --remote="$SUPABASE_PROJECT_REF" --yes --use-api
           done

@@ -40,6 +40,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     assert((await text()).includes('Mode Démo'), 'badge Mode Démo absent');
   });
   await check(5, 'Cockpit Accueil (séance, forme, ACWR)', async () => {
+    await p.getByText('Ma forme en détail').click(); await p.waitForTimeout(200); // détail replié depuis l'allègement de l'accueil
     const t = await text();
     for (const s of ['État de forme', 'Montée de charge', 'Valider la séance']) assert(t.includes(s), `« ${s} » absent`);
   });

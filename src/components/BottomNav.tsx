@@ -4,14 +4,12 @@ import type { NavTab } from '../types/altyo';
 
 interface BottomNavProps {
   activeTab: NavTab;
-  pendingRecsCount: number;
   onSelectTab: (tab: NavTab) => void;
   onStartRecording: () => void;
 }
 
 export function BottomNav({
   activeTab,
-  pendingRecsCount,
   onSelectTab,
   onStartRecording
 }: BottomNavProps) {
@@ -56,9 +54,6 @@ export function BottomNav({
         <button type="button" onClick={() => onSelectTab('carte')} className={itemClass(activeTab === 'carte')}>
           <MapIcon className="w-5 h-5" />
           <span className="text-xs font-medium mt-0.5 truncate max-w-full">Carte</span>
-          {pendingRecsCount > 0 && (
-            <span className="sr-only">{pendingRecsCount} recommandation(s) coach</span>
-          )}
         </button>
       </div>
     </nav>

@@ -1196,23 +1196,22 @@ export function App() {
       }))
     : null;
 
-  const navItems: { id: NavTab; label: string; icon: React.ReactNode; badge?: number }[] = [
-    { id: 'accueil', label: 'Accueil', icon: <Home className="w-5 h-5" /> },
-    { id: 'plan', label: 'Programme', icon: <Calendar className="w-5 h-5" /> },
-    { id: 'activites', label: 'Activités', icon: <Activity className="w-5 h-5" /> },
-    { id: 'carte', label: 'Carte', icon: <MapIcon className="w-5 h-5" /> },
-    {
-      id: 'forme',
-      label: 'Coach',
-      icon: <Bot className="w-5 h-5" />,
-      badge: pendingRecs.length > 0 ? pendingRecs.length : undefined
-    }
-  ];
-
   const { due: backupDue, daysSince: backupDays } = backupStatus(backupState, workspace.activities.length > 0);
   const refs = { vmaKmh: workspace.profile.vmaKmh, ftpWatts: workspace.profile.ftpWatts, thresholdPaceSecKm: workspace.profile.thresholdPaceSecKm };
-  const targetLine = (sport: SportId, zone: PlannedSession['intensityZone']) =>
-    zoneTarget(sport, zone, refs) ?? (needsRef(sport) === 'vma' ? 'Calculez votre VMA (Programme › Séances types) pour voir l’allure cible.' : needsRef(sport) === 'ftp' ? 'Calculez votre FTP (Programme › Séances types) pour voir la puissance cible.' : null);
+  // Repère manquant : un lien qui ouvre directement le calcul (au lieu d'un chemin « A › B » à retrouver soi-même)
+  const targetLine = (sport: SportId, zone: PlannedSession['intensityZone']): React.ReactNode => {
+    const t = zoneTarget(sport, zone, refs);
+    if (t) return <p className="text-xs text-emerald-300">{t}</p>;
+    const ref = needsRef(sport);
+    if (!ref) return null;
+    return (
+      <p className="text-xs text-emerald-300">
+        <button type="button" onClick={() => { setActiveTab('plan'); setPlanSubView('bibliotheque'); }} className="underline underline-offset-2 hover:text-emerald-200 min-h-[32px]">
+          Calculez votre {ref === 'vma' ? 'VMA' : 'FTP'}
+        </button>{' '}pour voir {ref === 'vma' ? 'l’allure cible' : 'la puissance cible'}.
+      </p>
+    );
+  };
 
   const renderPlanned = (s: PlannedSession) => (
         <div
@@ -1232,7 +1231,7 @@ export function App() {
             </div>
             <h3 className="font-semibold text-sm">{s.title}</h3>
             <p className="text-xs text-slate-400">{s.description}</p>
-            {targetLine(s.sport, s.intensityZone) && <p className="text-xs text-emerald-300">{targetLine(s.sport, s.intensityZone)}</p>}
+            {targetLine(s.sport, s.intensityZone)}
             {s.exercises && s.exercises.length > 0 && (
               <details className="pt-1">
                 <summary className="cursor-pointer text-xs text-emerald-300 min-h-[44px] flex items-center">Exercices ({s.exercises.length})</summary>
@@ -1491,6 +1490,15 @@ export function App() {
                 </div>
               </div>
 
+            {/* État du jour : le verdict d'abord, l'explication en mots simples sur demande (une seule carte au lieu de deux) */}
+            {readiness && <ReadinessCard readiness={readiness} />}
+            <details className="group rounded-2xl bg-slate-900 border border-slate-800">
+              <summary className="min-h-[48px] px-4 flex items-center justify-between cursor-pointer text-sm font-semibold list-none">
+                Ma forme en détail <ChevronRight className="w-4 h-4 text-slate-400 transition group-open:rotate-90" aria-hidden="true" />
+              </summary>
+              <div className="px-1 pb-1"><FormeEnClair metrics={metrics} /></div>
+            </details>
+
             {/* Alerte Coach IA si recommandation en attente */}
             {pendingRecs.length > 0 && (
               <div className="rounded-2xl bg-slate-900 border border-amber-500/40 p-4 space-y-3">
@@ -1529,11 +1537,6 @@ export function App() {
                 </div>
               </div>
             )}
-
-            {readiness && <ReadinessCard readiness={readiness} />}
-
-            {/* Forme / fatigue / fraîcheur / montée de charge, en mots simples */}
-            <FormeEnClair metrics={metrics} />
 
             {/* Dernière activité GPS + Objectifs actifs */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1647,33 +1650,6 @@ export function App() {
                     })}
                   </div>
                 )}
-              </div>
-            </div>
-
-            {/* 4 KPIs synthétiques */}
-            <div className="grid grid-cols-3 gap-3">
-              <div className="rounded-2xl bg-slate-900 p-4">
-                <span className="text-xs text-slate-400">Volume 7 jours</span>
-                <div className="font-display text-xl font-bold mt-1">{metrics.weeklyDistanceKm} km</div>
-                <div className="text-[11px] text-slate-400 mt-0.5">
-                  {metrics.weeklyHours} h • +{metrics.weeklyElevGainM} m D+
-                </div>
-              </div>
-
-              <div className="rounded-2xl bg-slate-900 p-4">
-                <span className="text-xs text-slate-400">Séances</span>
-                <div className="font-display text-xl font-bold mt-1">{workspace.activities.length}</div>
-                <div className="text-[11px] text-slate-400 mt-0.5">
-                  {workspace.sessions.filter((s) => s.status === 'completed').length} validées au plan
-                </div>
-              </div>
-
-              <div className="rounded-2xl bg-slate-900 p-4">
-                <span className="text-xs text-slate-400">Coach IA</span>
-                <div className="font-display text-xl font-bold mt-1 text-amber-400">{pendingRecs.length}</div>
-                <div className="text-[11px] text-slate-400 mt-0.5">
-                  {pendingRecs.length > 0 ? 'Ajustement à valider' : 'Plan à jour'}
-                </div>
               </div>
             </div>
 
@@ -2022,7 +1998,7 @@ export function App() {
                         </div>
                         <h3 className="font-semibold text-sm">{tpl.title}</h3>
                         <p className="text-xs text-slate-400">{tpl.description}</p>
-                        {targetLine(tpl.sport, tpl.intensityZone) && <p className="text-xs text-emerald-300">{targetLine(tpl.sport, tpl.intensityZone)}</p>}
+                        {targetLine(tpl.sport, tpl.intensityZone)}
                         {tpl.exercises && tpl.exercises.length > 0 && (
                           <ul className="text-[11px] text-slate-300 list-disc pl-4 pt-1 space-y-0.5">
                             {tpl.exercises.map((ex, i) => (
@@ -2268,7 +2244,7 @@ export function App() {
               const groups = [
                 { id: 'parcours', label: 'Parcours', modes: [['navigation', 'Guider'], ['maquette', 'Maquette 3D']] },
                 { id: 'sortie', label: 'Sortie', modes: [['analyse', 'Bilan'], ['replay', 'Replay 3D']] },
-                { id: 'historique', label: 'Historique', modes: [['chaleur', 'Chaleur'], ['temps', 'Temps']] }
+                { id: 'historique', label: 'Mes traces', modes: [['chaleur', 'Chaleur'], ['temps', 'Temps']] }
               ] as const;
               const current = groups.find((g) => g.modes.some((m) => m[0] === cartesMode)) ?? groups[2];
               const tab = (on: boolean) => `px-2 py-2 min-h-[44px] rounded-lg text-xs font-semibold transition ${on ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'}`;
@@ -3041,7 +3017,6 @@ export function App() {
       {/* Barre de navigation basse ergonomique (extraite dans BottomNav) */}
       <BottomNav
         activeTab={activeTab}
-        pendingRecsCount={pendingRecs.length}
         onSelectTab={setActiveTab}
         onStartRecording={() => {
           setActiveTab('activites');
@@ -3201,7 +3176,10 @@ export function App() {
               {canSyncCloud(workspace.profile) && <li>sur le serveur ALTYO : votre compte en ligne et toutes ses données ; l’accès Strava est révoqué ;</li>}
             </ul>
             <p className="text-slate-400">
-              Pensez à exporter une sauvegarde JSON avant (Profil › Objectifs &amp; Backup). Les données que vos montres ont écrites dans
+              Pensez à{' '}
+              <button type="button" onClick={() => { setShowDeleteModal(false); setActiveTab('profil'); setProfilSubView('donnees'); }} className="underline underline-offset-2 text-slate-200">
+                exporter une sauvegarde JSON
+              </button>{' '}avant. Les données que vos montres ont écrites dans
               Santé Connect ne sont pas touchées ; l’autorisation se retire dans Santé Connect › Autorisations des applis › ALTYO.
             </p>
             <label className="block">

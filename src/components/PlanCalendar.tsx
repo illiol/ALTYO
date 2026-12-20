@@ -13,7 +13,7 @@ interface Props {
   today: string; // AAAA-MM-JJ
   goalDate?: string;
   sportLabel: (sport: SportId) => string;
-  targetLine: (sport: SportId, zone: PlannedSession['intensityZone']) => string | null;
+  targetLine: (sport: SportId, zone: PlannedSession['intensityZone']) => React.ReactNode;
   onToggle: (id: string) => void;
   onNewProgram: () => void;
 }
@@ -123,7 +123,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
                 </div>
                 <h4 className="font-semibold text-sm">{s.title}</h4>
                 <p className="text-xs text-slate-400">{s.description}</p>
-                {target && <p className="text-xs text-emerald-300">{target}</p>}
+                {typeof target === "string" ? <p className="text-xs text-emerald-300">{target}</p> : target}
                 {!done && (
                   <details className="text-xs text-slate-400">
                     <summary className="cursor-pointer min-h-[32px] flex items-center text-amber-300">Plan B : version de {planBOf(s).durationMin} min</summary>

@@ -30,7 +30,7 @@ export function CoachChat({ inputs, coachStyle, canAI, focusTitle, onClearFocus 
 
       {messages.length === 0 && (
         <div className="space-y-2">
-          <p className="text-xs text-slate-400">Posez une question sur vos séances, votre fatigue ou votre planning. Le coach s’appuie sur vos données réelles.</p>
+          <p className="text-sm text-slate-400">Posez une question sur vos séances, votre fatigue ou votre planning. Le coach s’appuie sur vos données réelles.</p>
           <div className="flex flex-wrap gap-2">{SUGGESTIONS.map((q) => <button key={q} type="button" disabled={!canAI || pending} onClick={() => send(q)} className="px-3 min-h-[44px] rounded-full border border-slate-700 text-xs text-slate-200 disabled:opacity-50">{q}</button>)}</div>
         </div>
       )}
@@ -47,7 +47,7 @@ export function CoachChat({ inputs, coachStyle, canAI, focusTitle, onClearFocus 
         <div ref={endRef} />
       </div>
 
-      {!canAI && <p className="text-xs text-slate-400">La conversation avec le coach demande un compte en ligne (pas le mode Démo ni un compte local).</p>}
+      {!canAI && <p className="text-sm text-slate-400">La conversation avec le coach demande un compte en ligne (pas le mode Démo ni un compte local).</p>}
       {error && (
         <div role="alert" className="text-xs space-y-2">
           <p className="text-amber-300">Réponse indisponible : {error}</p>
@@ -61,7 +61,7 @@ export function CoachChat({ inputs, coachStyle, canAI, focusTitle, onClearFocus 
           placeholder="Ex. : mollet douloureux depuis 2 jours, pas dispo jeudi…" className="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm disabled:opacity-50" />
         <button type="submit" disabled={!canAI || pending || !draft.trim()} className="min-h-[44px] px-4 rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold disabled:opacity-50">Envoyer</button>
       </form>
-      <p className="text-xs text-slate-500">Conseils indicatifs générés par IA : en cas de douleur, consultez un professionnel de santé. Le coach ne modifie jamais votre plan : seules les recommandations que vous acceptez ci-dessous s’appliquent.</p>
+      <p className="text-sm text-slate-500">Conseils indicatifs générés par IA : en cas de douleur, consultez un professionnel de santé. Le coach ne modifie jamais votre plan : seules les recommandations que vous acceptez ci-dessous s’appliquent.</p>
     </section>
   );
 }

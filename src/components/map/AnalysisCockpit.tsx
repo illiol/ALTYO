@@ -26,7 +26,7 @@ export function AnalysisCockpit({ activities, maxHr, pois = [] }: { activities: 
   const profile = useMemo(() => (s ? profileOf(s.points) : []), [s]);
   const share = useMemo(() => (act ? shareFromActivity(act) : null), [act]);
 
-  if (!s) return <p className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-xs text-slate-300">Aucune sortie avec une trace GPS à analyser. Enregistrez ou importez une sortie.</p>;
+  if (!s) return <p className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-sm text-slate-300">Aucune sortie avec une trace GPS à analyser. Enregistrez ou importez une sortie.</p>;
 
   // Glissé sur le graphique : le curseur de la carte et la ligne de mesures bougent sans repasser par React
   const scrub = (km: number) => {
@@ -106,7 +106,7 @@ export function AnalysisCockpit({ activities, maxHr, pois = [] }: { activities: 
           )}
         </div>
       </section>
-      <p className="text-xs text-slate-400">VAP : allure ramenée à plat (modèle de Minetti, course à pied) ; hors course, c’est l’allure mesurée. Récupération : aucune source dans ALTYO.</p>
+      <p className="text-sm text-slate-400">VAP : allure ramenée à plat (modèle de Minetti, course à pied) ; hors course, c’est l’allure mesurée. Récupération : aucune source dans ALTYO.</p>
     </div>
   );
 }

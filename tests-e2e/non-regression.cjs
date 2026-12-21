@@ -55,6 +55,28 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     for (const [t, subs] of Object.entries(tabs)) { await tab(t); await p.waitForTimeout(300); for (const s of subs) { await sub(s); await p.waitForTimeout(250); } }
     assert(jsErrors.length === before, 'erreurs JS : ' + jsErrors.slice(before).join(' | '));
   });
+  await check(31, 'Clavier : les 5 entrées et Moi atteignables au Tab, ouvertes à Entrée ; chaque bouton nommé', async () => {
+    const unnamed = await p.evaluate(() => [...document.querySelectorAll('nav button, header button')]
+      .filter((b) => !(b.getAttribute('aria-label') || b.textContent || '').trim()).length);
+    assert(unnamed === 0, `${unnamed} bouton(s) sans nom accessible`);
+    const reach = async (re) => {
+      await p.evaluate(() => { document.activeElement?.blur?.(); window.scrollTo(0, 0); });
+      for (let i = 0; i < 250; i++) {
+        await p.keyboard.press('Tab');
+        const name = await p.evaluate(() => { const a = document.activeElement; return a ? (a.getAttribute('aria-label') || a.textContent || '').trim() : ''; });
+        if (re.test(name)) { await p.keyboard.press('Enter'); await p.waitForTimeout(250); return true; }
+      }
+      return false;
+    };
+    for (const [re, label] of [[/^Journal$/, 'Journal'], [/^Plan$/, 'Plan'], [/^Carte$/, 'Carte'], [/^Aujourd’hui$/, 'Aujourd’hui']]) {
+      assert(await reach(re), `${label} inatteignable au clavier`);
+      const cur = await p.locator('nav button[aria-current="page"]').first().innerText();
+      assert(cur.includes(label), `Entrée sur ${label} n’a pas ouvert l’onglet (actif : ${cur})`);
+    }
+    assert(await reach(/^Moi/), 'Moi inatteignable au clavier');
+    assert((await text()).includes('Mon Profil'), 'Entrée sur Moi n’a pas ouvert le profil');
+    await tab('Accueil');
+  });
   await check(10, 'Agenda : valider une séance', async () => {
     await tab('Accueil');
     await p.getByRole('button', { name: /Valider la séance/ }).first().click(); await p.waitForTimeout(200);

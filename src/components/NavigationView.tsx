@@ -458,7 +458,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
                     })}
                   </div>
                   <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden" role="progressbar" aria-label="Avancement sur le parcours" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fix.progress * 100)}><div className="h-full bg-pink-400" style={{ width: `${Math.round(fix.progress * 100)}%` }} /></div>
-                  <p className="text-xs text-slate-300 text-center">{Math.round(fix.progress * 100)} %{!eta ? ' · arrivée : pas assez de sorties pour estimer' : ''}{!rem ? ' · D+ : profil indisponible' : ''}</p>
+                  <p className="text-sm text-slate-300 text-center">{Math.round(fix.progress * 100)} %{!eta ? ' · arrivée : pas assez de sorties pour estimer' : ''}{!rem ? ' · D+ : profil indisponible' : ''}</p>
                 </>
               )}
               <MapStatusBar chips={chips} className="justify-center" />
@@ -495,7 +495,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
           </div>
         </div>
 
-        {planning && <p className="absolute top-2 left-14 right-28 z-10 rounded-lg bg-slate-950/90 border border-emerald-400/50 text-xs text-emerald-200 p-2">Touchez la carte pour poser un point.</p>}
+        {planning && <p className="absolute top-2 left-14 right-28 z-10 rounded-lg bg-slate-950/90 border border-emerald-400/50 text-sm text-emerald-200 p-2">Touchez la carte pour poser un point.</p>}
         {!following && <MapStatusBar chips={chips} className="absolute bottom-2 left-2 right-16 z-10 pointer-events-none" />}
         {!following && tileError && <div role="alert" className="absolute left-2 right-16 bottom-12 z-10 rounded-lg bg-amber-500/90 text-slate-950 text-xs font-medium px-3 py-2">{tileError}</div>}
 

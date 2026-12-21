@@ -56,7 +56,7 @@ export const ConsentScreen: React.FC<Props> = ({ fullName, onAccept, onRefuse })
             Accepter et continuer
           </button>
         </div>
-        <p className="text-xs text-slate-500">Sans votre accord, ALTYO ne peut pas fonctionner ; le Mode Démo reste disponible.</p>
+        <p className="text-sm text-slate-500">Sans votre accord, ALTYO ne peut pas fonctionner ; le Mode Démo reste disponible.</p>
       </div>
     </div>
   );

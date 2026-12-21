@@ -89,10 +89,10 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
             <div className="flex h-1.5 rounded-full overflow-hidden bg-slate-800" aria-hidden="true">
               {cur.bySport.map((s, i) => <span key={s.sport} className={SPORT_BG[i]} style={{ width: `${(s.hours / cur.hours) * 100}%` }} />)}
             </div>
-            <p className="text-xs text-slate-400">{cur.bySport.map((s) => `${s.label} ${hh(s.hours)}`).join(' · ')}</p>
+            <p className="text-sm text-slate-400">{cur.bySport.map((s) => `${s.label} ${hh(s.hours)}`).join(' · ')}</p>
           </div>
         ) : (
-          <p className="text-xs text-slate-500">Aucune sortie cette semaine pour l’instant.{planDays.some((h) => h > 0) ? ' Le prévu est en pointillé.' : ''}</p>
+          <p className="text-sm text-slate-500">Aucune sortie cette semaine pour l’instant.{planDays.some((h) => h > 0) ? ' Le prévu est en pointillé.' : ''}</p>
         )}
         <details>
           <summary className="cursor-pointer text-xs font-semibold text-slate-300 min-h-[44px] flex items-center">Partager le bilan en image 9:16</summary>
@@ -128,10 +128,10 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
             ))}
           </div>
         </div>
-        {!current && <p className="text-xs text-slate-400">Importez ou enregistrez une activité pour voir vos records.</p>}
+        {!current && <p className="text-sm text-slate-400">Importez ou enregistrez une activité pour voir vos records.</p>}
         {current && (
           <>
-            <p className="text-xs text-slate-400">
+            <p className="text-sm text-slate-400">
               {current.count} activité(s) {getSportById(current.sport).label}
               {firstDay ? ` depuis le ${new Date(`${firstDay}T00:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}` : ''}
             </p>
@@ -179,7 +179,7 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
       <section className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3" aria-label="Prévu et réalisé">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-sm font-semibold">Prévu et réalisé</h3>
-          <p className="text-xs text-slate-400 flex flex-wrap items-center gap-3">
+          <p className="text-sm text-slate-400 flex flex-wrap items-center gap-3">
             <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-slate-700 mr-1" />prévu</span>
             <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-emerald-500 mr-1" />80 à 120 %</span>
             <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-amber-500 mr-1" />hors cible</span>
@@ -205,7 +205,7 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
             );
           })}
         </div>
-        <p className="text-xs text-slate-300 min-h-[2.25rem]" role="status">
+        <p className="text-sm text-slate-300 min-h-[2.25rem]" role="status">
           {selWeek ? (
             <>
               <strong>Semaine du {frDate(selWeek.week)}</strong> · séances {selWeek.plannedSessions ? `${selWeek.completedSessions}/${selWeek.plannedSessions}` : '—'} · prévu {selWeek.plannedMin ? hm(selWeek.plannedMin) : '—'} · réalisé {selWeek.doneMin ? hm(selWeek.doneMin) : '—'}
@@ -242,7 +242,7 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
               </>;
             })()}
           </svg>
-          <p className="text-xs text-slate-400">
+          <p className="text-sm text-slate-400">
             {stats.elevationTrendPct == null ? 'Tendance indisponible : au moins 4 semaines terminées avec du dénivelé sont nécessaires.' : `${stats.elevationTrendPct >= 0 ? 'En hausse' : 'En baisse'} de ${Math.abs(stats.elevationTrendPct)} % (semaines récentes contre plus anciennes)`}
           </p>
         </div>

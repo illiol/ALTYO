@@ -26,7 +26,7 @@ export function ValidateSession({ done, feedback, onValidate, className = '' }: 
   }
   return (
     <div role="group" aria-label="Comment s’est passée la séance ?" className={`space-y-2 ${className}`}>
-      <p className="text-xs font-semibold text-slate-200">Comment s’est passée la séance ?</p>
+      <p className="text-sm font-semibold text-slate-200">Comment s’est passée la séance ?</p>
       <div className="grid grid-cols-2 gap-2">
         {ORDER.map((f) => (
           <button key={f} type="button" onClick={() => { setAsking(false); onValidate(f); }}

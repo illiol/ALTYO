@@ -134,7 +134,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
                 {s.exercises && s.exercises.length > 0 && (
                   <ul aria-label="Exercices" className="text-xs text-slate-300 list-disc pl-4 space-y-0.5">{s.exercises.map((ex, i) => <li key={i}>{ex}</li>)}</ul>
                 )}
-                <p className="text-xs text-slate-500">{s.targetDurationMin} min · charge {s.targetLoad} · {phaseLabel(s.phase)}</p>
+                <p className="text-sm text-slate-500">{s.targetDurationMin} min · charge {s.targetLoad} · {phaseLabel(s.phase)}</p>
                 <ValidateSession done={done} feedback={s.feedback} onValidate={(fb) => onToggle(s.id, fb)} className="w-full" />
               </div>
             );
@@ -240,7 +240,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
                 )
               )}
             </div>
-            <p className="text-xs text-slate-500">Touchez un jour pour voir son détail en haut.</p>
+            <p className="text-sm text-slate-500">Touchez un jour pour voir son détail en haut.</p>
           </div>
         )}
 
@@ -263,7 +263,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
                 <span className="text-xs text-right text-slate-300">{m.count ? fmtHours(m.plannedMin) : '—'}</span>
               </button>
             ))}
-            <p className="pt-2 text-xs text-slate-500">« — » : rien de planifié ce mois-là. Touchez un mois pour ouvrir sa grille.</p>
+            <p className="pt-2 text-sm text-slate-500">« — » : rien de planifié ce mois-là. Touchez un mois pour ouvrir sa grille.</p>
           </div>
         )}
       </section>

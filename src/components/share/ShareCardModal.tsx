@@ -143,8 +143,8 @@ export default function ShareCardModal({ source, pois, onClose }: { source: Shar
         <label className="block text-xs text-slate-300">Inclinaison {pitch}°<input type="range" min={0} max={70} value={pitch} onChange={(e) => setPitch(Number(e.target.value))} className="w-full accent-[#00D2FF]" /></label>
         <label className="block text-xs text-slate-300">Rotation {bearing}°<input type="range" min={-180} max={180} value={bearing} onChange={(e) => setBearing(Number(e.target.value))} className="w-full accent-[#00D2FF]" /></label>
         <label className="flex items-center gap-2 min-h-[44px] text-xs text-slate-200"><input type="checkbox" checked={mask} onChange={(e) => setMask(e.target.checked)} className="w-4 h-4" /> Masquer 300 m autour du départ et de l’arrivée (vie privée)</label>
-        {mask && !trimmed && <p className="text-xs text-amber-300">Tracé trop court pour masquer : il est affiché en entier.</p>}
-        <p className="text-xs text-slate-400">Pincez ou glissez la carte pour la cadrer. {nearPois.length > 0 ? `${nearPois.length} point(s) remarquable(s) du tracé figurent sur l’image.` : 'Aucun point remarquable proche du tracé.'}</p>
+        {mask && !trimmed && <p className="text-sm text-amber-300">Tracé trop court pour masquer : il est affiché en entier.</p>}
+        <p className="text-sm text-slate-400">Pincez ou glissez la carte pour la cadrer. {nearPois.length > 0 ? `${nearPois.length} point(s) remarquable(s) du tracé figurent sur l’image.` : 'Aucun point remarquable proche du tracé.'}</p>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" disabled={busy} onClick={() => run(true)} className="min-h-[48px] rounded-xl bg-gradient-to-r from-altyo-cyan to-altyo-blue text-slate-950 font-bold text-sm disabled:opacity-50">{busy ? 'Création…' : 'Partager'}</button>
           <button type="button" disabled={busy} onClick={() => run(false)} className="min-h-[48px] rounded-xl border border-slate-600 text-slate-100 font-semibold text-sm disabled:opacity-50">Enregistrer l’image</button>

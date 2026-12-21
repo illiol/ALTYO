@@ -79,3 +79,10 @@ table td {
     scroll-behavior: auto !important;
   }
 }
+
+/* Navigation au clavier (et lecteurs d'écran avec curseur) : contour net sur l'élément actif, dans tous les thèmes.
+   !important : certains champs ont « outline-none » pour la souris ; au clavier, le contour doit rester visible. */
+:focus-visible {
+  outline: 2px solid rgb(var(--sky-400)) !important;
+  outline-offset: 2px;
+}

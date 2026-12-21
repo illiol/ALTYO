@@ -27,7 +27,7 @@ export function ObjectiveCard({ program, today }: { program: TrainingProgram; to
           </span>
         )}
       </div>
-      <p className="text-xs text-slate-400 mt-1">{fmtDateFr(program.goalDate)} · {facts.join(' · ')}</p>
+      <p className="text-sm text-slate-400 mt-1">{fmtDateFr(program.goalDate)} · {facts.join(' · ')}</p>
     </section>
   );
 }

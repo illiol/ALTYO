@@ -74,7 +74,7 @@ export function LiveSplitHud({ draft, tele, onPause, onResume, onStop, onClose }
       <div className="flex gap-1">{ZONE_COLOR.map((c, i) => <span key={i} className="flex-1 h-3 rounded" style={{ background: c, opacity: tele.hrZone === i + 1 ? 1 : 0.25 }} />)}</div>
       <div className="text-xs text-slate-300">Zone {tele.hrZone} · {tele.heartRateBpm} bpm</div>
     </div>
-  ) : <p className="text-xs text-slate-400">Fréquence cardiaque : aucun capteur relié, la sortie est suivie au GPS seul.</p>;
+  ) : <p className="text-sm text-slate-400">Fréquence cardiaque : aucun capteur relié, la sortie est suivie au GPS seul.</p>;
 
   return (
     <div className="fixed inset-0 z-[100] bg-slate-950 text-slate-100" role="dialog" aria-label="Enregistrement en cours">
@@ -114,7 +114,7 @@ export function LiveSplitHud({ draft, tele, onPause, onResume, onStop, onClose }
                   : <div className="text-sm text-slate-300">Pas de montée en cours.</div>}
               </div>
               <div className="rounded-xl bg-slate-900/80 p-3">{zoneBar}</div>
-              <p className="text-xs text-slate-400">VAP : allure ramenée à plat d’après la pente des 60 dernières secondes (modèle de Minetti, course à pied).</p>
+              <p className="text-sm text-slate-400">VAP : allure ramenée à plat d’après la pente des 60 dernières secondes (modèle de Minetti, course à pied).</p>
             </>
           )}
           <div className="flex gap-2 pt-1">

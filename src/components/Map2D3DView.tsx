@@ -716,7 +716,7 @@ export const Map2D3DView: React.FC<Props> = ({
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-slate-300 pl-12 min-h-[40px] flex items-center">{tabDescription}</p>
+      <p className="text-sm text-slate-300 pl-12 min-h-[40px] flex items-center">{tabDescription}</p>
 
       <div className="relative rounded-2xl overflow-hidden border border-slate-800 bg-slate-900">
         <div ref={mapContainerRef} className="w-full h-[58vh] min-h-[340px] max-h-[620px]" />
@@ -759,7 +759,7 @@ export const Map2D3DView: React.FC<Props> = ({
         <input ref={guideInputRef} type="file" accept={GUIDE_ACCEPT} className="hidden" onChange={(e) => { handleGuideFile(e.target.files?.[0]); e.target.value = ''; }} />
 
         {activeTab === 'replay' && gpsActivities.length === 0 && !guide && (
-          <p className="absolute left-3 right-24 bottom-3 z-10 rounded-lg bg-slate-950/90 border border-slate-700 text-xs text-slate-300 p-2">
+          <p className="absolute left-3 right-24 bottom-3 z-10 rounded-lg bg-slate-950/90 border border-slate-700 text-sm text-slate-300 p-2">
             Aucune trace GPS pour l’instant. Importez une sortie (GPX, TCX ou FIT) ou préparez un parcours dans l’onglet Préparer.
           </p>
         )}
@@ -840,7 +840,7 @@ export const Map2D3DView: React.FC<Props> = ({
               ))}
             </select>
           ) : (
-            <p className="text-xs text-slate-300">
+            <p className="text-sm text-slate-300">
               Aucun parcours enregistré pour le moment. Tracez-en un dans l’onglet <strong className="text-slate-200">Préparer</strong> ou importez un fichier GPX/KML/TCX.
             </p>
           )}
@@ -866,14 +866,14 @@ export const Map2D3DView: React.FC<Props> = ({
         </div>
       )}
 
-      {guideMsg && <p className="text-xs text-emerald-300" role="status">{guideMsg}</p>}
+      {guideMsg && <p className="text-sm text-emerald-300" role="status">{guideMsg}</p>}
 
       {/* MODE HISTORIQUE (rejeu + informations complètes de la sortie) */}
       {activeTab === 'replay' && primaryTrack && (
         <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
           <div>
             <h3 className="text-sm font-semibold">{primaryTrack.title}</h3>
-            <p className="text-xs text-slate-300">
+            <p className="text-sm text-slate-300">
               {primaryTrack.date.slice(0, 10)} · {primaryTrack.distanceKm} km · dénivelé positif +{Math.round(primaryTrack.elevationGainM)} m · {fmtDuration(primaryTrack.durationSec)}
               {primaryTrack.avgSpeedKmh ? ` · moy ${primaryTrack.avgSpeedKmh} km/h` : ''}
               {primaryTrack.trainingLoad ? ` · charge ${primaryTrack.trainingLoad}` : ''}
@@ -924,7 +924,7 @@ export const Map2D3DView: React.FC<Props> = ({
                     <span>Profil d’altitude (touchez le graphique pour déplacer le curseur)</span>
                     <span>de {elevationChart.minE} à {elevationChart.maxE} m</span>
                   </div>
-                  {elevationChart.metricMissing && <p className="text-xs text-slate-400">Fréquence cardiaque indisponible pour cette trace.</p>}
+                  {elevationChart.metricMissing && <p className="text-sm text-slate-400">Fréquence cardiaque indisponible pour cette trace.</p>}
                   <svg viewBox="0 0 400 72" onClick={handleProfileClick} className="w-full h-20 rounded-xl bg-slate-950 border border-slate-800 cursor-crosshair">
                     <polygon points={elevationChart.areaPolygon} fill="rgba(56, 189, 248, 0.14)" />
                     {elevationChart.climbBands.map((b, i) => <rect key={i} x={b.x} y={0} width={b.w} height={72} fill="rgba(255, 149, 0, 0.13)" />)}

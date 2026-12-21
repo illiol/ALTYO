@@ -205,17 +205,17 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
       <h3 className="text-sm font-semibold">Enregistrer une sortie</h3>
 
       {!isNativeGps() && (
-        <p className="text-xs text-amber-300">
+        <p className="text-sm text-amber-300">
           Version navigateur : l’enregistrement s’arrête si l’écran se verrouille. Utilisez l’appli Android pour enregistrer en poche.
         </p>
       )}
       {restored && (
-        <p className="text-xs text-sky-300" role="status">
+        <p className="text-sm text-sky-300" role="status">
           Enregistrement interrompu récupéré ({draft?.points.length} points). Reprenez-le, terminez-le ou supprimez-le.
         </p>
       )}
       {error && (
-        <p className="text-xs text-rose-300" role="alert">
+        <p className="text-sm text-rose-300" role="alert">
           {error.message}{' '}
           {error.settings && isNativeGps() && (
             <button type="button" className="underline" onClick={() => openLocationSettings()}>
@@ -268,7 +268,7 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
             </div>
           </div>
 
-          <p className={`text-xs ${lost ? 'text-rose-300' : 'text-slate-400'}`} role="status">
+          <p className={`text-sm ${lost ? 'text-rose-300' : 'text-slate-400'}`} role="status">
             {draft.status === 'paused'
               ? 'En pause : les positions ne sont pas enregistrées.'
               : lost

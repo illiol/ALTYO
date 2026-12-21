@@ -206,9 +206,10 @@ function elevationSparkline(points: { ele: number }[]): { line: string; area: st
   return { line, area: `${line} L320 54 L0 54 Z` };
 }
 const AUTO_SYNC_EVERY_MS = 5 * 60_000;
+/** Squelette pendant le chargement du module carte (chargé à la demande) */
+const MAP_SKELETON = <div role="status" aria-label="Chargement de la carte" className="h-[60vh] rounded-2xl bg-slate-800/60 animate-pulse" />;
 
 function createEmptyWorkspace(profile: AthleteProfile): UserWorkspace {
-  const today = new Date().toISOString().slice(0, 10);
   return {
     profile,
     activities: [],
@@ -216,17 +217,7 @@ function createEmptyWorkspace(profile: AthleteProfile): UserWorkspace {
     programs: [],
     goals: [],
     recommendations: [],
-    wellness: [
-      {
-        date: today,
-        fatigueScore: 3,
-        sleepHours: 7.5,
-        sleepQuality: 4,
-        soreness: 2,
-        hydrationLiters: 2.0,
-        stressLevel: 2
-      }
-    ]
+    wellness: [] // aucun ressenti inventé : le journal reste vide jusqu'à la première saisie
   };
 }
 
@@ -1199,6 +1190,17 @@ export function App() {
     return <ConsentScreen fullName={pendingUser.fullName} onAccept={() => handleConsent(true)} onRefuse={() => handleConsent(false)} />;
   }
 
+  // Déjà connecté, données en cours de lecture : squelette au lieu d'un éclair de l'écran de connexion
+  if (currentUser && (!workspace || !metrics)) {
+    return (
+      <div role="status" aria-label="Chargement de vos données" className="min-h-screen bg-slate-950 p-4 space-y-4 max-w-5xl mx-auto">
+        <div className="h-12 w-40 rounded-xl bg-slate-800/60 animate-pulse" />
+        <div className="h-48 rounded-3xl bg-slate-800/60 animate-pulse" />
+        <div className="h-14 rounded-2xl bg-slate-800/60 animate-pulse" />
+        <div className="h-32 rounded-3xl bg-slate-800/60 animate-pulse" />
+      </div>
+    );
+  }
   if (!currentUser || !workspace || !metrics) {
     return <AuthGate onAuthenticated={handleAuthenticated} onEnterDemo={handleEnterDemo} />;
   }
@@ -1245,7 +1247,7 @@ export function App() {
     const ref = needsRef(s.sport);
     const missing = ref === 'vma' ? !refs.vmaKmh && !refs.thresholdPaceSecKm : ref === 'ftp' ? !refs.ftpWatts : false;
     const refLink = missing ? (
-      <p className="text-xs text-emerald-300">
+      <p className="text-sm text-emerald-300">
         <button type="button" onClick={() => { setActiveTab('plan'); setPlanSubView('bibliotheque'); }} className="underline underline-offset-2 hover:text-emerald-200 min-h-[32px]">
           Calculez votre {ref === 'vma' ? 'VMA' : 'FTP'}
         </button>{' '}pour avoir {ref === 'vma' ? 'l’allure' : 'la puissance'} de chaque bloc.
@@ -1480,7 +1482,7 @@ export function App() {
                           );
                         })}
                       </dl>
-                      <p className="text-xs text-slate-500">{noBase ? 'Tendances : visibles dès que la semaine précédente compte une sortie.' : 'Tendances : comparées aux 7 jours précédents.'}</p>
+                      <p className="text-sm text-slate-500">{noBase ? 'Tendances : visibles dès que la semaine précédente compte une sortie.' : 'Tendances : comparées aux 7 jours précédents.'}</p>
                       </>
                     );
                   })()}
@@ -1524,7 +1526,7 @@ export function App() {
                 {nextSession ? (
                   <>
                     <h2 className="text-xl font-bold leading-tight">{nextSession.title}</h2>
-                    <p className="text-xs text-slate-300">
+                    <p className="text-sm text-slate-300">
                       {fmtDateFr(nextSession.date)} • {getSportById(nextSession.sport).label} • {nextSession.targetDurationMin} min
                     </p>
                     {sessionDetail(nextSession)}
@@ -1532,7 +1534,7 @@ export function App() {
                 ) : (
                   <>
                     <h2 className="text-xl font-bold leading-tight">Aucune séance prévue</h2>
-                    <p className="text-xs text-slate-300">Générez un plan personnalisé ou importez une sortie GPS pour démarrer.</p>
+                    <p className="text-sm text-slate-300">Générez un plan personnalisé ou importez une sortie GPS pour démarrer.</p>
                   </>
                 )}
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -1601,7 +1603,7 @@ export function App() {
                     Tout voir <ChevronRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
-                <p className="text-xs text-slate-200 leading-relaxed">{pendingRecs[0].summary}</p>
+                <p className="text-sm text-slate-200 leading-relaxed">{pendingRecs[0].summary}</p>
                 <div className="flex gap-2">
                   <button
                     type="button"
@@ -1667,7 +1669,7 @@ export function App() {
                             <span key={z.zone} style={{ width: `${z.pct}%`, background: z.color }} />
                           ))}
                         </div>
-                        <p className="text-xs text-slate-400">
+                        <p className="text-sm text-slate-400">
                           {workspace.activities[0].avgHr ? `FC moy ${workspace.activities[0].avgHr} bpm · ` : ''}
                           {lastZones.filter((z) => z.min > 0).map((z) => `${z.zone} ${z.min} min`).join(' · ')}
                         </p>
@@ -1693,7 +1695,12 @@ export function App() {
                     )}
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-500">Aucune activité enregistrée.</p>
+                  <div className="space-y-2">
+                    <p className="text-sm text-slate-400">Aucune activité pour l’instant : importez votre première sortie, ou enregistrez-la avec le bouton rouge.</p>
+                    <button type="button" onClick={() => fileInputRef.current?.click()} className="min-h-[44px] px-4 rounded-xl bg-emerald-500 text-slate-950 font-semibold text-sm inline-flex items-center gap-1.5">
+                      <Upload className="w-4 h-4" aria-hidden="true" /> Importer une sortie (GPX, TCX, FIT)
+                    </button>
+                  </div>
                 )}
               </div>
 
@@ -1712,7 +1719,7 @@ export function App() {
                   </button>
                 </div>
                 {workspace.goals.length === 0 ? (
-                  <p className="text-xs text-slate-500">Aucun objectif défini pour le moment.</p>
+                  <p className="text-sm text-slate-500">Aucun objectif défini pour le moment.</p>
                 ) : (
                   <div className="space-y-2.5">
                     {workspace.goals.slice(0, 3).map((g) => {
@@ -1793,7 +1800,7 @@ export function App() {
 
                 {workspace.sessions.length === 0 ? (
                   <div className="rounded-2xl bg-slate-900 border border-slate-800 p-6 text-center space-y-3">
-                    <p className="text-xs text-slate-400">
+                    <p className="text-sm text-slate-400">
                       Votre agenda d’entraînement est vierge. Générez un plan sur-mesure ou piochez dans les séances types.
                     </p>
                     <button
@@ -2130,15 +2137,15 @@ export function App() {
               <div className="space-y-4">
                 {workspace.activities.length === 0 ? (
                   <div className="rounded-2xl bg-slate-900 border border-slate-800 p-6 text-center space-y-3">
-                    <p className="text-xs text-slate-400">
-                      Aucune activité enregistrée. Importez un fichier .GPX/.TCX ou saisissez une séance manuellement.
+                    <p className="text-sm text-slate-400">
+                      Aucune activité enregistrée. Importez votre première sortie (fichier GPX, TCX ou FIT de votre montre ou de Strava) ou enregistrez-la avec le bouton rouge « Enregistrer ».
                     </p>
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-semibold text-xs inline-flex items-center gap-1.5"
+                      className="min-h-[44px] px-4 rounded-xl bg-emerald-500 text-slate-950 font-semibold text-sm inline-flex items-center gap-1.5"
                     >
-                      <Upload className="w-3.5 h-3.5" /> Importer un fichier GPX / TCX / FIT
+                      <Upload className="w-4 h-4" aria-hidden="true" /> Importer un fichier GPX / TCX / FIT
                     </button>
                   </div>
                 ) : !ficheOpen || !selectedActivity ? (
@@ -2173,7 +2180,7 @@ export function App() {
                       {a.points.length >= 2 ? (
                         <TrackHero points={a.points} onReplay={() => { setReplayActivityId(a.id); setCartesMode('replay'); setActiveTab('carte'); }} />
                       ) : (
-                        <p className="text-xs text-slate-500">Pas de trace GPS : carte et replay indisponibles pour cette sortie.</p>
+                        <p className="text-sm text-slate-500">Pas de trace GPS : carte et replay indisponibles pour cette sortie.</p>
                       )}
                       <div>
                         <div className="text-xs text-slate-400">{a.date.slice(0, 10)} · {getSportById(a.sport).label}</div>
@@ -2187,7 +2194,7 @@ export function App() {
                           </div>
                         ))}
                       </div>
-                      <p className="text-xs text-slate-400">Vitesse moyenne {a.avgSpeedKmh ? `${a.avgSpeedKmh} km/h` : 'indisponible'} · Charge {a.trainingLoad}</p>
+                      <p className="text-sm text-slate-400">Vitesse moyenne {a.avgSpeedKmh ? `${a.avgSpeedKmh} km/h` : 'indisponible'} · Charge {a.trainingLoad}</p>
                       <SessionAnalysisPanel activity={a} ctx={analysisCtx} onAsk={() => { setCoachFocusId(a.id); setActiveTab('forme'); setFormeSubView('coach'); }} />
                       {a.hcRoutePending && (
                         <button type="button" onClick={() => handleFetchHcRoute(a)} className="w-full px-4 py-2.5 min-h-[44px] rounded-xl bg-sky-500/20 text-sky-300 text-xs font-semibold">
@@ -2292,7 +2299,7 @@ export function App() {
                     </HelpTip>
                   </h3>
                   {!metrics.zoneDistribution && (
-                    <p className="text-xs text-slate-400">
+                    <p className="text-sm text-slate-400">
                       Aucune donnée de fréquence cardiaque sur les 7 derniers jours (ou FC max inconnue : renseignez-la dans Profil).
                     </p>
                   )}
@@ -2356,15 +2363,15 @@ export function App() {
               <Plus className="w-5 h-5" aria-hidden="true" />
             </button>
             {cartesMode === 'maquette' ? (
-              <Suspense fallback={<p className="text-xs text-slate-400">Chargement de la carte…</p>}>
+              <Suspense fallback={MAP_SKELETON}>
                 <ClayExploreView activities={workspace.activities} guides={workspace.guides ?? []} pois={workspace.pois ?? []} racePois={racePois} onChangePois={(p) => setWorkspace((prev) => (prev ? { ...prev, pois: p } : prev))} />
               </Suspense>
             ) : cartesMode === 'analyse' ? (
-              <Suspense fallback={<p className="text-xs text-slate-400">Chargement de la carte…</p>}>
+              <Suspense fallback={MAP_SKELETON}>
                 <AnalysisCockpit activities={workspace.activities} maxHr={effectiveMaxHr(workspace.profile.maxHr, workspace.activities)} pois={[...racePois, ...(workspace.pois ?? [])]} />
               </Suspense>
             ) : cartesMode === 'navigation' ? (
-              <Suspense fallback={<p className="text-xs text-slate-400">Chargement de la carte…</p>}>
+              <Suspense fallback={MAP_SKELETON}>
                 <NavigationView
                   activities={workspace.activities}
                   guides={workspace.guides ?? []}
@@ -2374,7 +2381,7 @@ export function App() {
                 />
               </Suspense>
             ) : cartesMode === 'replay' ? (
-              <Suspense fallback={<p className="text-xs text-slate-400">Chargement de la carte…</p>}>
+              <Suspense fallback={MAP_SKELETON}>
                 <Map2D3DView
                   activeTab="replay"
                   activities={workspace.activities}
@@ -2389,7 +2396,7 @@ export function App() {
                 />
               </Suspense>
             ) : (
-              <Suspense fallback={<p className="text-xs text-slate-400">Chargement de la carte…</p>}>
+              <Suspense fallback={MAP_SKELETON}>
                 <HistoryMapView activities={workspace.activities} mode={cartesMode === 'temps' ? 'temps' : 'chaleur'} />
               </Suspense>
             )}
@@ -2454,7 +2461,7 @@ export function App() {
                     <h2 className="text-sm font-bold flex items-center gap-2">
                       <Bot className="w-4 h-4 text-emerald-400" /> Style de coaching actif
                     </h2>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                    <p className="text-sm text-slate-400 mt-0.5">
                       Adapte automatiquement le ton et les ajustements de charge après chaque sortie.
                     </p>
                   </div>
@@ -2488,15 +2495,15 @@ export function App() {
                           <span className="font-semibold text-emerald-400 capitalize">Coach {rec.style}</span>
                           <span className="text-slate-500">{rec.createdAt.slice(0, 10)}</span>
                         </div>
-                        {rec.situation && <p className="text-xs text-slate-400"><strong className="text-slate-300">Situation initiale :</strong> {rec.situation}</p>}
+                        {rec.situation && <p className="text-sm text-slate-400"><strong className="text-slate-300">Situation initiale :</strong> {rec.situation}</p>}
                         <p className="text-sm font-medium text-slate-100"><span className="sr-only">Modification proposée : </span>{rec.summary}</p>
-                        <p className="text-xs text-slate-400"><strong className="text-slate-300">Justification :</strong> {rec.rationale}</p>
-                        {rec.consequences && <p className="text-xs text-slate-400"><strong className="text-slate-300">Conséquences :</strong> {rec.consequences}</p>}
+                        <p className="text-sm text-slate-400"><strong className="text-slate-300">Justification :</strong> {rec.rationale}</p>
+                        {rec.consequences && <p className="text-sm text-slate-400"><strong className="text-slate-300">Conséquences :</strong> {rec.consequences}</p>}
                         {rec.aiExplanation && (
                           <div className="rounded-xl bg-slate-950 border border-sky-500/30 p-3 text-xs text-slate-300 space-y-1">
                             <p className="font-semibold text-sky-300">L’explication du coach Gemini</p>
                             <p className="whitespace-pre-line">{rec.aiExplanation}</p>
-                            <p className="text-xs text-slate-500">Texte rédigé par IA. La modification elle-même est calculée par les règles d’ALTYO ci-dessus.</p>
+                            <p className="text-sm text-slate-500">Texte rédigé par IA. La modification elle-même est calculée par les règles d’ALTYO ci-dessus.</p>
                           </div>
                         )}
                         {!rec.aiExplanation && canSyncCloud(workspace.profile) && (
@@ -2509,7 +2516,7 @@ export function App() {
                             >
                               {explain?.id === rec.id && !explain.error ? 'Explication en cours…' : 'Expliquer avec le coach Gemini'}
                             </button>
-                            {explain?.id === rec.id && explain.error && <p className="text-xs text-rose-300" role="alert">{explain.error}</p>}
+                            {explain?.id === rec.id && explain.error && <p className="text-sm text-rose-300" role="alert">{explain.error}</p>}
                           </div>
                         )}
 

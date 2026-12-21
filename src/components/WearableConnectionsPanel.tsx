@@ -329,7 +329,7 @@ export const WearableConnectionsPanel: React.FC<Props> = ({
               <FileCheck2 className="w-4 h-4 text-emerald-400" />
               <span>Importer depuis {activeBrand.name}</span>
             </div>
-            <p className="text-xs text-slate-300">{activeBrand.exportGuide}</p>
+            <p className="text-sm text-slate-300">{activeBrand.exportGuide}</p>
           </div>
           <button
             type="button"
@@ -341,7 +341,7 @@ export const WearableConnectionsPanel: React.FC<Props> = ({
           </button>
         </div>
         {archiveStatus && (
-          <p className="text-xs text-sky-300" role="status">
+          <p className="text-sm text-sky-300" role="status">
             {archiveStatus}
           </p>
         )}
@@ -472,23 +472,23 @@ export const WearableConnectionsPanel: React.FC<Props> = ({
                     </button>
                   </div>
                 </div>
-                <p className="text-xs text-slate-400">{brand.subtitle}</p>
+                <p className="text-sm text-slate-400">{brand.subtitle}</p>
                 {brand.id === 'strava' && (!stravaClientId || !isCloudConfigured) && (
-                  <p className="text-xs text-amber-300" role="status">
+                  <p className="text-sm text-amber-300" role="status">
                     Connexion Strava indisponible : APK compilé sans clé Strava (voir fiche de mise en service).
                   </p>
                 )}
                 {brand.id === 'strava' && stravaStatus && (
-                  <p className="text-xs text-sky-300" role="status">{stravaStatus}</p>
+                  <p className="text-sm text-sky-300" role="status">{stravaStatus}</p>
                 )}
                 {brand.id === 'garmin' && userId && primarySport && onActivitiesImported && !isDemo && (
                   <GarminPersonalPanel userId={userId} primarySport={primarySport} activities={activities ?? []} onActivitiesImported={onActivitiesImported} />
                 )}
                 {brand.id === 'garmin' && garminStatus && (
-                  <p className="text-xs text-sky-300" role="status">{garminStatus}</p>
+                  <p className="text-sm text-sky-300" role="status">{garminStatus}</p>
                 )}
                 {brand.id === 'health_connect' && healthConnectStatus && (
-                  <p className="text-xs text-sky-300" role="status">{healthConnectStatus}</p>
+                  <p className="text-sm text-sky-300" role="status">{healthConnectStatus}</p>
                 )}
               </div>
             );
@@ -513,7 +513,7 @@ export const WearableConnectionsPanel: React.FC<Props> = ({
           )}
         </div>
         {logs.length === 0 ? (
-          <p className="text-xs text-slate-400">
+          <p className="text-sm text-slate-400">
             Prêt : sélectionnez votre montre ou Strava ci-dessus pour synchroniser vos activités via OAuth2, Health Connect ou fichier <strong>.GPX / .TCX</strong>.
           </p>
         ) : (

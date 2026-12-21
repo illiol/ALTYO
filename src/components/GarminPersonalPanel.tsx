@@ -151,7 +151,7 @@ export function GarminPersonalPanel({ userId, primarySport, activities, onActivi
           {!hasKey && <span className="text-xs text-slate-500">Avancé · environ 5 minutes</span>}
         </div>
         {message}
-        <p className="text-xs text-slate-500 pt-1">Autres façons : importer l’export complet du compte (.zip), Health Connect (séances récentes), connexion Garmin.</p>
+        <p className="text-sm text-slate-500 pt-1">Autres façons : importer l’export complet du compte (.zip), Health Connect (séances récentes), connexion Garmin.</p>
       </div>
     );
   }

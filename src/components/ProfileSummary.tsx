@@ -31,7 +31,7 @@ export function ProfileSummary({ profile }: { profile: AthleteProfile }) {
           </div>
         ))}
       </div>
-      {missing.length > 0 && <p className="text-xs text-slate-400">À renseigner pour activer : {missing.map((m) => `${m.label} (${m.unlocks})`).join(', ')}.</p>}
+      {missing.length > 0 && <p className="text-sm text-slate-400">À renseigner pour activer : {missing.map((m) => `${m.label} (${m.unlocks})`).join(', ')}.</p>}
     </section>
   );
 }

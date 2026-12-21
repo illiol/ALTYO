@@ -24,4 +24,16 @@ describe('Lisibilité', () => {
     }
     expect(bad).toEqual([]);
   });
+  it('texte courant (paragraphes) à 14 px au moins ; 12 px réservé aux libellés en majuscules', () => {
+    const bad: string[] = [];
+    for (const f of files('src').filter((x) => x.endsWith('.tsx'))) {
+      readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+        for (const m of line.matchAll(/<p className=(?:"([^"]*)"|\{`([^`]*)`\})/g)) {
+          const cls = m[1] ?? m[2];
+          if (/\btext-xs\b/.test(cls) && !/\buppercase\b/.test(cls)) bad.push(`${f}:${i + 1}`);
+        }
+      });
+    }
+    expect(bad).toEqual([]);
+  });
 });

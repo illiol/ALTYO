@@ -46,7 +46,7 @@ export function FormeCurve({ history }: { history: FormHistory | null }) {
     return (
       <section aria-label="Évolution de ma forme" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2">
         <h3 className="text-sm font-semibold">Évolution de ma forme</h3>
-        <p className="text-xs text-slate-400">Indisponible : aucune séance récente avec une charge calculable.</p>
+        <p className="text-sm text-slate-400">Indisponible : aucune séance récente avec une charge calculable.</p>
       </section>
     );
   }
@@ -65,11 +65,11 @@ export function FormeCurve({ history }: { history: FormHistory | null }) {
       </h3>
       <FormeChart past={pts} label={`Forme de fond ${now.ctl} et fatigue récente ${now.atl} aujourd’hui, sur ${pts.length} jours`} />
       {enough ? (
-        <p className="text-xs text-slate-300">
+        <p className="text-sm text-slate-300">
           {pct >= 5 ? `Votre forme de fond a progressé de ${pct} % en 4 semaines.` : pct <= -5 ? `Votre forme de fond a baissé de ${Math.abs(pct)} % en 4 semaines.` : 'Votre forme de fond est stable depuis 4 semaines.'}
         </p>
       ) : (
-        <p className="text-xs text-amber-300">Historique de {history.historyDays} jours : il faut environ 8 semaines pour juger une tendance. La courbe se précise avec le temps.</p>
+        <p className="text-sm text-amber-300">Historique de {history.historyDays} jours : il faut environ 8 semaines pour juger une tendance. La courbe se précise avec le temps.</p>
       )}
     </section>
   );
@@ -99,14 +99,14 @@ export function PlanForecast({ history, sessions, goalDate }: { history: FormHis
         label={`Prévision jusqu’au ${fmtDateFr(goalDate)} : forme de fond ${end.ctl}, fatigue récente ${end.atl}, fraîcheur ${frSigned(end.tsb)}`}
       />
       {v ? (
-        <p className="text-xs text-slate-300">
+        <p className="text-sm text-slate-300">
           Le {fmtDateFr(goalDate)} (dans {future.length} jour{future.length > 1 ? 's' : ''}), fraîcheur estimée <strong className={TONE_TEXT[v.tone]}>{frSigned(end.tsb)} : {v.label.toLowerCase()}</strong>.{' '}
           {v.tone === 'warn' || v.tone === 'bad' ? 'Vous arriveriez fatigué : l’affûtage prévu ne suffit peut-être pas.' : 'Vous arriveriez reposé.'}
         </p>
       ) : (
-        <p className="text-xs text-amber-300">Trop tôt pour estimer : {history.historyDays} jour(s) d’historique, il en faut environ 28 pour que la fraîcheur soit fiable.</p>
+        <p className="text-sm text-amber-300">Trop tôt pour estimer : {history.historyDays} jour(s) d’historique, il en faut environ 28 pour que la fraîcheur soit fiable.</p>
       )}
-      {!hasPlan && <p className="text-xs text-slate-400">Aucune séance prévue d’ici là : la projection suppose un repos complet.</p>}
+      {!hasPlan && <p className="text-sm text-slate-400">Aucune séance prévue d’ici là : la projection suppose un repos complet.</p>}
     </section>
   );
 }

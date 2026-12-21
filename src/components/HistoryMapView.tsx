@@ -135,7 +135,8 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
   };
 
   if (!activities.some((a) => a.points.length >= 2)) {
-    return <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-xs text-slate-400">Aucune sortie avec trace GPS : la carte de l’historique apparaîtra dès la première.</div>;
+    // pl-16 : laisse la place au bouton « + » de la carte, posé en haut à gauche de ce panneau
+    return <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 pl-16 min-h-[64px] text-sm text-slate-300">Aucune sortie avec trace GPS pour l’instant. Enregistrez-en une avec le bouton rouge « Enregistrer », ou importez un fichier GPX, TCX ou FIT depuis le Journal : la carte de vos traces apparaîtra ici.</div>;
   }
   const sel = 'px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-800';
   return (

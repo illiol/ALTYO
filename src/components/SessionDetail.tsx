@@ -18,7 +18,7 @@ export function extraNote(s: Pick<PlannedSession, 'sport' | 'sessionType' | 'des
 export function SessionDetail({ session, refs, refLink }: { session: PlannedSession; refs: Refs & { maxHr?: number }; refLink?: React.ReactNode }) {
   const steps = sessionSteps(session, refs);
   const tips = templateOf(session) ? sessionTips(session.sport, session.sessionType) : null;
-  if (!steps) return <p className="text-xs text-slate-400">{session.description}</p>;
+  if (!steps) return <p className="text-sm text-slate-400">{session.description}</p>;
   const note = extraNote(session);
   return (
     <div className="space-y-1.5">
@@ -37,7 +37,7 @@ export function SessionDetail({ session, refs, refLink }: { session: PlannedSess
         ))}
       </ol>
       {refLink}
-      {note && <p className="text-xs text-slate-400">{note}</p>}
+      {note && <p className="text-sm text-slate-400">{note}</p>}
       {tips && (
         <details className="text-xs">
           <summary className="cursor-pointer min-h-[36px] flex items-center text-sky-300">Consignes techniques</summary>

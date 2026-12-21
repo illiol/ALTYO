@@ -1,0 +1,1 @@
+{ "label": "Carte d'état-major (papier, sépia)", "light": true, "bg": "#F2EAD9", "surface": "#FAF5EA", "text": "#2A2118", "muted": "#6B5842", "accent": "#8A3B1E", "warn": "#8A5A00", "display": "'EB Garamond', Georgia, serif", "italicTitles": true, "radius": "10px" }

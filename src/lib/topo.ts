@@ -2,7 +2,7 @@
 // Ce n'est pas une carte : aucune altitude n'est affichée et rien ne doit le présenter comme un relief réel.
 // Porté depuis l'atelier « filigranes d'auteur » ; module pur, exécuté dans topo.worker.ts.
 
-export type TopoStyle = 'origine';
+export type TopoStyle = 'origine' | 'fin' | 'balisage' | 'grave' | 'hachures';
 export interface TopoParams { style: TopoStyle; seed: number; opacity: number; levels: number; roughness: number; stroke: string; stroke2: string }
 
 const W = 640, H = 360, COLS = 46, ROWS = 28;
@@ -52,13 +52,32 @@ export function contours(seed: number, levels: number, roughness: number) {
   return { minor: minor.join(''), major: major.join('') };
 }
 
-/** « Origine » = styles A + B choisis par Loïc : traits fins (B) et courbes maîtresses doublées (A), sans cote d'altitude. */
+/** Hachures façon carte d'état-major : traits courts dans le sens de la pente, plus longs et plus serrés là où c'est raide. */
+export function hachures(seed: number, roughness: number) {
+  const n = 120, m = 68, e = 0.004, out: string[] = [];
+  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+    const nx = (i + 0.5 + (hash2(i, j, 3) - 0.5) * 0.6) / n, ny = (j + 0.5 + (hash2(i, j, 7) - 0.5) * 0.6) / m;
+    const gx = (elevation(nx + e, ny, seed, roughness) - elevation(nx - e, ny, seed, roughness)) / (2 * e);
+    const gy = (elevation(nx, ny + e, seed, roughness) - elevation(nx, ny - e, seed, roughness)) / (2 * e), g = Math.hypot(gx, gy);
+    if (g < 1.1 || hash2(i, j, 11) > Math.min(1, (g - 1.1) / 2.2)) continue;
+    const L = Math.min(7, 1.5 + g * 1.1), ux = (gx / g) * L / 2, uy = (gy / g) * L / 2, x = nx * W, y = ny * H;
+    out.push(`M${(x - ux).toFixed(1)},${(y - uy).toFixed(1)}L${(x + ux).toFixed(1)},${(y + uy).toFixed(1)}`);
+  }
+  return out.join('');
+}
+
+/** Dessin par thème. Aucune cote d'altitude : relief inventé. « origine » = styles A + B choisis par Loïc. */
 export function topoSvg(pr: TopoParams): string {
   const { minor, major } = contours(pr.seed, pr.levels, pr.roughness), op = pr.opacity;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke-linecap="round">`
-    + `<path d="${minor}" stroke="${pr.stroke}" stroke-width="0.6" opacity="${(op * 0.75).toFixed(2)}"/>`
-    + `<path d="${major}" stroke="${pr.stroke2}" stroke-width="2.2" opacity="${(op * 0.9).toFixed(2)}"/>`
-    + `<path d="${major}" stroke="${pr.stroke}" stroke-width="0.9" opacity="${Math.min(0.95, op * 1.6).toFixed(2)}"/></g></svg>`;
+  const path = (d: string, c: string, w: number, o: number, extra = '') => `<path d="${d}" stroke="${c}" stroke-width="${w}" opacity="${Math.min(0.95, o).toFixed(2)}"${extra}/>`;
+  const body = {
+    origine: () => path(minor, pr.stroke, 0.6, op * 0.75) + path(major, pr.stroke2, 2.2, op * 0.9) + path(major, pr.stroke, 0.9, op * 1.6),
+    fin: () => path(minor, pr.stroke, 0.6, op * 0.8) + path(major, pr.stroke2, 1.3, op * 1.4),
+    balisage: () => path(minor, pr.stroke, 0.5, op * 0.7) + path(major, pr.stroke2, 1.6, op * 1.6),
+    grave: () => path(minor, pr.stroke, 0.6, op * 0.6) + path(major, pr.stroke2, 1.3, op * 1.5, ' transform="translate(2,2)"') + path(major, pr.stroke, 1, op * 1.3),
+    hachures: () => path(hachures(pr.seed, pr.roughness), pr.stroke, 0.7, op * 1.3) + path(major, pr.stroke2, 0.8, op),
+  }[pr.style]();
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke-linecap="round">${body}</g></svg>`;
 }
 
 /** Clé de cache imposée par le cahier des charges : (secteur, thème, opacité, équidistance, érosion). */

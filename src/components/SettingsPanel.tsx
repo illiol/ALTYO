@@ -9,14 +9,13 @@ import { testGemini } from '../lib/cloudServices';
 import type { AthleteProfile } from '../types/altyo';
 
 const SWATCH: Record<ThemeChoice, string> = {
-  tech: 'linear-gradient(135deg,#0B1120 55%,#00D2FF 55%)',
-  clair: 'linear-gradient(135deg,#F1F5FA 55%,#0072FF 55%)',
-  foret: 'linear-gradient(135deg,#0A1A12 55%,#B6E04A 55%)',
-  glacier: 'linear-gradient(135deg,#F3F8FC 55%,#1E88D6 55%)',
-  nuitrouge: 'linear-gradient(135deg,#000000 55%,#E03A2F 55%)',
-  papier: 'linear-gradient(135deg,#F2E9D8 55%,#C4572B 55%)',
+  tech: 'linear-gradient(135deg,#0B0F14 55%,#00D4FF 55%)',
+  jour: 'linear-gradient(135deg,#F3F8FC 55%,#0068B8 55%)',
+  balisage: 'linear-gradient(135deg,#FFFFFF 55%,#C8102E 55%)',
+  meleze: 'linear-gradient(135deg,#16120E 55%,#E3A04A 55%)',
+  etatmajor: 'linear-gradient(135deg,#F2EAD9 55%,#8A3B1E 55%)',
   soleil: 'linear-gradient(135deg,#FFFFFF 55%,#000000 55%)',
-  auto: 'linear-gradient(135deg,#0B1120 50%,#F1F5FA 50%)'
+  auto: 'linear-gradient(135deg,#0B0F14 50%,#F3F8FC 50%)'
 };
 
 /** Ce qui empêche la connexion Google ou le coach IA, en clair : à lire avant de chercher plus loin. */
@@ -79,7 +78,7 @@ export function SettingsPanel({ profile }: { profile: AthleteProfile }) {
             </button>
           ))}
         </div>
-        <p className="text-slate-400">Le thème est enregistré sur cet appareil. Six ambiances au choix, ou celle du téléphone.</p>
+        <p className="text-slate-400">Le thème est enregistré sur cet appareil. Cinq thèmes au choix, ou celui du téléphone ; Plein soleil se règle aussi en un geste depuis la carte.</p>
       </section>
 
       <section aria-label="Coach IA" className={card}>

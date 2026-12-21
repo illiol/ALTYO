@@ -4,6 +4,10 @@ import { lastPosition } from './lastPosition';
 // Filigrane par thème (les thèmes absents d'ici n'en ont pas, notamment les modes terrain).
 export const STYLE: Record<string, Omit<TopoParams, 'seed'>> = {
   tech: { style: 'origine', opacity: 0.08, levels: 40, roughness: 0.55, stroke: '#00D4FF', stroke2: '#0072FF' },
+  jour: { style: 'fin', opacity: 0.12, levels: 40, roughness: 0.55, stroke: '#0099E0', stroke2: '#0068B8' },
+  balisage: { style: 'balisage', opacity: 0.12, levels: 40, roughness: 0.55, stroke: '#141414', stroke2: '#C8102E' },
+  meleze: { style: 'grave', opacity: 0.1, levels: 40, roughness: 0.55, stroke: '#F3E7D7', stroke2: '#E3A04A' },
+  etatmajor: { style: 'hachures', opacity: 0.1, levels: 40, roughness: 0.55, stroke: '#5A3A1E', stroke2: '#8A3B1E' },
 };
 const CACHE_KEY = 'altyo.topo.v1';
 let worker: Worker | null = null;

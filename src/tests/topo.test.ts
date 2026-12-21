@@ -20,15 +20,16 @@ describe('filigrane topographique', () => {
 });
 
 import { STYLE } from '../lib/filigrane';
-import { ratio } from './contraste.test';
+import { ratio, THEMES } from './contraste.test';
 
 describe('filigrane et contraste', () => {
-  // Pire cas : un texte secondaire posé pile sur une courbe maîtresse (trait le plus opaque du dessin).
-  it.each(Object.entries(STYLE))('%s : le texte secondaire reste AA sur les courbes', (_, st) => {
+  // Pire cas : un texte secondaire (slate-500) posé pile sur le trait le plus opaque du dessin, sur le fond du thème.
+  it.each(Object.keys(STYLE))('%s : le texte secondaire reste AA sur chaque trait', (theme) => {
     const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-    const bg = [11, 15, 20], muted = [124, 143, 164]; // tech : slate-950 et slate-500
-    const mix = (c: number[], a: number) => bg.map((b, i) => b + (c[i] - b) * a);
-    for (const [c, a] of [[st.stroke, Math.min(0.95, st.opacity * 1.6)], [st.stroke2, st.opacity * 0.9]] as const)
-      expect(ratio(muted, mix(hex(c), a))).toBeGreaterThanOrEqual(4.5);
+    const v = THEMES[theme], bg = v['slate-950'], muted = v['slate-500'];
+    const svg = topoSvg({ ...STYLE[theme], seed: 42.3 });
+    const strokes = [...svg.matchAll(/stroke="(#[0-9A-Fa-f]{6})"[^>]*opacity="([\d.]+)"/g)];
+    expect(strokes.length).toBeGreaterThan(1);
+    for (const [, c, a] of strokes) expect(ratio(muted, bg.map((b, i) => b + (hex(c)[i] - b) * +a)), `${c} à ${a}`).toBeGreaterThanOrEqual(4.5);
   });
 });

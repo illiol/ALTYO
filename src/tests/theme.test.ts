@@ -10,23 +10,29 @@ describe('thème', () => {
     expect(getTheme()).toBe('tech');
   });
   it('« auto » suit le téléphone', () => {
-    expect(resolveTheme('auto', true)).toBe('clair');
+    expect(resolveTheme('auto', true)).toBe('jour');
     expect(resolveTheme('auto', false)).toBe('tech');
-    expect(resolveTheme('clair', false)).toBe('clair');
+    expect(resolveTheme('meleze', false)).toBe('meleze');
   });
   it('setTheme conserve le choix et l’applique (attribut + barre du navigateur)', () => {
-    setTheme('clair');
-    expect(getTheme()).toBe('clair');
-    expect(document.documentElement.dataset.theme).toBe('clair');
-    expect(document.querySelector('meta[name="theme-color"]')!.getAttribute('content')).toBe('#F1F5FA');
+    setTheme('meleze');
+    expect(getTheme()).toBe('meleze');
+    expect(document.documentElement.dataset.theme).toBe('meleze');
+    expect(document.querySelector('meta[name="theme-color"]')!.getAttribute('content')).toBe('#16120E');
     applyTheme('tech');
     expect(document.documentElement.dataset.theme).toBe('tech');
   });
+  it('un ancien thème retiré passe au plus proche, sans perdre le réglage', () => {
+    for (const [old, now] of [['clair', 'jour'], ['glacier', 'jour'], ['foret', 'meleze'], ['papier', 'etatmajor'], ['nuitrouge', 'tech']]) {
+      localStorage.setItem('altyo.theme', old);
+      expect(getTheme()).toBe(now);
+    }
+  });
   it('plein soleil : bascule et retour au thème précédent', () => {
-    setTheme('foret');
+    setTheme('etatmajor');
     expect(toggleSunMode()).toBe('soleil');
     expect(document.documentElement.dataset.theme).toBe('soleil');
-    expect(toggleSunMode()).toBe('foret');
-    expect(getTheme()).toBe('foret');
+    expect(toggleSunMode()).toBe('etatmajor');
+    expect(getTheme()).toBe('etatmajor');
   });
 });

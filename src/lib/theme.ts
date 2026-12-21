@@ -1,17 +1,19 @@
 import { applyFiligrane } from './filigrane';
 
-export type ThemeId = 'tech' | 'clair' | 'foret' | 'glacier' | 'nuitrouge' | 'papier' | 'soleil';
+export type ThemeId = 'tech' | 'jour' | 'balisage' | 'meleze' | 'etatmajor' | 'soleil';
 export type ThemeChoice = ThemeId | 'auto';
-export const THEME_LABEL: Record<ThemeChoice, string> = { tech: 'ALTYO Origine (sombre, cyan)', clair: 'Clair', foret: 'Forêt (vert profond)', glacier: 'Glacier (clair, bleu glace)', nuitrouge: 'Nuit rouge (noir et rouge)', papier: 'Papier (beige cartographique)', soleil: 'Plein soleil (blanc, contraste maximal)', auto: 'Suivre le téléphone' };
+export const THEME_LABEL: Record<ThemeChoice, string> = { tech: 'ALTYO Origine (sombre, cyan)', jour: 'Origine Jour (clair, bleu)', balisage: 'Balisage GR (blanc, rouge)', meleze: 'Mélèze d’automne (brun, ambre)', etatmajor: 'Carte d’état-major (papier, sépia)', soleil: 'Plein soleil (mode terrain, contraste maximal)', auto: 'Suivre le téléphone' };
 const KEY = 'altyo.theme';
-const BAR: Record<ThemeId, string> = { tech: '#0B1120', clair: '#F1F5FA', foret: '#0A1A12', glacier: '#F3F8FC', nuitrouge: '#000000', papier: '#F2E9D8', soleil: '#FFFFFF' };
+const BAR: Record<ThemeId, string> = { tech: '#0B1120', jour: '#0B0F14', balisage: '#0B0F14', meleze: '#16120E', etatmajor: '#0B0F14', soleil: '#FFFFFF' };
 const IDS = Object.keys(BAR) as ThemeId[];
+/** Thèmes retirés au lot 2 (décembre 2026) : chaque ancien choix passe au thème le plus proche. */
+const RENAMED: Record<string, ThemeId> = { clair: 'jour', glacier: 'jour', foret: 'meleze', papier: 'etatmajor', nuitrouge: 'tech' };
 
 export function getTheme(): ThemeChoice {
-  try { const v = localStorage.getItem(KEY); return v === 'auto' || IDS.includes(v as ThemeId) ? (v as ThemeChoice) : 'tech'; } catch { return 'tech'; }
+  try { const v = localStorage.getItem(KEY) ?? ''; return v === 'auto' || IDS.includes(v as ThemeId) ? (v as ThemeChoice) : RENAMED[v] ?? 'tech'; } catch { return 'tech'; }
 }
 /** Thème réellement affiché : « auto » suit le réglage clair/sombre du téléphone. */
-export const resolveTheme = (c: ThemeChoice, systemLight: boolean): ThemeId => (c === 'auto' ? (systemLight ? 'clair' : 'tech') : c);
+export const resolveTheme = (c: ThemeChoice, systemLight: boolean): ThemeId => (c === 'auto' ? (systemLight ? 'jour' : 'tech') : c);
 
 export function applyTheme(c: ThemeChoice = getTheme()) {
   const light = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: light)').matches;
@@ -39,7 +41,7 @@ export function toggleSunMode(): ThemeChoice {
     return 'soleil';
   }
   let back: ThemeChoice = 'tech';
-  try { const v = localStorage.getItem(PREV_KEY); if (v === 'auto' || (v && v !== 'soleil' && v in BAR)) back = v as ThemeChoice; } catch { /* défaut */ }
+  try { const v = localStorage.getItem(PREV_KEY); if (v === 'auto' || (v && v !== 'soleil' && v in BAR)) back = v as ThemeChoice; else if (v && RENAMED[v]) back = RENAMED[v]; } catch { /* défaut */ }
   setTheme(back);
   return back;
 }

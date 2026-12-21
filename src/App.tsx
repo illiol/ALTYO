@@ -1328,7 +1328,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 pb-24">
+    <div className="min-h-screen text-slate-100 pb-24">
       <AutoAnalysis ctx={analysisCtx} />
       {/* Header épuré & tactile */}
       <header className="sticky top-0 z-30 bg-slate-950/90 backdrop-blur border-b border-slate-800 px-4 py-3 safe-top">

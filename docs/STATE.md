@@ -40,7 +40,7 @@ Mis à jour le 21 décembre 2026 · version 4.42.0 · lot 1 sur la branche `lot1
 
 ## Prochaine étape
 
-Pousser la branche `lot1-lisibilite`, valider le lot 1 sur le téléphone, fusionner dans `main`, puis lot 2 (thèmes : 10 ou 17 concepts à trancher) ou lot 3 (ressenti à trancher).
+Lot 2 en cours (branche `lot2-themes`) : moteur de filigrane et thème Origine faits ; en attente du fichier à 17 modèles pour choisir les 4 autres thèmes. Avant : pousser la branche `lot1-lisibilite`, valider le lot 1 sur le téléphone, fusionner dans `main`, puis lot 2 (thèmes : 10 ou 17 concepts à trancher) ou lot 3 (ressenti à trancher).
 
 ## Fichiers clés
 

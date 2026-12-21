@@ -29,6 +29,10 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-21 | Sommets de la recherche : OpenStreetMap (Overpass), sommets nommés à 25 km de la position arrondie à 0,1°, après accord, cache 30 jours ; altitude absente = « inconnue » | pas de base de sommets embarquée ; données ouvertes (ODbL, attribution affichée) | `summits.ts`, `GlobalSearch.tsx` |
 | 2026-12-21 | Fiche sommet : mini-carte SVG de vos traces (hors ligne) + lien Géoportail plutôt qu'une 2e carte MapLibre | légère, fonctionne sans réseau ; la carte IGN complète reste à un clic | `GlobalSearch.tsx` |
 | 2026-12-21 | La Carte s'ouvre sur Parcours (Guider) ; le « + » est dans la barre des sous-onglets | demande de Loïc ; le bouton flottant cachait le texte | `App.tsx` |
+| 2026-12-21 | Lot 2 : 5 thèmes au choix, dont « ALTYO Origine » (palette cyan initiale = thème `tech`, identifiant conservé pour ne pas perdre le choix des utilisateurs) ; les 4 autres seront choisis dans le fichier à 17 modèles | demande de Loïc | `theme.ts` |
+| 2026-12-21 | Filigrane d'Origine = styles A + B de l'atelier (traits fins + courbes maîtresses doublées), sans cote d'altitude | relief synthétique : une altitude affichée passerait pour une vraie donnée | `topo.ts` |
+| 2026-12-21 | Opacité du filigrane limitée par test : le texte secondaire posé sur une courbe maîtresse reste à 4,5:1 | le contraste AA prime sur l'effet | `topo.test.ts`, `filigrane.ts` |
+| 2026-12-21 | Filigrane calculé dans un Web Worker, une fois par (secteur, thème, opacité, équidistance, érosion), gardé sur l'appareil ; secteur = position connue arrondie à 0,1° | aucun calcul au défilement ; rien n'est envoyé | `filigrane.ts`, `topo.worker.ts` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 
 ## Questions ouvertes (à trancher avant le lot concerné)

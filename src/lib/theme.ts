@@ -1,6 +1,8 @@
+import { applyFiligrane } from './filigrane';
+
 export type ThemeId = 'tech' | 'clair' | 'foret' | 'glacier' | 'nuitrouge' | 'papier' | 'soleil';
 export type ThemeChoice = ThemeId | 'auto';
-export const THEME_LABEL: Record<ThemeChoice, string> = { tech: 'ALTYO Tech (sombre)', clair: 'Clair', foret: 'Forêt (vert profond)', glacier: 'Glacier (clair, bleu glace)', nuitrouge: 'Nuit rouge (noir et rouge)', papier: 'Papier (beige cartographique)', soleil: 'Plein soleil (blanc, contraste maximal)', auto: 'Suivre le téléphone' };
+export const THEME_LABEL: Record<ThemeChoice, string> = { tech: 'ALTYO Origine (sombre, cyan)', clair: 'Clair', foret: 'Forêt (vert profond)', glacier: 'Glacier (clair, bleu glace)', nuitrouge: 'Nuit rouge (noir et rouge)', papier: 'Papier (beige cartographique)', soleil: 'Plein soleil (blanc, contraste maximal)', auto: 'Suivre le téléphone' };
 const KEY = 'altyo.theme';
 const BAR: Record<ThemeId, string> = { tech: '#0B1120', clair: '#F1F5FA', foret: '#0A1A12', glacier: '#F3F8FC', nuitrouge: '#000000', papier: '#F2E9D8', soleil: '#FFFFFF' };
 const IDS = Object.keys(BAR) as ThemeId[];
@@ -16,6 +18,7 @@ export function applyTheme(c: ThemeChoice = getTheme()) {
   const t = resolveTheme(c, light);
   document.documentElement.dataset.theme = t;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR[t]);
+  applyFiligrane(t);
 }
 export function setTheme(c: ThemeChoice) {
   try { localStorage.setItem(KEY, c); } catch { /* non conservé : appliqué pour cette session */ }

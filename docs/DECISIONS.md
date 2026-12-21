@@ -1,0 +1,30 @@
+# ALTYO — Décisions
+
+Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les questions ouvertes attendent l'accord de Loïc.
+
+## Décisions prises
+
+| Date | Décision | Pourquoi | Où |
+|---|---|---|---|
+| 2026-12 | Les règles décident, l'IA reformule seulement ; les prompts interdisent d'ajouter des chiffres | données physiologiques jamais inventées | `coachingEngine.ts`, `gemini-coach/index.ts` |
+| 2026-12 | Gemini n'est appelé que sur action de l'utilisateur (bouton) | politique de confidentialité : aucun envoi sans action | `App.tsx` (`handleExplainRec`, `handleCoachDay`), `analysisStore.ts` |
+| 2026-12 | Une seule couche Gemini partagée, avec modèle de secours sur 404, 429 et 5xx | quota gratuit par modèle, surcharges fréquentes | `supabase/functions/_shared/gemini.ts` |
+| 2026-12 | Quota Gemini du projet, pas du compte Google de l'utilisateur | l'API ne permet pas d'utiliser le quota personnel de l'utilisateur | — |
+| 2026-12 | Zones FC en % de FC max : Z1 < 60, Z2 < 70, Z3 < 80, Z4 < 90, Z5 au-delà | simple, une seule donnée requise | `loadEngine.ts` |
+| 2026-12 | Charge = TRIMP d'Edwards ; à défaut, estimation durée + D+ | FC absente sur certaines sorties | `loadEngine.ts` |
+| 2026-12 | Seuils de forme : ACWR 1,3 (prudence) / 1,5 (récupération) ; monotonie > 2 ; FC de repos +5 / +10 bpm et HRV −12 % / −25 % par rapport à la médiane J-31 à J-4 (7 valeurs mini) | références usuelles (Gabbett, Foster) ; ligne de base personnelle | `loadEngine.ts` |
+| 2026-12 | FC de repos et HRV restent sur l'appareil ; journal bien-être non envoyé en ligne | données de santé (article 9 RGPD) | `cloudSync.ts` |
+| 2026-12 | Déroulé des séances recalculé sur la durée réelle ; une séance qui écrit sa propre structure (« 8 × 2 min ») est respectée ; sinon la description d'origine fait foi | cohérence entre le texte et la durée | `sessionSteps.ts` |
+| 2026-12 | Avis après séance : −15 % (trop dure), −25 % (pas pu finir), +10 % après deux « trop facile » et forme correcte ; toujours une proposition à valider | prudence, pas de surcharge sur un seul bon jour | `feedbackAdjust.ts` |
+| 2026-12 | Choix du compte Google forcé (`prompt=select_account`) | plusieurs comptes sur un même téléphone | `cloudServices.ts` |
+| 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
+
+## Questions ouvertes (à trancher avant le lot concerné)
+
+1. **Navigation (lot 1).** Le prompt propose Aujourd'hui · Carte · ＋ · Journal · Moi, sans onglet Coach ni onglet Plan. Aujourd'hui, l'app a Accueil · Plan · Enregistrer · Activités · Carte, plus Coach et Profil en haut. Où va le **Plan** (calendrier, générateur, séances types) : dans « Aujourd'hui », dans « ＋ », ou garde-t-il son entrée ?
+2. **Enregistrement GPS (lot 1).** Le bouton central devient « ＋ » (importer, planifier, noter un ressenti). L'enregistrement GPS devient-il une action de ce menu, ou garde-t-il un accès direct ?
+3. **Ressenti (lot 3).** Le prompt demande une note de 1 à 10 + douleur oui/non. L'app vient d'ajouter un avis en 4 choix. Remplacer l'avis par la note, ou ajouter la note en complément ?
+4. **Données de santé en ligne (règle 1).** Pour les comptes en ligne, la FC moyenne et maximale des activités est enregistrée sur Supabase (consentement demandé à l'inscription). Le prompt veut « sur l'appareil par défaut ». Garder l'envoi avec un interrupteur révocable, ou ne plus envoyer la FC ?
+5. **Thèmes (lot 2).** Le prompt cite un fichier `ALTYO atelier templates v2.html` à 17 concepts ; le fichier fourni contient **10 concepts** (01 à 10). Faut-il partir de ces 10, ou fournir la v2 ? Et que deviennent les 7 thèmes actuels (dont Nuit rouge et Plein soleil, déjà automatiques) ?
+6. **Météo et bulletin avalanche (lots 1 et 3).** Sources proposées : Open-Meteo (météo, isotherme 0 °C, sans clé) et le bulletin BERA de Météo-France (API avec clé, appel côté serveur). À valider, ainsi que les conditions d'usage.
+7. **Branches.** Le prompt demande une branche par tâche, alors que tout est sur `hrv-gemini`. Fusionner `hrv-gemini` dans `main` avant de commencer le lot 1 ?

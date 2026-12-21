@@ -17,14 +17,14 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12 | Déroulé des séances recalculé sur la durée réelle ; une séance qui écrit sa propre structure (« 8 × 2 min ») est respectée ; sinon la description d'origine fait foi | cohérence entre le texte et la durée | `sessionSteps.ts` |
 | 2026-12 | Avis après séance : −15 % (trop dure), −25 % (pas pu finir), +10 % après deux « trop facile » et forme correcte ; toujours une proposition à valider | prudence, pas de surcharge sur un seul bon jour | `feedbackAdjust.ts` |
 | 2026-12 | Choix du compte Google forcé (`prompt=select_account`) | plusieurs comptes sur un même téléphone | `cloudServices.ts` |
+| 2026-12-21 | Le bouton central de la barre du bas reste « Enregistrer » (GPS en une touche) ; importer, planifier et noter le ressenti vont sur Aujourd'hui et dans le Plan, pas dans un menu « ＋ » | démarrer une sortie se fait dehors, souvent avec des gants : une touche de moins compte | lot 1 |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 
 ## Questions ouvertes (à trancher avant le lot concerné)
 
 1. **Navigation (lot 1).** Le prompt propose Aujourd'hui · Carte · ＋ · Journal · Moi, sans onglet Coach ni onglet Plan. Aujourd'hui, l'app a Accueil · Plan · Enregistrer · Activités · Carte, plus Coach et Profil en haut. Où va le **Plan** (calendrier, générateur, séances types) : dans « Aujourd'hui », dans « ＋ », ou garde-t-il son entrée ?
-2. **Enregistrement GPS (lot 1).** Le bouton central devient « ＋ » (importer, planifier, noter un ressenti). L'enregistrement GPS devient-il une action de ce menu, ou garde-t-il un accès direct ?
-3. **Ressenti (lot 3).** Le prompt demande une note de 1 à 10 + douleur oui/non. L'app vient d'ajouter un avis en 4 choix. Remplacer l'avis par la note, ou ajouter la note en complément ?
-4. **Données de santé en ligne (règle 1).** Pour les comptes en ligne, la FC moyenne et maximale des activités est enregistrée sur Supabase (consentement demandé à l'inscription). Le prompt veut « sur l'appareil par défaut ». Garder l'envoi avec un interrupteur révocable, ou ne plus envoyer la FC ?
-5. **Thèmes (lot 2).** Le prompt cite un fichier `ALTYO atelier templates v2.html` à 17 concepts ; le fichier fourni contient **10 concepts** (01 à 10). Faut-il partir de ces 10, ou fournir la v2 ? Et que deviennent les 7 thèmes actuels (dont Nuit rouge et Plein soleil, déjà automatiques) ?
-6. **Météo et bulletin avalanche (lots 1 et 3).** Sources proposées : Open-Meteo (météo, isotherme 0 °C, sans clé) et le bulletin BERA de Météo-France (API avec clé, appel côté serveur). À valider, ainsi que les conditions d'usage.
-7. **Branches.** Le prompt demande une branche par tâche, alors que tout est sur `hrv-gemini`. Fusionner `hrv-gemini` dans `main` avant de commencer le lot 1 ?
+2. **Ressenti (lot 3).** Le prompt demande une note de 1 à 10 + douleur oui/non. L'app vient d'ajouter un avis en 4 choix. Remplacer l'avis par la note, ou ajouter la note en complément ?
+3. **Données de santé en ligne (règle 1).** Pour les comptes en ligne, la FC moyenne et maximale des activités est enregistrée sur Supabase (consentement demandé à l'inscription). Le prompt veut « sur l'appareil par défaut ». Garder l'envoi avec un interrupteur révocable, ou ne plus envoyer la FC ?
+4. **Thèmes (lot 2).** Le prompt cite un fichier `ALTYO atelier templates v2.html` à 17 concepts ; le fichier fourni contient **10 concepts** (01 à 10). Faut-il partir de ces 10, ou fournir la v2 ? Et que deviennent les 7 thèmes actuels (dont Nuit rouge et Plein soleil, déjà automatiques) ?
+5. **Météo et bulletin avalanche (lots 1 et 3).** Sources proposées : Open-Meteo (météo, isotherme 0 °C, sans clé) et le bulletin BERA de Météo-France (API avec clé, appel côté serveur). À valider, ainsi que les conditions d'usage.
+6. **Branches.** Le prompt demande une branche par tâche, alors que tout est sur `hrv-gemini`. Fusionner `hrv-gemini` dans `main` avant de commencer le lot 1 ?

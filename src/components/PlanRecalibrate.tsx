@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { fmtDateFr } from '../lib/agenda';
-import { proposeRecalibration } from '../lib/planRecalibrate';
+import { proposeRecalibration } from '../domain/planRecalibrate';
 import type { PlannedSession } from '../types/altyo';
 
 /** « Recaler mon plan » : visible seulement s'il y a eu des séances manquées ces 7 derniers jours ; l'utilisateur valide ou refuse. */

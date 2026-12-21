@@ -3,7 +3,7 @@
 //  - Sur des sentiers OpenStreetMap proches (Overpass) : la pente est ESTIMÉE avec le relief chargé sur la carte (précision
 //    inférieure), et affichée comme telle. Rien n'est lancé sans clic de l'utilisateur.
 // Pur, déterministe, testé (src/tests/segmentSearch.test.ts) avec un faux serveur Overpass.
-import { RACE, cumulativeM, elevationGrid } from './targetRace';
+import { RACE, cumulativeM, elevationGrid } from '../domain/targetRace';
 
 export interface SearchCriteria {
   slopePct: number;     // pente moyenne visée (en montée : valeur positive)

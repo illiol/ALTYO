@@ -1,6 +1,6 @@
 import { fmtDateFr } from '../lib/agenda';
-import { projectForm, type FormHistory, type FormPoint } from '../lib/loadEngine';
-import { tsbVerdict, TONE_TEXT } from '../lib/formeVerdict';
+import { projectForm, type FormHistory, type FormPoint } from '../domain/loadEngine';
+import { tsbVerdict, TONE_TEXT } from '../domain/formeVerdict';
 import type { PlannedSession } from '../types/altyo';
 import { HelpTip } from './HelpTip';
 

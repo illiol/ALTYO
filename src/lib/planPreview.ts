@@ -1,5 +1,5 @@
 // Aperçu du plan avant enregistrement : regroupement par semaine, décalage d'un jour, retrait. Fonctions pures.
-import { addDays, weekStart } from './planCalendar';
+import { addDays, weekStart } from '../domain/planCalendar';
 import type { PlannedSession } from '../types/altyo';
 
 export interface PreviewWeek { start: string; sessions: PlannedSession[]; totalMin: number }

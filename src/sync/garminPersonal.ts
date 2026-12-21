@@ -3,8 +3,8 @@
 // Usage personnel seulement (FAQ Garmin : « not intended for commercial applications serving multiple end users »).
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import type { ActivityRecord, SportId } from '../types/altyo';
-import { HISTORY_MAX_POINTS, importActivityArchive } from './archiveImport';
-import { decimateTrackPoints } from './replay3d';
+import { HISTORY_MAX_POINTS, importActivityArchive } from '../lib/archiveImport';
+import { decimateTrackPoints } from '../lib/replay3d';
 
 export const GARMIN_PERSONAL_HOST = 'https://personal.connectapi.garmin.com';
 export const garminPersonalKeyStore = (userId: string) => `altyo_garmin_personal_key_${userId}`;

@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { TargetRacePanel } from '../components/TargetRacePanel';
-import { analyseRoute } from '../lib/targetRace';
+import { analyseRoute } from '../domain/targetRace';
 import type { GoalItem } from '../types/altyo';
 
 const pts = Array.from({ length: 200 }, (_, i) => ({ lat: 45 + i * 0.0005, lon: 6, ele: 1000 + Math.min(i, 100) * 6 - Math.max(0, i - 100) * 6 }));

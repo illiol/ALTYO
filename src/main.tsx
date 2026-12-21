@@ -17,7 +17,7 @@ import '@fontsource/space-grotesk/latin-ext-500.css';
 import '@fontsource/space-grotesk/latin-700.css';
 import '@fontsource/space-grotesk/latin-ext-700.css';
 import './index.css';
-import { requestPersistentStorage } from './lib/storage';
+import { requestPersistentStorage } from './data/storage';
 import { initTheme } from './lib/theme';
 
 initTheme();

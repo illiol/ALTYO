@@ -3,7 +3,7 @@ import { Trophy } from 'lucide-react';
 import { ActivityRecord, PlannedSession, SportId } from '../types/altyo';
 import { getSportById } from '../data/sportsCatalog';
 import { ageLabel, bilanStats, computeRecords, inTarget, isRecentRecord, plannedHoursByDay, recentRecords, weekPct, weeklyPlannedVsDone, RecordEntry } from '../lib/stats';
-import { READINESS_LABEL, buildWeeklySummary, localDay, weekStart } from '../lib/weeklySummary';
+import { READINESS_LABEL, buildWeeklySummary, localDay, weekStart } from '../domain/weeklySummary';
 import { WeeklySharePanel } from './WeeklySharePanel';
 
 const hms = (sec: number) => {

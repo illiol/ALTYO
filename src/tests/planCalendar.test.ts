@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { addDays, addMonths, fmtHours, groupByDate, isoWeekNumber, monthGrid, rangeStats, weekDays, weekStart, yearMonths } from '../lib/planCalendar';
+import { addDays, addMonths, fmtHours, groupByDate, isoWeekNumber, monthGrid, rangeStats, weekDays, weekStart, yearMonths } from '../domain/planCalendar';
 import type { PlannedSession } from '../types/altyo';
 
 const s = (date: string, min: number, extra: Partial<PlannedSession> = {}): PlannedSession => ({

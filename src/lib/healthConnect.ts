@@ -1,7 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { ActivityRecord, SportId, TrackPoint } from '../types/altyo';
 import { buildActivityFromPoints } from './gpxParser';
-import type { PhysioReading } from './loadEngine';
+import type { PhysioReading } from '../domain/loadEngine';
 
 // Lot B : Health Connect (Android). Le code natif est dans android/app/src/main/java/com/altyo/outdoor/HealthConnectPlugin.kt
 export interface HcSession {

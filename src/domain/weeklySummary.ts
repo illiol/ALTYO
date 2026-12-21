@@ -2,7 +2,7 @@
 // couleurs que l'export de parcours. Aucune position GPS n'y figure. Testé par src/tests/weeklySummary.test.tsx.
 import type { ActivityRecord, SportId } from '../types/altyo';
 import { getSportById } from '../data/sportsCatalog';
-import { ACCENT, H, W, type Ctx } from './exportMedia';
+import { ACCENT, H, W, type Ctx } from '../lib/exportMedia';
 
 const DAY = 86400000;
 const utc = (day: string) => Date.parse(`${day}T00:00:00Z`);

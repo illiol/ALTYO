@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { READINESS_LABEL, addDays, buildWeeklySummary, drawWeekly, weekStart } from '../lib/weeklySummary';
+import { READINESS_LABEL, addDays, buildWeeklySummary, drawWeekly, weekStart } from '../domain/weeklySummary';
 import { WeeklySharePanel } from '../components/WeeklySharePanel';
 import { W, H } from '../lib/exportMedia';
 import type { ActivityRecord, SportId } from '../types/altyo';
@@ -65,7 +65,7 @@ describe('Bilan hebdomadaire', () => {
   });
 });
 
-import { rollingWeeks, trendPct } from '../lib/weeklySummary';
+import { rollingWeeks, trendPct } from '../domain/weeklySummary';
 describe('Indicateurs : 7 derniers jours et tendance', () => {
   const act = (date: string, km: number) => ({ id: date, date: `${date}T08:00:00Z`, sport: 'running', distanceKm: km, durationSec: 3600, elevationGainM: 100 } as any);
   it('compare les 7 derniers jours aux 7 jours d’avant', () => {

@@ -20,7 +20,7 @@ vi.mock('../lib/supabase', () => ({
   }
 }));
 
-const { pushActivitiesToCloud } = await import('../lib/cloudSync');
+const { pushActivitiesToCloud } = await import('../sync/cloudSync');
 
 const profile: any = { id: '11111111-2222-3333-4444-555555555555', isDemo: false };
 const act: any = {

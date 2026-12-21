@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { GoalItem, PlannedSession, SportId } from '../types/altyo';
 import { SPORTS_CATALOG } from '../data/sportsCatalog';
-import { NEED_SESSION, analyseRoute, parseRouteGpx, raceNeeds, type RaceNeed, type TargetRace } from '../lib/targetRace';
+import { NEED_SESSION, analyseRoute, parseRouteGpx, raceNeeds, type RaceNeed, type TargetRace } from '../domain/targetRace';
 
 const KIND_LABEL = { montee: 'Montée', descente: 'Descente', plat: 'Plat' } as const;
 const dash = (v: number | null, unit = '') => (v == null ? 'indisponible' : `${v}${unit}`);

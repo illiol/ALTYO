@@ -1,7 +1,7 @@
 import { spaceHardSessions } from './coachAdvice';
 import { hrAt, type HrRef } from './loadEngine';
 import { SPORTS_CATALOG } from '../data/sportsCatalog';
-import { paceMinPerKm } from './performance';
+import { paceMinPerKm } from '../lib/performance';
 import { NO_STRENGTH_SPORTS, pickStrengthDay, strengthTemplate } from './strengthSessions';
 import { slotMinutes } from './planSlots';
 import { HR_ZONES as ZONES, computeLoad, hrZoneSeconds, sumZones, type HrZone, type LoadSummary, type Readiness } from './loadEngine';

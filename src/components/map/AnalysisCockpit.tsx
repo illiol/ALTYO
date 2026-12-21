@@ -1,4 +1,4 @@
-import type { HrRef } from '../../lib/loadEngine';
+import type { HrRef } from '../../domain/loadEngine';
 import { useMemo, useRef, useState } from 'react';
 import type { ActivityRecord } from '../../types/altyo';
 import { formatDuration, formatPace, type MapLayerVariant } from '../../types/altyoMap';

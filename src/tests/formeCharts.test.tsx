@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { FormeCurve, PlanForecast } from '../components/FormeCharts';
 import { HelpTip } from '../components/HelpTip';
 import { PlanPreview } from '../components/PlanPreview';
-import { formHistory } from '../lib/loadEngine';
+import { formHistory } from '../domain/loadEngine';
 import type { ActivityRecord, PlannedSession } from '../types/altyo';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 

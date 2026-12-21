@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ActivityRecord } from '../types/altyo';
 import { H, W, canvasToPng, downloadBlob } from '../lib/exportMedia';
 import pictogramme from '../assets/brand/pictogramme.png';
-import { READINESS_LABEL, addDays, buildWeeklySummary, drawWeekly, localDay, weekStart } from '../lib/weeklySummary';
+import { READINESS_LABEL, addDays, buildWeeklySummary, drawWeekly, localDay, weekStart } from '../domain/weeklySummary';
 
 /** Bilan de la semaine en image 9:16 (PNG), créée sur le téléphone ; sans séance, rien n'est proposé. */
 export function WeeklySharePanel({ activities, readiness }: { activities: ActivityRecord[]; readiness: string }) {

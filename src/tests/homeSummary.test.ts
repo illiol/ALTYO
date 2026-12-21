@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { homePhrase, situationOf, toneOf, type HomeFacts, type HomeSituation } from '../lib/homeSummary';
+import { homePhrase, situationOf, toneOf, type HomeFacts, type HomeSituation } from '../domain/homeSummary';
 
 const base: HomeFacts = { historyDays: 60, acwr: 1.0, tsb: 0, readiness: 'normal', weekHours: 3, targetHours: 6 };
 const f = (o: Partial<HomeFacts>): HomeFacts => ({ ...base, ...o });
@@ -63,7 +63,7 @@ describe('Accueil : phrases', () => {
   });
 });
 
-import { sessionAdvice } from '../lib/homeSummary';
+import { sessionAdvice } from '../domain/homeSummary';
 describe('Conseil sur la séance du jour', () => {
   const dure = { title: 'Fractionné', intensityZone: 'Z4' as const, targetDurationMin: 60 };
   it('suit les décisions du moteur selon la situation', () => {

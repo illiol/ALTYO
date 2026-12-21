@@ -1,7 +1,7 @@
 // Planificateur de parcours : l'utilisateur pose des points, le tracé les relie en ligne droite (pas de calcul d'itinéraire :
 // aucun service gratuit fiable pour les sentiers). L'altitude vient du relevé du fond de carte (tuiles Terrarium), le temps de vos propres sorties.
 import type { ActivityRecord } from '../types/altyo';
-import { analyseRoute, cumulativeM } from './targetRace';
+import { analyseRoute, cumulativeM } from '../domain/targetRace';
 
 export type LonLat = [number, number];
 export interface PlanSport { id: string; label: string; effort: boolean }

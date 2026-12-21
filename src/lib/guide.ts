@@ -1,7 +1,7 @@
 // Parcours de guidage : un GPX importé (Komoot, Visorando, IGN…) affiché en pointillés sur la carte.
 // Il reste sur l'appareil (espace de travail et sauvegarde JSON). Rien n'est inventé : sans altitudes, le dénivelé est « indisponible ».
 // Testé par src/tests/guide.test.ts.
-import { analyseRoute, parseRouteGpx, type RoutePoint } from './targetRace';
+import { analyseRoute, parseRouteGpx, type RoutePoint } from '../domain/targetRace';
 
 export interface GuideRoute {
   id: string;

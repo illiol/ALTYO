@@ -1,4 +1,4 @@
-import type { HrRef } from '../lib/loadEngine';
+import type { HrRef } from '../domain/loadEngine';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ActivityRecord, SportId } from '../types/altyo';
 import { SPORTS_CATALOG } from '../data/sportsCatalog';
@@ -14,7 +14,7 @@ import {
   startRecording
 } from '../lib/gpsRecorder';
 import { isNativeGps, openLocationSettings, watchLocation } from '../lib/locationSource';
-import { idbDelete, idbGet, idbPut } from '../lib/storage';
+import { idbDelete, idbGet, idbPut } from '../data/storage';
 import { liveTelemetry } from '../lib/altyoMapData';
 import { NO_REC, recordingBridge, type RecCommand } from '../lib/recordingBridge';
 

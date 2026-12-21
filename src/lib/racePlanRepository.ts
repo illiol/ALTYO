@@ -1,5 +1,5 @@
 ﻿import { supabase } from './supabase';
-import { DEFAULT_PACING_PARAMETERS } from './pacingEngine';
+import { DEFAULT_PACING_PARAMETERS } from '../domain/pacingEngine';
 import { deduplicateRacePlans, type RacePlanRecord, type SyncStatus } from '../types/racePlan';
 import { resolvePlanConflict, syncRacePlans, type RacePlanRemoteAdapter, type RacePlanStorageAdapter, type SyncReport } from './racePlanSync';
 

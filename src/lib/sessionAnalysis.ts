@@ -1,6 +1,6 @@
-import type { HrRef } from './loadEngine';
+import type { HrRef } from '../domain/loadEngine';
 import type { ActivityRecord, PlannedSession } from '../types/altyo';
-import { hrZoneSeconds } from './loadEngine';
+import { hrZoneSeconds } from '../domain/loadEngine';
 
 /** Faits mesurés d'une séance : calculés ici, jamais par l'IA. Un champ absent signifie « donnée indisponible ». */
 export interface SessionFacts {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeLoad, formHistory, plannedLoadOf, projectForm } from '../lib/loadEngine';
+import { computeLoad, formHistory, plannedLoadOf, projectForm } from '../domain/loadEngine';
 import { planAlerts } from '../lib/planPreview';
 import type { ActivityRecord, PlannedSession } from '../types/altyo';
 

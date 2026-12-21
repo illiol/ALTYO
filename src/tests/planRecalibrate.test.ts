@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { proposeRecalibration } from '../lib/planRecalibrate';
+import { proposeRecalibration } from '../domain/planRecalibrate';
 import { previewWeeks, removeSession, shiftSession } from '../lib/planPreview';
 import type { PlannedSession } from '../types/altyo';
 

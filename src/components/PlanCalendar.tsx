@@ -5,7 +5,7 @@ import { planBOf } from '../lib/planB';
 import {
   addDays, addMonths, fmtHours, groupByDate, isoWeekNumber, monthGrid, monthLabel, rangeStats, weekDays, yearMonths,
   ZONE_COLOR, type CalView
-} from '../lib/planCalendar';
+} from '../domain/planCalendar';
 import type { PlannedSession, SessionFeedback, SportId } from '../types/altyo';
 import { ValidateSession, type SessionFelt } from './ValidateSession';
 

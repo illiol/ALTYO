@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { adviceFacts, dailyAdvice, spaceHardSessions } from '../lib/coachAdvice';
-import { computeLoad, type Readiness } from '../lib/loadEngine';
+import { adviceFacts, dailyAdvice, spaceHardSessions } from '../domain/coachAdvice';
+import { computeLoad, type Readiness } from '../domain/loadEngine';
 import type { ActivityRecord, PlannedSession } from '../types/altyo';
 
 // Jeux synthétiques uniquement (aucune donnée réelle d'utilisateur).

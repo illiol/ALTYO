@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateMultiWeekProgram } from '../lib/coachingEngine';
+import { generateMultiWeekProgram } from '../domain/coachingEngine';
 import { planBOf } from '../lib/planB';
 
 const base = { userId: 'u', title: 'Trail', sport: 'trail' as const, experienceYears: 2, daysPerWeek: 3, weeklyHours: 5, preferences: '', constraints: '' };

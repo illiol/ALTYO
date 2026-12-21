@@ -4,7 +4,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 const h = vi.hoisted(() => ({ sync: vi.fn(), test: vi.fn() }));
-vi.mock('../lib/garminPersonal', async (orig) => ({ ...(await orig<typeof import('../lib/garminPersonal')>()), syncGarminPersonal: h.sync, testGarminKey: h.test }));
+vi.mock('../sync/garminPersonal', async (orig) => ({ ...(await orig<typeof import('../sync/garminPersonal')>()), syncGarminPersonal: h.sync, testGarminKey: h.test }));
 const { GarminPersonalPanel } = await import('../components/GarminPersonalPanel');
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 

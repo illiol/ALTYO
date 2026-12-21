@@ -1,12 +1,12 @@
 // Adaptateurs entre les données d'ALTYO (sorties, enregistrement GPS) et la carte unifiée.
 // Les calculs de montée, de VAM, de zones de FC et de D+ viennent des moteurs existants ; seul le VAP (allure ajustée à la pente)
 // est nouveau : il n'existait nulle part dans le dépôt.
-import type { HrRef } from './loadEngine';
+import type { HrRef } from '../domain/loadEngine';
 import type { ActivityRecord } from '../types/altyo';
 import type { ActivitySummary, AscentSplit, LiveTelemetry, TrackPoint } from '../types/altyoMap';
 import { buildReplaySamples } from './replay3d';
 import { detectClimbs } from './trackInsights';
-import { hrZoneOf, hrZoneSeconds } from './loadEngine';
+import { hrZoneOf, hrZoneSeconds } from '../domain/loadEngine';
 import { liveStats, type RecordingDraft } from './gpsRecorder';
 import { haversineKm } from './gpxParser';
 

@@ -23,8 +23,13 @@ Dépendances d'exécution : `@supabase/supabase-js`, `maplibre-gl`, `fit-file-pa
 src/
   App.tsx            3 295 lignes : état global, navigation, la plupart des écrans
   components/        58 composants (cartes, calendrier, coach, profil…) ; map/, share/
-  lib/               80 modules : calculs purs (charge, plan, séances), stockage, synchro, carte
-  data/              catalogue des sports et séances types, compte de démonstration
+  domain/            calculs purs testés : charge et zones (loadEngine), conseil du jour (coachAdvice), plan (coachingEngine,
+                     planCalendar, planSlots, planLevel, planRecalibrate), séances (sessionSteps, sessionTips, strengthSessions),
+                     avis (feedbackAdjust), accueil (homeSummary, weeklySummary, formeVerdict), allure (pacingEngine), objectif (targetRace)
+  data/              stockage local IndexedDB (storage), catalogue des sports et séances types, compte de démonstration
+  sync/              synchro en ligne (cloudSync) et sa file d'attente (pendingQueue), Garmin personnel (garminPersonal),
+                     secrets dans le coffre-fort du téléphone (secureStore)
+  lib/               le reste : carte, fichiers GPX/FIT, services en ligne (cloudServices : Gemini, Strava, bulletin), utilitaires
   wearables/         registre des fournisseurs de montres (Garmin, Strava, Health Connect…)
   hooks/             useRacePlan
   tests/             tests unitaires et de composants
@@ -74,7 +79,7 @@ Le journal bien-être, la FC de repos et l'HRV ne sont **pas** envoyés en ligne
 | Gemini | 3 fonctions Edge, uniquement sur action de l'utilisateur | résumés chiffrés, jamais nom, e-mail ou trace |
 | Fonds de carte | tuiles HTTP | zone affichée, adresse IP |
 
-## Calculs déterministes (testés)
+## Calculs déterministes (testés, dans `src/domain`)
 `loadEngine` (zones FC, TRIMP d'Edwards, CTL/ATL/TSB, ACWR, monotonie, état de forme avec FC de repos et HRV),
 `coachingEngine` (plan, propositions d'adaptation), `homeSummary`, `sessionSteps` (déroulé et cibles), `feedbackAdjust`,
 `performance` (VMA, seuil, FTP), `pacingEngine`, `planRecalibrate`, `skiTouring`, `multisport`.
@@ -82,15 +87,15 @@ L'IA ne fait que reformuler (prompts qui interdisent d'ajouter des chiffres).
 
 ## Points faibles
 
-1. **`App.tsx` fait 3 295 lignes** : état, navigation et écrans mêlés ; chaque évolution touche ce fichier.
+1. **`App.tsx` fait 3 400 lignes** (découpage en `src/features/…` pas encore fait, voir DECISIONS) : état, navigation et écrans mêlés ; chaque évolution touche ce fichier.
 2. **Copie morte `App.tsx` à la racine** (3 167 lignes, différente de `src/App.tsx`, importée par personne).
 3. **Lisibilité en extérieur** : 87 textes sous 12 px (`text-[10px]` ×12, `text-[11px]` ×75) — corrigé au lot 1.
 4. **Pas de météo, d'isotherme, de bulletin avalanche ni d'heure du coucher du soleil** dans les données : le prompt premium les demande pour « Aujourd'hui » et le coach (seul le texte des consignes mentionne le BERA).
-5. **Clé « Garmin personnel » en localStorage** (`altyo_garmin_personal_key_u1`) au lieu d'un stockage sécurisé natif.
+5. ~~Clé « Garmin personnel » en localStorage~~ : dans le coffre-fort natif depuis le lot 5 (migration automatique).
 6. **Données de santé non chiffrées sur l'appareil** ; avis après séance et journal gardés seulement en local (non sauvegardés en ligne).
 7. **Consentement non révocable séparément** : retirer son accord à l'IA ou au stockage en ligne impose de supprimer le compte.
-8. **Aucun contrôle automatique de contraste** (WCAG) sur les 7 thèmes ; aucune container query ; `prefers-reduced-motion` non pris en compte ; pas de retour haptique.
+8. ~~Aucun contrôle automatique de contraste~~ (corrigé aux lots 1 et 2) : (WCAG) sur les 7 thèmes ; aucune container query ; `prefers-reduced-motion` non pris en compte ; pas de retour haptique.
 9. **Stockage local non chiffré** : IndexedDB et localStorage sont lisibles par quiconque accède au téléphone déverrouillé ou à une sauvegarde.
-10. **Pentes** : la couche IGN « Pentes de montagne » (plus de 30°) n'a pas de légende par classes sur la carte principale ; seule la vue 2D/3D de ski en a une (moins de 25°, 25 à 30°, …).
+10. ~~Pentes~~ (légende ajoutée au lot 4) : la couche IGN « Pentes de montagne » (plus de 30°) n'a pas de légende par classes sur la carte principale ; seule la vue 2D/3D de ski en a une (moins de 25°, 25 à 30°, …).
 
 Aucune clé secrète trouvée dans le dépôt (`.env.example` ne contient que des valeurs d'exemple).

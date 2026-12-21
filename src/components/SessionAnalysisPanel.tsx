@@ -1,4 +1,4 @@
-import type { HrRef } from '../lib/loadEngine';
+import type { HrRef } from '../domain/loadEngine';
 import { useEffect, useMemo } from 'react';
 import { Bot, RefreshCw } from 'lucide-react';
 import type { ActivityRecord, PlannedSession } from '../types/altyo';

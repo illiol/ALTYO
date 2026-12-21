@@ -57,8 +57,8 @@ import {
   generateAdaptiveRecommendation,
   generateMultiWeekProgram,
   generateSessionLibrary
-} from './lib/coachingEngine';
-import { formHistory, hrMax, hrRefOf, mergeReadings, readinessOf, type PhysioReading } from './lib/loadEngine';
+} from './domain/coachingEngine';
+import { formHistory, hrMax, hrRefOf, mergeReadings, readinessOf, type PhysioReading } from './domain/loadEngine';
 import { LoadDetails, ReadinessCard, fmtMetric } from './components/ReadinessCard';
 import { FormeEnClair } from './components/FormeEnClair';
 import { WeekStrip } from './components/WeekStrip';
@@ -75,7 +75,7 @@ import pictogramme from './assets/brand/pictogramme.png';
 import motAltyo from './assets/brand/mot-altyo.png';
 import { FormeCurve, PlanForecast } from './components/FormeCharts';
 import { HelpTip } from './components/HelpTip';
-import { GLOSSARY } from './lib/formeVerdict';
+import { GLOSSARY } from './domain/formeVerdict';
 import { ActivitySportSelect, SkiPhasesPanel } from './components/SkiPhasesPanel';
 import { MultisportPanel } from './components/MultisportPanel';
 import { TargetRacePanel } from './components/TargetRacePanel';
@@ -84,14 +84,14 @@ import { GearAlerts, GearPanel, GearSelect } from './components/GearPanel';
 import { MediaExportPanel } from './components/MediaExportPanel';
 import type { GuideRoute } from './lib/guide';
 import type { DaySlot } from './types/altyo';
-import { homePhrase, sessionAdvice, type HomeVersion } from './lib/homeSummary';
+import { homePhrase, sessionAdvice, type HomeVersion } from './domain/homeSummary';
 import { estimatedMaxHr } from './lib/bodyProfile';
 import { needsRef, paceMinPerKm, zoneTarget } from './lib/performance';
 import { ActivityList, TrackThumb } from './components/ActivityJournal';
-import { analyseRoute, parseRouteGpx } from './lib/targetRace';
-import { recentLevel, startGuard } from './lib/planLevel';
-import { NO_STRENGTH_SPORTS } from './lib/strengthSessions';
-import { DAY_NAMES, describeSlots, slotMinutes, totalSlotHours, validateSlots } from './lib/planSlots';
+import { analyseRoute, parseRouteGpx } from './domain/targetRace';
+import { recentLevel, startGuard } from './domain/planLevel';
+import { NO_STRENGTH_SPORTS } from './domain/strengthSessions';
+import { DAY_NAMES, describeSlots, slotMinutes, totalSlotHours, validateSlots } from './domain/planSlots';
 import { ThresholdCalculators } from './components/ThresholdCalculators';
 import { PlanCalendar } from './components/PlanCalendar';
 import { PlanPreview } from './components/PlanPreview';
@@ -101,12 +101,12 @@ import { ConditionsCard } from './components/ConditionsCard';
 import { GlobalSearch } from './components/GlobalSearch';
 import { lastPosition } from './lib/lastPosition';
 import { haptic } from './lib/haptic';
-import { localDay, rollingWeeks, trendPct } from './lib/weeklySummary';
+import { localDay, rollingWeeks, trendPct } from './domain/weeklySummary';
 import { SessionDetail } from './components/SessionDetail';
 import { ValidateSession, type SessionFelt } from './components/ValidateSession';
 import { AdviceCard } from './components/AdviceCard';
-import { adviceFacts, dailyAdvice } from './lib/coachAdvice';
-import { feedbackProposal } from './lib/feedbackAdjust';
+import { adviceFacts, dailyAdvice } from './domain/coachAdvice';
+import { feedbackProposal } from './domain/feedbackAdjust';
 import { activitiesToCsv, planToIcs } from './lib/exportFiles';
 import { downloadBlob } from './lib/exportMedia';
 import { BodyProfileScreen } from './components/BodyProfileScreen';
@@ -127,9 +127,9 @@ import {
   pushActivitiesToCloud,
   pushSessionsToCloud,
   syncProfileToCloud
-} from './lib/cloudSync';
+} from './sync/cloudSync';
 import { mergeActivities, MergeResult } from './lib/dedup';
-import { loadWorkspace, saveWorkspace } from './lib/storage';
+import { loadWorkspace, saveWorkspace } from './data/storage';
 import { mergeWorkspaces } from './lib/mergeWorkspace';
 import { LocalAccountImport } from './components/LocalAccountImport';
 import { AuthGate } from './components/AuthGate';
@@ -145,7 +145,7 @@ const AnalysisCockpit = lazy(() => import('./components/map/AnalysisCockpit').th
 import { WearableConnectionsPanel } from './components/WearableConnectionsPanel';
 import { ProgressPanel } from './components/ProgressPanel';
 import { getSecret } from './sync/secureStore';
-import { expiryWarning, garminPersonalExpStore, garminPersonalKeyStore, garminPersonalLastStore, garminSinceDay, knownStarts, syncGarminPersonal } from './lib/garminPersonal';
+import { expiryWarning, garminPersonalExpStore, garminPersonalKeyStore, garminPersonalLastStore, garminSinceDay, knownStarts, syncGarminPersonal } from './sync/garminPersonal';
 import { GpsRecorderPanel } from './components/GpsRecorderPanel';
 import { supabase } from './lib/supabase';
 import {

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 import type { ActivityRecord } from '../types/altyo';
 import { deltaPct, periodCompare } from '../lib/stats';
-import { localDay } from '../lib/weeklySummary';
+import { localDay } from '../domain/weeklySummary';
 
 const PERIODS = [7, 30, 90] as const;
 const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}` : `${min} min`);

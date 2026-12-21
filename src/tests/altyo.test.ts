@@ -8,14 +8,14 @@ import {
   generateAdaptiveRecommendation,
   generateMultiWeekProgram,
   generateSessionLibrary
-} from '../lib/coachingEngine';
+} from '../domain/coachingEngine';
 import {
   buildReplaySamples,
   decimateTrackPoints,
   getMetricColor,
   getSampleAtElapsedMs
 } from '../lib/replay3d';
-import { applyActivitiesToGoals } from '../lib/cloudSync';
+import { applyActivitiesToGoals } from '../sync/cloudSync';
 import { stravaToActivity } from '../lib/cloudServices';
 import { GoalItem, TrackPoint } from '../types/altyo';
 

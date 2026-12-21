@@ -1,11 +1,11 @@
-import { hrMax, type HrRef } from './loadEngine';
+import { hrMax, type HrRef } from '../domain/loadEngine';
 import { Browser } from '@capacitor/browser';
 import type { SessionAnalysis, SessionFacts } from './sessionAnalysis';
 import { App as CapApp } from '@capacitor/app';
 import { roundPos, type BeraResult } from './conditions';
 import { supabase } from './supabase';
 import { applyWatchSummary, buildActivityFromPoints, type WatchSummary } from './gpxParser';
-import { hrZoneSeconds, type TrainingMetricsSummary } from './coachingEngine';
+import { hrZoneSeconds, type TrainingMetricsSummary } from '../domain/coachingEngine';
 import { ActivityRecord, CoachRecommendation, SportId } from '../types/altyo';
 
 export const OAUTH_REDIRECT = 'com.altyo.outdoor://oauth-callback';

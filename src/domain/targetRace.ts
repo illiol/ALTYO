@@ -3,7 +3,7 @@
 // Déterministe, sans IA. Rien n'est inventé : une donnée absente du fichier (altitudes, ravitaillements, technicité) est
 // signalée « indisponible » ou « non fournie ». Les seuils de RACE sont des réglages initiaux, à ajuster avec de vraies courses.
 // Testé par src/tests/targetRace.test.ts.
-import { haversineKm } from './gpxParser';
+import { haversineKm } from '../lib/gpxParser';
 
 export const RACE = {
   STEP_M: 25,            // pas de rééchantillonnage de la trace

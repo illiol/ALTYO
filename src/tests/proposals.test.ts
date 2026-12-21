@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { analyzeCompletedActivity, applyProposalToSession } from '../lib/coachingEngine';
+import { analyzeCompletedActivity, applyProposalToSession } from '../domain/coachingEngine';
 import type { ActivityRecord, PlannedSession } from '../types/altyo';
 
 const act = (load: number): ActivityRecord => ({

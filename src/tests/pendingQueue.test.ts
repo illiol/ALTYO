@@ -16,7 +16,7 @@ vi.mock('../lib/supabase', () => ({
     })
   }
 }));
-const { pushActivitiesToCloud, pushSessionsToCloud, flushPendingToCloud } = await import('../lib/cloudSync');
+const { pushActivitiesToCloud, pushSessionsToCloud, flushPendingToCloud } = await import('../sync/cloudSync');
 const { loadPending, pendingCount } = await import('../sync/pendingQueue');
 
 const profile: any = { id: '11111111-2222-3333-4444-555555555555', isDemo: false };

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Lightbulb, Mountain } from 'lucide-react';
-import type { Advice } from '../lib/coachAdvice';
+import type { Advice } from '../domain/coachAdvice';
 
 /** Conseil du jour (lot 3) : le conseil, pourquoi (chiffres), une alternative, les conditions en montagne, et trois actions. */
 export function AdviceCard({ advice, planned, onAdd, onSkip }: {

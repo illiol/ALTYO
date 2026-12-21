@@ -1,6 +1,6 @@
 // Données de la montre → zones de FC réelles et conseils du coach
 import { describe, it, expect } from 'vitest';
-import { analyzeCompletedActivity, computeTrainingMetrics, effectiveMaxHr, hrZoneOf, hrZoneSeconds } from '../lib/coachingEngine';
+import { analyzeCompletedActivity, computeTrainingMetrics, effectiveMaxHr, hrZoneOf, hrZoneSeconds } from '../domain/coachingEngine';
 import { stravaToActivity } from '../lib/cloudServices';
 import { ActivityRecord, PlannedSession } from '../types/altyo';
 

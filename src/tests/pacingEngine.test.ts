@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it } from 'vitest';
-import { computePacingPlan, DEFAULT_PACING_PARAMETERS, haversineDistanceM } from '../lib/pacingEngine';
+import { computePacingPlan, DEFAULT_PACING_PARAMETERS, haversineDistanceM } from '../domain/pacingEngine';
 import { deduplicateRacePlans, normalizeShortName, type RacePlanRecord } from '../types/racePlan';
 import { resolvePlanConflict, syncRacePlans } from '../lib/racePlanSync';
 describe('pacingEngine', () => {

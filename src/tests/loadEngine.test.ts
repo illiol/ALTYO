@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { computeLoad, readinessOf, trimpOf } from '../lib/loadEngine';
-import { computeTrainingMetrics } from '../lib/coachingEngine';
+import { computeLoad, readinessOf, trimpOf } from '../domain/loadEngine';
+import { computeTrainingMetrics } from '../domain/coachingEngine';
 import type { ActivityRecord, WellnessEntry } from '../types/altyo';
 
 const NOW = Date.parse('2026-12-15T12:00:00Z');
@@ -131,7 +131,7 @@ describe('FC de repos et HRV (référence personnelle)', () => {
 
 describe('Lot 3 : zones personnalisées (Karvonen) et charge par le ressenti', () => {
   it('avec la FC de repos, zones en % de la FC de réserve ; sans elle, en % de la FC max', async () => {
-    const { hrZoneOf, hrAt } = await import('../lib/loadEngine');
+    const { hrZoneOf, hrAt } = await import('../domain/loadEngine');
     expect(hrZoneOf(130, 190)).toBe('Z2');                   // 68 % de la FC max
     expect(hrZoneOf(130, { max: 190, rest: 50 })).toBe('Z1'); // (130-50)/(190-50) = 57 % de la réserve
     expect(hrZoneOf(160, { max: 190, rest: 50 })).toBe('Z3'); // 79 %
@@ -139,7 +139,7 @@ describe('Lot 3 : zones personnalisées (Karvonen) et charge par le ressenti', (
     expect(hrAt(190, 0.7)).toBe(133);
   });
   it('FC de repos invraisemblable : ignorée, retour aux % de la FC max', async () => {
-    const { hrZoneOf } = await import('../lib/loadEngine');
+    const { hrZoneOf } = await import('../domain/loadEngine');
     expect(hrZoneOf(130, { max: 190, rest: 160 })).toBe('Z2');
     expect(hrZoneOf(130, { max: 190, rest: 12 })).toBe('Z2');
   });

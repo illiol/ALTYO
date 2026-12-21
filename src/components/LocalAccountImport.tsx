@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { loadLocalProfiles } from '../lib/account';
-import { loadWorkspace } from '../lib/storage';
+import { loadWorkspace } from '../data/storage';
 
 interface LocalSpace { id: string; name: string; activities: number }
 

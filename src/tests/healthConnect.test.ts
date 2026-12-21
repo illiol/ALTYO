@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { hcDailyReadings, hcSessionToActivity, mapHcExercise, HcSession } from '../lib/healthConnect';
-import { mergeReadings, readinessOf } from '../lib/loadEngine';
+import { mergeReadings, readinessOf } from '../domain/loadEngine';
 import { mergeActivities } from '../lib/dedup';
 import { buildActivityFromPoints } from '../lib/gpxParser';
 

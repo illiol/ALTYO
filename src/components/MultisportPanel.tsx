@@ -1,4 +1,4 @@
-import type { HrRef } from '../lib/loadEngine';
+import type { HrRef } from '../domain/loadEngine';
 import { useMemo } from 'react';
 import type { ActivityRecord } from '../types/altyo';
 import { DISCIPLINE_LABEL, groupMultisport, loadByDiscipline, type Discipline } from '../lib/multisport';

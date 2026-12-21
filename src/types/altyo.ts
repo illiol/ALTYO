@@ -165,7 +165,7 @@ export interface TrainingProgram {
   createdAt: string;
 }
 
-import type { TargetRace } from '../lib/targetRace';
+import type { TargetRace } from '../domain/targetRace';
 
 export interface GoalItem {
   id: string;

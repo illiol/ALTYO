@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { LoadDetails, ReadinessCard, fmtMetric } from '../components/ReadinessCard';
 import { SkiPhasesPanel } from '../components/SkiPhasesPanel';
 import { MultisportPanel } from '../components/MultisportPanel';
-import { computeLoad, readinessOf } from '../lib/loadEngine';
+import { computeLoad, readinessOf } from '../domain/loadEngine';
 import type { ActivityRecord } from '../types/altyo';
 
 const pts = (n: number, timed: boolean) =>

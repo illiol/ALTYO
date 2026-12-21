@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { feedbackProposal } from '../lib/feedbackAdjust';
+import { feedbackProposal } from '../domain/feedbackAdjust';
 import type { PlannedSession } from '../types/altyo';
 
 const s = (id: string, date: string, zone: PlannedSession['intensityZone'], extra: Partial<PlannedSession> = {}): PlannedSession => ({

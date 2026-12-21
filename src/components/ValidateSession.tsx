@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import type { SessionFeedback } from '../types/altyo';
-import { FEEDBACK_LABEL } from '../lib/feedbackAdjust';
+import { FEEDBACK_LABEL } from '../domain/feedbackAdjust';
 
 const ORDER: SessionFeedback[] = ['easy', 'ok', 'hard', 'failed'];
 export interface SessionFelt { rpe?: number; pain?: boolean }

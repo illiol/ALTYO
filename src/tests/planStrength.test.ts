@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { generateMultiWeekProgram } from '../lib/coachingEngine';
-import { pickStrengthDay, strengthTemplate } from '../lib/strengthSessions';
+import { generateMultiWeekProgram } from '../domain/coachingEngine';
+import { pickStrengthDay, strengthTemplate } from '../domain/strengthSessions';
 import type { PlannedSession } from '../types/altyo';
 
 const base = {

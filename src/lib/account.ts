@@ -1,6 +1,6 @@
 // Compte : profils locaux, PIN chiffré, consentement RGPD, effacement des données de l'appareil.
 import { AthleteProfile } from '../types/altyo';
-import { idbDelete } from './storage';
+import { idbDelete } from '../data/storage';
 
 export const LOCAL_PROFILES_KEY = 'altyo_v4_local_profiles';
 export const SESSION_USER_KEY = 'altyo_v4_current_user';

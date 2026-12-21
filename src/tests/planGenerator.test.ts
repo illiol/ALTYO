@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { generateMultiWeekProgram } from '../lib/coachingEngine';
-import { validateSlots, describeSlots, slotMinutes, totalSlotHours } from '../lib/planSlots';
+import { generateMultiWeekProgram } from '../domain/coachingEngine';
+import { validateSlots, describeSlots, slotMinutes, totalSlotHours } from '../domain/planSlots';
 import type { DaySlot } from '../types/altyo';
 
 const base = {

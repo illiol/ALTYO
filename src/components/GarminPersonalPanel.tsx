@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ActivityRecord, SportId } from '../types/altyo';
 import {
   expiryWarning, garminPersonalExpStore, garminPersonalKeyStore, garminPersonalLastStore, garminSinceDay, knownStarts, syncGarminPersonal, testGarminKey
-} from '../lib/garminPersonal';
+} from '../sync/garminPersonal';
 
 const KEY_PAGE = 'https://connect.garmin.com/app/settings/personalApiToken';
 const DURATIONS = [[30, '30 jours'], [90, '90 jours'], [180, '180 jours'], [365, '1 an']] as const;

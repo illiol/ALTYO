@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { ActivityRecord, PlannedSession } from '../types/altyo';
-import type { TrainingMetricsSummary } from './coachingEngine';
+import type { TrainingMetricsSummary } from '../domain/coachingEngine';
 import { buildSessionFacts, type SessionAnalysis } from './sessionAnalysis';
 import { askCoachChat } from './cloudServices';
 

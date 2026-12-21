@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { recentLevel, startGuard } from '../lib/planLevel';
+import { recentLevel, startGuard } from '../domain/planLevel';
 import type { ActivityRecord } from '../types/altyo';
 
 const now = new Date('2026-12-15T12:00:00Z');

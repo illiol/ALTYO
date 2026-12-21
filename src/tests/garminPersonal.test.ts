@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { zipSync } from 'fflate';
-import { fetchToken, garminSinceDay, knownStarts, syncGarminPersonal, type Http, type HttpRequest } from '../lib/garminPersonal';
+import { fetchToken, garminSinceDay, knownStarts, syncGarminPersonal, type Http, type HttpRequest } from '../sync/garminPersonal';
 import { makeFit } from '../../tests-e2e/fixtures/make-fit.mjs';
 
 const KEY = 'CLE-SECRETE-DE-TEST';
@@ -72,7 +72,7 @@ describe('Historique Garmin par clé personnelle', () => {
   });
 });
 
-import { expiryWarning, testGarminKey } from '../lib/garminPersonal';
+import { expiryWarning, testGarminKey } from '../sync/garminPersonal';
 describe('Expiration, test de clé et arrêt', () => {
   it('rappel : seulement dans les 7 derniers jours ou après expiration', () => {
     const now = new Date('2026-12-15T10:00:00Z');

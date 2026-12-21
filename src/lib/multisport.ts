@@ -1,9 +1,9 @@
 // Triathlon / duathlon / multisport : regroupe, à l'affichage, les séances enchaînées de disciplines différentes
 // (natation, vélo, course) et mesure les transitions à partir des vraies heures de début et de fin. Rien n'est stocké ni inventé :
 // sans heure connue, la transition est « indisponible » (null). Testé par src/tests/multisport.test.ts.
-import type { HrRef } from './loadEngine';
+import type { HrRef } from '../domain/loadEngine';
 import type { ActivityRecord } from '../types/altyo';
-import { trimpOf } from './loadEngine';
+import { trimpOf } from '../domain/loadEngine';
 
 export type Discipline = 'natation' | 'velo' | 'course';
 const DISCIPLINE: Partial<Record<ActivityRecord['sport'], Discipline>> = {

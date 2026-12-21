@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { acwrVerdict, tsbVerdict } from '../lib/formeVerdict';
+import { acwrVerdict, tsbVerdict } from '../domain/formeVerdict';
 
 describe('Verdicts de forme', () => {
   it('valeur absente : aucun verdict', () => {

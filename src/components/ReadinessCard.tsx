@@ -1,4 +1,4 @@
-import type { LoadSummary, Readiness, ReadinessState } from '../lib/loadEngine';
+import type { LoadSummary, Readiness, ReadinessState } from '../domain/loadEngine';
 import { HelpTip } from './HelpTip';
 
 /** Une métrique absente s'affiche « — », jamais 0 ni une valeur par défaut. */

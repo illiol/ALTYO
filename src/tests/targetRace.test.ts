@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { analyseRoute, parseRouteGpx, raceNeeds } from '../lib/targetRace';
+import { analyseRoute, parseRouteGpx, raceNeeds } from '../domain/targetRace';
 
 // Parcours synthétique de 10 km, un point tous les ~50 m : 2 km plat, 3 km à +12 %, 3 km à -12 %, 2 km plat
 const DEG_50M = 50 / 111195;

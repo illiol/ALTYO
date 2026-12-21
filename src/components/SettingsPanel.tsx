@@ -4,7 +4,7 @@ import { THEME_LABEL, getTheme, setTheme, type ThemeChoice } from '../lib/theme'
 import { clearAnalyses, setAutoAnalysis, useAutoAnalysis } from '../lib/analysisStore';
 import { clearChat, useChat } from '../lib/coachChat';
 import { isCloudConfigured, supabase, supabaseHost } from '../lib/supabase';
-import { canSyncCloud } from '../lib/cloudSync';
+import { canSyncCloud } from '../sync/cloudSync';
 import { testGemini } from '../lib/cloudServices';
 import type { AthleteProfile } from '../types/altyo';
 

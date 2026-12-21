@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useMemo, useState } from 'react';
-import { computePacingPlan, DEFAULT_PACING_PARAMETERS } from '../lib/pacingEngine';
+import { computePacingPlan, DEFAULT_PACING_PARAMETERS } from '../domain/pacingEngine';
 import { applyConflictChoice, localRacePlanStorage, runRacePlanSync } from '../lib/racePlanRepository';
 import { markPlanForLocalUpdate } from '../lib/racePlanSync';
 import type { ConflictResolutionItem, PacingParameters, PacingPlanResult, RacePlanRecord, TrackPoint, WaypointInput } from '../types/racePlan';

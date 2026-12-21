@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import type { LoadSummary } from '../lib/loadEngine';
-import { GLOSSARY, TONE_TEXT, acwrVerdict, tsbVerdict } from '../lib/formeVerdict';
+import type { LoadSummary } from '../domain/loadEngine';
+import { GLOSSARY, TONE_TEXT, acwrVerdict, tsbVerdict } from '../domain/formeVerdict';
 import { fmtMetric } from './ReadinessCard';
 
 type Key = keyof typeof GLOSSARY;

@@ -4,7 +4,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 const h = vi.hoisted(() => ({ watch: vi.fn() }));
-vi.mock('../lib/storage', () => ({ idbGet: async () => undefined, idbPut: async () => 1, idbDelete: async () => undefined }));
+vi.mock('../data/storage', () => ({ idbGet: async () => undefined, idbPut: async () => 1, idbDelete: async () => undefined }));
 vi.mock('../lib/locationSource', () => ({ isNativeGps: () => false, openLocationSettings: () => undefined, watchLocation: async (...a: any[]) => { h.watch(...a); return () => undefined; } }));
 
 import { GpsRecorderPanel } from '../components/GpsRecorderPanel';

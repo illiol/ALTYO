@@ -1,7 +1,7 @@
 import React from 'react';
 import type { PlannedSession } from '../types/altyo';
-import { sessionSteps, templateOf } from '../lib/sessionSteps';
-import { sessionTips } from '../lib/sessionTips';
+import { sessionSteps, templateOf } from '../domain/sessionSteps';
+import { sessionTips } from '../domain/sessionTips';
 import type { Refs } from '../lib/performance';
 
 const ZONE_COLOR: Record<PlannedSession['intensityZone'], string> = {

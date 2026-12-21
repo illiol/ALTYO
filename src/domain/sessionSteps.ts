@@ -4,7 +4,7 @@
 // n'apparaît que si la référence correspondante est renseignée. Calculé à l'affichage, donc valable aussi pour les
 // plans déjà générés. Testé par src/tests/sessionSteps.test.ts.
 import type { PlannedSession, SportId } from '../types/altyo';
-import { BIKE_PCT_FTP, RUN_PCT_VMA, paceFmt, type Refs } from './performance';
+import { BIKE_PCT_FTP, RUN_PCT_VMA, paceFmt, type Refs } from '../lib/performance';
 import { SPORTS_CATALOG } from '../data/sportsCatalog';
 
 type Zone = PlannedSession['intensityZone'];

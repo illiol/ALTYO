@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { FormeEnClair } from '../components/FormeEnClair';
-import type { LoadSummary } from '../lib/loadEngine';
+import type { LoadSummary } from '../domain/loadEngine';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
 const M = (o: Partial<LoadSummary>): LoadSummary => ({ loadBasis: 'trimp', loadUsed: 5, loadTotal: 5, ctl: 48, atl: 62, tsb: -14, acwr: 1.28, weekLoad: 400, monotony: 1, strain: 400, historyDays: 60, ...o } as LoadSummary);

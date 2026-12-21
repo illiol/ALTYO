@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseReps, sessionSteps, zoneCue } from '../lib/sessionSteps';
+import { parseReps, sessionSteps, zoneCue } from '../domain/sessionSteps';
 
 // Séances tirées du catalogue (description du modèle) : déroulé recalculé sur la durée
 const TPL: Record<string, [string, string]> = { Z1: ['EF', 'Footing souple en aisance respiratoire (65-75% FCmax).'], Z2: ['EF', 'Footing souple en aisance respiratoire (65-75% FCmax).'], Z3: ['Allure', '4x2000m allure objectif avec récupération 90s.'], Z4: ['Seuil', '20 min EF + 3x8 min allure semi-marathon (r=2 min) + 10 min calme.'], Z5: ['VMA', '20 min échauffement + 12x30s/30s à 100% VMA + 10 min retour au calme.'] };

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { fmtDateFr, phaseLabel } from '../lib/agenda';
-import { fmtHours } from '../lib/planCalendar';
+import { fmtHours } from '../domain/planCalendar';
 import { planAlerts, previewWeeks, removeSession, shiftSession } from '../lib/planPreview';
 import type { PlannedSession, SportId } from '../types/altyo';
 

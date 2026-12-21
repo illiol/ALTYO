@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { generateMultiWeekProgram } from '../lib/coachingEngine';
+import { generateMultiWeekProgram } from '../domain/coachingEngine';
 import { mapFitSport } from '../lib/fitParser';
 import { SPORTS_CATALOG, getSportById } from '../data/sportsCatalog';
 import { paceMinPerKm } from '../lib/performance';

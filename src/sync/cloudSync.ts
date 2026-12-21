@@ -1,5 +1,5 @@
-import { clearPending, loadPending, markPending, pendingCount } from '../sync/pendingQueue';
-import { supabase, isCloudConfigured } from './supabase';
+import { clearPending, loadPending, markPending, pendingCount } from './pendingQueue';
+import { supabase, isCloudConfigured } from '../lib/supabase';
 import {
   ActivityRecord,
   AthleteProfile,

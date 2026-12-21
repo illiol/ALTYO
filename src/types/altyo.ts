@@ -115,6 +115,8 @@ export interface PlannedSession {
   userId: string;
   programId?: string;
   feedback?: SessionFeedback; // avis donné en validant la séance
+  rpe?: number;    // effort ressenti de 1 (très facile) à 10 (maximal), donné en validant la séance
+  pain?: boolean;  // douleur signalée en validant la séance
   date: string; // YYYY-MM-DD
   sport: SportId;
   title: string;

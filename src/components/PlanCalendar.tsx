@@ -7,7 +7,7 @@ import {
   ZONE_COLOR, type CalView
 } from '../lib/planCalendar';
 import type { PlannedSession, SessionFeedback, SportId } from '../types/altyo';
-import { ValidateSession } from './ValidateSession';
+import { ValidateSession, type SessionFelt } from './ValidateSession';
 
 interface Props {
   sessions: PlannedSession[];
@@ -17,7 +17,7 @@ interface Props {
   /** Déroulé de la séance (ou sa description) */
   detail: (s: PlannedSession) => React.ReactNode;
   /** Valide (avec l'avis éventuel) ou annule la validation */
-  onToggle: (id: string, feedback?: SessionFeedback) => void;
+  onToggle: (id: string, feedback?: SessionFeedback, felt?: SessionFelt) => void;
   onNewProgram: () => void;
 }
 
@@ -135,7 +135,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
                   <ul aria-label="Exercices" className="text-xs text-slate-300 list-disc pl-4 space-y-0.5">{s.exercises.map((ex, i) => <li key={i}>{ex}</li>)}</ul>
                 )}
                 <p className="text-sm text-slate-500">{s.targetDurationMin} min · charge {s.targetLoad} · {phaseLabel(s.phase)}</p>
-                <ValidateSession done={done} feedback={s.feedback} onValidate={(fb) => onToggle(s.id, fb)} className="w-full" />
+                <ValidateSession done={done} feedback={s.feedback} rpe={s.rpe} onValidate={(fb, felt) => onToggle(s.id, fb, felt)} className="w-full" />
               </div>
             );
           })

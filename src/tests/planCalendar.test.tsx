@@ -52,7 +52,16 @@ describe('PlanCalendar', () => {
     await click(btn(r, 'Valider la séance'));
     expect(toggle).not.toHaveBeenCalled(); // l'avis est demandé d'abord
     await click(btn(r, 'Trop dure'));
-    expect(toggle).toHaveBeenCalledWith('a', 'hard');
+    expect(toggle).toHaveBeenCalledWith('a', 'hard', {});
+  });
+  it('effort ressenti (1 à 10) et douleur sont transmis avec l’avis', async () => {
+    const toggle = vi.fn();
+    const r = await mount(toggle);
+    await click(btn(r, 'Valider la séance'));
+    await click(btn(r, '7'));
+    await click(btn(r, 'Oui'));
+    await click(btn(r, 'Adaptée'));
+    expect(toggle).toHaveBeenCalledWith('a', 'ok', { rpe: 7, pain: true });
   });
   it('vue mois par défaut, choix mémorisé après passage à Semaine et Année', async () => {
     const r = await mount();

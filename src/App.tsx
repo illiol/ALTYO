@@ -104,7 +104,9 @@ import { lastPosition } from './lib/lastPosition';
 import { haptic } from './lib/haptic';
 import { localDay, rollingWeeks, trendPct } from './lib/weeklySummary';
 import { SessionDetail } from './components/SessionDetail';
-import { ValidateSession } from './components/ValidateSession';
+import { ValidateSession, type SessionFelt } from './components/ValidateSession';
+import { AdviceCard } from './components/AdviceCard';
+import { adviceFacts, dailyAdvice } from './lib/coachAdvice';
 import { feedbackProposal } from './lib/feedbackAdjust';
 import { activitiesToCsv, planToIcs } from './lib/exportFiles';
 import { downloadBlob } from './lib/exportMedia';
@@ -530,6 +532,8 @@ export function App() {
   };
 
   // Mot du coach Gemini : demandé par le sportif (jamais automatique), gardé pour la journée tant que le conseil des règles ne change pas
+  // Conseil du jour « Pas aujourd'hui » : masqué jusqu'au lendemain (date + type de conseil)
+  const [adviceSkip, setAdviceSkip] = useState<string>(() => { try { return localStorage.getItem('altyo.adviceSkip') ?? ''; } catch { return ''; } });
   const COACH_DAY_KEY = 'altyo.coachDay.v1';
   const [coachDay, setCoachDay] = useState<{ date: string; rule: string; text?: string; error?: string; loading?: boolean } | null>(() => {
     try { return JSON.parse(localStorage.getItem(COACH_DAY_KEY) || 'null'); } catch { return null; }
@@ -1015,11 +1019,11 @@ export function App() {
 
   // Valider une séance (avec l'avis éventuel) ou annuler ; un avis « trop dure / pas pu finir / trop facile »
   // ajoute une proposition d'ajustement de la prochaine séance du même genre, à accepter ou refuser
-  const handleToggleSessionStatus = (sessionId: string, feedback?: SessionFeedback) => {
+  const handleToggleSessionStatus = (sessionId: string, feedback?: SessionFeedback, felt?: SessionFelt) => {
     if (!workspace) return;
     haptic();
     const updated = workspace.sessions.map((s) =>
-      s.id !== sessionId ? s : s.status === 'completed' ? { ...s, status: 'planned' as const, feedback: undefined } : { ...s, status: 'completed' as const, feedback }
+      s.id !== sessionId ? s : s.status === 'completed' ? { ...s, status: 'planned' as const, feedback: undefined, rpe: undefined, pain: undefined } : { ...s, status: 'completed' as const, feedback, rpe: felt?.rpe, pain: felt?.pain }
     );
     const done = updated.find((s) => s.id === sessionId);
     const rec = done?.status === 'completed' ? feedbackProposal(done, updated, { userId: workspace.profile.id, style: workspace.profile.coachStyle, readiness: readiness ?? undefined }) : null;
@@ -1504,6 +1508,35 @@ export function App() {
               );
             })()}
 
+            {/* Conseil du jour (lot 3) : règles seules, hors ligne, jamais envoyé à l'IA (il peut citer une douleur) */}
+            {(() => {
+              const advice = dailyAdvice(adviceFacts({ today: todayStr, activities: workspace.activities, sessions: workspace.sessions, load: metrics, readiness }), todayStr);
+              const skipKey = `${todayStr}|${advice.kind}`;
+              if (adviceSkip === skipKey) {
+                return (
+                  <p className="text-sm text-slate-400">Conseil du jour masqué. <button type="button" onClick={() => { setAdviceSkip(''); try { localStorage.removeItem('altyo.adviceSkip'); } catch { /* */ } }} className="min-h-[44px] underline underline-offset-2 text-slate-200">Le réafficher</button></p>
+                );
+              }
+              const s = advice.session;
+              const planned = !!s && workspace.sessions.some((x) => x.date === todayStr && x.title === s.title);
+              return (
+                <AdviceCard advice={advice} planned={planned}
+                  onSkip={() => { setAdviceSkip(skipKey); try { localStorage.setItem('altyo.adviceSkip', skipKey); } catch { /* */ } }}
+                  onAdd={() => {
+                    if (!s) return;
+                    const created: PlannedSession = {
+                      id: crypto.randomUUID(), userId: workspace.profile.id, date: todayStr, sport: workspace.profile.primarySport, title: s.title,
+                      sessionType: s.sessionType, phase: s.zone === 'Z1' ? 'recuperation' : 'developpement', targetDurationMin: s.durationMin,
+                      intensityZone: s.zone, targetLoad: Math.round(s.durationMin * (s.zone === 'Z1' ? 0.6 : 0.85)),
+                      description: `Proposée par le conseil du jour : ${advice.conseil}`, status: 'planned'
+                    };
+                    haptic();
+                    setWorkspace((prev) => (prev ? { ...prev, sessions: [...prev.sessions, created].sort((a, b) => a.date.localeCompare(b.date)) } : prev));
+                    if (canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, [created]);
+                  }} />
+              );
+            })()}
+
             {/* Le coach n'a plus d'onglet : on le rejoint d'ici (discussion, propositions, bien-être) */}
             <button
               type="button"
@@ -1554,7 +1587,7 @@ export function App() {
                 <div className="flex flex-wrap gap-2 pt-1">
                   {nextSession ? (
                     <>
-                      <ValidateSession done={false} onValidate={(fb) => handleToggleSessionStatus(nextSession.id, fb)} />
+                      <ValidateSession done={false} onValidate={(fb, felt) => handleToggleSessionStatus(nextSession.id, fb, felt)} />
                       <button
                         type="button"
                         onClick={() => {

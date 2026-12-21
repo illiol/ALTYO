@@ -1,3 +1,4 @@
+import { spaceHardSessions } from './coachAdvice';
 import { SPORTS_CATALOG } from '../data/sportsCatalog';
 import { paceMinPerKm } from './performance';
 import { NO_STRENGTH_SPORTS, pickStrengthDay, strengthTemplate } from './strengthSessions';
@@ -107,7 +108,8 @@ export function generateTrainingPlan(program: TrainingProgram, existingSessions:
     }
   }
 
-  return generated.sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? '').localeCompare(b.startTime ?? ''));
+  // Jamais deux séances difficiles sans récupération entre elles (lot 3)
+  return spaceHardSessions(generated).sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? '').localeCompare(b.startTime ?? ''));
 }
 
 export function rescheduleSessionWithLoadCheck(

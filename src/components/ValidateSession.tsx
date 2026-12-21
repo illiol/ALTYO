@@ -4,16 +4,22 @@ import type { SessionFeedback } from '../types/altyo';
 import { FEEDBACK_LABEL } from '../lib/feedbackAdjust';
 
 const ORDER: SessionFeedback[] = ['easy', 'ok', 'hard', 'failed'];
+export interface SessionFelt { rpe?: number; pain?: boolean }
 
-/** « Valider la séance » puis l'avis en une touche ; l'avis sert à proposer d'ajuster les prochaines séances. */
-export function ValidateSession({ done, feedback, onValidate, className = '' }: {
-  done: boolean; feedback?: SessionFeedback; onValidate: (fb?: SessionFeedback) => void; className?: string;
+/**
+ * « Valider la séance » puis, au choix : effort ressenti de 1 à 10, douleur oui/non, et l'avis en une touche.
+ * L'avis ajuste les prochaines séances ; le ressenti et la douleur nourrissent le conseil du jour (lot 3).
+ */
+export function ValidateSession({ done, feedback, rpe, onValidate, className = '' }: {
+  done: boolean; feedback?: SessionFeedback; rpe?: number; onValidate: (fb?: SessionFeedback, felt?: SessionFelt) => void; className?: string;
 }) {
   const [asking, setAsking] = useState(false);
+  const [felt, setFelt] = useState<SessionFelt>({});
+  const send = (fb?: SessionFeedback) => { setAsking(false); onValidate(fb, felt); setFelt({}); };
   if (done) {
     return (
       <button type="button" onClick={() => onValidate()} className={`min-h-[44px] px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 ${className}`}>
-        <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> Séance faite{feedback ? ` · ${FEEDBACK_LABEL[feedback]}` : ''} (toucher pour annuler)
+        <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> Séance faite{feedback ? ` · ${FEEDBACK_LABEL[feedback]}` : ''}{rpe ? ` · effort ${rpe}/10` : ''} (toucher pour annuler)
       </button>
     );
   }
@@ -24,18 +30,34 @@ export function ValidateSession({ done, feedback, onValidate, className = '' }: 
       </button>
     );
   }
+  const chip = (on: boolean) => `min-h-[44px] rounded-xl border text-sm font-semibold ${on ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200' : 'border-slate-700 bg-slate-950 text-slate-100'}`;
   return (
-    <div role="group" aria-label="Comment s’est passée la séance ?" className={`space-y-2 ${className}`}>
-      <p className="text-sm font-semibold text-slate-200">Comment s’est passée la séance ?</p>
+    <div role="group" aria-label="Comment s’est passée la séance ?" className={`space-y-3 ${className}`}>
+      <fieldset className="space-y-1.5">
+        <legend className="text-sm font-semibold text-slate-200">Effort ressenti <span className="font-normal text-slate-400">(1 très facile · 10 maximal)</span></legend>
+        <div className="grid grid-cols-5 gap-1.5">
+          {Array.from({ length: 10 }, (_, k) => k + 1).map((n) => (
+            <button key={n} type="button" aria-pressed={felt.rpe === n} onClick={() => setFelt((f) => ({ ...f, rpe: f.rpe === n ? undefined : n }))} className={chip(felt.rpe === n)}>{n}</button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="space-y-1.5">
+        <legend className="text-sm font-semibold text-slate-200">Une douleur pendant ou après ?</legend>
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" aria-pressed={felt.pain === true} onClick={() => setFelt((f) => ({ ...f, pain: f.pain === true ? undefined : true }))} className={chip(felt.pain === true)}>Oui</button>
+          <button type="button" aria-pressed={felt.pain === false} onClick={() => setFelt((f) => ({ ...f, pain: f.pain === false ? undefined : false }))} className={chip(felt.pain === false)}>Non</button>
+        </div>
+      </fieldset>
+      <p className="text-sm font-semibold text-slate-200">La séance était…</p>
       <div className="grid grid-cols-2 gap-2">
         {ORDER.map((f) => (
-          <button key={f} type="button" onClick={() => { setAsking(false); onValidate(f); }}
+          <button key={f} type="button" onClick={() => send(f)}
             className="min-h-[44px] rounded-xl border border-slate-700 bg-slate-950 text-xs font-semibold text-slate-100 hover:border-emerald-400">
             {FEEDBACK_LABEL[f]}
           </button>
         ))}
       </div>
-      <button type="button" onClick={() => { setAsking(false); onValidate(); }} className="w-full min-h-[36px] text-xs text-slate-400 underline underline-offset-2">
+      <button type="button" onClick={() => send()} className="w-full min-h-[44px] text-xs text-slate-400 underline underline-offset-2">
         Valider sans donner d’avis
       </button>
     </div>

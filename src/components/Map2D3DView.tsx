@@ -716,7 +716,7 @@ export const Map2D3DView: React.FC<Props> = ({
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-slate-300 pl-12 min-h-[40px] flex items-center">{tabDescription}</p>
+      <p className="text-sm text-slate-300">{tabDescription}</p>
 
       <div className="relative rounded-2xl overflow-hidden border border-slate-800 bg-slate-900">
         <div ref={mapContainerRef} className="w-full h-[58vh] min-h-[340px] max-h-[620px]" />

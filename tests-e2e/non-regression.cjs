@@ -77,6 +77,15 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     assert((await text()).includes('Mon Profil'), 'Entrée sur Moi n’a pas ouvert le profil');
     await tab('Accueil');
   });
+  await check(32, 'Recherche globale : une sortie trouvée par son nom ouvre sa fiche', async () => {
+    await tab('Accueil');
+    await p.getByRole('button', { name: /^Rechercher/ }).click();
+    await p.getByRole('textbox', { name: /Rechercher/ }).fill('boucle'); await p.waitForTimeout(200);
+    await p.getByRole('dialog', { name: 'Rechercher' }).getByRole('button', { name: /Boucle Crêtes/ }).click(); await p.waitForTimeout(500);
+    assert(await p.locator('nav button[aria-current="page"]', { hasText: 'Journal' }).count() === 1, 'le Journal n’est pas ouvert');
+    assert((await text()).includes('Boucle Crêtes'), 'fiche de la sortie absente');
+    await tab('Accueil');
+  });
   await check(10, 'Agenda : valider une séance', async () => {
     await tab('Accueil');
     await p.getByRole('button', { name: /Valider la séance/ }).first().click(); await p.waitForTimeout(200);

@@ -55,6 +55,8 @@ interface Props {
   onChangeGuides: (g: GuideRoute[]) => void;
   /** « Marquer ici » en marche : ajoute un point d'intérêt à la position courante. */
   onAddPoi?: (p: PointOfInterest) => void;
+  /** Parcours à ouvrir directement (depuis la recherche globale) */
+  initialGuideId?: string;
 }
 
 /** Profil du parcours : celui du fichier, sinon relevé sur le fond de carte (réseau requis) ; null tant qu'il n'est pas connu. */
@@ -81,8 +83,8 @@ function useProfile(guide: GuideRoute | null) {
 const REC_KEY = 'altyo.nav.record';
 const MARK_TYPES: PoiType[] = ['danger', 'eau', 'refuge', 'col', 'sommet', 'ravitaillement', 'autre'];
 
-export function NavigationView({ activities, guides, pois = [], onChangeGuides, onAddPoi }: Props) {
-  const [guideId, setGuideId] = useState(guides[0]?.id ?? '');
+export function NavigationView({ activities, guides, pois = [], onChangeGuides, onAddPoi, initialGuideId }: Props) {
+  const [guideId, setGuideId] = useState(initialGuideId ?? guides[0]?.id ?? '');
   const guide = guides.find((g) => g.id === guideId) ?? null;
   const [baseChoice, setBaseChoice] = useState<BaseChoice>(loadBaseChoice);
   const [overlays, setOverlays] = useState<OverlayPrefs>(loadOverlays);
@@ -433,7 +435,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
 
   return (
     <div className="space-y-3">
-      {!following && <p className="text-sm text-slate-300 pl-12 min-h-[40px]">Choisissez un parcours, voyez sa fiche, puis laissez-vous guider. Importez un fichier ou tracez le vôtre.</p>}
+      {!following && <p className="text-sm text-slate-300">Choisissez un parcours, voyez sa fiche, puis laissez-vous guider. Importez un fichier ou tracez le vôtre.</p>}
 
       <div className={following ? 'fixed inset-0 z-[100] bg-slate-950' : 'relative rounded-2xl overflow-hidden border border-slate-800 bg-slate-900'}>
         <div ref={containerRef} className={following ? 'absolute inset-0' : 'w-full h-[52vh] min-h-[300px]'} role="application" aria-label="Carte de navigation" />

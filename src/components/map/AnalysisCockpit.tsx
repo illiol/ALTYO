@@ -40,7 +40,7 @@ export function AnalysisCockpit({ activities, maxHr, pois = [] }: { activities: 
   return (
     <div className="space-y-3">
       {gps.length > 1 && (
-        <label className="block text-xs text-slate-300 pl-12">Sortie analysée
+        <label className="block text-xs text-slate-300">Sortie analysée
           <select value={act.id} onChange={(e) => { setId(e.target.value); setNotice(''); }} className="mt-1 w-full min-h-[44px] rounded-xl bg-slate-900 border border-slate-700 px-3 text-slate-100">
             {gps.slice(0, 60).map((a) => <option key={a.id} value={a.id}>{a.date.slice(0, 10)} · {a.title} · {fr(a.distanceKm, 1)} km</option>)}
           </select>

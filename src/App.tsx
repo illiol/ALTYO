@@ -28,6 +28,7 @@ import {
   Target,
   Trash2,
   Upload,
+  Search,
   User,
   Watch,
   X
@@ -98,6 +99,7 @@ import { PlanPreview } from './components/PlanPreview';
 import { PlanRecalibrate } from './components/PlanRecalibrate';
 import { QuickWellness } from './components/QuickWellness';
 import { ConditionsCard } from './components/ConditionsCard';
+import { GlobalSearch } from './components/GlobalSearch';
 import { lastPosition } from './lib/lastPosition';
 import { haptic } from './lib/haptic';
 import { localDay, rollingWeeks, trendPct } from './lib/weeklySummary';
@@ -257,10 +259,12 @@ export function App() {
   const [planSubView, setPlanSubView] = useState<'calendrier' | 'generateur' | 'bibliotheque'>('calendrier');
   const [draftPlan, setDraftPlan] = useState<{ program: TrainingProgram; sessions: PlannedSession[] } | null>(null); // aperçu avant enregistrement
   const [activitesSubView, setActivitesSubView] = useState<'historique' | 'progression' | 'statistiques' | 'gps'>('historique');
-  const [cartesMode, setCartesMode] = useState<'replay' | 'chaleur' | 'temps' | 'navigation' | 'maquette' | 'analyse'>('chaleur');
+  const [cartesMode, setCartesMode] = useState<'replay' | 'chaleur' | 'temps' | 'navigation' | 'maquette' | 'analyse'>('navigation'); // la Carte s'ouvre sur Parcours (Guider)
   const [ficheOpen, setFicheOpen] = useState(false); // fiche détaillée de la sortie choisie (sinon : liste)
   const [formeSubView, setFormeSubView] = useState<'coach' | 'bienetre'>('coach');
   const [profilSubView, setProfilSubView] = useState<'athlete' | 'montres' | 'donnees' | 'reglages'>('athlete');
+  const [showSearch, setShowSearch] = useState(false);
+  const [navGuideId, setNavGuideId] = useState<string | undefined>(undefined);
   // Réseau : badge « Hors ligne » visible tant que le téléphone n'a pas de connexion
   const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
   useEffect(() => {
@@ -1374,6 +1378,16 @@ export function App() {
               className="hidden"
               onChange={(e) => handleGpxFilesUpload(e.target.files)}
             />
+            {/* Recherche globale : sommets, itinéraires, sorties */}
+            <button
+              type="button"
+              onClick={() => setShowSearch(true)}
+              aria-label="Rechercher un sommet, un itinéraire ou une sortie"
+              className="w-11 h-11 rounded-full border bg-slate-900 border-slate-800 text-slate-300 hover:text-white flex items-center justify-center"
+            >
+              <Search className="w-5 h-5" aria-hidden="true" />
+            </button>
+
             {/* Moi (profil) : en haut à droite ; le coach est dans Aujourd'hui */}
             <button
               type="button"
@@ -2344,24 +2358,27 @@ export function App() {
                       <button key={g.id} type="button" role="tab" aria-selected={current.id === g.id} onClick={() => current.id !== g.id && setCartesMode(g.modes[0][0])} className={tab(current.id === g.id)}>{g.label}</button>
                     ))}
                   </div>
-                  <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-900/60 border border-slate-800" role="group" aria-label={current.label}>
-                    {current.modes.map(([id, label]) => (
-                      <button key={id} type="button" aria-pressed={cartesMode === id} onClick={() => setCartesMode(id)} className={tab(cartesMode === id)}>{label}</button>
-                    ))}
+                  {/* Le « + » vit dans cette ligne : posé sur la carte, il cachait le texte des onglets */}
+                  <div className="flex gap-2 items-stretch">
+                    <div className="flex-1 grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-900/60 border border-slate-800" role="group" aria-label={current.label}>
+                      {current.modes.map(([id, label]) => (
+                        <button key={id} type="button" aria-pressed={cartesMode === id} onClick={() => setCartesMode(id)} className={tab(cartesMode === id)}>{label}</button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowQuickAdd(true)}
+                      aria-label="Ajouter : enregistrer une sortie, importer un fichier ou ajouter une séance"
+                      aria-haspopup="dialog"
+                      className="w-[52px] shrink-0 rounded-xl bg-gradient-to-r from-altyo-cyan to-altyo-blue text-slate-950 flex items-center justify-center"
+                    >
+                      <Plus className="w-5 h-5" aria-hidden="true" />
+                    </button>
                   </div>
                 </div>
               );
             })()}
             <div className="relative">
-            <button
-              type="button"
-              onClick={() => setShowQuickAdd(true)}
-              aria-label="Ajouter : enregistrer une sortie, importer un fichier ou ajouter une séance"
-              aria-haspopup="dialog"
-              className="absolute top-2 left-2 z-20 w-10 h-10 rounded-full bg-gradient-to-r from-altyo-cyan to-altyo-blue text-slate-950 flex items-center justify-center shadow-md"
-            >
-              <Plus className="w-5 h-5" aria-hidden="true" />
-            </button>
             {cartesMode === 'maquette' ? (
               <Suspense fallback={MAP_SKELETON}>
                 <ClayExploreView activities={workspace.activities} guides={workspace.guides ?? []} pois={workspace.pois ?? []} racePois={racePois} onChangePois={(p) => setWorkspace((prev) => (prev ? { ...prev, pois: p } : prev))} />
@@ -2373,6 +2390,8 @@ export function App() {
             ) : cartesMode === 'navigation' ? (
               <Suspense fallback={MAP_SKELETON}>
                 <NavigationView
+                  key={navGuideId ?? 'nav'}
+                  initialGuideId={navGuideId}
                   activities={workspace.activities}
                   guides={workspace.guides ?? []}
                   pois={[...racePois, ...(workspace.pois ?? [])]}
@@ -3104,6 +3123,17 @@ export function App() {
       </main>
 
       {/* Barre de navigation basse ergonomique (extraite dans BottomNav) */}
+      {showSearch && (
+        <GlobalSearch
+          activities={workspace.activities}
+          guides={workspace.guides ?? []}
+          position={(() => { const last = lastPosition(); const t = workspace.activities.find((a) => a.points.length > 0); return last ?? (t ? { lat: t.points[0].lat, lon: t.points[0].lon } : null); })()}
+          onOpenActivity={(id) => { setShowSearch(false); setSelectedActivityId(id); setFicheOpen(true); setActiveTab('activites'); setActivitesSubView('historique'); }}
+          onOpenGuide={(id) => { setShowSearch(false); setNavGuideId(id); setCartesMode('navigation'); setActiveTab('carte'); }}
+          onClose={() => setShowSearch(false)}
+        />
+      )}
+
       <BottomNav
         activeTab={activeTab}
         onSelectTab={setActiveTab}

@@ -69,7 +69,7 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
       <div className="relative rounded-2xl overflow-hidden border border-slate-800 bg-[#E9E3D5]">
         <AltyoMapCanvas ref={map} mode="EXPLORE_CLAY" variant={variant} route={sel?.route ?? []} fitKey={key} terrain3d={terrain3d} exaggeration={exaggeration} contours={contours} pois={shown} onMapClick={adding ? (lng, lat) => setPending({ lng, lat }) : undefined}
           routeColor={variant === 'CLAY_3D' || variant === 'IGN_SCAN25' ? CLAY_COLOR : undefined} onTerrainFallback={setNotice} className="relative h-[60vh] min-h-[360px]" ariaLabel="Carte en relief" />
-        <div className="absolute top-2 left-14 right-2 flex flex-wrap gap-1.5 z-10" role="group" aria-label="Fond de la carte">
+        <div className="absolute top-2 left-2 right-2 flex flex-wrap gap-1.5 z-10" role="group" aria-label="Fond de la carte">
           {VARIANTS.map((v) => <button key={v.id} type="button" aria-pressed={variant === v.id} onClick={() => setVariant(v.id)} className={chip(variant === v.id)}>{v.label}</button>)}
           <button type="button" aria-pressed={terrain3d} onClick={() => { setNotice(''); setTerrain3d((v) => !v); }} className={chip(terrain3d)}>{terrain3d ? 'Relief 3D' : 'À plat'}</button>
         </div>

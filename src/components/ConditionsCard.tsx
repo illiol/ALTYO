@@ -45,7 +45,7 @@ const hhmm = (t: number) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-d
  * position arrondie (≈ 10 km) à Open-Meteo ; ensuite elles se chargent seules. Jamais de « sans danger » : on renvoie
  * au bulletin avalanche officiel.
  */
-export function ConditionsCard({ position }: { position: { lat: number; lon: number } | null }) {
+export function ConditionsCard({ position, where = 'de votre dernière position' }: { position: { lat: number; lon: number } | null; where?: string }) {
   const [ok, setOk] = useState(() => { try { return localStorage.getItem(CONSENT_KEY) === '1'; } catch { return false; } });
   const [data, setData] = useState<Conditions | null>(null);
   const [error, setError] = useState('');
@@ -69,7 +69,7 @@ export function ConditionsCard({ position }: { position: { lat: number; lon: num
         <p className="text-sm text-slate-300">Position inconnue : enregistrez une sortie ou utilisez « Me localiser » sur la carte pour voir la météo de votre secteur.</p>
       ) : !ok ? (
         <div className="space-y-2">
-          <p className="text-sm text-slate-300">Météo, isotherme 0 °C et heures du soleil autour de votre dernière position. Votre position, arrondie à environ 10 km, est envoyée à Open-Meteo.</p>
+          <p className="text-sm text-slate-300">Météo, isotherme 0 °C et heures du soleil autour {where}. Votre position, arrondie à environ 10 km, est envoyée à Open-Meteo.</p>
           <button type="button" onClick={accept} className="min-h-[44px] px-4 rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold">Afficher les conditions</button>
         </div>
       ) : error ? (
@@ -88,7 +88,7 @@ export function ConditionsCard({ position }: { position: { lat: number; lon: num
             <div><dt className="text-xs text-slate-400 flex items-center gap-1"><Wind className="w-3.5 h-3.5" aria-hidden="true" />Vent / rafales</dt><dd className="font-semibold tabular-nums">{Math.round(data.windKmh)} / {Math.round(data.gustKmh)} km/h</dd></div>
             <div><dt className="text-xs text-slate-400 flex items-center gap-1"><Sunrise className="w-3.5 h-3.5" aria-hidden="true" /><Sunset className="w-3.5 h-3.5" aria-hidden="true" />Soleil</dt><dd className="font-semibold tabular-nums">{data.sunrise} – {data.sunset}</dd></div>
           </dl>
-          <p className="text-sm text-slate-400">Source : Open-Meteo, prévision chargée à {hhmm(data.fetchedAt)}, autour de votre dernière position.</p>
+          <p className="text-sm text-slate-400">Source : Open-Meteo, prévision chargée à {hhmm(data.fetchedAt)}, autour {where}.</p>
           {isCloudConfigured && position ? <BeraBlock position={position} /> : (
             <p className="text-sm text-slate-400">En montagne enneigée, consultez le{' '}
               <a href="https://meteofrance.com/meteo-montagne" target="_blank" rel="noreferrer" className="underline text-slate-300">bulletin avalanche de Météo-France</a> avant de partir.</p>

@@ -21,13 +21,18 @@ Mis à jour le 21 décembre 2026 · version 4.42.0 · lot 1 sur la branche `lot1
   - indicateurs de la semaine avec période, tendance ▲▼ % et objectif d'heures ;
   - conditions du jour Open-Meteo (météo, isotherme 0 °C, vent, soleil) après accord, source et heure affichées, lien vers le bulletin avalanche ;
   - bulletin avalanche Météo-France du massif (fonction `bera`, clé API dans le secret Supabase `METEOFRANCE_API_KEY`, valable 3 ans, à renouveler vers décembre 2029) ;
-  - badge « Hors ligne » réseau, mouvement réduit respecté, retour haptique ; date du jour en heure locale.
+  - badge « Hors ligne » réseau, mouvement réduit respecté, retour haptique ; date du jour en heure locale ;
+  - texte courant à 14 px (testé), focus clavier visible, parcours clavier des 5 entrées testé (contrôle e2e 31) ;
+  - nouveau compte sans ressenti inventé ; états vides qui proposent une action ; squelettes de chargement (démarrage, carte) ;
+  - recherche globale (loupe en haut) : sommets OpenStreetMap, itinéraires, sorties ; fiche sommet (mini-carte de vos traces,
+    sorties passées, départs habituels et dénivelé, conditions et bulletin avalanche, lien Géoportail) ;
+  - la Carte s'ouvre sur Parcours ; le bouton « + » de la carte ne recouvre plus le contenu.
 
 ## Reste à faire (prompt « ALTYO premium »)
 
 | Lot | Sujet | Déjà en place | Manque |
 |---|---|---|---|
-| 1 | Lisibilité et navigation | voir « Fait » | corps de texte à 14 px, container queries, squelettes de chargement partout, recherche globale, fiche sommet, navigation clavier vérifiée |
+| 1 | Lisibilité et navigation | voir « Fait » | container queries (non nécessaires à ce jour : les grilles suivent la largeur de l'écran sans casser), vérification sur téléphone |
 | 2 | Thèmes | 7 thèmes dont Nuit rouge automatique au coucher du soleil et Plein soleil | fichiers JSON, validation de contraste, filigranes topographiques, moteur en Web Worker |
 | 3 | Coach explicable | charge, ACWR, forme, zones, ressenti, plan qui s'ajuste, IA qui reformule | conseil au format « conseil · pourquoi · alternative · sources datées · actions », météo et BERA, ressenti 1 à 10 + douleur, jeux de tests par scénario |
 | 4 | Carte | fonds IGN/OSM, ombrage, pentes IGN, tuiles hors ligne avec quota | légende des pentes par classes, panneau glissant, taille et date des zones hors ligne, profil synchronisé avec la carte |
@@ -35,7 +40,7 @@ Mis à jour le 21 décembre 2026 · version 4.42.0 · lot 1 sur la branche `lot1
 
 ## Prochaine étape
 
-Valider le lot 1 sur le téléphone (captures envoyées), puis fusionner dans `main` et ouvrir le lot 2 (thèmes) ou finir le reste du lot 1.
+Pousser la branche `lot1-lisibilite`, valider le lot 1 sur le téléphone, fusionner dans `main`, puis lot 2 (thèmes : 10 ou 17 concepts à trancher) ou lot 3 (ressenti à trancher).
 
 ## Fichiers clés
 

@@ -23,7 +23,7 @@ import { RacePlanCockpitPanel } from './RacePlanCockpitPanel';
 import type { TrackPoint } from '../types/racePlan';
 import { ElevationProfile } from './ElevationProfile';
 import { SunModeButton } from './SunModeButton';
-import { MapLayersSheet } from './MapLayersSheet';
+import { MapLayersSheet, SlopeLegend } from './MapLayersSheet';
 import { MapStatusBar } from './MapStatusBar';
 import { TouchLockOverlay } from './TouchLockOverlay';
 import { OfflineMapsPanel, ZoneBadge } from './OfflineMapsPanel';
@@ -439,6 +439,9 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
 
       <div className={following ? 'fixed inset-0 z-[100] bg-slate-950' : 'relative rounded-2xl overflow-hidden border border-slate-800 bg-slate-900'}>
         <div ref={containerRef} className={following ? 'absolute inset-0' : 'w-full h-[52vh] min-h-[300px]'} role="application" aria-label="Carte de navigation" />
+        {overlays.on.pentes && NAV_OVERLAYS.some((o) => o.id === 'pentes' && overlayAvailable(o, base, france)) && (
+          <div className={`absolute left-2 z-10 rounded-xl bg-slate-950/85 px-2.5 py-1.5 pointer-events-none ${following ? 'bottom-36' : 'bottom-2'}`}><SlopeLegend compact /></div>
+        )}
 
         {/* Pile du haut : données, alertes, puis commandes. Tout s'empile : aucune position à la main, rien ne saute quand une alerte apparaît. */}
         <div className="absolute top-0 inset-x-0 z-10 flex flex-col gap-2 pointer-events-none">

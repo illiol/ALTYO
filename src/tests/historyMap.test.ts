@@ -121,3 +121,15 @@ describe('Chronologie', () => {
     }
   });
 });
+
+describe('Trace touchée sur la carte', () => {
+  it('trouve la trace la plus proche du doigt, rien au-delà de la tolérance', async () => {
+    const { nearestActivity } = await import('../lib/historyMap');
+    const line = (id: string, lat: number) => ({ id, points: Array.from({ length: 10 }, (_, i) => ({ lat, lon: 6 + i * 0.001 })) }) as any;
+    const acts = [line('nord', 45.01), line('sud', 45)];
+    expect(nearestActivity(acts, 6.005, 45.0009, 0.2)?.id).toBe('sud');
+    expect(nearestActivity(acts, 6.005, 45.0091, 0.2)?.id).toBe('nord');
+    expect(nearestActivity(acts, 6.009, 45.0002, 0.2)?.id).toBe('sud'); // le dernier point compte aussi
+    expect(nearestActivity(acts, 6.5, 45.5, 0.2)).toBeNull();
+  });
+});

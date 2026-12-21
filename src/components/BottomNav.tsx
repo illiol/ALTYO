@@ -21,6 +21,7 @@ export function BottomNav({
   return (
     <nav
       aria-label="Navigation principale"
+      data-bottom-nav
       className="fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 px-2 py-1 safe-bottom"
     >
       <div className="max-w-5xl mx-auto grid grid-cols-5 gap-1 items-center">

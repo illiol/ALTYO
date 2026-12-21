@@ -321,7 +321,8 @@ export const Map2D3DView: React.FC<Props> = ({
       tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
       encoding: 'terrarium' as const,
       tileSize: 256,
-      maxzoom: 14
+      maxzoom: 14,
+      attribution: 'Relief : Mapzen / AWS Terrain Tiles'
     };
     const map = new maplibregl.Map({
       container: mapContainerRef.current,

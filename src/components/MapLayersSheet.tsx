@@ -116,7 +116,7 @@ export const MapLayersSheet: React.FC<Props> = ({
                 />
                 <span>{o.label}</span>
               </label>
-              {checked && o.id === 'pentes' && <p className="text-slate-300 pl-6 leading-relaxed">{o.hint}</p>}
+              {checked && o.id === 'pentes' && <><p className="text-slate-300 pl-6 leading-relaxed">{o.hint}</p><div className="pl-6"><SlopeLegend /></div></>}
             </div>
           );
         })}
@@ -158,3 +158,15 @@ export const MapLayersSheet: React.FC<Props> = ({
     </div>
   );
 };
+
+/** Classes de la couche IGN « Pentes de montagne » (30, 35, 40, 45°). Couleurs reprises de la légende Géoportail ; voir docs/DECISIONS.md. */
+export const SLOPE_CLASSES: [string, string][] = [['#FFE600', '30 à 35°'], ['#FF9900', '35 à 40°'], ['#E3001B', '40 à 45°'], ['#8E3DB8', 'plus de 45°']];
+export function SlopeLegend({ compact = false }: { compact?: boolean }) {
+  return (
+    <ul aria-label="Légende des pentes" className={`flex flex-wrap gap-x-3 gap-y-1 ${compact ? 'text-xs' : 'text-sm'} text-slate-200`}>
+      {SLOPE_CLASSES.map(([c, t]) => (
+        <li key={t} className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block w-3.5 h-3.5 rounded-sm border border-black/30" style={{ background: c }} />{t}</li>
+      ))}
+    </ul>
+  );
+}

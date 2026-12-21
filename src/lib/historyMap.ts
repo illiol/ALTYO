@@ -104,3 +104,21 @@ export const timelineGeoJson = (t: Timeline) => ({
   features: t.entries.map((e) => ({ type: 'Feature' as const, properties: { day: e.day, id: e.id }, geometry: { type: 'LineString' as const, coordinates: e.coords } }))
 });
 export const RECENT_DAYS = 30; // une sortie reste « récente » (mise en avant) 30 jours après sa date
+
+/**
+ * Sortie dont la trace passe le plus près d'un point touché sur la carte, à moins de `maxKm` (null sinon).
+ * Un point sur 4 suffit pour une trace GPS (un point toutes les quelques secondes) ; le dernier est toujours testé.
+ */
+export function nearestActivity(acts: ActivityRecord[], lon: number, lat: number, maxKm: number): ActivityRecord | null {
+  const kx = 111.32 * Math.cos((lat * Math.PI) / 180), ky = 110.57;
+  let best: ActivityRecord | null = null, bestD = maxKm * maxKm;
+  const test = (a: ActivityRecord, i: number) => {
+    const p = a.points[i], dx = (p.lon - lon) * kx, dy = (p.lat - lat) * ky, d = dx * dx + dy * dy;
+    if (d < bestD) { bestD = d; best = a; }
+  };
+  for (const a of acts) {
+    for (let i = 0; i < a.points.length; i += 4) test(a, i);
+    if (a.points.length) test(a, a.points.length - 1);
+  }
+  return best;
+}

@@ -31,6 +31,7 @@ export function OfflineMapsPanel({ zones, checks, onChange }: { zones: Zone[]; c
             <button type="button" aria-label={`Supprimer la carte ${z.layer} de ${z.guideName}`} onClick={() => wipe([z.id])} className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl border border-slate-700 text-slate-300"><Trash2 className="w-4 h-4" aria-hidden="true" /></button>
           </div>
         ))}
+        {zones.length > 0 && <p className="text-slate-300">Utilisé par les cartes hors ligne : {mo(zones.reduce((t, z) => t + z.bytes, 0))} Mo pour {zones.length} zone{zones.length > 1 ? 's' : ''}.</p>}
         {free !== null && <p className="text-slate-300">Espace libre estimé sur l’appareil : {free >= 1073741824 ? `${(free / 1073741824).toFixed(1).replace('.', ',')} Go` : `${mo(free)} Mo`}.</p>}
         {zones.length > 1 && (confirmAll
           ? <div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => wipe(zones.map((z) => z.id))} className="min-h-[48px] rounded-xl bg-rose-600 text-white font-semibold">Oui, tout supprimer</button><button type="button" onClick={() => setConfirmAll(false)} className="min-h-[48px] rounded-xl border border-slate-600 text-slate-200 font-semibold">Garder</button></div>

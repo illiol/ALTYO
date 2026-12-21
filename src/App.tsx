@@ -2452,7 +2452,7 @@ export function App() {
               </Suspense>
             ) : (
               <Suspense fallback={MAP_SKELETON}>
-                <HistoryMapView activities={workspace.activities} mode={cartesMode === 'temps' ? 'temps' : 'chaleur'} />
+                <HistoryMapView activities={workspace.activities} mode={cartesMode === 'temps' ? 'temps' : 'chaleur'} onOpenActivity={(id) => { setSelectedActivityId(id); setFicheOpen(true); setActiveTab('activites'); setActivitesSubView('historique'); }} />
               </Suspense>
             )}
             </div>

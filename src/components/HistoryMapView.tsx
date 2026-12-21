@@ -3,7 +3,10 @@ import maplibregl from 'maplibre-gl';
 import type { ActivityRecord, SportId } from '../types/altyo';
 import { getSportById } from '../data/sportsCatalog';
 import { BASE_LABEL, choicesAt, loadBaseChoice, rasterOf, resolveBase, saveBaseChoice, styleOf, type BaseChoice } from '../lib/basemaps';
-import { RECENT_DAYS, availableSports, availableYears, buildHeat, buildTimeline, filterActivities, summaryAt, timelineGeoJson, type HistoryFilter } from '../lib/historyMap';
+import { RECENT_DAYS, availableSports, availableYears, buildHeat, buildTimeline, filterActivities, nearestActivity, summaryAt, timelineGeoJson, type HistoryFilter } from '../lib/historyMap';
+import { buildActivitySummary, indexAtKm, profileOf } from '../lib/altyoMapData';
+import { BottomSheet } from './BottomSheet';
+import { ElevationProfile } from './ElevationProfile';
 
 const HEAT_STYLE = [
   { lvl: 1, color: '#0072FF', width: 2, opacity: 0.6 },
@@ -15,7 +18,7 @@ const PLAY_SECONDS = 12; // durée de la lecture de toute la chronologie
 const EMPTY = { type: 'FeatureCollection' as const, features: [] as any[] };
 
 /** Toutes vos traces sur une carte : chaleur (nombre de passages) ou chronologie (les sorties apparaissent au fil des dates). */
-export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'chaleur' | 'temps' }> = ({ activities, mode: forcedMode }) => {
+export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'chaleur' | 'temps'; onOpenActivity?: (id: string) => void }> = ({ activities, mode: forcedMode, onOpenActivity }) => {
   const [ownMode, setMode] = useState<'chaleur' | 'temps'>('chaleur');
   const mode = forcedMode ?? ownMode; // imposé par l'écran Cartes (qui porte alors le choix chaleur / temps)
   const [filter, setFilter] = useState<HistoryFilter>({ sport: 'all', year: 'all' });
@@ -25,6 +28,9 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
   const [mapGen, setMapGen] = useState(0); // +1 à chaque carte prête : les effets de données se rejouent sur la nouvelle carte
   const [cursor, setCursor] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [picked, setPicked] = useState<ActivityRecord | null>(null); // trace touchée : panneau glissant
+  const pickRef = useRef<(lon: number, lat: number, zoom: number) => void>(() => {});
+  const markerRef = useRef<maplibregl.Marker | null>(null);
 
   const years = useMemo(() => availableYears(activities), [activities]);
   const sports = useMemo(() => availableSports(activities), [activities]);
@@ -69,6 +75,11 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
       map.addLayer({ id: 'time-casing', type: 'line', source: 'time', layout: { 'line-cap': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 6, 'line-opacity': 0.5 } });
       map.addLayer({ id: 'time-old', type: 'line', source: 'time', layout: { 'line-cap': 'round' }, paint: { 'line-color': '#0072FF', 'line-width': 2.5, 'line-opacity': 0.85 } });
       map.addLayer({ id: 'time-recent', type: 'line', source: 'time', layout: { 'line-cap': 'round' }, paint: { 'line-color': '#ef4444', 'line-width': 4, 'line-opacity': 1 } });
+      map.addSource('sel', { type: 'geojson', data: EMPTY });
+      map.addLayer({ id: 'sel-casing', type: 'line', source: 'sel', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 9 } });
+      map.addLayer({ id: 'sel-line', type: 'line', source: 'sel', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#E5484D', 'line-width': 5 } });
+      // Toucher une trace : tolérance de 24 pixels, convertie en distance au sol au zoom courant
+      map.on('click', (e) => pickRef.current(e.lngLat.lng, e.lngLat.lat, map.getZoom()));
       mapRef.current = map;
       setMapGen((g) => g + 1);
     });
@@ -107,6 +118,29 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
   }, [mapGen, cursor, timeline]);
 
   useEffect(() => setPlaying(false), [mode]);
+
+  pickRef.current = (lon, lat, zoom) => {
+    const mPerPx = (156543 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
+    setPicked(nearestActivity(filtered.filter((a) => a.points.length >= 2), lon, lat, (24 * mPerPx) / 1000));
+  };
+  const pickedPts = useMemo(() => (picked ? buildActivitySummary(picked).points : []), [picked]);
+  const pickedProfile = useMemo(() => profileOf(pickedPts), [pickedPts]);
+  // Trace choisie : surlignée ; le repère du profil est retiré quand on ferme le panneau
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    (map.getSource('sel') as maplibregl.GeoJSONSource).setData(picked ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: picked.points.map((p) => [p.lon, p.lat]) } } as any : EMPTY);
+    if (!picked) { markerRef.current?.remove(); markerRef.current = null; }
+  }, [mapGen, picked]);
+  // Doigt sur le profil → repère sur la carte, sans repasser par React
+  const scrub = (km: number) => {
+    const map = mapRef.current;
+    if (!map || !picked) return;
+    const p = pickedPts[indexAtKm(pickedPts, km)];
+    if (!p) return;
+    markerRef.current ??= new maplibregl.Marker({ color: '#E5484D' });
+    markerRef.current.setLngLat([p.lng, p.lat]).addTo(map);
+  };
 
   // Un nouveau filtre ramène le curseur à la fin (tout est visible)
   useEffect(() => { setCursor(timeline.lastDay); setPlaying(false); }, [timeline]);
@@ -181,8 +215,28 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
             <p className="text-slate-300" role="status">{summaryAt(timeline, Math.round(cursor)).label} · {summary.count} sortie(s) · {summary.km} km · +{summary.gainM} m cumulés. En rouge : les {RECENT_DAYS} derniers jours ; en bleu : les plus anciennes.</p>
           </div>
         )}
+        {hasData && <p className="text-slate-400">Touchez une trace pour voir son profil.</p>}
         {tileError && <p className="text-amber-300">{tileError}</p>}
       </div>
+      {picked && (
+        <BottomSheet title={`Trace : ${picked.title}`} onClose={() => setPicked(null)} initial="replie">
+          <div className="space-y-3 text-sm">
+            <div>
+              <h2 className="text-lg font-bold leading-tight">{picked.title}</h2>
+              <p className="text-slate-300 tabular-nums">
+                {new Date(picked.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} · {picked.distanceKm.toFixed(1).replace('.', ',')} km · +{Math.round(picked.elevationGainM || 0)} m · {Math.floor(picked.durationSec / 3600)} h {String(Math.round((picked.durationSec % 3600) / 60)).padStart(2, '0')}
+              </p>
+            </div>
+            {pickedProfile.length > 1
+              ? <ElevationProfile profile={pickedProfile} height={88} onScrub={scrub} label="Profil d’altitude de la trace" />
+              : <p className="text-slate-400">Pas d’altitude dans cette trace.</p>}
+            {pickedProfile.length > 1 && <p className="text-slate-400">Glissez le doigt sur le profil : le repère rouge suit sur la carte.</p>}
+            {onOpenActivity && (
+              <button type="button" onClick={() => onOpenActivity(picked.id)} className="min-h-[44px] px-4 rounded-xl bg-sky-500 text-slate-950 font-semibold">Ouvrir la fiche de la sortie</button>
+            )}
+          </div>
+        </BottomSheet>
+      )}
     </div>
   );
 };

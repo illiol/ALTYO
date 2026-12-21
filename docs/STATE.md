@@ -40,7 +40,7 @@ Mis à jour le 21 décembre 2026 · version 4.42.0 · lot 1 sur la branche `lot1
 
 ## Prochaine étape
 
-Lot 3 (branche `lot3-coach`) fait : conseil du jour explicable, ressenti 1-10 + douleur, alerte dénivelé, jamais deux séances difficiles d'affilée, charge par ressenti sans FC, zones Karvonen, objectif sommet. À valider sur téléphone ; ensuite lot 4. Lot 2 (branche `lot2-themes`) fait : 5 thèmes au choix + Plein soleil, filigrane par thème, validation du contraste sur tous les thèmes. À valider sur téléphone. Avant : pousser la branche `lot1-lisibilite`, valider le lot 1 sur le téléphone, fusionner dans `main`, puis lot 2 (thèmes : 10 ou 17 concepts à trancher) ou lot 3 (ressenti à trancher).
+Lot 4 (branche `lot4-carte`) fait : panneau glissant sur Mes traces avec profil synchronisé, légende des pentes, espace hors ligne utilisé, état des licences (2 risques à lever avant publication payante). Lot 3 (branche `lot3-coach`) fait : conseil du jour explicable, ressenti 1-10 + douleur, alerte dénivelé, jamais deux séances difficiles d'affilée, charge par ressenti sans FC, zones Karvonen, objectif sommet. À valider sur téléphone ; ensuite lot 4. Lot 2 (branche `lot2-themes`) fait : 5 thèmes au choix + Plein soleil, filigrane par thème, validation du contraste sur tous les thèmes. À valider sur téléphone. Avant : pousser la branche `lot1-lisibilite`, valider le lot 1 sur le téléphone, fusionner dans `main`, puis lot 2 (thèmes : 10 ou 17 concepts à trancher) ou lot 3 (ressenti à trancher).
 
 ## Fichiers clés
 

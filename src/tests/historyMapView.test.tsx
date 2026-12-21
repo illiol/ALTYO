@@ -65,7 +65,7 @@ describe('Carte de l’historique (carte simulée)', () => {
     const m = last();
     expect(m.opts.style.sources.baseRaster.tiles[0]).toContain('PLANIGN');
     expect(m.sources.heat.data.features.length).toBeGreaterThan(0);
-    expect(m.layers.map((l: any) => l.id)).toEqual(['heat-casing', 'heat-1', 'heat-2', 'heat-3', 'heat-4', 'time-casing', 'time-old', 'time-recent']);
+    expect(m.layers.map((l: any) => l.id)).toEqual(['heat-casing', 'heat-1', 'heat-2', 'heat-3', 'heat-4', 'time-casing', 'time-old', 'time-recent', 'sel-casing', 'sel-line']);
     expect(m.layout['heat-1'].visibility).toBe('visible');
     expect(m.layout['time-recent'].visibility).toBe('none');
     expect(m.layout['time-casing'].visibility).toBe('none');
@@ -75,6 +75,20 @@ describe('Carte de l’historique (carte simulée)', () => {
     expect(el.textContent).toContain('2 passage(s)'); // a et b sur le même chemin
   });
 
+  it('toucher une trace : surlignée, panneau glissant avec son profil ; à côté de toute trace : rien', async () => {
+    await render(ACTS);
+    const m = last();
+    await act(async () => { m.handlers.click[0]({ lngLat: { lng: 6, lat: 45.1 + 10 * 50 * M } }); });
+    expect(m.sources.sel.data.geometry.coordinates).toHaveLength(41);
+    const sheet = el.querySelector('[role="dialog"]')!;
+    expect(sheet.getAttribute('aria-label')).toContain('Trace');
+    expect(sheet.textContent).toContain('5,0 km');
+    await act(async () => { (el.querySelector('button[aria-label="Fermer le panneau"]') as HTMLButtonElement).click(); });
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
+    expect(m.sources.sel.data.features).toEqual([]);
+    await act(async () => { m.handlers.click[0]({ lngLat: { lng: 7, lat: 46 } }); });
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
+  });
   it('mode temps : couches échangées, une ligne par sortie, résumé à la dernière date', async () => {
     await render(ACTS);
     await act(async () => { button('Carte du temps').click(); });

@@ -27,6 +27,6 @@ assert.equal(b.massif, 'Massif A');
 assert.equal(b.riskMax, 3);
 assert.deepEqual([b.risk1, b.risk2, b.altitude, b.riskJ2, b.loc1, b.loc2], [2, 3, '2200', 2, '<2200', '>2200']);
 assert.deepEqual(b.slopes, ['N', 'NE', 'NW']);
-assert.equal(b.summary, 'Départs spontanés : coulées possibles. Déclenchements skieurs : plaques à vent en altitude.');
+assert.equal(b.summary, 'Départs spontanés : coulées possibles. · Déclenchements skieurs : plaques à vent en altitude.');
 assert.equal(parseBera('<BULLETINS_NEIGE_AVALANCHE MASSIF="X"><RISQUE RISQUEMAXI=""/></BULLETINS_NEIGE_AVALANCHE>').riskMax, null);
 console.log('bera OK');

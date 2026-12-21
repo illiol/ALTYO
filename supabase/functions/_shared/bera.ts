@@ -51,6 +51,6 @@ export function parseBera(xml: string): Bera {
     riskJ2: level(attr(xml, 'RISQUE', 'RISQUEMAXIJ2')), dateJ2: attr(xml, 'RISQUE', 'DATE_RISQUE_J2'),
     comment: attr(xml, 'RISQUE', 'COMMENTAIRE'),
     slopes,
-    summary: cdata(xml, 'RESUME').replace(/\s+/g, ' ').slice(0, 600)
+    summary: cdata(xml, 'RESUME').split(/\s*\n\s*/).filter(Boolean).join(' · ').replace(/\s+/g, ' ').slice(0, 600)
   };
 }

@@ -31,7 +31,7 @@ export function BeraBlock({ position }: { position: { lat: number; lon: number }
         </div>
       ) : <p className="text-sm">Niveau de risque non indiqué dans ce bulletin.</p>}
       {b.riskJ2 && <p className="text-xs text-slate-300">Le lendemain : risque {b.riskJ2} – {RISK_LABEL[b.riskJ2]}.</p>}
-      {b.slopes.length > 0 && <p className="text-xs text-slate-300">Pentes les plus exposées : {b.slopes.join(', ')}.</p>}
+      {b.slopes.length > 0 && <p className="text-xs text-slate-300">Pentes les plus exposées : {b.slopes.length === 8 ? 'toutes orientations' : b.slopes.join(', ')}.</p>}
       {b.summary && <p className="text-xs text-slate-300">{b.summary}</p>}
       <p className="text-xs text-slate-400">Source : Météo-France, bulletin du {when(b.bulletinDate)}, valable jusqu’au {when(b.validUntil)}. Un risque faible n’est jamais une absence de risque : en cas de doute, renoncez ou choisissez un itinéraire moins exposé.</p>
     </div>

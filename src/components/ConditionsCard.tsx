@@ -1,6 +1,42 @@
 import React, { useEffect, useState } from 'react';
 import { CloudSun, Mountain, Sunrise, Sunset, Wind } from 'lucide-react';
-import { CONSENT_KEY, loadConditions, weatherLabel, type Conditions } from '../lib/conditions';
+import { CONSENT_KEY, RISK_COLOR, RISK_LABEL, loadConditions, weatherLabel, type BeraResult, type Conditions } from '../lib/conditions';
+import { fetchBera } from '../lib/cloudServices';
+import { isCloudConfigured } from '../lib/supabase';
+
+const when = (iso: string) => (iso ? new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+
+/** Bulletin avalanche du massif : niveau publié par Météo-France, jamais réinterprété ni présenté comme « sans danger ». */
+export function BeraBlock({ position }: { position: { lat: number; lon: number } }) {
+  const [res, setRes] = useState<BeraResult | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let alive = true;
+    fetchBera(position.lat, position.lon).then((r) => alive && setRes(r)).catch((e) => alive && setError(String(e?.message ?? e)));
+    return () => { alive = false; };
+  }, [position.lat, position.lon]);
+  if (error) return <p className="text-xs text-amber-300">Bulletin avalanche indisponible : {error}</p>;
+  if (!res) return <div className="h-12 rounded-xl bg-slate-800/60 animate-pulse" aria-label="Chargement du bulletin avalanche" />;
+  if (!res.massif) return null; // hors des massifs couverts : rien à afficher
+  if (res.offSeason || !res.bulletin) return <p className="text-xs text-slate-400">Bulletin avalanche {res.massif.name} : pas de bulletin publié en ce moment (hors saison).</p>;
+  const b = res.bulletin;
+  const badge = (r: number | null) => r ? <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-sm font-bold text-slate-950 tabular-nums" style={{ background: RISK_COLOR[r] }}>{r}</span> : null;
+  return (
+    <div className="rounded-2xl bg-slate-950/60 border border-slate-800 p-3 space-y-1.5">
+      <p className="text-xs uppercase tracking-wider text-slate-400">Bulletin avalanche · {b.massif || res.massif.name}</p>
+      {b.riskMax ? (
+        <div className="flex items-center gap-2">
+          {badge(b.riskMax)}
+          <p className="text-sm font-semibold">Risque {b.riskMax} – {RISK_LABEL[b.riskMax]}{b.risk2 && b.altitude ? ` (${b.risk1} sous ${b.altitude} m, ${b.risk2} au-dessus)` : ''}</p>
+        </div>
+      ) : <p className="text-sm">Niveau de risque non indiqué dans ce bulletin.</p>}
+      {b.riskJ2 && <p className="text-xs text-slate-300">Le lendemain : risque {b.riskJ2} – {RISK_LABEL[b.riskJ2]}.</p>}
+      {b.slopes.length > 0 && <p className="text-xs text-slate-300">Pentes les plus exposées : {b.slopes.join(', ')}.</p>}
+      {b.summary && <p className="text-xs text-slate-300">{b.summary}</p>}
+      <p className="text-xs text-slate-400">Source : Météo-France, bulletin du {when(b.bulletinDate)}, valable jusqu’au {when(b.validUntil)}. Un risque faible n’est jamais une absence de risque : en cas de doute, renoncez ou choisissez un itinéraire moins exposé.</p>
+    </div>
+  );
+}
 
 const hhmm = (t: number) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
@@ -52,10 +88,11 @@ export function ConditionsCard({ position }: { position: { lat: number; lon: num
             <div><dt className="text-xs text-slate-400 flex items-center gap-1"><Wind className="w-3.5 h-3.5" aria-hidden="true" />Vent / rafales</dt><dd className="font-semibold tabular-nums">{Math.round(data.windKmh)} / {Math.round(data.gustKmh)} km/h</dd></div>
             <div><dt className="text-xs text-slate-400 flex items-center gap-1"><Sunrise className="w-3.5 h-3.5" aria-hidden="true" /><Sunset className="w-3.5 h-3.5" aria-hidden="true" />Soleil</dt><dd className="font-semibold tabular-nums">{data.sunrise} – {data.sunset}</dd></div>
           </dl>
-          <p className="text-xs text-slate-400">
-            Source : Open-Meteo, prévision chargée à {hhmm(data.fetchedAt)}, autour de votre dernière position. En montagne enneigée, consultez le{' '}
-            <a href="https://meteofrance.com/meteo-montagne" target="_blank" rel="noreferrer" className="underline text-slate-300">bulletin avalanche de Météo-France</a> avant de partir.
-          </p>
+          <p className="text-xs text-slate-400">Source : Open-Meteo, prévision chargée à {hhmm(data.fetchedAt)}, autour de votre dernière position.</p>
+          {isCloudConfigured && position ? <BeraBlock position={position} /> : (
+            <p className="text-xs text-slate-400">En montagne enneigée, consultez le{' '}
+              <a href="https://meteofrance.com/meteo-montagne" target="_blank" rel="noreferrer" className="underline text-slate-300">bulletin avalanche de Météo-France</a> avant de partir.</p>
+          )}
         </>
       )}
     </section>

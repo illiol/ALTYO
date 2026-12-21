@@ -64,3 +64,17 @@ export async function loadConditions(lat: number, lon: number, now = Date.now())
   try { localStorage.setItem(CACHE_KEY, JSON.stringify({ key, data })); } catch { /* non conservé */ }
   return data;
 }
+
+/** Bulletin avalanche réduit renvoyé par la fonction serveur `bera` (voir supabase/functions/_shared/bera.ts). */
+export interface BeraResult {
+  massif: { id: number; name: string } | null;
+  offSeason?: boolean;
+  bulletin?: {
+    massif: string; bulletinDate: string; validUntil: string; riskMax: number | null; risk1: number | null; risk2: number | null;
+    altitude: string; loc1: string; loc2: string; riskJ2: number | null; dateJ2: string; comment: string; slopes: string[]; summary: string;
+  };
+}
+/** Échelle européenne du risque d'avalanche, libellés de Météo-France. */
+export const RISK_LABEL = ['', 'Faible', 'Limité', 'Marqué', 'Fort', 'Très fort'];
+export const RISK_COLOR = ['', '#CCFF66', '#FFFF00', '#FF9900', '#FF0000', '#9B1B1B'];
+export const roundPos = round1;

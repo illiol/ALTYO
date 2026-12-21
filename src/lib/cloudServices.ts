@@ -1,6 +1,7 @@
 import { Browser } from '@capacitor/browser';
 import type { SessionAnalysis, SessionFacts } from './sessionAnalysis';
 import { App as CapApp } from '@capacitor/app';
+import { roundPos, type BeraResult } from './conditions';
 import { supabase } from './supabase';
 import { applyWatchSummary, buildActivityFromPoints, type WatchSummary } from './gpxParser';
 import { hrZoneSeconds, type TrainingMetricsSummary } from './coachingEngine';
@@ -172,6 +173,14 @@ export function functionErrorMessage(name: string, status: number | undefined, d
   if (status === 401) return 'Session expirée : reconnectez-vous.';
   if (errorName === 'FunctionsFetchError') return 'Serveur injoignable : vérifiez la connexion internet.';
   return raw;
+}
+
+/** Bulletin avalanche Météo-France du massif de la position (arrondie à 0,1° avant l'envoi), mémorisé pour la session. */
+const beraMemo = new Map<string, Promise<BeraResult>>();
+export function fetchBera(lat: number, lon: number): Promise<BeraResult> {
+  const k = `${roundPos(lat)},${roundPos(lon)}`;
+  if (!beraMemo.has(k)) beraMemo.set(k, invoke<BeraResult>('bera', { lat: roundPos(lat), lon: roundPos(lon) }).catch((e) => { beraMemo.delete(k); throw e; }));
+  return beraMemo.get(k)!;
 }
 
 /** « Tester le coach IA » : un appel minimal qui vérifie fonction déployée, clé, modèle et quota. */

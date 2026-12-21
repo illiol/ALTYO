@@ -24,6 +24,7 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-21 | Aucun texte sous 12 px ; contraste AA testé automatiquement sur le thème par défaut ; gris secondaire `slate-500` passé de 110 129 150 à 124 143 164 | lisibilité en extérieur (critères du lot 1) | `lisibilite.test.ts`, `contraste.test.ts`, `themes.css` |
 | 2026-12-21 | Conditions du jour : envoi de la position arrondie à 0,1° (≈ 10 km), seulement après un premier accord ; cache 1 h ; pas de verdict « sans danger », renvoi au bulletin avalanche officiel | règle de sécurité montagne et minimisation des données | `conditions.ts`, `ConditionsCard.tsx`, politique de confidentialité |
 | 2026-12-21 | Tendance des indicateurs = 7 derniers jours comparés aux 7 précédents ; « pas de semaine avant » quand la base est vide | une tendance sans base serait trompeuse | `weeklySummary.ts` |
+| 2026-12-21 | Bulletin avalanche : fonction serveur `bera` (clé Météo-France en secret Supabase), massif trouvé par point dans polygone sur `/liste-massifs`, niveau affiché tel que publié avec dates et source, « hors saison » sur 404 | la clé ne doit jamais être dans l'appli ; aucun niveau réinterprété | `supabase/functions/bera`, `_shared/bera.ts`, `ConditionsCard.tsx` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 
 ## Questions ouvertes (à trancher avant le lot concerné)

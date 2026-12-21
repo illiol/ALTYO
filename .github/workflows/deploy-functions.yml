@@ -26,7 +26,7 @@ jobs:
             echo "::error::Secrets SUPABASE_ACCESS_TOKEN et/ou SUPABASE_PROJECT_REF absents"
             exit 1
           fi
-          for f in gemini-coach gemini-chat gemini-analyze; do
+          for f in gemini-coach gemini-chat gemini-analyze bera; do
             # --yes : confirmation exigée hors terminal ; --use-api : préparation côté serveur, sans Docker
             supabase functions deploy "$f" --remote="$SUPABASE_PROJECT_REF" --yes --use-api
           done

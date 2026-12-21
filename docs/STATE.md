@@ -20,13 +20,14 @@ Mis à jour le 21 décembre 2026 · version 4.42.0 · lot 1 sur la branche `lot1
   - contraste AA du thème par défaut vérifié par `src/tests/contraste.test.ts` (gris secondaire éclairci) ;
   - indicateurs de la semaine avec période, tendance ▲▼ % et objectif d'heures ;
   - conditions du jour Open-Meteo (météo, isotherme 0 °C, vent, soleil) après accord, source et heure affichées, lien vers le bulletin avalanche ;
+  - bulletin avalanche Météo-France du massif (fonction `bera`, en attente de la clé API) ;
   - badge « Hors ligne » réseau, mouvement réduit respecté, retour haptique ; date du jour en heure locale.
 
 ## Reste à faire (prompt « ALTYO premium »)
 
 | Lot | Sujet | Déjà en place | Manque |
 |---|---|---|---|
-| 1 | Lisibilité et navigation | voir « Fait » | bulletin avalanche intégré (clé Météo-France), corps de texte à 14 px, container queries, squelettes de chargement partout, recherche globale, fiche sommet, navigation clavier vérifiée |
+| 1 | Lisibilité et navigation | voir « Fait » | clé Météo-France à créer et à ranger dans Supabase, corps de texte à 14 px, container queries, squelettes de chargement partout, recherche globale, fiche sommet, navigation clavier vérifiée |
 | 2 | Thèmes | 7 thèmes dont Nuit rouge automatique au coucher du soleil et Plein soleil | fichiers JSON, validation de contraste, filigranes topographiques, moteur en Web Worker |
 | 3 | Coach explicable | charge, ACWR, forme, zones, ressenti, plan qui s'ajuste, IA qui reformule | conseil au format « conseil · pourquoi · alternative · sources datées · actions », météo et BERA, ressenti 1 à 10 + douleur, jeux de tests par scénario |
 | 4 | Carte | fonds IGN/OSM, ombrage, pentes IGN, tuiles hors ligne avec quota | légende des pentes par classes, panneau glissant, taille et date des zones hors ligne, profil synchronisé avec la carte |

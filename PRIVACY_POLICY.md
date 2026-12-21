@@ -26,7 +26,7 @@ Les données de santé (fréquence cardiaque, fréquence cardiaque au repos, var
 - **Supabase** (base de données et authentification), région : **[RÉGION DU PROJET, ex. Europe – Francfort]**, si vous utilisez un compte en ligne.
 - **Strava** (source des activités, si connecté), **Google** (service Gemini).
 - Fonds de carte : OpenStreetMap ; relief : Terrain Tiles (Amazon Web Services).
-- Open-Meteo (conditions du jour), seulement après avoir appuyé sur « Afficher les conditions » : votre dernière position arrondie à environ 10 km.
+- Open-Meteo (conditions du jour), seulement après avoir appuyé sur « Afficher les conditions » : votre dernière position arrondie à environ 10 km. Pour le bulletin avalanche, cette position arrondie va au serveur ALTYO, qui n'envoie à Météo-France que le numéro du massif.
 
 ## 5. Partage
 Vos données ne sont visibles que par vous. Elles ne sont ni vendues ni utilisées à des fins publicitaires.

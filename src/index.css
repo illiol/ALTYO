@@ -69,3 +69,13 @@ table td {
 :root[data-theme="soleil"] header.sticky .text-amber-300,
 :root[data-theme="clair"] header.sticky .text-amber-400 { color: #FFC266; }
 :root[data-theme="soleil"] header.sticky .text-amber-400 { color: #FFC266; }
+
+/* Mouvement réduit (réglage d'accessibilité du téléphone) : animations et transitions quasi instantanées */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

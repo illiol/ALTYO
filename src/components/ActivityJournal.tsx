@@ -45,7 +45,7 @@ export const ActivityList: React.FC<{
         shown += rows.length;
         return (
           <section key={g.key} aria-label={g.label} className="space-y-1.5">
-            <h3 className="text-[11px] text-slate-400 pt-2">{g.label} · {g.items.length} sortie(s) · {String(g.km).replace('.', ',')} km · +{g.gainM} m</h3>
+            <h3 className="text-xs text-slate-400 pt-2">{g.label} · {g.items.length} sortie(s) · {String(g.km).replace('.', ',')} km · +{g.gainM} m</h3>
             {rows.map((a) => (
               <div
                 key={a.id} role="button" tabIndex={0} onClick={() => onOpen(a.id)}

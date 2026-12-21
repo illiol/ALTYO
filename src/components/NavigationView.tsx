@@ -312,7 +312,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
     const ms: maplibregl.Marker[] = [];
     const pin = (cls: string, text: string, lon: number, lat: number, title?: string) => {
       const el = document.createElement('div');
-      el.className = `w-5 h-5 rounded-full border-2 border-white text-[10px] font-bold flex items-center justify-center pointer-events-none ${cls}`;
+      el.className = `w-5 h-5 rounded-full border-2 border-white text-xs font-bold flex items-center justify-center pointer-events-none ${cls}`;
       el.textContent = text;
       if (title) el.title = title;
       ms.push(new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(map));

@@ -36,9 +36,9 @@ export function PeriodCompareCard({ activities }: { activities: ActivityRecord[]
         <div className="grid grid-cols-2 gap-2">
           {tiles.map((t) => (
             <div key={t.label} className="rounded-xl bg-slate-950/60 border border-slate-800 p-3">
-              <div className="text-[11px] text-slate-400">{t.label}</div>
+              <div className="text-xs text-slate-400">{t.label}</div>
               <div className="font-display text-lg font-bold">{t.value}</div>
-              <div className="text-[11px] flex items-center gap-1 text-slate-400">
+              <div className="text-xs flex items-center gap-1 text-slate-400">
                 {t.d === null ? <>—<span className="sr-only">pas de période précédente</span></> : (
                   <>
                     {t.d > 0 ? <ArrowUpRight className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" /> : t.d < 0 ? <ArrowDownRight className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" /> : <Minus className="w-3.5 h-3.5" aria-hidden="true" />}
@@ -50,7 +50,7 @@ export function PeriodCompareCard({ activities }: { activities: ActivityRecord[]
           ))}
         </div>
       )}
-      <p className="text-[11px] text-slate-500">« — » : aucune sortie sur la période précédente, donc pas de comparaison.</p>
+      <p className="text-xs text-slate-500">« — » : aucune sortie sur la période précédente, donc pas de comparaison.</p>
     </section>
   );
 }

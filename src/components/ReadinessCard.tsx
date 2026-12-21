@@ -28,7 +28,7 @@ export function ReadinessCard({ readiness, className = '' }: { readiness: Readin
       </span>
       <p className={`font-display text-xl font-bold ${COLOR[readiness.state]}`}>{LABEL[readiness.state]}</p>
       {readiness.signals.length > 0 && (
-        <ul className="text-[11px] text-slate-300 space-y-0.5">
+        <ul className="text-xs text-slate-300 space-y-0.5">
           {readiness.signals.map((s) => (
             <li key={s.id} className="flex justify-between gap-2">
               <span>{s.label}</span>
@@ -38,7 +38,7 @@ export function ReadinessCard({ readiness, className = '' }: { readiness: Readin
         </ul>
       )}
       {readiness.missing.length > 0 && (
-        <details className="text-[11px] text-slate-500">
+        <details className="text-xs text-slate-500">
           <summary className="cursor-pointer">Données manquantes ({readiness.missing.length})</summary>
           <ul className="list-disc pl-4 mt-1 space-y-0.5">
             {readiness.missing.map((m) => <li key={m}>{m}</li>)}

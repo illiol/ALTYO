@@ -29,7 +29,7 @@ export function PlanPreview({ title, sessions, sportLabel, onChange, onConfirm, 
       )}
       {weeks.map((w, i) => (
         <div key={w.start} className="space-y-1.5">
-          <h3 className="text-[11px] uppercase tracking-wide text-emerald-400 border-b border-slate-800 pb-1 flex justify-between">
+          <h3 className="text-xs uppercase tracking-wide text-emerald-400 border-b border-slate-800 pb-1 flex justify-between">
             <span>Semaine {i + 1} · {fmtDateFr(w.start)} · {phaseLabel(w.sessions[0].phase)}</span><span>{fmtHours(w.totalMin)}</span>
           </h3>
           {w.sessions.map((s) => (

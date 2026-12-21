@@ -97,6 +97,10 @@ import { PlanCalendar } from './components/PlanCalendar';
 import { PlanPreview } from './components/PlanPreview';
 import { PlanRecalibrate } from './components/PlanRecalibrate';
 import { QuickWellness } from './components/QuickWellness';
+import { ConditionsCard } from './components/ConditionsCard';
+import { lastPosition } from './lib/lastPosition';
+import { haptic } from './lib/haptic';
+import { localDay, rollingWeeks, trendPct } from './lib/weeklySummary';
 import { SessionDetail } from './components/SessionDetail';
 import { ValidateSession } from './components/ValidateSession';
 import { feedbackProposal } from './lib/feedbackAdjust';
@@ -266,6 +270,13 @@ export function App() {
   const [ficheOpen, setFicheOpen] = useState(false); // fiche détaillée de la sortie choisie (sinon : liste)
   const [formeSubView, setFormeSubView] = useState<'coach' | 'bienetre'>('coach');
   const [profilSubView, setProfilSubView] = useState<'athlete' | 'montres' | 'donnees' | 'reglages'>('athlete');
+  // Réseau : badge « Hors ligne » visible tant que le téléphone n'a pas de connexion
+  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
+  useEffect(() => {
+    const up = () => setOnline(true), down = () => setOnline(false);
+    window.addEventListener('online', up); window.addEventListener('offline', down);
+    return () => { window.removeEventListener('online', up); window.removeEventListener('offline', down); };
+  }, []);
 
   // Interactive states
   const [selectedActivityId, setSelectedActivityId] = useState<string>('');
@@ -1011,6 +1022,7 @@ export function App() {
   // ajoute une proposition d'ajustement de la prochaine séance du même genre, à accepter ou refuser
   const handleToggleSessionStatus = (sessionId: string, feedback?: SessionFeedback) => {
     if (!workspace) return;
+    haptic();
     const updated = workspace.sessions.map((s) =>
       s.id !== sessionId ? s : s.status === 'completed' ? { ...s, status: 'planned' as const, feedback: undefined } : { ...s, status: 'completed' as const, feedback }
     );
@@ -1076,6 +1088,7 @@ export function App() {
 
   // Un seul enregistrement pour le journal complet (Coach › Bien-être) et la saisie rapide de l'accueil
   const saveWellnessEntry = (entry: WellnessEntry) => {
+    haptic();
     setWorkspace((prev) => (prev ? { ...prev, wellness: [entry, ...prev.wellness.filter((w) => w.date !== entry.date)] } : prev));
     setImportBanner('Journal bien-être enregistré et score de fraîcheur mis à jour.');
     setTimeout(() => setImportBanner(''), 3500);
@@ -1201,7 +1214,7 @@ export function App() {
   }
 
   const pendingRecs = workspace.recommendations.filter((r) => r.status === 'pending');
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = localDay(); // date locale : en UTC, la journée changeait à 1 h du matin en hiver
   const agenda = splitAgenda(workspace.sessions, todayStr);
   // la plus proche dans le temps (la liste n'est pas triée à la source)
   const nextSession =
@@ -1262,7 +1275,7 @@ export function App() {
             {s.exercises && s.exercises.length > 0 && (
               <details className="pt-1">
                 <summary className="cursor-pointer text-xs text-emerald-300 min-h-[44px] flex items-center">Exercices ({s.exercises.length})</summary>
-                <ul className="text-[11px] text-slate-300 list-disc pl-4 space-y-0.5">{s.exercises.map((ex, i) => <li key={i}>{ex}</li>)}</ul>
+                <ul className="text-xs text-slate-300 list-disc pl-4 space-y-0.5">{s.exercises.map((ex, i) => <li key={i}>{ex}</li>)}</ul>
               </details>
             )}
           </div>
@@ -1320,7 +1333,7 @@ export function App() {
               <div className="flex items-center gap-2">
                 <img src={motAltyo} alt="ALTYO" className="h-4 w-auto" />
                 {workspace.profile.isDemo && (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-medium">
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-medium">
                     Mode Démo
                   </span>
                 )}
@@ -1329,6 +1342,11 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-2">
+            {!online && (
+              <span role="status" className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-xl bg-amber-400/15 border border-amber-400/40 text-amber-300">
+                <CloudOff className="w-3.5 h-3.5" aria-hidden="true" /> Hors ligne
+              </span>
+            )}
             <span
               title={
                 cloudStatus === 'synced'
@@ -1337,10 +1355,10 @@ export function App() {
                   ? 'Synchronisation en cours...'
                   : 'Stockage local hors-ligne'
               }
-              className="hidden sm:inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-800 text-slate-400"
+              className="hidden sm:inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-800 text-slate-400"
             >
               {cloudStatus === 'local' ? (
-                <><CloudOff className="w-3.5 h-3.5 text-slate-500" /> Hors-ligne</>
+                <><CloudOff className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" /> Compte local</>
               ) : (
                 <><Cloud className="w-3.5 h-3.5 text-emerald-400" /> Cloud</>
               )}
@@ -1354,45 +1372,17 @@ export function App() {
               className="hidden"
               onChange={(e) => handleGpxFilesUpload(e.target.files)}
             />
-            {/* Coach IA : en haut à droite (à côté de Profil) */}
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('forme');
-                setFormeSubView('coach');
-              }}
-              aria-label={
-                pendingRecs.length > 0
-                  ? `Coach IA, ${pendingRecs.length} recommandation(s) en attente`
-                  : 'Coach IA'
-              }
-              aria-current={activeTab === 'forme' ? 'page' : undefined}
-              className={`relative w-11 h-11 rounded-full border flex items-center justify-center transition ${
-                activeTab === 'forme'
-                  ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
-                  : 'bg-slate-900 border-slate-800 text-slate-300 hover:text-white'
-              }`}
-            >
-              <Bot className="w-5 h-5" />
-              {pendingRecs.length > 0 && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-slate-950"
-                />
-              )}
-            </button>
-
-            {/* Profil : en haut à droite (hors barre basse) */}
+            {/* Moi (profil) : en haut à droite ; le coach est dans Aujourd'hui */}
             <button
               type="button"
               onClick={() => setActiveTab('profil')}
-              aria-label={backupDue ? 'Profil, une sauvegarde est à faire' : 'Profil'}
+              aria-label={backupDue ? 'Moi (profil), une sauvegarde est à faire' : 'Moi (profil)'}
               aria-current={activeTab === 'profil' ? 'page' : undefined}
               className={`relative w-11 h-11 rounded-full border flex items-center justify-center transition ${
                 activeTab === 'profil' ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300' : 'bg-slate-900 border-slate-800 text-slate-300 hover:text-white'
               }`}
             >
-              <User className="w-5 h-5" />
+              <User className="w-5 h-5" aria-hidden="true" />
               {backupDue && <span aria-hidden="true" className="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-slate-950" />}
             </button>
           </div>
@@ -1424,8 +1414,6 @@ export function App() {
 
             {/* Votre semaine : phrase selon la charge (version B neutre ou C ton du coach, au choix dans Profil) */}
             {(() => {
-              const sevenDays = Date.now() - 7 * 86400000;
-              const weekSessions = workspace.activities.filter((a) => { const t = Date.parse(a.date); return Number.isNaN(t) || t >= sevenDays; }).length;
               const target = workspace.profile.weeklyHoursTarget || 0;
               const version = workspace.homeVersion ?? 'neutre';
               const phrase = homePhrase(
@@ -1439,9 +1427,9 @@ export function App() {
               const fromGemini = coachDay && coachDay.date === todayStr && coachDay.rule === rule ? coachDay : null;
               return (
                 <section aria-label="Votre semaine" className="rounded-3xl bg-slate-900 border border-slate-800 p-5 space-y-3">
-                  <p className="text-[11px] uppercase tracking-wider text-slate-400">{version === 'coach' ? 'Votre coach vous dit' : 'Votre semaine'}</p>
+                  <p className="text-xs uppercase tracking-wider text-slate-400">{version === 'coach' ? 'Votre coach vous dit' : 'Votre semaine'}</p>
                   {fromGemini?.text ? (
-                    <p className="text-lg font-semibold leading-snug">{fromGemini.text}<span className="block mt-1 text-[11px] font-normal text-slate-500">Reformulé par le coach Gemini à partir des règles d’ALTYO</span></p>
+                    <p className="text-lg font-semibold leading-snug">{fromGemini.text}<span className="block mt-1 text-xs font-normal text-slate-500">Reformulé par le coach Gemini à partir des règles d’ALTYO</span></p>
                   ) : (
                     <>
                       <p className="text-lg font-semibold leading-snug">{phrase.text}</p>
@@ -1466,13 +1454,61 @@ export function App() {
                       </div>
                     )}
                   </div>
-                  <dl className="grid grid-cols-3 gap-2 text-xs">
-                    <div><dt className="text-slate-400">Séances</dt><dd className="text-base font-semibold">{weekSessions}</dd></div>
-                    <div><dt className="text-slate-400">Distance</dt><dd className="text-base font-semibold">{metrics.weeklyDistanceKm} km</dd></div>
-                    <div><dt className="text-slate-400">Dénivelé positif</dt><dd className="text-base font-semibold">{metrics.weeklyElevGainM} m</dd></div>
-                  </dl>
+                  {(() => {
+                    // Période, tendance et objectif de chaque indicateur (7 derniers jours comparés aux 7 d'avant)
+                    const { cur, prev } = rollingWeeks(workspace.activities, todayStr);
+                    const stats: [string, string, number, number][] = [
+                      ['Séances', String(cur.sessions), cur.sessions, prev.sessions],
+                      ['Distance', `${Math.round(cur.km * 10) / 10} km`, cur.km, prev.km],
+                      ['Dénivelé positif', `${Math.round(cur.gainM)} m`, cur.gainM, prev.gainM]
+                    ];
+                    const noBase = stats.every(([, , , pr]) => trendPct(1, pr) == null);
+                    return (
+                      <>
+                      <dl className="grid grid-cols-3 gap-2 text-xs">
+                        {stats.map(([label, value, c, pr]) => {
+                          const t = trendPct(c, pr);
+                          return (
+                            <div key={label}>
+                              <dt className="text-slate-400">{label}</dt>
+                              <dd className="text-xl font-bold tabular-nums">{value}</dd>
+                              {!noBase && <dd className={`tabular-nums ${t == null || t === 0 ? 'text-slate-400' : t > 0 ? 'text-emerald-300' : 'text-amber-300'}`}>
+                                {t == null ? 'pas de semaine avant' : `${t > 0 ? '▲' : t < 0 ? '▼' : '='} ${Math.abs(t)} %`}
+                                <span className="sr-only"> par rapport aux 7 jours précédents</span>
+                              </dd>}
+                            </div>
+                          );
+                        })}
+                      </dl>
+                      <p className="text-xs text-slate-500">{noBase ? 'Tendances : visibles dès que la semaine précédente compte une sortie.' : 'Tendances : comparées aux 7 jours précédents.'}</p>
+                      </>
+                    );
+                  })()}
                 </section>
               );
+            })()}
+
+            {/* Le coach n'a plus d'onglet : on le rejoint d'ici (discussion, propositions, bien-être) */}
+            <button
+              type="button"
+              onClick={() => { setActiveTab('forme'); setFormeSubView('coach'); }}
+              className="w-full min-h-[52px] px-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-sky-500/50 flex items-center gap-3 text-left"
+            >
+              <Bot className="w-5 h-5 text-sky-300 shrink-0" aria-hidden="true" />
+              <span className="flex-1 text-sm font-semibold">Demander au coach</span>
+              {pendingRecs.length > 0 && (
+                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300">
+                  {pendingRecs.length} proposition{pendingRecs.length > 1 ? 's' : ''} à valider
+                </span>
+              )}
+              <ChevronRight className="w-4 h-4 text-slate-500" aria-hidden="true" />
+            </button>
+
+            {/* Conditions du jour : dernière position connue, sinon départ de la dernière sortie avec trace */}
+            {(() => {
+              const last = lastPosition();
+              const withTrack = workspace.activities.find((a) => a.points.length > 0);
+              return <ConditionsCard position={last ?? (withTrack ? { lat: withTrack.points[0].lat, lon: withTrack.points[0].lon } : null)} />;
             })()}
 
             <WeekStrip sessions={workspace.sessions} activities={workspace.activities} onOpen={() => { setActiveTab('plan'); setPlanSubView('calendrier'); }} />
@@ -1480,7 +1516,7 @@ export function App() {
             {/* Séance du jour */}
               <div className="rounded-3xl bg-slate-900 border border-emerald-500/30 p-5 flex flex-col gap-3">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Prochaine séance planifiée</span>
+                  <span className="text-xs uppercase tracking-wider font-semibold text-slate-400">Prochaine séance planifiée</span>
                   {nextSession && (
                     <span className="text-xs font-semibold text-emerald-400">Zone {nextSession.intensityZone} · {phaseLabel(nextSession.phase)}</span>
                   )}
@@ -1606,7 +1642,7 @@ export function App() {
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-sm">{workspace.activities[0].title}</span>
-                      <span className="text-[11px] text-slate-400">{workspace.activities[0].date.slice(0, 10)}</span>
+                      <span className="text-xs text-slate-400">{workspace.activities[0].date.slice(0, 10)}</span>
                     </div>
                     {lastElevation && (
                       <svg width="100%" height="54" viewBox="0 0 320 54" preserveAspectRatio="none" aria-hidden="true">
@@ -1614,7 +1650,7 @@ export function App() {
                         <path d={lastElevation.line} fill="none" stroke="#00D2FF" strokeWidth="2" vectorEffect="non-scaling-stroke" />
                       </svg>
                     )}
-                    <div className="grid grid-cols-4 gap-2 text-[11px] text-slate-400">
+                    <div className="grid grid-cols-4 gap-2 text-xs text-slate-400">
                       <span><strong className="block font-display text-base text-slate-100">{workspace.activities[0].distanceKm} km</strong>distance</span>
                       <span><strong className="block font-display text-base text-slate-100">+{workspace.activities[0].elevationGainM} m</strong>D+</span>
                       <span><strong className="block font-display text-base text-slate-100">{formatDuration(workspace.activities[0].durationSec)}</strong>durée</span>
@@ -1631,7 +1667,7 @@ export function App() {
                             <span key={z.zone} style={{ width: `${z.pct}%`, background: z.color }} />
                           ))}
                         </div>
-                        <p className="text-[11px] text-slate-400">
+                        <p className="text-xs text-slate-400">
                           {workspace.activities[0].avgHr ? `FC moy ${workspace.activities[0].avgHr} bpm · ` : ''}
                           {lastZones.filter((z) => z.min > 0).map((z) => `${z.zone} ${z.min} min`).join(' · ')}
                         </p>
@@ -1877,7 +1913,7 @@ export function App() {
                         onChange={(e) => setProgKm(Number(e.target.value))}
                         className="w-full accent-emerald-500"
                       />
-                      <span className="text-[11px] text-slate-500">
+                      <span className="text-xs text-slate-500">
                         Soit environ {String(Math.round(((progKm * (paceMinPerKm(progSport) ?? 6)) / 60) * 10) / 10).replace(".", ",")} h par semaine, à une allure de footing de référence.
                       </span>
                     </label>
@@ -2046,7 +2082,7 @@ export function App() {
                         <h3 className="font-semibold text-sm">{tpl.title}</h3>
                         {sessionDetail(tpl)}
                         {tpl.exercises && tpl.exercises.length > 0 && (
-                          <ul className="text-[11px] text-slate-300 list-disc pl-4 pt-1 space-y-0.5">
+                          <ul className="text-xs text-slate-300 list-disc pl-4 pt-1 space-y-0.5">
                             {tpl.exercises.map((ex, i) => (
                               <li key={i}>{ex}</li>
                             ))}
@@ -2146,7 +2182,7 @@ export function App() {
                       <div className="grid grid-cols-3 gap-2">
                         {[['Distance', a.distanceKm ? `${String(a.distanceKm).replace('.', ',')} km` : 'indisponible'], ['Durée', a.durationSec ? formatDuration(a.durationSec) : 'indisponible'], ['Dénivelé positif', `+${a.elevationGainM || 0} m`]].map(([l, v]) => (
                           <div key={l} className="rounded-xl bg-slate-900 border border-slate-800 p-3">
-                            <div className="text-[11px] text-slate-400">{l}</div>
+                            <div className="text-xs text-slate-400">{l}</div>
                             <div className="font-display text-lg font-bold">{v}</div>
                           </div>
                         ))}
@@ -2369,7 +2405,7 @@ export function App() {
                   >
                     <TrackThumb points={a.points} w={120} h={70} className="w-full h-16 rounded-lg bg-slate-950" />
                     <div className="text-xs font-semibold truncate mt-1.5">{a.title}</div>
-                    <div className="text-[11px] text-slate-400 truncate">{a.date.slice(0, 10)} · {a.distanceKm ? `${String(a.distanceKm).replace('.', ',')} km` : 'distance indisponible'}</div>
+                    <div className="text-xs text-slate-400 truncate">{a.date.slice(0, 10)} · {a.distanceKm ? `${String(a.distanceKm).replace('.', ',')} km` : 'distance indisponible'}</div>
                   </button>
                 ))}
               </section>
@@ -2460,7 +2496,7 @@ export function App() {
                           <div className="rounded-xl bg-slate-950 border border-sky-500/30 p-3 text-xs text-slate-300 space-y-1">
                             <p className="font-semibold text-sky-300">L’explication du coach Gemini</p>
                             <p className="whitespace-pre-line">{rec.aiExplanation}</p>
-                            <p className="text-[10px] text-slate-500">Texte rédigé par IA. La modification elle-même est calculée par les règles d’ALTYO ci-dessus.</p>
+                            <p className="text-xs text-slate-500">Texte rédigé par IA. La modification elle-même est calculée par les règles d’ALTYO ci-dessus.</p>
                           </div>
                         )}
                         {!rec.aiExplanation && canSyncCloud(workspace.profile) && (
@@ -2473,7 +2509,7 @@ export function App() {
                             >
                               {explain?.id === rec.id && !explain.error ? 'Explication en cours…' : 'Expliquer avec le coach Gemini'}
                             </button>
-                            {explain?.id === rec.id && explain.error && <p className="text-[11px] text-rose-300" role="alert">{explain.error}</p>}
+                            {explain?.id === rec.id && explain.error && <p className="text-xs text-rose-300" role="alert">{explain.error}</p>}
                           </div>
                         )}
 
@@ -2691,7 +2727,7 @@ export function App() {
                 </div>
 
                 <fieldset className="space-y-3">
-                  <legend className="text-[11px] uppercase tracking-wider text-slate-400 mb-1">Identité</legend>
+                  <legend className="text-xs uppercase tracking-wider text-slate-400 mb-1">Identité</legend>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <label className="space-y-1">
                     <span className="text-slate-400">Nom affiché</span>
@@ -2709,7 +2745,7 @@ export function App() {
                   <label className="space-y-1">
                     <span className="text-slate-400">Année de naissance</span>
                     <input inputMode="numeric" value={workspace.profile.birthYear ?? ''} placeholder="1985" onChange={(e) => { const n = Number(e.target.value); setWorkspace((prev) => (prev ? { ...prev, profile: { ...prev.profile, birthYear: Number.isInteger(n) && n > 1900 && n < new Date().getFullYear() - 9 ? n : undefined } } : prev)); }} className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800" />
-                    {estimatedMaxHr(workspace.profile.birthYear) && <span className="text-[11px] text-slate-500">FC max indicative (220 − âge) : {estimatedMaxHr(workspace.profile.birthYear)} bpm. Saisissez votre valeur mesurée si vous la connaissez.</span>}
+                    {estimatedMaxHr(workspace.profile.birthYear) && <span className="text-xs text-slate-500">FC max indicative (220 − âge) : {estimatedMaxHr(workspace.profile.birthYear)} bpm. Saisissez votre valeur mesurée si vous la connaissez.</span>}
                   </label>
                   <label className="space-y-1">
                     <span className="text-slate-400">Genre</span>
@@ -2731,7 +2767,7 @@ export function App() {
                   </div>
                 </fieldset>
                 <fieldset className="space-y-3">
-                  <legend className="text-[11px] uppercase tracking-wider text-slate-400 mb-1">Sport et accueil</legend>
+                  <legend className="text-xs uppercase tracking-wider text-slate-400 mb-1">Sport et accueil</legend>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <label className="space-y-1">
                     <span className="text-slate-400">Sport principal</span>
@@ -2763,7 +2799,7 @@ export function App() {
                   </div>
                 </fieldset>
                 <fieldset className="space-y-3">
-                  <legend className="text-[11px] uppercase tracking-wider text-slate-400 mb-1">Repères physiologiques</legend>
+                  <legend className="text-xs uppercase tracking-wider text-slate-400 mb-1">Repères physiologiques</legend>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <label className="space-y-1">
                     <span className="text-slate-400">FC Max (bpm)</span>
@@ -3065,6 +3101,7 @@ export function App() {
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         onStartRecording={() => {
+          haptic();
           setActiveTab('activites');
           setFicheOpen(false);
           setActivitesSubView('gps');

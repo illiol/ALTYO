@@ -21,6 +21,9 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-21 | Barre du bas : Aujourd'hui · Plan · Enregistrer · Journal · Carte ; le coach vit dans Aujourd'hui (conseil du jour, propositions, bouton « Demander au coach ») ; Profil (« Moi ») en haut à droite | le Plan reste un usage quotidien ; le coach n'a plus d'onglet séparé | lot 1 |
 | 2026-12-21 | Conditions : Open-Meteo (météo, isotherme 0 °C, lever et coucher du soleil, sans clé) et bulletin avalanche Météo-France (clé gratuite, appel côté serveur) | sources officielles ou ouvertes, datées et citées | lots 1 et 3 |
 | 2026-12-21 | `hrv-gemini` fusionnée dans `main` ; chaque lot part de `main` sur sa propre branche | `main` redevient la référence | dépôt |
+| 2026-12-21 | Aucun texte sous 12 px ; contraste AA testé automatiquement sur le thème par défaut ; gris secondaire `slate-500` passé de 110 129 150 à 124 143 164 | lisibilité en extérieur (critères du lot 1) | `lisibilite.test.ts`, `contraste.test.ts`, `themes.css` |
+| 2026-12-21 | Conditions du jour : envoi de la position arrondie à 0,1° (≈ 10 km), seulement après un premier accord ; cache 1 h ; pas de verdict « sans danger », renvoi au bulletin avalanche officiel | règle de sécurité montagne et minimisation des données | `conditions.ts`, `ConditionsCard.tsx`, politique de confidentialité |
+| 2026-12-21 | Tendance des indicateurs = 7 derniers jours comparés aux 7 précédents ; « pas de semaine avant » quand la base est vide | une tendance sans base serait trompeuse | `weeklySummary.ts` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 
 ## Questions ouvertes (à trancher avant le lot concerné)

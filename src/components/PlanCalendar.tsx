@@ -33,7 +33,7 @@ function readView(): CalView {
 }
 
 const ZoneChip: React.FC<{ zone: PlannedSession['intensityZone']; done?: boolean }> = ({ zone, done }) => (
-  <span className="inline-block px-1.5 rounded-md text-[11px] font-semibold text-slate-950" style={{ background: ZONE_COLOR[zone] }}>
+  <span className="inline-block px-1.5 rounded-md text-xs font-semibold text-slate-950" style={{ background: ZONE_COLOR[zone] }}>
     {zone}{done ? ' ✓' : ''}
   </span>
 );
@@ -101,7 +101,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
     <div className="space-y-4">
       {/* 1. Ma prochaine séance */}
       <section aria-label={focusTitle} className="space-y-2">
-        <h3 className="text-[11px] uppercase tracking-wide text-emerald-400 border-b border-slate-800 pb-1">{focusTitle}</h3>
+        <h3 className="text-xs uppercase tracking-wide text-emerald-400 border-b border-slate-800 pb-1">{focusTitle}</h3>
         {focus.length === 0 ? (
           <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-xs text-slate-400 space-y-2">
             <p>{selected ? 'Aucune séance prévue ce jour.' : 'Aucune séance à venir.'}</p>
@@ -145,18 +145,18 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
       {/* 2. À venir */}
       {next.length > 0 && (
         <section aria-label="À venir" className="space-y-1">
-          <h3 className="text-[11px] uppercase tracking-wide text-emerald-400 border-b border-slate-800 pb-1">À venir</h3>
+          <h3 className="text-xs uppercase tracking-wide text-emerald-400 border-b border-slate-800 pb-1">À venir</h3>
           <ul>
             {next.map((s) => (
               <li key={s.id} className="border-b border-slate-800 last:border-0">
                 <button type="button" onClick={() => pick(s.date)} className="w-full min-h-[52px] py-2 grid grid-cols-[44px_1fr_auto] items-center gap-2 text-left">
                   <span className="text-center leading-tight">
-                    <span className="block text-[11px] text-slate-400">{fmtDateFr(s.date).split(' ')[0]}</span>
+                    <span className="block text-xs text-slate-400">{fmtDateFr(s.date).split(' ')[0]}</span>
                     <span className="block text-base font-semibold">{Number(s.date.slice(8, 10))}</span>
                   </span>
                   <span>
                     <span className="block text-sm font-semibold">{s.title}</span>
-                    <span className="block text-[11px] text-slate-400">{s.startTime ? `${s.startTime} · ` : ''}{s.targetDurationMin} min · {sportLabel(s.sport)}</span>
+                    <span className="block text-xs text-slate-400">{s.startTime ? `${s.startTime} · ` : ''}{s.targetDurationMin} min · {sportLabel(s.sport)}</span>
                   </span>
                   <ZoneChip zone={s.intensityZone} done={s.status === 'completed'} />
                 </button>
@@ -168,7 +168,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
 
       {/* 3. Calendrier */}
       <section aria-label="Calendrier" className="space-y-3">
-        <h3 className="text-[11px] uppercase tracking-wide text-emerald-400 border-b border-slate-800 pb-1">Calendrier</h3>
+        <h3 className="text-xs uppercase tracking-wide text-emerald-400 border-b border-slate-800 pb-1">Calendrier</h3>
         <div role="group" aria-label="Vue du calendrier" className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800">
           {VIEWS.map((v) => (
             <button
@@ -190,13 +190,13 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
           <div className="text-center min-w-0">
             <div className="text-sm font-semibold">{navTitle}</div>
             {subtitle && (
-              <div className="text-[11px] text-slate-400">
+              <div className="text-xs text-slate-400">
                 {subtitle.count === 0
                   ? 'Aucune séance'
                   : `${subtitle.count} séance(s) · ${fmtHours(subtitle.plannedMin)} prévues${subtitle.doneCount ? ` · ${fmtHours(subtitle.doneMin)} validées` : ''}`}
               </div>
             )}
-            {view === 'annee' && goalFuture && <div className="text-[11px] text-slate-400">Objectif le {new Date(`${goalFuture}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</div>}
+            {view === 'annee' && goalFuture && <div className="text-xs text-slate-400">Objectif le {new Date(`${goalFuture}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</div>}
           </div>
           <button type="button" aria-label="Période suivante" onClick={() => step(1)} className="w-11 h-11 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center">
             <ChevronRight className="w-4 h-4" />
@@ -209,7 +209,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
               dayButton(
                 d,
                 <>
-                  <span className="text-[11px] opacity-70">{DAY_LETTERS[i]}</span>
+                  <span className="text-xs opacity-70">{DAY_LETTERS[i]}</span>
                   <span className="font-semibold">{Number(d.slice(8, 10))}</span>
                   {(byDate[d] ?? []).slice(0, 2).map((s) => <ZoneChip key={s.id} zone={s.intensityZone} done={s.status === 'completed'} />)}
                 </>,
@@ -221,7 +221,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
 
         {view === 'mois' && (
           <div className="space-y-1">
-            <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-slate-500">{DAY_LETTERS.map((l, i) => <span key={i}>{l}</span>)}</div>
+            <div className="grid grid-cols-7 gap-1 text-center text-xs text-slate-500">{DAY_LETTERS.map((l, i) => <span key={i}>{l}</span>)}</div>
             <div className="grid grid-cols-7 gap-1">
               {grid.flat().map((c) =>
                 c.inMonth ? (
@@ -240,7 +240,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
                 )
               )}
             </div>
-            <p className="text-[11px] text-slate-500">Touchez un jour pour voir son détail en haut.</p>
+            <p className="text-xs text-slate-500">Touchez un jour pour voir son détail en haut.</p>
           </div>
         )}
 
@@ -263,7 +263,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
                 <span className="text-xs text-right text-slate-300">{m.count ? fmtHours(m.plannedMin) : '—'}</span>
               </button>
             ))}
-            <p className="pt-2 text-[11px] text-slate-500">« — » : rien de planifié ce mois-là. Touchez un mois pour ouvrir sa grille.</p>
+            <p className="pt-2 text-xs text-slate-500">« — » : rien de planifié ce mois-là. Touchez un mois pour ouvrir sa grille.</p>
           </div>
         )}
       </section>

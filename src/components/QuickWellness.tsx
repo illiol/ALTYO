@@ -34,7 +34,7 @@ export function QuickWellness({ onSave, onMore }: { onSave: (q: Quick) => void; 
                 type="button"
                 aria-pressed={picked[key] === value}
                 onClick={() => setPicked((p) => ({ ...p, [key]: value }))}
-                className={`min-h-[44px] px-1 rounded-xl border text-[11px] font-semibold leading-tight transition ${
+                className={`min-h-[44px] px-1 rounded-xl border text-xs font-semibold leading-tight transition ${
                   picked[key] === value ? 'bg-sky-500 border-sky-400 text-slate-950' : 'bg-slate-950 border-slate-700 text-slate-200 hover:border-slate-500'
                 }`}
               >

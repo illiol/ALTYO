@@ -46,14 +46,14 @@ const readStored = () => new Promise((resolve) => {
 
   // 1) 500 activités via la restauration de sauvegarde, puis rechargement
   // Profil : dans l'en-tête depuis la refonte
-  await p.getByRole('button', { name: /^Profil/ }).first().click(); await p.getByRole('button', { name: 'Objectifs & Backup', exact: true }).click();
+  await p.getByRole('button', { name: /^Moi/ }).first().click(); await p.getByRole('button', { name: 'Objectifs & Backup', exact: true }).click();
   const t0 = Date.now();
   await p.locator('input[type=file][accept=".json"]').setInputFiles(file); await p.waitForTimeout(6000);
   await p.reload(); await p.waitForTimeout(4000);
   const [n, pts, where] = await p.evaluate(readStored);
   const r1 = n === N && pts === N * PTS;
   console.log(`${r1 ? '✅' : '❌'} 500 activités × ${PTS} points après rechargement : ${n} activités, ${pts} points (${where}) en ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-  await p.locator('nav button', { hasText: 'Activités' }).click(); await p.waitForTimeout(1500);
+  await p.locator('nav button', { hasText: 'Journal' }).click(); await p.waitForTimeout(1500);
   const visible = await p.getByText('Charge 499').count();
   console.log(`${visible ? '✅' : '❌'} activité la plus récente visible dans le journal`);
   ok = ok && r1 && visible > 0;

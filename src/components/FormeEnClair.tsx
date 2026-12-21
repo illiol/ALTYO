@@ -27,22 +27,22 @@ export function FormeEnClair({ metrics }: { metrics: LoadSummary }) {
             onClick={() => setOpen(open === k ? null : k)}
             className="w-11 h-11 flex items-center justify-center"
           >
-            <span className="w-6 h-6 rounded-full border border-slate-600 text-[11px] text-slate-300 flex items-center justify-center">?</span>
+            <span className="w-6 h-6 rounded-full border border-slate-600 text-xs text-slate-300 flex items-center justify-center">?</span>
           </button>
         </span>
       </div>
       {bar && bar.v != null && (
         <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden" aria-hidden="true"><div className={`h-full ${bar.cls}`} style={{ width: `${Math.min(100, (bar.v / scale) * 100)}%` }} /></div>
       )}
-      {hint && <p className={`text-[11px] mt-1 ${tone}`}>{hint}</p>}
-      {open === k && <p className="text-[11px] text-slate-400 mt-1.5 leading-relaxed">{GLOSSARY[k][1]}</p>}
+      {hint && <p className={`text-xs mt-1 ${tone}`}>{hint}</p>}
+      {open === k && <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">{GLOSSARY[k][1]}</p>}
     </div>
   );
 
   return (
     <section aria-label="Ma forme du moment" className="rounded-2xl bg-slate-900 p-4 space-y-2">
       <div>
-        <span className="text-[11px] text-slate-400">Ma forme du moment</span>
+        <span className="text-xs text-slate-400">Ma forme du moment</span>
         {tv ? (
           <>
             <p className={`font-display text-2xl font-bold ${TONE_TEXT[tv.tone]}`}>{tv.label}</p>

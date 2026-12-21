@@ -29,8 +29,8 @@ export function FormeChart({ past, future = [], label }: { past: FormPoint[]; fu
           </>
         )}
       </svg>
-      <div className="flex justify-between text-[11px] text-slate-500"><span>{fmtDateFr(all[0].date)}</span>{future.length > 0 && <span>aujourd’hui · pointillés = estimation</span>}<span>{fmtDateFr(all[all.length - 1].date)}</span></div>
-      <ul className="flex gap-4 text-[11px] text-slate-300">
+      <div className="flex justify-between text-xs text-slate-500"><span>{fmtDateFr(all[0].date)}</span>{future.length > 0 && <span>aujourd’hui · pointillés = estimation</span>}<span>{fmtDateFr(all[all.length - 1].date)}</span></div>
+      <ul className="flex gap-4 text-xs text-slate-300">
         <li className="flex items-center gap-1"><span className="inline-block w-3 h-1.5 rounded bg-sky-400" aria-hidden="true" />Forme de fond</li>
         <li className="flex items-center gap-1"><span className="inline-block w-3 h-1.5 rounded bg-amber-400" aria-hidden="true" />Fatigue récente</li>
       </ul>
@@ -69,7 +69,7 @@ export function FormeCurve({ history }: { history: FormHistory | null }) {
           {pct >= 5 ? `Votre forme de fond a progressé de ${pct} % en 4 semaines.` : pct <= -5 ? `Votre forme de fond a baissé de ${Math.abs(pct)} % en 4 semaines.` : 'Votre forme de fond est stable depuis 4 semaines.'}
         </p>
       ) : (
-        <p className="text-[11px] text-amber-300">Historique de {history.historyDays} jours : il faut environ 8 semaines pour juger une tendance. La courbe se précise avec le temps.</p>
+        <p className="text-xs text-amber-300">Historique de {history.historyDays} jours : il faut environ 8 semaines pour juger une tendance. La courbe se précise avec le temps.</p>
       )}
     </section>
   );
@@ -104,9 +104,9 @@ export function PlanForecast({ history, sessions, goalDate }: { history: FormHis
           {v.tone === 'warn' || v.tone === 'bad' ? 'Vous arriveriez fatigué : l’affûtage prévu ne suffit peut-être pas.' : 'Vous arriveriez reposé.'}
         </p>
       ) : (
-        <p className="text-[11px] text-amber-300">Trop tôt pour estimer : {history.historyDays} jour(s) d’historique, il en faut environ 28 pour que la fraîcheur soit fiable.</p>
+        <p className="text-xs text-amber-300">Trop tôt pour estimer : {history.historyDays} jour(s) d’historique, il en faut environ 28 pour que la fraîcheur soit fiable.</p>
       )}
-      {!hasPlan && <p className="text-[11px] text-slate-400">Aucune séance prévue d’ici là : la projection suppose un repos complet.</p>}
+      {!hasPlan && <p className="text-xs text-slate-400">Aucune séance prévue d’ici là : la projection suppose un repos complet.</p>}
     </section>
   );
 }

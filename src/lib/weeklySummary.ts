@@ -73,3 +73,11 @@ export function drawWeekly(ctx: Ctx, s: WeeklySummary, readiness: string, logo?:
   ctx.fillStyle = '#94a3b8'; ctx.font = '26px sans-serif'; ctx.fillText(`Récupération : ${readiness}`, 48, 1222);
   ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 24px sans-serif'; ctx.fillText('GO BEYOND YOURSELF.', 48, 1262);
 }
+
+/** Évolution en % d'une semaine à l'autre ; null quand la semaine d'avant est vide (pas de base de comparaison). */
+export const trendPct = (cur: number, prev: number): number | null => (prev > 0 ? Math.round(((cur - prev) / prev) * 100) : null);
+
+/** 7 derniers jours (aujourd'hui compris) et les 7 jours d'avant, pour afficher chaque indicateur avec sa tendance. */
+export function rollingWeeks(activities: ActivityRecord[], today = localDay()) {
+  return { cur: buildWeeklySummary(activities, addDays(today, -6)), prev: buildWeeklySummary(activities, addDays(today, -13)) };
+}

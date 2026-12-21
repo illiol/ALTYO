@@ -37,7 +37,7 @@ export function SessionDetail({ session, refs, refLink }: { session: PlannedSess
         ))}
       </ol>
       {refLink}
-      {note && <p className="text-[11px] text-slate-400">{note}</p>}
+      {note && <p className="text-xs text-slate-400">{note}</p>}
       {tips && (
         <details className="text-xs">
           <summary className="cursor-pointer min-h-[36px] flex items-center text-sky-300">Consignes techniques</summary>

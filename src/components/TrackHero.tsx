@@ -30,7 +30,7 @@ export function TrackHero({ points, onReplay }: { points: TrackPoint[]; onReplay
         <Play className="w-3.5 h-3.5" /> Replay 3D
       </button>
       <div className="p-3 space-y-1.5">
-        <div className="flex justify-between text-[11px] text-slate-400">
+        <div className="flex justify-between text-xs text-slate-400">
           <span>Profil d’altitude</span>
           <span aria-live="polite">
             km {prof.km[idx].toFixed(1).replace('.', ',')} · {prof.hasEle ? `${Math.round(prof.ele[idx])} m` : 'altitude indisponible'}

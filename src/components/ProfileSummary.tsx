@@ -26,12 +26,12 @@ export function ProfileSummary({ profile }: { profile: AthleteProfile }) {
       <div className="grid grid-cols-3 gap-2">
         {refs.map((r) => (
           <div key={r.label} className="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5">
-            <div className="text-[11px] text-slate-400">{r.label}</div>
+            <div className="text-xs text-slate-400">{r.label}</div>
             <div className={`font-display font-bold ${r.value ? 'text-base' : 'text-sm text-slate-500'}`}>{r.value ? `${r.value} ${r.unit}` : 'à renseigner'}</div>
           </div>
         ))}
       </div>
-      {missing.length > 0 && <p className="text-[11px] text-slate-400">À renseigner pour activer : {missing.map((m) => `${m.label} (${m.unlocks})`).join(', ')}.</p>}
+      {missing.length > 0 && <p className="text-xs text-slate-400">À renseigner pour activer : {missing.map((m) => `${m.label} (${m.unlocks})`).join(', ')}.</p>}
     </section>
   );
 }

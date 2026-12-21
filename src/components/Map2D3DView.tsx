@@ -555,7 +555,7 @@ export const Map2D3DView: React.FC<Props> = ({
     if (mapLoadedRef.current) apply(); else map.once('load', apply);
     planPts.forEach(([lon, lat], i) => {
       const el = document.createElement('div');
-      el.className = `w-5 h-5 rounded-full border-2 border-white text-[10px] font-bold flex items-center justify-center pointer-events-none ${i === 0 ? 'bg-emerald-500 text-white' : 'bg-slate-950 text-slate-100'}`;
+      el.className = `w-5 h-5 rounded-full border-2 border-white text-xs font-bold flex items-center justify-center pointer-events-none ${i === 0 ? 'bg-emerald-500 text-white' : 'bg-slate-950 text-slate-100'}`;
       el.textContent = i === 0 ? 'D' : String(i);
       ms.push(new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(map));
     });
@@ -569,20 +569,20 @@ export const Map2D3DView: React.FC<Props> = ({
     const ms: maplibregl.Marker[] = [];
     for (const { km, idx } of kmMarks(samples)) {
       const el = document.createElement('div');
-      el.className = 'px-1 rounded bg-slate-950/85 border border-slate-600 text-[10px] leading-4 text-slate-100 font-semibold pointer-events-none';
+      el.className = 'px-1 rounded bg-slate-950/85 border border-slate-600 text-xs leading-4 text-slate-100 font-semibold pointer-events-none';
       el.textContent = String(km);
       ms.push(mk(el, idx));
     }
     climbs.forEach((c, n) => {
       const el = document.createElement('div');
-      el.className = 'w-5 h-5 rounded-full bg-amber-400 text-slate-950 border-2 border-white text-[10px] font-bold flex items-center justify-center';
+      el.className = 'w-5 h-5 rounded-full bg-amber-400 text-slate-950 border-2 border-white text-xs font-bold flex items-center justify-center';
       el.textContent = String(n + 1);
       el.title = `Montée ${n + 1} : +${c.deltaM} m sur ${c.distKm} km`;
       ms.push(mk(el, c.startIdx));
     });
     const top = summitIndex(samples);
     const el = document.createElement('div');
-    el.className = 'px-1.5 py-0.5 rounded-full bg-rose-500 text-white border-2 border-white text-[10px] font-bold';
+    el.className = 'px-1.5 py-0.5 rounded-full bg-rose-500 text-white border-2 border-white text-xs font-bold';
     el.textContent = `▲ ${Math.round(samples[top].ele)} m`;
     el.title = 'Point culminant';
     ms.push(mk(el, top));
@@ -594,7 +594,7 @@ export const Map2D3DView: React.FC<Props> = ({
     if (!map || !showPois) return;
     const markers = [...racePois, ...pois].map((p) => {
       const el = document.createElement('div');
-      el.className = `w-5 h-5 rounded-full border-2 border-white text-[10px] font-bold flex items-center justify-center ${p.type === 'danger' ? 'bg-rose-500 text-white' : 'bg-sky-400 text-slate-950'}`;
+      el.className = `w-5 h-5 rounded-full border-2 border-white text-xs font-bold flex items-center justify-center ${p.type === 'danger' ? 'bg-rose-500 text-white' : 'bg-sky-400 text-slate-950'}`;
       el.textContent = POI_LABEL[p.type][0];
       el.title = p.name;
       const box = document.createElement('div');

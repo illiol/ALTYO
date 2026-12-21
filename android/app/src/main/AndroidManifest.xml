@@ -73,6 +73,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Retour haptique sur les actions importantes (src/lib/haptic.ts) -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Health Connect, lecture seule -->
     <uses-permission android:name="android.permission.health.READ_EXERCISE" />
     <uses-permission android:name="android.permission.health.READ_EXERCISE_ROUTES" />

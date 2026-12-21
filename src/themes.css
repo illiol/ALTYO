@@ -7,7 +7,7 @@
   --slate-200: 211 221 232;
   --slate-300: 176 191 206;
   --slate-400: 138 156 176;
-  --slate-500: 110 129 150;
+  --slate-500: 124 143 164; /* éclairci pour le contraste AA (4,5:1) des textes secondaires sur les cartes et surfaces */
   --slate-600: 76 96 118;
   --slate-700: 44 62 88;
   --slate-800: 27 38 56;

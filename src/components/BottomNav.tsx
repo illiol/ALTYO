@@ -24,13 +24,14 @@ export function BottomNav({
       className="fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 px-2 py-1 safe-bottom"
     >
       <div className="max-w-5xl mx-auto grid grid-cols-5 gap-1 items-center">
-        <button type="button" onClick={() => onSelectTab('accueil')} className={itemClass(activeTab === 'accueil')}>
-          <Home className="w-5 h-5" />
-          <span className="text-xs font-medium mt-0.5 truncate max-w-full">Accueil</span>
+        {/* Le coach fait partie d'Aujourd'hui : son écran garde cet onglet actif */}
+        <button type="button" onClick={() => onSelectTab('accueil')} aria-current={activeTab === 'accueil' || activeTab === 'forme' ? 'page' : undefined} className={itemClass(activeTab === 'accueil' || activeTab === 'forme')}>
+          <Home className="w-5 h-5" aria-hidden="true" />
+          <span className="text-xs font-medium mt-0.5 truncate max-w-full">Aujourd’hui</span>
         </button>
 
-        <button type="button" onClick={() => onSelectTab('plan')} className={itemClass(activeTab === 'plan')}>
-          <Calendar className="w-5 h-5" />
+        <button type="button" onClick={() => onSelectTab('plan')} aria-current={activeTab === 'plan' ? 'page' : undefined} className={itemClass(activeTab === 'plan')}>
+          <Calendar className="w-5 h-5" aria-hidden="true" />
           <span className="text-xs font-medium mt-0.5 truncate max-w-full">Plan</span>
         </button>
 
@@ -46,13 +47,13 @@ export function BottomNav({
           <span className="text-xs font-semibold mt-0.5 text-slate-200" aria-hidden="true">Enregistrer</span>
         </div>
 
-        <button type="button" onClick={() => onSelectTab('activites')} className={itemClass(activeTab === 'activites')}>
-          <Activity className="w-5 h-5" />
-          <span className="text-xs font-medium mt-0.5 truncate max-w-full">Activités</span>
+        <button type="button" onClick={() => onSelectTab('activites')} aria-current={activeTab === 'activites' ? 'page' : undefined} className={itemClass(activeTab === 'activites')}>
+          <Activity className="w-5 h-5" aria-hidden="true" />
+          <span className="text-xs font-medium mt-0.5 truncate max-w-full">Journal</span>
         </button>
 
-        <button type="button" onClick={() => onSelectTab('carte')} className={itemClass(activeTab === 'carte')}>
-          <MapIcon className="w-5 h-5" />
+        <button type="button" onClick={() => onSelectTab('carte')} aria-current={activeTab === 'carte' ? 'page' : undefined} className={itemClass(activeTab === 'carte')}>
+          <MapIcon className="w-5 h-5" aria-hidden="true" />
           <span className="text-xs font-medium mt-0.5 truncate max-w-full">Carte</span>
         </button>
       </div>

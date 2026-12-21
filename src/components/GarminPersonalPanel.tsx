@@ -148,10 +148,10 @@ export function GarminPersonalPanel({ userId, primarySport, activities, onActivi
           <button type="button" onClick={() => go(1)} className={primary}>Ouvrir l’assistant</button>
           {hasKey && <button type="button" disabled={busy} onClick={() => run(false)} className={`${btn} bg-sky-500/20 text-sky-300`}>Synchroniser maintenant</button>}
           {hasKey && <button type="button" disabled={busy} onClick={forget} className={second}>Oublier la clé</button>}
-          {!hasKey && <span className="text-[11px] text-slate-500">Avancé · environ 5 minutes</span>}
+          {!hasKey && <span className="text-xs text-slate-500">Avancé · environ 5 minutes</span>}
         </div>
         {message}
-        <p className="text-[11px] text-slate-500 pt-1">Autres façons : importer l’export complet du compte (.zip), Health Connect (séances récentes), connexion Garmin.</p>
+        <p className="text-xs text-slate-500 pt-1">Autres façons : importer l’export complet du compte (.zip), Health Connect (séances récentes), connexion Garmin.</p>
       </div>
     );
   }

@@ -18,7 +18,7 @@ export function ObjectiveCard({ program, today }: { program: TrainingProgram; to
     <section aria-label="Objectif" className="rounded-2xl bg-slate-900 border border-emerald-500/30 p-4">
       <div className="flex items-baseline justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] uppercase tracking-wider text-slate-400">Objectif</p>
+          <p className="text-xs uppercase tracking-wider text-slate-400">Objectif</p>
           <h2 className="font-display text-lg font-bold truncate">{program.goalDescription || program.title}</h2>
         </div>
         {d !== null && (

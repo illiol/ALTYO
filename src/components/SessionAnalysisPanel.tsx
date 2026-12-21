@@ -26,7 +26,7 @@ const Line = ({ text }: { text: string }) => {
   );
 };
 
-const H = ({ children }: { children: string }) => <h4 className="text-[11px] uppercase tracking-wider text-slate-400 mt-3 mb-1">{children}</h4>;
+const H = ({ children }: { children: string }) => <h4 className="text-xs uppercase tracking-wider text-slate-400 mt-3 mb-1">{children}</h4>;
 
 export function SessionAnalysisPanel({ activity, ctx, onAsk }: { activity: ActivityRecord; ctx: AnalysisContext; onAsk: () => void }) {
   const { facts, hash } = useFacts(activity, ctx);
@@ -40,7 +40,7 @@ export function SessionAnalysisPanel({ activity, ctx, onAsk }: { activity: Activ
     <section aria-label="Analyse du coach" className="rounded-2xl bg-slate-900 border border-emerald-500/30 p-4 text-xs space-y-1">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold flex items-center gap-1.5"><Bot className="w-4 h-4 text-emerald-400" aria-hidden="true" /> Analyse du coach</h3>
-        {state.status === 'ready' && <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px] font-medium">Analyse prête</span>}
+        {state.status === 'ready' && <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-medium">Analyse prête</span>}
       </div>
 
       <H>Faits mesurés</H>

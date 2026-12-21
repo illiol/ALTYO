@@ -26,9 +26,14 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   const tileHosts = new Set();
   ctx.on('request', r => { const h = new URL(r.url()).hostname; if (h !== 'localhost') tileHosts.add(h); });
   p.setDefaultTimeout(8000); // un élément absent échoue vite au lieu de bloquer 30 s chaque étape suivante
-  // Coach et Profil sont dans l'en-tête depuis la refonte ; les autres onglets dans la barre du bas
-  const HEADER = { Coach: /^Coach IA/, Profil: /^Profil/ };
-  const tab = name => (HEADER[name] ? p.getByRole('button', { name: HEADER[name] }) : p.locator('nav button', { hasText: name })).first().click();
+  // Lot 1 : barre du bas Aujourd'hui · Plan · Enregistrer · Journal · Carte ; Moi (profil) en haut ; le coach depuis Aujourd'hui.
+  // Les anciens noms restent utilisables dans les contrôles ci-dessous.
+  const NAV = { Accueil: 'Aujourd’hui', Activités: 'Journal' };
+  const tab = async (name) => {
+    if (name === 'Profil') return p.getByRole('button', { name: /^Moi/ }).first().click();
+    if (name === 'Coach') { await p.locator('nav button', { hasText: 'Aujourd’hui' }).first().click(); return p.getByRole('button', { name: /Demander au coach/ }).first().click(); }
+    return p.locator('nav button', { hasText: NAV[name] ?? name }).first().click();
+  };
   const sub = name => p.getByRole('button', { name, exact: true }).first().click();
   const text = () => p.locator('body').innerText();
 

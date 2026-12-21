@@ -65,9 +65,9 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
       <section className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3" aria-label="Cette semaine">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-sm font-semibold">Cette semaine · {cur.label.replace('Semaine du ', '')}</h3>
-          <span className="text-[11px] text-slate-400">Forme : {READINESS_LABEL[readiness] ?? 'indisponible'}</span>
+          <span className="text-xs text-slate-400">Forme : {READINESS_LABEL[readiness] ?? 'indisponible'}</span>
         </div>
-        <div className="grid grid-cols-4 gap-2 text-[11px] text-slate-400">
+        <div className="grid grid-cols-4 gap-2 text-xs text-slate-400">
           <span><strong className="block font-display text-base text-slate-100">{thisWeek?.plannedSessions ? `${thisWeek.completedSessions}/${thisWeek.plannedSessions}` : cur.sessions}</strong>{thisWeek?.plannedSessions ? 'séances validées' : 'sortie(s)'}</span>
           <span><strong className="block font-display text-base text-slate-100">{cur.hours ? hh(cur.hours) : '—'}</strong>{thisWeek?.plannedMin ? `sur ${hh(thisWeek.plannedMin / 60)} prévues` : 'de sport'}</span>
           <span><strong className="block font-display text-base text-slate-100">{cur.km ? `${fr(Math.round(cur.km * 10) / 10)} km` : '—'}</strong>distance</span>
@@ -80,7 +80,7 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
                 {planDays[i] > 0 && <div className="absolute inset-x-0 bottom-0 rounded-md border border-dashed border-slate-600" style={{ height: `${(planDays[i] / dayMax) * 100}%` }} />}
                 <div className={`relative w-3/5 mx-auto rounded-md ${i === todayIdx ? 'bg-altyo-gold' : 'bg-emerald-500'}`} style={{ height: `${(h / dayMax) * 100}%` }} />
               </div>
-              <span className={`text-[10px] ${i === todayIdx ? 'text-slate-100 font-semibold' : 'text-slate-400'}`}>{'LMMJVSD'[i]}</span>
+              <span className={`text-xs ${i === todayIdx ? 'text-slate-100 font-semibold' : 'text-slate-400'}`}>{'LMMJVSD'[i]}</span>
             </div>
           ))}
         </div>
@@ -89,10 +89,10 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
             <div className="flex h-1.5 rounded-full overflow-hidden bg-slate-800" aria-hidden="true">
               {cur.bySport.map((s, i) => <span key={s.sport} className={SPORT_BG[i]} style={{ width: `${(s.hours / cur.hours) * 100}%` }} />)}
             </div>
-            <p className="text-[11px] text-slate-400">{cur.bySport.map((s) => `${s.label} ${hh(s.hours)}`).join(' · ')}</p>
+            <p className="text-xs text-slate-400">{cur.bySport.map((s) => `${s.label} ${hh(s.hours)}`).join(' · ')}</p>
           </div>
         ) : (
-          <p className="text-[11px] text-slate-500">Aucune sortie cette semaine pour l’instant.{planDays.some((h) => h > 0) ? ' Le prévu est en pointillé.' : ''}</p>
+          <p className="text-xs text-slate-500">Aucune sortie cette semaine pour l’instant.{planDays.some((h) => h > 0) ? ' Le prévu est en pointillé.' : ''}</p>
         )}
         <details>
           <summary className="cursor-pointer text-xs font-semibold text-slate-300 min-h-[44px] flex items-center">Partager le bilan en image 9:16</summary>
@@ -107,9 +107,9 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
             {recent.map((r) => (
               <li key={`${r.sport}-${r.label}`}>
                 <button type="button" onClick={() => onOpenActivity(r.activityId)} title={`${r.activityTitle} — ${r.date.slice(0, 10)}`} className="w-full h-full min-h-[44px] text-left rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-600 p-2.5">
-                  <div className="text-[10px] text-slate-400 leading-tight">{r.label} · {getSportById(r.sport).label}</div>
+                  <div className="text-xs text-slate-400 leading-tight">{r.label} · {getSportById(r.sport).label}</div>
                   <div className="font-display text-base font-bold">{formatRecord(r)}</div>
-                  <div className="text-[10px] text-slate-500">{isRecentRecord(r.date, today) ? <span className="text-emerald-300">Nouveau · </span> : null}{frDate(r.date)}</div>
+                  <div className="text-xs text-slate-500">{isRecentRecord(r.date, today) ? <span className="text-emerald-300">Nouveau · </span> : null}{frDate(r.date)}</div>
                 </button>
               </li>
             ))}
@@ -131,7 +131,7 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
         {!current && <p className="text-xs text-slate-400">Importez ou enregistrez une activité pour voir vos records.</p>}
         {current && (
           <>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-xs text-slate-400">
               {current.count} activité(s) {getSportById(current.sport).label}
               {firstDay ? ` depuis le ${new Date(`${firstDay}T00:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}` : ''}
             </p>
@@ -142,12 +142,12 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
                     type="button" onClick={() => onOpenActivity(r.activityId)} title={`${r.activityTitle} — ${r.date.slice(0, 10)}`}
                     className="w-full h-full min-h-[44px] text-left rounded-xl bg-slate-800/60 border border-slate-800 hover:border-slate-600 p-3"
                   >
-                    <div className="flex items-center justify-between gap-1 text-[11px] text-slate-400">
+                    <div className="flex items-center justify-between gap-1 text-xs text-slate-400">
                       <span>{r.label}</span>
                       {isRecentRecord(r.date, today) && <span className="rounded-md bg-emerald-500/20 text-emerald-300 px-1.5">Nouveau</span>}
                     </div>
                     <div className="font-display text-xl font-bold my-0.5">{formatRecord(r)}</div>
-                    <div className="text-[11px] text-slate-500">{frDate(r.date)}{ageLabel(r.date, today) ? ` · ${ageLabel(r.date, today)}` : ''}</div>
+                    <div className="text-xs text-slate-500">{frDate(r.date)}{ageLabel(r.date, today) ? ` · ${ageLabel(r.date, today)}` : ''}</div>
                   </button>
                 </li>
               ))}
@@ -170,7 +170,7 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
           ['Semaines dans la cible', stats.weeksCounted ? `${stats.weeksInTarget} sur ${stats.weeksCounted}` : 'indisponible']
         ].map(([l, v]) => (
           <div key={l} className={tile}>
-            <div className="text-[11px] text-slate-400">{l}</div>
+            <div className="text-xs text-slate-400">{l}</div>
             <div className="font-display text-lg font-bold">{v}</div>
           </div>
         ))}
@@ -179,7 +179,7 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
       <section className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3" aria-label="Prévu et réalisé">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-sm font-semibold">Prévu et réalisé</h3>
-          <p className="text-[11px] text-slate-400 flex flex-wrap items-center gap-3">
+          <p className="text-xs text-slate-400 flex flex-wrap items-center gap-3">
             <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-slate-700 mr-1" />prévu</span>
             <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-emerald-500 mr-1" />80 à 120 %</span>
             <span><span className="inline-block w-2.5 h-2.5 rounded-sm bg-amber-500 mr-1" />hors cible</span>
@@ -200,7 +200,7 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
                   <div className="absolute inset-x-0 bottom-0 rounded-md bg-slate-700" style={{ height: `${(w.plannedMin / max) * 100}%` }} />
                   <div className={`relative w-3/5 mx-auto rounded-md ${col}`} style={{ height: `${(w.doneMin / max) * 100}%` }} />
                 </div>
-                <span className="text-[10px] text-slate-400">{w.week.slice(8, 10)}/{w.week.slice(5, 7)}</span>
+                <span className="text-xs text-slate-400">{w.week.slice(8, 10)}/{w.week.slice(5, 7)}</span>
               </button>
             );
           })}

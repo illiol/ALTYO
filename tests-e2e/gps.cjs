@@ -38,7 +38,7 @@ const report = (cond, msg) => { console.log(`${cond ? '✅' : '❌'} ${msg}`); o
   report((await pts()) > afterMove, 'reprise : enregistrement relancé');
 
   await hud.getByRole('button', { name: 'Revenir à la vue classique' }).click();
-  await p.locator('nav button', { hasText: 'Accueil' }).click(); await move(5);
+  await p.locator('nav button', { hasText: 'Aujourd’hui' }).click(); await move(5);
   const pill = p.getByRole('button', { name: /REC/ });
   report(await pill.isVisible(), 'changement d’onglet : enregistrement toujours actif (pastille REC)');
   await pill.click(); await p.waitForTimeout(300);

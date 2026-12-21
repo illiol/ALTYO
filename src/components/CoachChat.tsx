@@ -18,11 +18,11 @@ export function CoachChat({ inputs, coachStyle, canAI, focusTitle, onClearFocus 
     <section aria-label="Conversation avec le coach" className="rounded-2xl bg-slate-900 border border-sky-500/30 p-4 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-bold flex items-center gap-2"><Sparkles className="w-4 h-4 text-sky-400" aria-hidden="true" /> Coach IA Gemini</h2>
-        {messages.length > 0 && <button type="button" onClick={() => { if (window.confirm('Effacer la conversation de cet appareil ?')) clearChat(); }} className="text-[11px] text-slate-400 underline min-h-[44px] px-2">Effacer</button>}
+        {messages.length > 0 && <button type="button" onClick={() => { if (window.confirm('Effacer la conversation de cet appareil ?')) clearChat(); }} className="text-xs text-slate-400 underline min-h-[44px] px-2">Effacer</button>}
       </div>
 
       {focusTitle && (
-        <div className="flex items-center gap-2 text-[11px] rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5">
+        <div className="flex items-center gap-2 text-xs rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5">
           <span className="text-slate-300 truncate">À propos de : « {focusTitle} »</span>
           <button type="button" onClick={onClearFocus} aria-label="Parler de la dernière sortie à la place" className="ml-auto min-w-[28px] min-h-[28px] flex items-center justify-center text-slate-400"><X className="w-3.5 h-3.5" aria-hidden="true" /></button>
         </div>
@@ -61,7 +61,7 @@ export function CoachChat({ inputs, coachStyle, canAI, focusTitle, onClearFocus 
           placeholder="Ex. : mollet douloureux depuis 2 jours, pas dispo jeudi…" className="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm disabled:opacity-50" />
         <button type="submit" disabled={!canAI || pending || !draft.trim()} className="min-h-[44px] px-4 rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold disabled:opacity-50">Envoyer</button>
       </form>
-      <p className="text-[11px] text-slate-500">Conseils indicatifs générés par IA : en cas de douleur, consultez un professionnel de santé. Le coach ne modifie jamais votre plan : seules les recommandations que vous acceptez ci-dessous s’appliquent.</p>
+      <p className="text-xs text-slate-500">Conseils indicatifs générés par IA : en cas de douleur, consultez un professionnel de santé. Le coach ne modifie jamais votre plan : seules les recommandations que vous acceptez ci-dessous s’appliquent.</p>
     </section>
   );
 }

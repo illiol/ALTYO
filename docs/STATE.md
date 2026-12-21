@@ -1,6 +1,6 @@
 # ALTYO — État du projet
 
-Mis à jour le 21 décembre 2026 · version 4.42.0 · branche de travail `hrv-gemini` (cartographie sur `docs/cartographie`).
+Mis à jour le 21 décembre 2026 · version 4.42.0 · lot 1 sur la branche `lot1-lisibilite` (partie de `docs/cartographie`, elle-même partie de `hrv-gemini`).
 
 ## Fait
 
@@ -14,20 +14,27 @@ Mis à jour le 21 décembre 2026 · version 4.42.0 · branche de travail `hrv-ge
 - Ergonomie : carte en icônes, accueil allégé, liens directs vers les calculs VMA/FTP et la sauvegarde.
 - Politique de confidentialité publiée : https://illiol.github.io/ALTYO/confidentialite.html (à republier pour le « mot du coach »).
 - Cartographie du projet : `docs/ARCHITECTURE.md`, `docs/STATE.md`, `docs/DECISIONS.md`.
+- **Lot 1 (en validation)** :
+  - barre du bas Aujourd'hui · Plan · Enregistrer · Journal · Carte, Moi en haut, « Demander au coach » sur Aujourd'hui ;
+  - plus aucun texte sous 12 px, vérifié par `src/tests/lisibilite.test.ts` ;
+  - contraste AA du thème par défaut vérifié par `src/tests/contraste.test.ts` (gris secondaire éclairci) ;
+  - indicateurs de la semaine avec période, tendance ▲▼ % et objectif d'heures ;
+  - conditions du jour Open-Meteo (météo, isotherme 0 °C, vent, soleil) après accord, source et heure affichées, lien vers le bulletin avalanche ;
+  - badge « Hors ligne » réseau, mouvement réduit respecté, retour haptique ; date du jour en heure locale.
 
 ## Reste à faire (prompt « ALTYO premium »)
 
 | Lot | Sujet | Déjà en place | Manque |
 |---|---|---|---|
-| 1 | Lisibilité et navigation | navigation 5 entrées + bouton central, cibles 44 px sur la plupart des boutons, états vides partiels | textes ≥ 12 px (87 à reprendre), « Aujourd'hui » avec conditions, entrée ＋, recherche globale, fiche sommet, haptique, mouvement réduit, contraste vérifié |
+| 1 | Lisibilité et navigation | voir « Fait » | bulletin avalanche intégré (clé Météo-France), corps de texte à 14 px, container queries, squelettes de chargement partout, recherche globale, fiche sommet, navigation clavier vérifiée |
 | 2 | Thèmes | 7 thèmes dont Nuit rouge automatique au coucher du soleil et Plein soleil | fichiers JSON, validation de contraste, filigranes topographiques, moteur en Web Worker |
 | 3 | Coach explicable | charge, ACWR, forme, zones, ressenti, plan qui s'ajuste, IA qui reformule | conseil au format « conseil · pourquoi · alternative · sources datées · actions », météo et BERA, ressenti 1 à 10 + douleur, jeux de tests par scénario |
 | 4 | Carte | fonds IGN/OSM, ombrage, pentes IGN, tuiles hors ligne avec quota | légende des pentes par classes, panneau glissant, taille et date des zones hors ligne, profil synchronisé avec la carte |
-| 5 | Structure et qualité | Tailwind compilé, polices embarquées, clés côté serveur, tests unitaires et e2e | découpage de `App.tsx`, IndexedDB, file de synchro hors ligne, stockage sécurisé natif, mesure du bundle |
+| 5 | Structure et qualité | Tailwind compilé, polices embarquées, clés côté serveur, IndexedDB, tests unitaires et e2e | découpage de `App.tsx`, file de synchro hors ligne, stockage sécurisé natif, mesure du bundle |
 
 ## Prochaine étape
 
-Valider avec Loïc la cartographie et les décisions ouvertes de `DECISIONS.md`, puis démarrer le lot 1 sur une branche dédiée.
+Valider le lot 1 sur le téléphone (captures envoyées), puis fusionner dans `main` et ouvrir le lot 2 (thèmes) ou finir le reste du lot 1.
 
 ## Fichiers clés
 

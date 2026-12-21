@@ -27,7 +27,7 @@ export function WeekStrip({ sessions, activities, onOpen }: { sessions: PlannedS
   return (
     <button type="button" onClick={onOpen} aria-label="Cette semaine, ouvrir l’agenda" className="w-full flex justify-between px-1 text-left">
       {days.map((d, i) => (
-        <span key={d.day} className="flex flex-col items-center gap-1 text-[11px] text-slate-400">
+        <span key={d.day} className="flex flex-col items-center gap-1 text-xs text-slate-400">
           {DAYS[i]}
           <span
             role="img"

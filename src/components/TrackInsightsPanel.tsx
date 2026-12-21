@@ -16,7 +16,7 @@ interface Props { samples: ReplaySample[]; activity: ActivityRecord; onSeek: (id
 function Section({ title, count, children }: { title: string; count?: number; children: React.ReactNode }) {
   return (
     <section className="space-y-1.5">
-      <h4 className="text-[11px] uppercase tracking-wider text-slate-400">{title}{count !== undefined ? ` (${count})` : ''}</h4>
+      <h4 className="text-xs uppercase tracking-wider text-slate-400">{title}{count !== undefined ? ` (${count})` : ''}</h4>
       {children}
     </section>
   );
@@ -27,11 +27,11 @@ function ClimbRow({ c, i, samples, onSeek, bike }: { c: Climb; i: number; sample
   return (
     <li>
       <button type="button" onClick={() => onSeek(c.startIdx)} className="w-full min-h-[44px] text-left rounded-xl bg-slate-950/60 border border-slate-800 px-3 py-2 flex items-center gap-3">
-        <span aria-hidden="true" className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-[11px] font-bold ${up ? 'bg-amber-500/20 text-amber-300' : 'bg-sky-500/20 text-sky-300'}`}>{i + 1}</span>
+        <span aria-hidden="true" className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-xs font-bold ${up ? 'bg-amber-500/20 text-amber-300' : 'bg-sky-500/20 text-sky-300'}`}>{i + 1}</span>
         <span className="flex-1 min-w-0">
           <span className="block font-semibold text-slate-100">
             {up ? '+' : '−'}{c.deltaM} m sur {fr(c.distKm)} km · {fr(c.avgSlopePct)} % moy.
-            {bike && c.category && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[11px]">{c.category === 'HC' ? 'Hors catégorie' : `Cat. ${c.category}`}</span>}
+            {bike && c.category && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-xs">{c.category === 'HC' ? 'Hors catégorie' : `Cat. ${c.category}`}</span>}
           </span>
           <span className="block text-slate-400">
             km {fr(samples[c.startIdx].distKm)} → {fr(samples[c.endIdx].distKm)} · max {fr(c.maxSlopePct)} %{c.vamMh !== undefined ? ` · ${c.vamMh} m/h` : ''}

@@ -38,7 +38,8 @@ tests-e2e/           parcours Playwright (non-régression, stockage, GPS)
 
 ## Écrans
 
-Barre du bas (`BottomNav`) : **Accueil · Plan · Enregistrer · Activités · Carte**. En-tête : **Coach IA** et **Profil**.
+Barre du bas (`BottomNav`), depuis le lot 1 : **Aujourd'hui · Plan · Enregistrer · Journal · Carte**. En-tête : **Moi** (profil).
+Le coach se rejoint depuis Aujourd'hui (« Demander au coach »).
 
 | Écran | Sous-vues | Contenu principal |
 |---|---|---|
@@ -54,9 +55,11 @@ Barre du bas (`BottomNav`) : **Accueil · Plan · Enregistrer · Activités · C
 
 ## Données
 
-### Sur l'appareil (localStorage, et IndexedDB pour l'enregistrement GPS)
-Profils, activités, séances, objectifs, journal bien-être, mémoire et discussion du coach, analyses, plans de course,
-zones hors ligne, réglages carte et thème. Mot de passe des comptes locaux : PBKDF2 (100 000 itérations). Rien d'autre n'est chiffré.
+### Sur l'appareil
+IndexedDB (base `altyo`, `storage.ts`) : l'espace de travail complet (profil, activités, séances, objectifs, journal
+bien-être, propositions du coach), migré depuis localStorage. IndexedDB aussi pour l'enregistrement GPS en cours.
+localStorage : réglages et petits caches (thème, carte, zones hors ligne, discussion et mémoire du coach, analyses,
+conditions du jour). Mot de passe des comptes locaux : PBKDF2 (100 000 itérations). Rien d'autre n'est chiffré.
 
 ### En ligne (comptes en ligne uniquement, RLS par utilisateur)
 Tables `altyo_profiles`, `altyo_activities` (dont FC moyenne et max, traces GPS), `altyo_sessions`, `altyo_goals`.
@@ -81,13 +84,13 @@ L'IA ne fait que reformuler (prompts qui interdisent d'ajouter des chiffres).
 
 1. **`App.tsx` fait 3 295 lignes** : état, navigation et écrans mêlés ; chaque évolution touche ce fichier.
 2. **Copie morte `App.tsx` à la racine** (3 167 lignes, différente de `src/App.tsx`, importée par personne).
-3. **Lisibilité en extérieur** : 87 textes sous 12 px (`text-[10px]` ×12, `text-[11px]` ×75).
+3. **Lisibilité en extérieur** : 87 textes sous 12 px (`text-[10px]` ×12, `text-[11px]` ×75) — corrigé au lot 1.
 4. **Pas de météo, d'isotherme, de bulletin avalanche ni d'heure du coucher du soleil** dans les données : le prompt premium les demande pour « Aujourd'hui » et le coach (seul le texte des consignes mentionne le BERA).
 5. **Clé « Garmin personnel » en localStorage** (`altyo_garmin_personal_key_u1`) au lieu d'un stockage sécurisé natif.
 6. **Données de santé non chiffrées sur l'appareil** ; avis après séance et journal gardés seulement en local (non sauvegardés en ligne).
 7. **Consentement non révocable séparément** : retirer son accord à l'IA ou au stockage en ligne impose de supprimer le compte.
 8. **Aucun contrôle automatique de contraste** (WCAG) sur les 7 thèmes ; aucune container query ; `prefers-reduced-motion` non pris en compte ; pas de retour haptique.
-9. **Pas de stockage local structuré** : tout est en localStorage (limite ~5 Mo, d'où le test `stockage-500`).
+9. **Stockage local non chiffré** : IndexedDB et localStorage sont lisibles par quiconque accède au téléphone déverrouillé ou à une sauvegarde.
 10. **Pentes** : la couche IGN « Pentes de montagne » (plus de 30°) n'a pas de légende par classes sur la carte principale ; seule la vue 2D/3D de ski en a une (moins de 25°, 25 à 30°, …).
 
 Aucune clé secrète trouvée dans le dépôt (`.env.example` ne contient que des valeurs d'exemple).

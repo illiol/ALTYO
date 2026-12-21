@@ -1,3 +1,4 @@
+import { clearPending, loadPending, markPending, pendingCount } from '../sync/pendingQueue';
 import { supabase, isCloudConfigured } from './supabase';
 import {
   ActivityRecord,
@@ -64,7 +65,9 @@ export async function pushActivitiesToCloud(
   activities: ActivityRecord[],
   obsoleteHashes: string[] = []
 ): Promise<void> {
-  if (!canSyncCloud(profile) || !supabase || activities.length === 0) return;
+  if (!canSyncCloud(profile) || !supabase || (activities.length === 0 && obsoleteHashes.length === 0)) return;
+  // Marqués « à envoyer » avant l'envoi, retirés seulement s'il réussit (file rejouée au démarrage et au retour du réseau)
+  markPending(profile.id, { activities: activities.map((a) => a.id), obsoleteHashes });
   try {
     const rows = activities.map((a) => ({
       user_id: profile.id,
@@ -87,7 +90,7 @@ export async function pushActivitiesToCloud(
       splits: a.splits,
       extra: activityExtra(a)
     }));
-    let res = await supabase.from('altyo_activities').upsert(rows, { onConflict: 'user_id,track_hash' });
+    let res = rows.length ? await supabase.from('altyo_activities').upsert(rows, { onConflict: 'user_id,track_hash' }) : { error: null };
     if (res.error && /extra/i.test(res.error.message)) {
       // Migration 20261218 pas encore exécutée : on envoie sans la colonne plutôt que de perdre toute la synchro
       res = await supabase.from('altyo_activities').upsert(rows.map(({ extra, ...r }) => r), { onConflict: 'user_id,track_hash' });
@@ -100,8 +103,9 @@ export async function pushActivitiesToCloud(
         'Suppression doublons'
       );
     }
+    clearPending(profile.id, { activities: activities.map((a) => a.id), obsoleteHashes });
   } catch (e) {
-    console.warn(e); // hors-ligne : les données restent en local
+    console.warn(e); // hors-ligne : les données restent en local et dans la file d'attente
   }
 }
 
@@ -109,6 +113,8 @@ export async function pushSessionsToCloud(profile: AthleteProfile, sessions: Pla
   if (!canSyncCloud(profile) || !supabase || sessions.length === 0) return;
   try {
     // Les séances créées avant la v4.7 (id « sess_… ») restent locales : la base exige un UUID
+    const ids = sessions.filter((s) => UUID_RE.test(s.id)).map((s) => s.id);
+    markPending(profile.id, { sessions: ids });
     const rows = sessions.filter((s) => UUID_RE.test(s.id)).map((s) => ({
       id: s.id,
       user_id: profile.id,
@@ -124,9 +130,25 @@ export async function pushSessionsToCloud(profile: AthleteProfile, sessions: Pla
       status: s.status
     }));
     if (rows.length) check(await supabase.from('altyo_sessions').upsert(rows), 'Synchro séances');
+    clearPending(profile.id, { sessions: ids });
   } catch (e) {
-    console.warn(e); // hors-ligne : les données restent en local
+    console.warn(e); // hors-ligne : les données restent en local et dans la file d'attente
   }
+}
+
+/**
+ * Rejoue la file d'attente : renvoie la version actuelle de chaque élément encore « à envoyer ». Un élément supprimé
+ * entre-temps sort de la file. Renvoie le nombre d'éléments qui restent à envoyer (0 : tout est parti).
+ */
+export async function flushPendingToCloud(profile: AthleteProfile, ws: { activities: ActivityRecord[]; sessions: PlannedSession[] }): Promise<number> {
+  if (!canSyncCloud(profile) || !supabase) return pendingCount(profile.id);
+  const p = loadPending(profile.id);
+  const acts = ws.activities.filter((a) => p.activities.includes(a.id));
+  const sess = ws.sessions.filter((s) => p.sessions.includes(s.id));
+  clearPending(profile.id, { activities: p.activities.filter((id) => !acts.some((a) => a.id === id)), sessions: p.sessions.filter((id) => !sess.some((s) => s.id === id)) });
+  if (acts.length || p.obsoleteHashes.length) await pushActivitiesToCloud(profile, acts, p.obsoleteHashes);
+  if (sess.length) await pushSessionsToCloud(profile, sess);
+  return pendingCount(profile.id);
 }
 
 export async function pullWorkspaceFromCloud(profile: AthleteProfile): Promise<CloudWorkspaceSnapshot | null> {

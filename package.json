@@ -8,9 +8,11 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run --dir src && node --experimental-strip-types --no-warnings supabase/functions/_shared/strava.test.mjs && node --experimental-strip-types --no-warnings supabase/functions/_shared/garmin.test.mjs && node --experimental-strip-types --no-warnings supabase/functions/_shared/garminPush.test.mjs && node --experimental-strip-types --no-warnings supabase/functions/_shared/analysis.test.mjs && node --experimental-strip-types --no-warnings supabase/functions/_shared/gemini.test.mjs && node --experimental-strip-types --no-warnings supabase/functions/_shared/bera.test.mjs",
-    "test:e2e": "node tests-e2e/non-regression.cjs && node tests-e2e/stockage-500.cjs && node tests-e2e/gps.cjs"
+    "test:e2e": "node tests-e2e/non-regression.cjs && node tests-e2e/stockage-500.cjs && node tests-e2e/gps.cjs",
+    "size": "node scripts/bundle-size.mjs"
   },
   "dependencies": {
+    "@aparajita/capacitor-secure-storage": "^6.0.1",
     "@capacitor-community/background-geolocation": "^1.3.2",
     "@capacitor/android": "^6.1.2",
     "@capacitor/app": "^6.0.3",

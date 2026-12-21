@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { getSecret, removeSecret, setSecret } from '../sync/secureStore';
+import { useEffect, useRef, useState } from 'react';
 import type { ActivityRecord, SportId } from '../types/altyo';
 import {
   expiryWarning, garminPersonalExpStore, garminPersonalKeyStore, garminPersonalLastStore, garminSinceDay, knownStarts, syncGarminPersonal, testGarminKey
@@ -34,7 +35,8 @@ export function GarminPersonalPanel({ userId, primarySport, activities, onActivi
   onActivitiesImported: (a: ActivityRecord[], opts?: { history?: boolean }) => { imported: number; duplicates: number };
 }) {
   const keyStore = garminPersonalKeyStore(userId), lastStore = garminPersonalLastStore(userId), expStore = garminPersonalExpStore(userId);
-  const [hasKey, setHasKey] = useState(() => !!read(keyStore));
+  const [hasKey, setHasKey] = useState(false);
+  useEffect(() => { getSecret(keyStore).then((k) => setHasKey(!!k)); }, [keyStore]); // coffre-fort du téléphone (lot 5)
   const [exp, setExp] = useState<string | null>(() => read(expStore));
   const [step, setStep] = useState(0); // 0 = carte d'entrée, 1 à 5 = assistant
   const [checks, setChecks] = useState<boolean[]>(CHECKS.map(() => false));
@@ -54,7 +56,7 @@ export function GarminPersonalPanel({ userId, primarySport, activities, onActivi
   const saveExpiry = (d: number) => { const iso = new Date(Date.now() + d * 86400000).toISOString(); localStorage.setItem(expStore, iso); setExp(iso); };
 
   const run = async (full: boolean, since?: string) => {
-    const key = read(keyStore);
+    const key = await getSecret(keyStore);
     if (!key) return setMsg('Aucune clé enregistrée.');
     setBusy(true); setDone(false); setMsg(''); signal.current = { stopped: false };
     try {
@@ -80,7 +82,7 @@ export function GarminPersonalPanel({ userId, primarySport, activities, onActivi
     setBusy(true); setMsg('');
     try {
       await testGarminKey(key);
-      localStorage.setItem(keyStore, key); // gardée sur ce téléphone seulement
+      await setSecret(keyStore, key); // coffre-fort du téléphone, jamais envoyée à ALTYO
       saveExpiry(days);
       setHasKey(true); setInput(''); setTested(true);
       setMsg('Clé valide : Garmin a répondu. Rien n’a été importé ; la clé est enregistrée sur ce téléphone.');
@@ -97,7 +99,8 @@ export function GarminPersonalPanel({ userId, primarySport, activities, onActivi
   };
 
   const forget = () => {
-    for (const k of [keyStore, lastStore, expStore]) localStorage.removeItem(k);
+    removeSecret(keyStore);
+    for (const k of [lastStore, expStore]) localStorage.removeItem(k);
     setHasKey(false); setExp(null); setTested(false); setDone(false); setStep(0);
     setMsg('Clé oubliée sur ce téléphone. Pour la révoquer chez Garmin, supprimez-la sur la page Clé API personnelle de Garmin Connect.');
   };

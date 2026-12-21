@@ -123,6 +123,7 @@ import {
   applyActivitiesToGoals,
   canSyncCloud,
   pullWorkspaceFromCloud,
+  flushPendingToCloud,
   pushActivitiesToCloud,
   pushSessionsToCloud,
   syncProfileToCloud
@@ -143,6 +144,7 @@ const ClayExploreView = lazy(() => import('./components/map/ClayExploreView').th
 const AnalysisCockpit = lazy(() => import('./components/map/AnalysisCockpit').then((m) => ({ default: m.AnalysisCockpit })));
 import { WearableConnectionsPanel } from './components/WearableConnectionsPanel';
 import { ProgressPanel } from './components/ProgressPanel';
+import { getSecret } from './sync/secureStore';
 import { expiryWarning, garminPersonalExpStore, garminPersonalKeyStore, garminPersonalLastStore, garminSinceDay, knownStarts, syncGarminPersonal } from './lib/garminPersonal';
 import { GpsRecorderPanel } from './components/GpsRecorderPanel';
 import { supabase } from './lib/supabase';
@@ -279,6 +281,12 @@ export function App() {
   const [replayActivityId, setReplayActivityId] = useState<string>('');
   const [importBanner, setImportBanner] = useState<string>('');
   const [cloudStatus, setCloudStatus] = useState<'local' | 'syncing' | 'synced'>('local');
+  // File d'attente de synchro (lot 5) : rejouée quand la synchro de démarrage est faite et à chaque retour du réseau
+  const wsRef = useRef(workspace); wsRef.current = workspace;
+  useEffect(() => {
+    const ws = wsRef.current;
+    if (online && cloudStatus === 'synced' && ws) flushPendingToCloud(ws.profile, ws).catch(() => { /* reste dans la file */ });
+  }, [online, cloudStatus]);
 
   // Manual Activity Modal
   const [showManualModal, setShowManualModal] = useState(false);
@@ -746,7 +754,7 @@ export function App() {
   const syncGarminPersonalAuto = async () => {
     const p = profileRef.current;
     if (!p) return;
-    const key = localStorage.getItem(garminPersonalKeyStore(p.id));
+    const key = await getSecret(garminPersonalKeyStore(p.id)); // coffre-fort du téléphone (lot 5)
     const last = localStorage.getItem(garminPersonalLastStore(p.id));
     if (!key) return;
     const warn = expiryWarning(localStorage.getItem(garminPersonalExpStore(p.id)));

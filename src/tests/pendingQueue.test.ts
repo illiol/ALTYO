@@ -1,0 +1,60 @@
+// @vitest-environment jsdom
+// Lot 5 : un envoi raté reste dans la file d'attente et repart au rejeu ; rien n'est perdu, rien n'est envoyé deux fois pour rien.
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const net = vi.hoisted(() => ({ down: false, sent: [] as string[][] }));
+vi.mock('../lib/supabase', () => ({
+  isCloudConfigured: true,
+  supabase: {
+    from: (table: string) => ({
+      upsert: async (rows: any[]) => {
+        if (net.down) throw new Error('Failed to fetch');
+        net.sent.push(rows.map((r) => `${table}:${r.id ?? r.track_hash}`));
+        return { error: null };
+      },
+      delete: () => ({ eq: () => ({ in: async () => ({ error: null }) }) })
+    })
+  }
+}));
+const { pushActivitiesToCloud, pushSessionsToCloud, flushPendingToCloud } = await import('../lib/cloudSync');
+const { loadPending, pendingCount } = await import('../sync/pendingQueue');
+
+const profile: any = { id: '11111111-2222-3333-4444-555555555555', isDemo: false };
+const act = (id: string, title = 't'): any => ({ id, title, sport: 'trail', date: '2026-12-10', durationSec: 60, distanceKm: 1, elevationGainM: 0, elevationLossM: 0, maxEleM: 0, minEleM: 0, avgSpeedKmh: 1, trainingLoad: 1, source: 'gpx', hash: `h-${id}`, points: [], splits: [] });
+const sess = (id: string): any => ({ id, userId: profile.id, date: '2026-12-10', sport: 'trail', title: 's', sessionType: 'e', phase: 'developpement', targetDurationMin: 30, intensityZone: 'Z2', targetLoad: 1, description: '', status: 'planned' });
+const S1 = 'aaaaaaaa-0000-4000-8000-000000000001';
+
+describe('File d’attente de synchronisation', () => {
+  beforeEach(() => { localStorage.clear(); net.down = false; net.sent = []; });
+
+  it('envoi réussi : rien ne reste dans la file', async () => {
+    await pushActivitiesToCloud(profile, [act('a')]);
+    await pushSessionsToCloud(profile, [sess(S1)]);
+    expect(pendingCount(profile.id)).toBe(0);
+  });
+
+  it('hors ligne : les éléments restent « à envoyer » ; au retour du réseau, leur version actuelle part', async () => {
+    net.down = true;
+    await pushActivitiesToCloud(profile, [act('a')]);
+    await pushSessionsToCloud(profile, [sess(S1)]);
+    expect(loadPending(profile.id)).toMatchObject({ activities: ['a'], sessions: [S1] });
+    net.down = false;
+    const left = await flushPendingToCloud(profile, { activities: [act('a', 'titre corrigé')], sessions: [sess(S1)] });
+    expect(left).toBe(0);
+    expect(net.sent.flat()).toEqual(['altyo_activities:h-a', `altyo_sessions:${S1}`]);
+  });
+
+  it('élément supprimé entre-temps : sort de la file sans rien envoyer', async () => {
+    net.down = true;
+    await pushActivitiesToCloud(profile, [act('a')]);
+    net.down = false;
+    expect(await flushPendingToCloud(profile, { activities: [], sessions: [] })).toBe(0);
+    expect(net.sent).toEqual([]);
+  });
+
+  it('séances d’avant la v4.7 (identifiant non UUID) : jamais mises en file, la base les refuserait', async () => {
+    net.down = true;
+    await pushSessionsToCloud(profile, [sess('sess_123')]);
+    expect(pendingCount(profile.id)).toBe(0);
+  });
+});

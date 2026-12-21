@@ -128,3 +128,29 @@ describe('FC de repos et HRV (référence personnelle)', () => {
     expect(r.signals.map((s) => s.id)).toEqual(['acwr', 'monotony']);
   });
 });
+
+describe('Lot 3 : zones personnalisées (Karvonen) et charge par le ressenti', () => {
+  it('avec la FC de repos, zones en % de la FC de réserve ; sans elle, en % de la FC max', async () => {
+    const { hrZoneOf, hrAt } = await import('../lib/loadEngine');
+    expect(hrZoneOf(130, 190)).toBe('Z2');                   // 68 % de la FC max
+    expect(hrZoneOf(130, { max: 190, rest: 50 })).toBe('Z1'); // (130-50)/(190-50) = 57 % de la réserve
+    expect(hrZoneOf(160, { max: 190, rest: 50 })).toBe('Z3'); // 79 %
+    expect(hrAt({ max: 190, rest: 50 }, 0.7)).toBe(148);
+    expect(hrAt(190, 0.7)).toBe(133);
+  });
+  it('FC de repos invraisemblable : ignorée, retour aux % de la FC max', async () => {
+    const { hrZoneOf } = await import('../lib/loadEngine');
+    expect(hrZoneOf(130, { max: 190, rest: 160 })).toBe('Z2');
+    expect(hrZoneOf(130, { max: 190, rest: 12 })).toBe('Z2');
+  });
+  it('sans FC : charge = minutes × ressenti / 2 (barème des zones d’Edwards) ; la FC reste prioritaire', () => {
+    expect(trimpOf(act(1, undefined, { rpe: 6 }), 190)).toEqual({ value: 180, basis: 'ressenti' });
+    expect(trimpOf(act(1, 130, { rpe: 9 }), 190)?.basis).toBe('points');
+    expect(trimpOf(act(1, undefined, { rpe: 0 }), 190)).toBeNull();
+  });
+  it('des sorties notées au ressenti comptent dans la charge, sans basculer en « estimée »', () => {
+    const l = computeLoad([act(1, undefined, { rpe: 6 }), act(3, 130)], 190, NOW);
+    expect(l.loadBasis).toBe('trimp');
+    expect(l.loadUsed).toBe(2);
+  });
+});

@@ -5,10 +5,33 @@ import { ActivityRecord, PlannedSession, WellnessEntry } from '../types/altyo';
 export type HrZone = 'Z1' | 'Z2' | 'Z3' | 'Z4' | 'Z5';
 export const HR_ZONES: HrZone[] = ['Z1', 'Z2', 'Z3', 'Z4', 'Z5'];
 
-/** Zones en % de la FC max : < 60, 60-70, 70-80, 80-90, ≥ 90 %. */
-export function hrZoneOf(hr: number, maxHr: number): HrZone {
-  const p = hr / maxHr;
+/** Références cardiaques : la FC max seule (nombre), ou la FC max et la FC de repos (zones personnalisées, Karvonen). */
+export type HrRef = number | { max: number; rest?: number };
+export const hrMax = (r: HrRef | undefined) => (typeof r === 'number' ? r : r?.max);
+const refMax = hrMax;
+/** FC de repos retenue seulement si plausible (30 à 100 bpm, au moins 40 bpm sous la FC max) ; sinon zones en % de la FC max. */
+const refRest = (r: HrRef | undefined) => (typeof r === 'object' && r.rest && r.rest >= 30 && r.rest <= 100 && r.max - r.rest >= 40 ? r.rest : undefined);
+
+/**
+ * Zones : < 60, 60-70, 70-80, 80-90, ≥ 90 %. Avec la FC de repos, en % de la FC de réserve (Karvonen : (FC − repos) / (max − repos)) ;
+ * sans elle, en % de la FC max.
+ */
+export function hrZoneOf(hr: number, ref: HrRef): HrZone {
+  const max = refMax(ref)!, rest = refRest(ref);
+  const p = rest ? (hr - rest) / (max - rest) : hr / max;
   return p < 0.6 ? 'Z1' : p < 0.7 ? 'Z2' : p < 0.8 ? 'Z3' : p < 0.9 ? 'Z4' : 'Z5';
+}
+
+/** FC (bpm) correspondant à une fraction de zone : % de la FC de réserve si la FC de repos est connue, sinon % de la FC max. */
+export function hrAt(ref: HrRef, f: number): number {
+  const max = refMax(ref)!, rest = refRest(ref);
+  return Math.round(rest ? rest + f * (max - rest) : f * max);
+}
+
+/** Références du profil : FC max (profil, sinon la plus haute relevée) et FC de repos du profil, si renseignée. */
+export function hrRefOf(profile: { maxHr?: number; restingHr?: number }, activities: ActivityRecord[]): HrRef | undefined {
+  const max = effectiveMaxHr(profile.maxHr, activities);
+  return max ? { max, rest: profile.restingHr } : undefined;
 }
 
 /** FC max : celle du profil, sinon la plus haute relevée par la montre sur les séances. */
@@ -21,9 +44,9 @@ export const sumZones = (z: Record<HrZone, number>) => HR_ZONES.reduce((t, k) =>
 /** Secondes par zone d'après la FC de chaque point ; à défaut, toute la durée dans la zone de la FC moyenne. null sans FC. */
 export function hrZoneSecondsEx(
   act: ActivityRecord,
-  maxHr: number | undefined
+  maxHr: HrRef | undefined
 ): { zones: Record<HrZone, number>; fromPoints: boolean } | null {
-  if (!maxHr) return null;
+  if (!refMax(maxHr)) return null;
   const z: Record<HrZone, number> = { Z1: 0, Z2: 0, Z3: 0, Z4: 0, Z5: 0 };
   let total = 0;
   for (let i = 1; i < act.points.length; i++) {
@@ -32,25 +55,29 @@ export function hrZoneSecondsEx(
     if (!p.hr || !p.time || !prevT) continue;
     const dt = (Date.parse(p.time) - Date.parse(prevT)) / 1000;
     if (dt > 0 && dt <= 30) { // au-delà : pause, non comptée
-      z[hrZoneOf(p.hr, maxHr)] += dt;
+      z[hrZoneOf(p.hr, maxHr!)] += dt;
       total += dt;
     }
   }
   if (total > 0) return { zones: z, fromPoints: true };
   if (!act.avgHr || !act.durationSec) return null;
-  z[hrZoneOf(act.avgHr, maxHr)] = act.durationSec;
+  z[hrZoneOf(act.avgHr, maxHr!)] = act.durationSec;
   return { zones: z, fromPoints: false };
 }
 
-export const hrZoneSeconds = (act: ActivityRecord, maxHr: number | undefined) => hrZoneSecondsEx(act, maxHr)?.zones ?? null;
+export const hrZoneSeconds = (act: ActivityRecord, maxHr: HrRef | undefined) => hrZoneSecondsEx(act, maxHr)?.zones ?? null;
 
 /** TRIMP d'Edwards : minutes passées dans chaque zone × poids de la zone (1 à 5). Ne demande que la FC max. */
 const ZONE_WEIGHT: Record<HrZone, number> = { Z1: 1, Z2: 2, Z3: 3, Z4: 4, Z5: 5 };
-export interface Trimp { value: number; basis: 'points' | 'moyenne' }
+export interface Trimp { value: number; basis: 'points' | 'moyenne' | 'ressenti' }
 
-export function trimpOf(act: ActivityRecord, maxHr: number | undefined): Trimp | null {
+/**
+ * TRIMP d'Edwards ; sans FC, charge par le ressenti : minutes × effort (1-10) / 2, soit le même barème de 1 à 5 points
+ * par minute que les zones d'Edwards (effort 2 ≈ Z1, 10 ≈ Z5), pour que les deux se cumulent sans fausser le rapport de charge.
+ */
+export function trimpOf(act: ActivityRecord, maxHr: HrRef | undefined): Trimp | null {
   const r = hrZoneSecondsEx(act, maxHr);
-  if (!r) return null;
+  if (!r) return act.rpe && act.rpe >= 1 && act.rpe <= 10 && act.durationSec > 0 ? { value: Math.round((act.durationSec / 60) * act.rpe / 2), basis: 'ressenti' } : null;
   const value = HR_ZONES.reduce((t, k) => t + (r.zones[k] / 60) * ZONE_WEIGHT[k], 0);
   return { value: Math.round(value), basis: r.fromPoints ? 'points' : 'moyenne' };
 }
@@ -84,7 +111,7 @@ const NONE: LoadSummary = {
 interface DailyLoads { loadBasis: LoadSummary['loadBasis']; byDay: Map<string, number>; first: string; loadUsed: number; loadTotal: number }
 
 /** Charge par jour (TRIMP, ou charge estimée si aucune séance des 42 derniers jours n'a de FC), partagée par le résumé et la courbe de forme. */
-function dailyLoads(activities: ActivityRecord[], maxHr: number | undefined, now: number): DailyLoads {
+function dailyLoads(activities: ActivityRecord[], maxHr: HrRef | undefined, now: number): DailyLoads {
   const today = dayKey(now);
   const since42 = dayKey(now - 41 * DAY);
   const dated = activities.filter((a) => /^\d{4}-\d{2}-\d{2}/.test(a.date) && a.date.slice(0, 10) <= today);
@@ -123,7 +150,7 @@ const K_ATL = 1 - Math.exp(-1 / 7);
  * Monotonie (Foster) : moyenne / écart-type de la charge des 7 derniers jours ; tension = charge de la semaine × monotonie.
  * Les séances sans FC sont exclues quand d'autres en ont ; sans aucune FC, la charge estimée (durée, D+) sert de base, étiquetée comme telle.
  */
-export function computeLoad(activities: ActivityRecord[], maxHr: number | undefined, now = Date.now()): LoadSummary {
+export function computeLoad(activities: ActivityRecord[], maxHr: HrRef | undefined, now = Date.now()): LoadSummary {
   const today = dayKey(now);
   const { loadBasis, byDay, first, loadUsed, loadTotal } = dailyLoads(activities, maxHr, now);
   if (!loadBasis || !first) return { ...NONE, loadBasis: loadBasis, loadTotal };
@@ -171,7 +198,7 @@ export interface FormHistory {
 }
 
 /** Forme, fatigue et fraîcheur jour par jour (mêmes moyennes que computeLoad). null sans charge calculable. */
-export function formHistory(activities: ActivityRecord[], maxHr: number | undefined, days = 56, now = Date.now()): FormHistory | null {
+export function formHistory(activities: ActivityRecord[], maxHr: HrRef | undefined, days = 56, now = Date.now()): FormHistory | null {
   const today = dayKey(now);
   const { loadBasis, byDay, first } = dailyLoads(activities, maxHr, now);
   if (!loadBasis || !first) return null;

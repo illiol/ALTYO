@@ -14,11 +14,12 @@ interface Props {
   position: { lat: number; lon: number } | null;
   onOpenActivity: (id: string) => void;
   onOpenGuide: (id: string) => void;
+  onSummitGoal: (peak: Peak, gainM: number | null) => void;
   onClose: () => void;
 }
 
 /** Recherche globale plein écran : sommets (OpenStreetMap), itinéraires importés, sorties du journal. */
-export function GlobalSearch({ activities, guides, position, onOpenActivity, onOpenGuide, onClose }: Props) {
+export function GlobalSearch({ activities, guides, position, onOpenActivity, onOpenGuide, onSummitGoal, onClose }: Props) {
   const [q, setQ] = useState('');
   const [peaks, setPeaks] = useState<Peak[]>([]);
   const [peaksState, setPeaksState] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle');
@@ -41,7 +42,7 @@ export function GlobalSearch({ activities, guides, position, onOpenActivity, onO
   const res = useMemo(() => searchAll(q, { peaks, guides, activities }), [q, peaks, guides, activities]);
   const none = q.trim().length >= 2 && !res.peaks.length && !res.guides.length && !res.activities.length;
 
-  if (peak) return <SummitSheet peak={peak} activities={activities} onOpenActivity={onOpenActivity} onBack={() => setPeak(null)} />;
+  if (peak) return <SummitSheet peak={peak} activities={activities} onOpenActivity={onOpenActivity} onGoal={onSummitGoal} onBack={() => setPeak(null)} />;
 
   const row = 'w-full min-h-[52px] px-3 rounded-xl bg-slate-900 border border-slate-800 hover:border-sky-500/50 flex items-center gap-3 text-left';
   return (
@@ -117,7 +118,7 @@ export function GlobalSearch({ activities, guides, position, onOpenActivity, onO
 }
 
 /** Fiche sommet : vos traces autour, vos sorties passées, conditions du jour, dénivelé depuis vos départs habituels. */
-export function SummitSheet({ peak, activities, onOpenActivity, onBack }: { peak: Peak; activities: ActivityRecord[]; onOpenActivity: (id: string) => void; onBack: () => void }) {
+export function SummitSheet({ peak, activities, onOpenActivity, onGoal, onBack }: { peak: Peak; activities: ActivityRecord[]; onOpenActivity: (id: string) => void; onGoal?: (peak: Peak, gainM: number | null) => void; onBack: () => void }) {
   const visits = useMemo(() => summitVisits(peak, activities), [peak, activities]);
   const starts = useMemo(() => usualStarts(peak, visits), [peak, visits]);
   const geoportail = `https://www.geoportail.gouv.fr/carte?c=${peak.lon},${peak.lat}&z=15&permalink=yes`;
@@ -128,6 +129,12 @@ export function SummitSheet({ peak, activities, onOpenActivity, onBack }: { peak
         <header>
           <h1 className="text-2xl font-bold">{peak.name}</h1>
           <p className="text-sm text-slate-400 tabular-nums">{peak.ele != null ? `${peak.ele} m` : 'Altitude inconnue'} · {peak.lat.toFixed(4)}° N, {peak.lon.toFixed(4)}° E</p>
+          {onGoal && (
+            // Objectif « sommet » (lot 3) : le D+ vient de vos sorties vers ce sommet (médiane du départ le plus fréquent), sinon il reste à saisir
+            <button type="button" onClick={() => onGoal(peak, starts[0]?.medianGainM ?? null)} className="mt-2 min-h-[44px] px-4 rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold">
+              En faire mon objectif
+            </button>
+          )}
         </header>
 
         <section aria-label="Carte autour du sommet" className="rounded-3xl bg-slate-900 border border-slate-800 p-3 space-y-2">

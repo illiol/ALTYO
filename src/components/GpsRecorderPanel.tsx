@@ -1,3 +1,4 @@
+import type { HrRef } from '../lib/loadEngine';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ActivityRecord, SportId } from '../types/altyo';
 import { SPORTS_CATALOG } from '../data/sportsCatalog';
@@ -23,7 +24,7 @@ const LiveSplitHud = lazy(() => import('./map/LiveSplitHud').then((m) => ({ defa
 interface Props {
   userId: string;
   defaultSport: SportId;
-  maxHr?: number;
+  maxHr?: HrRef;
   visible: boolean; // monté en permanence : changer d'onglet n'arrête pas l'enregistrement
   onOpen: () => void;
   onFinish: (activity: ActivityRecord) => void;

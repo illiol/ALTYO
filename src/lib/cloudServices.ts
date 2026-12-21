@@ -1,3 +1,4 @@
+import { hrMax, type HrRef } from './loadEngine';
 import { Browser } from '@capacitor/browser';
 import type { SessionAnalysis, SessionFacts } from './sessionAnalysis';
 import { App as CapApp } from '@capacitor/app';
@@ -246,7 +247,7 @@ export async function fetchNewStravaActivities(
 
 export interface GeminiCoachInput {
   activity?: ActivityRecord;
-  maxHr?: number;
+  maxHr?: HrRef;
   week?: TrainingMetricsSummary;
   difficulty?: string;
   upcomingSessions: { date: string; title: string; targetDurationMin: number; intensityZone: string }[];
@@ -297,6 +298,6 @@ export async function askGeminiCoach(input: GeminiCoachInput): Promise<string> {
     distanceKm: week.weeklyDistanceKm, hours: week.weeklyHours, elevGainM: week.weeklyElevGainM,
     ctl: week.ctl, atl: week.atl, tsb: week.tsb, acwr: week.acwr, zonePct: week.zoneDistribution
   };
-  const res = await invoke<{ analysis: string }>('gemini-coach', { ...rest, activity, athleteMaxHr: maxHr, week: weekSummary });
+  const res = await invoke<{ analysis: string }>('gemini-coach', { ...rest, activity, athleteMaxHr: hrMax(maxHr) /* la FC de repos ne part pas */, week: weekSummary });
   return res.analysis;
 }

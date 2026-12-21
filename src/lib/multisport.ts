@@ -1,6 +1,7 @@
 // Triathlon / duathlon / multisport : regroupe, à l'affichage, les séances enchaînées de disciplines différentes
 // (natation, vélo, course) et mesure les transitions à partir des vraies heures de début et de fin. Rien n'est stocké ni inventé :
 // sans heure connue, la transition est « indisponible » (null). Testé par src/tests/multisport.test.ts.
+import type { HrRef } from './loadEngine';
 import type { ActivityRecord } from '../types/altyo';
 import { trimpOf } from './loadEngine';
 
@@ -41,7 +42,7 @@ export interface MultisportGroup {
 }
 
 /** Séances de disciplines différentes enchaînées à moins de `maxGapMin` minutes (recouvrement toléré jusqu'à 60 s). */
-export function groupMultisport(activities: ActivityRecord[], maxHr: number | undefined, maxGapMin = 20): MultisportGroup[] {
+export function groupMultisport(activities: ActivityRecord[], maxHr: HrRef | undefined, maxGapMin = 20): MultisportGroup[] {
   const items = activities
     .filter((a) => DISCIPLINE[a.sport] && Number.isFinite(startMs(a)) && Number.isFinite(endMs(a)))
     .sort((a, b) => startMs(a) - startMs(b));
@@ -87,7 +88,7 @@ export function groupMultisport(activities: ActivityRecord[], maxHr: number | un
 }
 
 /** TRIMP par discipline sur les `days` derniers jours ; les séances sans FC sont comptées à part, jamais estimées. */
-export function loadByDiscipline(activities: ActivityRecord[], maxHr: number | undefined, now = Date.now(), days = 28) {
+export function loadByDiscipline(activities: ActivityRecord[], maxHr: HrRef | undefined, now = Date.now(), days = 28) {
   const since = new Date(now - (days - 1) * 86400000).toISOString().slice(0, 10);
   const out: Record<Discipline, { trimp: number; sessions: number; withoutHr: number }> = {
     natation: { trimp: 0, sessions: 0, withoutHr: 0 }, velo: { trimp: 0, sessions: 0, withoutHr: 0 }, course: { trimp: 0, sessions: 0, withoutHr: 0 }

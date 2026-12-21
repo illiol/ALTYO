@@ -1,6 +1,7 @@
 // Adaptateurs entre les données d'ALTYO (sorties, enregistrement GPS) et la carte unifiée.
 // Les calculs de montée, de VAM, de zones de FC et de D+ viennent des moteurs existants ; seul le VAP (allure ajustée à la pente)
 // est nouveau : il n'existait nulle part dans le dépôt.
+import type { HrRef } from './loadEngine';
 import type { ActivityRecord } from '../types/altyo';
 import type { ActivitySummary, AscentSplit, LiveTelemetry, TrackPoint } from '../types/altyoMap';
 import { buildReplaySamples } from './replay3d';
@@ -24,7 +25,7 @@ export const vapOf = (paceSecPerKm: number, gradePct: number) => (paceSecPerKm >
 const FOOT = new Set(['running', 'trail', 'hiking']);
 const adjust = (sport: string, pace: number, grade: number) => (FOOT.has(sport) ? vapOf(pace, grade) : pace);
 
-export function buildActivitySummary(a: ActivityRecord, maxHr?: number): ActivitySummary {
+export function buildActivitySummary(a: ActivityRecord, maxHr?: HrRef): ActivitySummary {
   const s = buildReplaySamples(a.points, a.durationSec, 1500);
   const timed = a.points.some((p) => p.time);
   const W = 4; // fenêtre de lissage (échantillons) pour l'allure et la pente
@@ -77,7 +78,7 @@ const smoothEle = (ps: RecordingDraft['points'], i: number, r = 2) => {
 };
 
 /** Mesures en direct d'un brouillon d'enregistrement. D+ : altitude lissée puis seuil de 3 m (comme à l'enregistrement final). */
-export function liveTelemetry(d: RecordingDraft, now: number, maxHr?: number): LiveTelemetry {
+export function liveTelemetry(d: RecordingDraft, now: number, maxHr?: HrRef): LiveTelemetry {
   const st = liveStats(d, now);
   const ps = d.points;
   const last = ps.length - 1;

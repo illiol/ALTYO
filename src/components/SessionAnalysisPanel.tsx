@@ -1,3 +1,4 @@
+import type { HrRef } from '../lib/loadEngine';
 import { useEffect, useMemo } from 'react';
 import { Bot, RefreshCw } from 'lucide-react';
 import type { ActivityRecord, PlannedSession } from '../types/altyo';
@@ -7,7 +8,7 @@ import { analysisState, autoAnalysisEnabled, factsHash, runAnalysis, setAutoAnal
 export interface AnalysisContext {
   activities: ActivityRecord[];
   sessions: PlannedSession[];
-  maxHr?: number;
+  maxHr?: HrRef;
   coachStyle: string;
   canAI: boolean; // compte en ligne requis (pas de démo, pas de compte local)
 }

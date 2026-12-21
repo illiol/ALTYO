@@ -1,3 +1,4 @@
+import type { HrRef } from '../../lib/loadEngine';
 import { useMemo, useRef, useState } from 'react';
 import type { ActivityRecord } from '../../types/altyo';
 import { formatDuration, formatPace, type MapLayerVariant } from '../../types/altyoMap';
@@ -13,7 +14,7 @@ const card = 'rounded-2xl bg-slate-900 border border-slate-800 p-3';
 const fr = (n: number, d = 0) => n.toFixed(d).replace('.', ',');
 
 /** Analyse d'une sortie : carte (satellite ou relief), graphique d'altitude qu'on parcourt du doigt, et cartes de synthèse. */
-export function AnalysisCockpit({ activities, maxHr, pois = [] }: { activities: ActivityRecord[]; maxHr?: number; pois?: PointOfInterest[] }) {
+export function AnalysisCockpit({ activities, maxHr, pois = [] }: { activities: ActivityRecord[]; maxHr?: HrRef; pois?: PointOfInterest[] }) {
   const gps = useMemo(() => activities.filter((a) => a.points.length >= 2), [activities]);
   const [id, setId] = useState(gps[0]?.id ?? '');
   const [variant, setVariant] = useState<MapLayerVariant>('SATELLITE');

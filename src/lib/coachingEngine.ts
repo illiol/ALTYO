@@ -1,4 +1,5 @@
 import { spaceHardSessions } from './coachAdvice';
+import { hrAt, type HrRef } from './loadEngine';
 import { SPORTS_CATALOG } from '../data/sportsCatalog';
 import { paceMinPerKm } from './performance';
 import { NO_STRENGTH_SPORTS, pickStrengthDay, strengthTemplate } from './strengthSessions';
@@ -214,7 +215,7 @@ export function analyzeCompletedActivity(
   sessions: PlannedSession[],
   recentActivities: ActivityRecord[],
   style: CoachStyle,
-  maxHr?: number,
+  maxHr?: HrRef,
   readiness?: Readiness
 ): CoachRecommendation {
   const matchingSession = sessions.find(
@@ -308,7 +309,7 @@ export function analyzeCompletedActivity(
     if (tired) rationale += ` À surveiller : ${tiredWhy}.`;
   }
   if (weekZ3Share > 0.35 && maxHr) {
-    rationale += ` Sur 7 jours, ${Math.round(weekZ3Share * 100)} % du temps en Z3 : fais tes sorties faciles vraiment faciles (sous ${Math.round(maxHr * 0.7)} bpm) pour mieux récupérer et progresser.`;
+    rationale += ` Sur 7 jours, ${Math.round(weekZ3Share * 100)} % du temps en Z3 : fais tes sorties faciles vraiment faciles (sous ${hrAt(maxHr, 0.7)} bpm) pour mieux récupérer et progresser.`;
   }
 
   return {
@@ -335,7 +336,7 @@ export interface TrainingMetricsSummary extends LoadSummary {
   zoneDistribution: Record<HrZone, number> | null; // % du temps sur 7 jours, null sans données de FC
 }
 
-export function computeTrainingMetrics(activities: ActivityRecord[], maxHr?: number, now = Date.now()): TrainingMetricsSummary {
+export function computeTrainingMetrics(activities: ActivityRecord[], maxHr?: HrRef, now = Date.now()): TrainingMetricsSummary {
   const sevenDaysAgo = now - 7 * 86400000;
   const recent7d = activities.filter((a) => {
     const t = Date.parse(a.date);
@@ -362,7 +363,7 @@ export function generateAdaptiveRecommendation(
   activity: ActivityRecord,
   recentActivities: ActivityRecord[],
   sessions: PlannedSession[],
-  maxHr?: number,
+  maxHr?: HrRef,
   readiness?: Readiness
 ): CoachRecommendation {
   return analyzeCompletedActivity(activity, sessions, recentActivities, style, maxHr, readiness);

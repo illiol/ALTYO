@@ -1,3 +1,4 @@
+import type { HrRef } from '../lib/loadEngine';
 import { useMemo } from 'react';
 import type { ActivityRecord } from '../types/altyo';
 import { DISCIPLINE_LABEL, groupMultisport, loadByDiscipline, type Discipline } from '../lib/multisport';
@@ -7,7 +8,7 @@ const fmtMin = (s: number) => `${Math.floor(s / 60)} min ${String(s % 60).padSta
 const KIND_LABEL = { triathlon: 'Triathlon', duathlon: 'Duathlon', multisport: 'Enchaînement multisport' } as const;
 
 /** Enchaînements de disciplines (transitions mesurées) et charge TRIMP par discipline sur 28 jours. Masqué sans données multisport. */
-export function MultisportPanel({ activities, maxHr }: { activities: ActivityRecord[]; maxHr: number | undefined }) {
+export function MultisportPanel({ activities, maxHr }: { activities: ActivityRecord[]; maxHr: HrRef | undefined }) {
   const groups = useMemo(() => groupMultisport(activities, maxHr).reverse().slice(0, 5), [activities, maxHr]);
   const byDiscipline = useMemo(() => loadByDiscipline(activities, maxHr), [activities, maxHr]);
   const active = (Object.keys(byDiscipline) as Discipline[]).filter((d) => byDiscipline[d].sessions > 0);

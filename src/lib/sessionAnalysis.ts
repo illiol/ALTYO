@@ -1,3 +1,4 @@
+import type { HrRef } from './loadEngine';
 import type { ActivityRecord, PlannedSession } from '../types/altyo';
 import { hrZoneSeconds } from './loadEngine';
 
@@ -11,7 +12,7 @@ export interface SessionFacts {
   elevGainM: number;
   avgPace?: string; // m:ss /km
   avgHr?: number;
-  maxHr?: number;
+  maxHr?: HrRef;
   load: number;
   zonesPct?: Record<'Z1' | 'Z2' | 'Z3' | 'Z4' | 'Z5', number>;
   splits?: { count: number; firstKmPace: string; fastestPace: string; slowestPace: string; firstKmDeltaSec: number; secondHalfDeltaSec: number };
@@ -36,7 +37,7 @@ export const fmtPace = (minPerKm: number): string => {
 const avg = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
 const paceOf = (a: ActivityRecord) => a.avgPaceMinPerKm || (a.avgSpeedKmh > 0 ? 60 / a.avgSpeedKmh : 0);
 
-export function buildSessionFacts(a: ActivityRecord, all: ActivityRecord[], sessions: PlannedSession[], maxHr?: number): SessionFacts {
+export function buildSessionFacts(a: ActivityRecord, all: ActivityRecord[], sessions: PlannedSession[], maxHr?: HrRef): SessionFacts {
   const missing: string[] = [];
   const day = a.date.slice(0, 10);
   const pace = paceOf(a);

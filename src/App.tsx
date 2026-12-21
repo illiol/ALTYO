@@ -53,13 +53,12 @@ import { parseActivityUpload } from './lib/fitParser';
 import {
   applyProposalToSession,
   computeTrainingMetrics,
-  effectiveMaxHr,
   hrZoneSeconds,
   generateAdaptiveRecommendation,
   generateMultiWeekProgram,
   generateSessionLibrary
 } from './lib/coachingEngine';
-import { formHistory, mergeReadings, readinessOf, type PhysioReading } from './lib/loadEngine';
+import { formHistory, hrMax, hrRefOf, mergeReadings, readinessOf, type PhysioReading } from './lib/loadEngine';
 import { LoadDetails, ReadinessCard, fmtMetric } from './components/ReadinessCard';
 import { FormeEnClair } from './components/FormeEnClair';
 import { WeekStrip } from './components/WeekStrip';
@@ -486,11 +485,11 @@ export function App() {
 
   const metrics = useMemo(() => {
     if (!workspace) return null;
-    return computeTrainingMetrics(workspace.activities, effectiveMaxHr(workspace.profile.maxHr, workspace.activities));
+    return computeTrainingMetrics(workspace.activities, hrRefOf(workspace.profile, workspace.activities));
   }, [workspace]);
 
   const history = useMemo(
-    () => (workspace ? formHistory(workspace.activities, effectiveMaxHr(workspace.profile.maxHr, workspace.activities)) : null),
+    () => (workspace ? formHistory(workspace.activities, hrRefOf(workspace.profile, workspace.activities)) : null),
     [workspace]
   );
 
@@ -509,7 +508,7 @@ export function App() {
   // État de forme recalculé avec la ou les nouvelles activités (ACWR à jour), transmis à la proposition du coach
   const readinessWith = (acts: ActivityRecord[]) => {
     if (!workspace) return undefined;
-    const m = computeTrainingMetrics(acts, effectiveMaxHr(workspace.profile.maxHr, acts));
+    const m = computeTrainingMetrics(acts, hrRefOf(workspace.profile, acts));
     return readinessOf(m, workspace.wellness[0], Date.now(), mergeReadings(workspace.wellness, hcReadings));
   };
   const readiness = useMemo(
@@ -593,7 +592,7 @@ export function App() {
         added[0],
         [...added, ...workspace.activities],
         workspace.sessions,
-        effectiveMaxHr(workspace.profile.maxHr, [...added, ...workspace.activities]),
+        hrRefOf(workspace.profile, [...added, ...workspace.activities]),
         readinessWith([...added, ...workspace.activities])
       );
       const updatedGoals = applyActivitiesToGoals(workspace.goals, added);
@@ -629,7 +628,7 @@ export function App() {
         unique[0],
         [...unique, ...workspace.activities],
         workspace.sessions,
-        effectiveMaxHr(workspace.profile.maxHr, [...unique, ...workspace.activities]),
+        hrRefOf(workspace.profile, [...unique, ...workspace.activities]),
         readinessWith([...unique, ...workspace.activities])
       );
       const updatedGoals = applyActivitiesToGoals(workspace.goals, unique);
@@ -894,7 +893,7 @@ export function App() {
       newAct,
       [newAct, ...workspace.activities],
       workspace.sessions,
-      effectiveMaxHr(workspace.profile.maxHr, [newAct, ...workspace.activities]),
+      hrRefOf(workspace.profile, [newAct, ...workspace.activities]),
         readinessWith([newAct, ...workspace.activities])
     );
     const updatedGoals = applyActivitiesToGoals(workspace.goals, [newAct]);
@@ -1026,8 +1025,12 @@ export function App() {
       s.id !== sessionId ? s : s.status === 'completed' ? { ...s, status: 'planned' as const, feedback: undefined, rpe: undefined, pain: undefined } : { ...s, status: 'completed' as const, feedback, rpe: felt?.rpe, pain: felt?.pain }
     );
     const done = updated.find((s) => s.id === sessionId);
+    // Le ressenti va aussi sur la sortie de la séance (liée, sinon même jour et même sport) : charge de secours quand la FC manque
+    const linked = done && (workspace.activities.find((x) => x.id === done.completedActivityId)
+      ?? workspace.activities.find((x) => x.date.slice(0, 10) === done.date && x.sport === done.sport));
+    const rpe = done?.status === 'completed' ? done.rpe : undefined;
     const rec = done?.status === 'completed' ? feedbackProposal(done, updated, { userId: workspace.profile.id, style: workspace.profile.coachStyle, readiness: readiness ?? undefined }) : null;
-    setWorkspace((prev) => (prev ? { ...prev, sessions: updated, recommendations: rec ? [rec, ...prev.recommendations] : prev.recommendations } : prev));
+    setWorkspace((prev) => (prev ? { ...prev, sessions: updated, activities: linked ? prev.activities.map((x) => (x.id === linked.id ? { ...x, rpe } : x)) : prev.activities, recommendations: rec ? [rec, ...prev.recommendations] : prev.recommendations } : prev));
     if (canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, updated);
     if (feedback && feedback !== 'ok') {
       setImportBanner(
@@ -1237,7 +1240,7 @@ export function App() {
   // Accueil : profil de dénivelé et zones de FC de la dernière activité
   const lastAct = workspace.activities[0];
   const lastElevation = lastAct ? elevationSparkline(lastAct.points) : null;
-  const lastZoneSec = lastAct ? hrZoneSeconds(lastAct, effectiveMaxHr(workspace.profile.maxHr, workspace.activities)) : null;
+  const lastZoneSec = lastAct ? hrZoneSeconds(lastAct, hrRefOf(workspace.profile, workspace.activities)) : null;
   const lastZoneTotal = lastZoneSec ? Object.values(lastZoneSec).reduce((a, b) => a + b, 0) : 0;
   const lastZones = lastZoneSec && lastZoneTotal
     ? (['Z1', 'Z2', 'Z3', 'Z4', 'Z5'] as const).map((zone, i) => ({
@@ -1314,7 +1317,7 @@ export function App() {
   const analysisCtx: AnalysisContext = {
     activities: workspace.activities,
     sessions: workspace.sessions,
-    maxHr: effectiveMaxHr(workspace.profile.maxHr, workspace.activities),
+    maxHr: hrRefOf(workspace.profile, workspace.activities),
     coachStyle: workspace.profile.coachStyle,
     canAI: canSyncCloud(workspace.profile)
   };
@@ -1322,7 +1325,7 @@ export function App() {
   const chatInputs: ChatInputs = {
     activities: workspace.activities,
     sessions: workspace.sessions,
-    maxHr: analysisCtx.maxHr,
+    maxHr: hrMax(analysisCtx.maxHr), // vers Gemini : la FC max seule, jamais la FC de repos
     week: metrics,
     memory: memoryForAi(workspace.coachMemory),
     today: new Date().toISOString().slice(0, 10),
@@ -2208,7 +2211,7 @@ export function App() {
                   </>
                 ) : (() => {
                   const a = selectedActivity;
-                  const zones = hrZoneSeconds(a, effectiveMaxHr(workspace.profile.maxHr, workspace.activities));
+                  const zones = hrZoneSeconds(a, hrRefOf(workspace.profile, workspace.activities));
                   const items = [
                     a.avgHr && `FC moy ${a.avgHr} bpm`,
                     a.maxHr && `FC max ${a.maxHr} bpm`,
@@ -2336,7 +2339,7 @@ export function App() {
                 </div>
                 <FormeCurve history={history} />
                 <LoadDetails metrics={metrics} />
-                <MultisportPanel activities={workspace.activities} maxHr={effectiveMaxHr(workspace.profile.maxHr, workspace.activities)} />
+                <MultisportPanel activities={workspace.activities} maxHr={hrRefOf(workspace.profile, workspace.activities)} />
 
                 <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
                   <h3 className="text-sm font-semibold">
@@ -2418,7 +2421,7 @@ export function App() {
               </Suspense>
             ) : cartesMode === 'analyse' ? (
               <Suspense fallback={MAP_SKELETON}>
-                <AnalysisCockpit activities={workspace.activities} maxHr={effectiveMaxHr(workspace.profile.maxHr, workspace.activities)} pois={[...racePois, ...(workspace.pois ?? [])]} />
+                <AnalysisCockpit activities={workspace.activities} maxHr={hrRefOf(workspace.profile, workspace.activities)} pois={[...racePois, ...(workspace.pois ?? [])]} />
               </Suspense>
             ) : cartesMode === 'navigation' ? (
               <Suspense fallback={MAP_SKELETON}>
@@ -3140,7 +3143,7 @@ export function App() {
         <GpsRecorderPanel
           userId={workspace.profile.id}
           defaultSport={workspace.profile.primarySport}
-          maxHr={effectiveMaxHr(workspace.profile.maxHr, workspace.activities)}
+          maxHr={hrRefOf(workspace.profile, workspace.activities)}
           visible={activeTab === 'activites' && activitesSubView === 'gps'}
           onOpen={() => {
             setActiveTab('activites');
@@ -3163,6 +3166,14 @@ export function App() {
           position={(() => { const last = lastPosition(); const t = workspace.activities.find((a) => a.points.length > 0); return last ?? (t ? { lat: t.points[0].lat, lon: t.points[0].lon } : null); })()}
           onOpenActivity={(id) => { setShowSearch(false); setSelectedActivityId(id); setFicheOpen(true); setActiveTab('activites'); setActivitesSubView('historique'); }}
           onOpenGuide={(id) => { setShowSearch(false); setNavGuideId(id); setCartesMode('navigation'); setActiveTab('carte'); }}
+          onSummitGoal={(peak, gainM) => {
+            setShowSearch(false);
+            setProgTitle(`Objectif sommet : ${peak.name}`);
+            setProgGoalKm('');
+            setProgGoalDp(gainM ? String(gainM) : '');
+            setProgGpxMsg(gainM ? `Dénivelé repris de vos sorties vers ${peak.name} (médiane depuis votre départ le plus fréquent) : ${gainM} m. À corriger si votre itinéraire diffère.` : `Aucune de vos sorties ne mène à ${peak.name} : indiquez le dénivelé de l’itinéraire prévu.`);
+            setActiveTab('plan'); setPlanSubView('generateur');
+          }}
           onClose={() => setShowSearch(false)}
         />
       )}

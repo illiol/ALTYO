@@ -99,6 +99,7 @@ export interface ActivityRecord {
   trainingEffect?: number; // effet d'entraînement aérobie calculé par la montre (0-5, Garmin)
   anaerobicTrainingEffect?: number;
   trainingLoad: number;
+  rpe?: number; // effort ressenti (1-10) donné en validant la séance du jour : charge de secours sans FC ; reste sur l'appareil
   source: 'gpx' | 'tcx' | 'fit' | 'gps' | 'demo' | 'garmin' | 'strava' | 'polar' | 'coros' | 'suunto' | 'wahoo' | 'fitbit' | 'health_connect' | 'apple_health';
   hash: string;
   points: TrackPoint[];

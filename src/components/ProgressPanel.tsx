@@ -222,7 +222,7 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
         <div className={`${tile} flex items-center gap-4`}>
           <svg width="84" height="84" viewBox="0 0 84 84" role="img" aria-label={reg != null ? `Séances validées : ${stats.sessionsDone} sur ${stats.sessionsPlanned}` : 'Régularité indisponible'}>
             <circle cx="42" cy="42" r={R} fill="none" className="stroke-slate-800" strokeWidth="9" />
-            {reg != null && <circle cx="42" cy="42" r={R} fill="none" stroke="#00D2FF" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${(Math.min(100, reg) / 100) * C} ${C}`} transform="rotate(-90 42 42)" />}
+            {reg != null && <circle cx="42" cy="42" r={R} fill="none" stroke="rgb(var(--sky-500))" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${(Math.min(100, reg) / 100) * C} ${C}`} transform="rotate(-90 42 42)" />}
             <text x="42" y="47" textAnchor="middle" fontSize="16" fontWeight="600" className="fill-slate-100">{reg != null ? `${reg} %` : '—'}</text>
           </svg>
           <div className="text-xs space-y-1">
@@ -238,7 +238,7 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
               const v = shown.slice(0, -1).map((w) => w.doneElevationM) /* semaine en cours exclue : inachevée */, top = Math.max(1, ...v);
               const pts = v.map((y, k) => `${v.length > 1 ? 4 + (k * 192) / (v.length - 1) : 100} ${46 - (y / top) * 40}`);
               return <>
-                <path d={`M${pts.join(' L')}`} fill="none" stroke="#00D2FF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                <path d={`M${pts.join(' L')}`} fill="none" stroke="rgb(var(--sky-500))" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
               </>;
             })()}
           </svg>

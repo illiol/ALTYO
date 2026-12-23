@@ -20,7 +20,7 @@ export function BeraBlock({ position }: { position: { lat: number; lon: number }
   if (!res.massif) return null; // hors des massifs couverts : rien à afficher
   if (res.offSeason || !res.bulletin) return <p className="text-sm text-slate-400">Bulletin avalanche {res.massif.name} : pas de bulletin publié en ce moment (hors saison).</p>;
   const b = res.bulletin;
-  const badge = (r: number | null) => r ? <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-sm font-bold text-slate-950 tabular-nums" style={{ background: RISK_COLOR[r] }}>{r}</span> : null;
+  const badge = (r: number | null) => r ? <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-sm font-bold text-[#0B0F14] tabular-nums" style={{ background: RISK_COLOR[r] }}>{r}</span> : null;
   return (
     <div className="rounded-2xl bg-slate-950/60 border border-slate-800 p-3 space-y-1.5">
       <p className="text-xs uppercase tracking-wider text-slate-400">Bulletin avalanche · {b.massif || res.massif.name}</p>

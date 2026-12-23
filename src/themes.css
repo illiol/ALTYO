@@ -166,6 +166,166 @@
 :root[data-theme="balisage"] { color-scheme: light; }
 :root[data-theme="balisage"] :is(.rounded-3xl, .rounded-2xl, .rounded-xl) { border-radius: 6px; }
 
+:root[data-theme="courbes"] {
+  --slate-50: 14 33 25;
+  --slate-100: 20 39 30;
+  --slate-200: 28 47 38;
+  --slate-300: 39 59 49;
+  --slate-400: 53 73 62;
+  --slate-500: 70 90 78;
+  --slate-600: 166 174 167;
+  --slate-700: 201 207 200;
+  --slate-800: 225 228 222;
+  --slate-900: 248 250 244;
+  --slate-950: 230 236 225;
+  --sky-50: 39 37 23;
+  --sky-100: 64 41 21;
+  --sky-200: 97 46 18;
+  --sky-300: 130 51 15;
+  --sky-400: 154 54 13;
+  --sky-500: 179 58 11;
+  --sky-600: 163 56 12;
+  --sky-700: 197 120 86;
+  --sky-800: 207 156 129;
+  --sky-900: 215 183 161;
+  --sky-950: 222 209 193;
+  --emerald-50: 39 37 23;
+  --emerald-100: 64 41 21;
+  --emerald-200: 97 46 18;
+  --emerald-300: 130 51 15;
+  --emerald-400: 154 54 13;
+  --emerald-500: 179 58 11;
+  --emerald-600: 163 56 12;
+  --emerald-700: 197 120 86;
+  --emerald-800: 207 156 129;
+  --emerald-900: 215 183 161;
+  --emerald-950: 222 209 193;
+  --amber-50: 31 39 21;
+  --amber-100: 48 46 18;
+  --amber-200: 71 54 13;
+  --amber-300: 93 62 8;
+  --amber-400: 110 69 4;
+  --amber-500: 127 75 0;
+  --amber-600: 116 71 3;
+  --amber-700: 163 131 79;
+  --amber-800: 184 164 124;
+  --amber-900: 199 188 158;
+  --amber-950: 215 212 191;
+  --altyo-accent: 179 58 11;
+  --altyo-ok: 5 150 105;
+  --altyo-warn: 127 75 0;
+  --altyo-danger: 225 29 72;
+  --altyo-display: Onest, Inter, sans-serif;
+}
+:root[data-theme="courbes"] { color-scheme: light; }
+:root[data-theme="courbes"] .rounded-3xl { border-radius: 14px; }
+
+:root[data-theme="crepuscule"] {
+  --slate-50: 255 246 242;
+  --slate-100: 251 241 239;
+  --slate-200: 244 232 233;
+  --slate-300: 235 221 226;
+  --slate-400: 224 208 218;
+  --slate-500: 211 191 207;
+  --slate-600: 116 102 115;
+  --slate-700: 84 69 85;
+  --slate-800: 62 47 66;
+  --slate-900: 41 25 46;
+  --slate-950: 27 16 31;
+  --sky-50: 255 232 222;
+  --sky-100: 255 218 202;
+  --sky-200: 255 200 176;
+  --sky-300: 255 182 150;
+  --sky-400: 255 168 130;
+  --sky-500: 255 154 110;
+  --sky-600: 255 163 123;
+  --sky-700: 175 106 82;
+  --sky-800: 130 78 67;
+  --sky-900: 95 57 55;
+  --sky-950: 61 37 43;
+  --emerald-50: 255 232 222;
+  --emerald-100: 255 218 202;
+  --emerald-200: 255 200 176;
+  --emerald-300: 255 182 150;
+  --emerald-400: 255 168 130;
+  --emerald-500: 255 154 110;
+  --emerald-600: 255 163 123;
+  --emerald-700: 175 106 82;
+  --emerald-800: 130 78 67;
+  --emerald-900: 95 57 55;
+  --emerald-950: 61 37 43;
+  --amber-50: 255 241 224;
+  --amber-100: 255 235 206;
+  --amber-200: 255 228 182;
+  --amber-300: 255 221 158;
+  --amber-400: 255 215 140;
+  --amber-500: 255 210 122;
+  --amber-600: 255 214 134;
+  --amber-700: 175 142 90;
+  --amber-800: 130 103 72;
+  --amber-900: 95 74 58;
+  --amber-950: 61 45 45;
+  --altyo-accent: 255 154 110;
+  --altyo-ok: 16 185 129;
+  --altyo-warn: 255 210 122;
+  --altyo-danger: 244 63 94;
+  --altyo-display: 'Bricolage Grotesque', Inter, sans-serif;
+}
+:root[data-theme="crepuscule"] .rounded-3xl { border-radius: 26px; }
+
+:root[data-theme="crete"] {
+  --slate-50: 255 255 255;
+  --slate-100: 247 248 247;
+  --slate-200: 235 239 235;
+  --slate-300: 219 225 219;
+  --slate-400: 198 209 200;
+  --slate-500: 174 189 176;
+  --slate-600: 103 108 104;
+  --slate-700: 68 74 69;
+  --slate-800: 44 52 46;
+  --slate-900: 21 29 23;
+  --slate-950: 11 16 12;
+  --sky-50: 247 253 233;
+  --sky-100: 239 251 211;
+  --sky-200: 228 249 181;
+  --sky-300: 217 246 151;
+  --sky-400: 209 244 129;
+  --sky-500: 201 242 107;
+  --sky-600: 206 243 122;
+  --sky-700: 135 163 74;
+  --sky-800: 96 118 55;
+  --sky-900: 68 84 41;
+  --sky-950: 40 50 26;
+  --emerald-50: 247 253 233;
+  --emerald-100: 239 251 211;
+  --emerald-200: 228 249 181;
+  --emerald-300: 217 246 151;
+  --emerald-400: 209 244 129;
+  --emerald-500: 201 242 107;
+  --emerald-600: 206 243 122;
+  --emerald-700: 135 163 74;
+  --emerald-800: 96 118 55;
+  --emerald-900: 68 84 41;
+  --emerald-950: 40 50 26;
+  --amber-50: 255 246 226;
+  --amber-100: 255 238 197;
+  --amber-200: 255 226 158;
+  --amber-300: 255 214 119;
+  --amber-400: 255 206 90;
+  --amber-500: 255 197 61;
+  --amber-600: 255 203 80;
+  --amber-700: 170 134 44;
+  --amber-800: 121 97 34;
+  --amber-900: 84 70 27;
+  --amber-950: 48 43 19;
+  --altyo-accent: 201 242 107;
+  --altyo-ok: 16 185 129;
+  --altyo-warn: 255 197 61;
+  --altyo-danger: 244 63 94;
+  --altyo-display: Archivo, Inter, sans-serif;
+}
+:root[data-theme="crete"] .rounded-3xl { border-radius: 20px; }
+
 :root[data-theme="etatmajor"] {
   --slate-50: 42 33 24;
   --slate-100: 49 39 28;
@@ -273,6 +433,60 @@
 }
 :root[data-theme="jour"] { color-scheme: light; }
 
+:root[data-theme="maquette"] {
+  --slate-50: 11 18 32;
+  --slate-100: 17 25 40;
+  --slate-200: 27 36 53;
+  --slate-300: 39 50 69;
+  --slate-400: 55 67 89;
+  --slate-500: 74 88 114;
+  --slate-600: 170 172 177;
+  --slate-700: 206 208 210;
+  --slate-800: 231 231 233;
+  --slate-900: 255 255 255;
+  --slate-950: 228 234 241;
+  --sky-50: 37 25 29;
+  --sky-100: 63 32 26;
+  --sky-200: 98 41 22;
+  --sky-300: 132 50 18;
+  --sky-400: 158 57 15;
+  --sky-500: 184 64 12;
+  --sky-600: 167 59 14;
+  --sky-700: 199 124 92;
+  --sky-800: 208 158 138;
+  --sky-900: 215 183 172;
+  --sky-950: 221 209 207;
+  --emerald-50: 37 25 29;
+  --emerald-100: 63 32 26;
+  --emerald-200: 98 41 22;
+  --emerald-300: 132 50 18;
+  --emerald-400: 158 57 15;
+  --emerald-500: 184 64 12;
+  --emerald-600: 167 59 14;
+  --emerald-700: 199 124 92;
+  --emerald-800: 208 158 138;
+  --emerald-900: 215 183 172;
+  --emerald-950: 221 209 207;
+  --amber-50: 28 27 27;
+  --amber-100: 46 35 22;
+  --amber-200: 69 47 16;
+  --amber-300: 92 58 10;
+  --amber-400: 110 66 5;
+  --amber-500: 127 75 0;
+  --amber-600: 115 69 3;
+  --amber-700: 162 131 84;
+  --amber-800: 183 162 133;
+  --amber-900: 198 186 169;
+  --amber-950: 213 210 205;
+  --altyo-accent: 184 64 12;
+  --altyo-ok: 5 150 105;
+  --altyo-warn: 127 75 0;
+  --altyo-danger: 225 29 72;
+  --altyo-display: 'Instrument Sans', Inter, sans-serif;
+}
+:root[data-theme="maquette"] { color-scheme: light; }
+:root[data-theme="maquette"] .rounded-3xl { border-radius: 24px; }
+
 :root[data-theme="meleze"] {
   --slate-50: 243 231 215;
   --slate-100: 237 224 208;
@@ -324,3 +538,56 @@
   --altyo-danger: 244 63 94;
   --altyo-display: 'Fraunces', Georgia, serif;
 }
+
+:root[data-theme="sentier"] {
+  --slate-50: 241 244 237;
+  --slate-100: 234 238 231;
+  --slate-200: 223 230 221;
+  --slate-300: 209 218 208;
+  --slate-400: 191 204 192;
+  --slate-500: 169 187 172;
+  --slate-600: 97 108 100;
+  --slate-700: 64 76 68;
+  --slate-800: 42 55 47;
+  --slate-900: 20 34 26;
+  --slate-950: 15 26 20;
+  --sky-50: 232 242 219;
+  --sky-100: 224 239 202;
+  --sky-200: 213 236 178;
+  --sky-300: 201 233 154;
+  --sky-400: 193 230 137;
+  --sky-500: 184 228 119;
+  --sky-600: 190 230 131;
+  --sky-700: 125 157 84;
+  --sky-800: 91 117 65;
+  --sky-900: 66 87 50;
+  --sky-950: 40 56 35;
+  --emerald-50: 232 242 219;
+  --emerald-100: 224 239 202;
+  --emerald-200: 213 236 178;
+  --emerald-300: 201 233 154;
+  --emerald-400: 193 230 137;
+  --emerald-500: 184 228 119;
+  --emerald-600: 190 230 131;
+  --emerald-700: 125 157 84;
+  --emerald-800: 91 117 65;
+  --emerald-900: 66 87 50;
+  --emerald-950: 40 56 35;
+  --amber-50: 243 234 215;
+  --amber-100: 245 225 194;
+  --amber-200: 248 212 165;
+  --amber-300: 251 199 136;
+  --amber-400: 253 189 114;
+  --amber-500: 255 179 92;
+  --amber-600: 254 186 107;
+  --amber-700: 171 125 67;
+  --amber-800: 123 95 52;
+  --amber-900: 87 72 42;
+  --amber-950: 51 49 31;
+  --altyo-accent: 184 228 119;
+  --altyo-ok: 16 185 129;
+  --altyo-warn: 255 179 92;
+  --altyo-danger: 244 63 94;
+  --altyo-display: 'Hanken Grotesk', Inter, sans-serif;
+}
+:root[data-theme="sentier"] .rounded-3xl { border-radius: 22px; }

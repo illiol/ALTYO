@@ -21,10 +21,10 @@ export function TrackHero({ points, onReplay }: { points: TrackPoint[]; onReplay
   return (
     <div className="relative rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-[220px] bg-slate-950" role="img" aria-label="Tracé de la sortie">
-        <path d={prof.path} fill="none" stroke="#00D2FF" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
+        <path d={prof.path} fill="none" stroke="rgb(var(--sky-500))" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
         <circle cx={prof.xy[0][0]} cy={prof.xy[0][1]} r={5} fill="#3DDC97" />
         <circle cx={prof.xy[last][0]} cy={prof.xy[last][1]} r={5} fill="#EF4444" />
-        <circle cx={cx} cy={cy} r={7} fill="#fff" stroke="#00D2FF" strokeWidth={3} />
+        <circle cx={cx} cy={cy} r={7} fill="#fff" stroke="rgb(var(--sky-500))" strokeWidth={3} />
       </svg>
       <button type="button" onClick={onReplay} className="absolute left-3 top-3 px-3 min-h-[44px] rounded-full bg-altyo-orange hover:bg-altyo-gold text-slate-950 text-xs font-semibold flex items-center gap-1.5">
         <Play className="w-3.5 h-3.5" /> Replay 3D
@@ -40,7 +40,7 @@ export function TrackHero({ points, onReplay }: { points: TrackPoint[]; onReplay
         {prof.hasEle && (
           <svg viewBox={`0 0 ${W} ${PH}`} className="w-full h-12" preserveAspectRatio="none" aria-hidden="true">
             <path d={`${area} L${W} ${PH} L0 ${PH} Z`} fill="rgba(0,210,255,0.15)" />
-            <path d={area} fill="none" stroke="#00D2FF" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+            <path d={area} fill="none" stroke="rgb(var(--sky-500))" strokeWidth={2} vectorEffect="non-scaling-stroke" />
             <line x1={ex(idx)} x2={ex(idx)} y1={0} y2={PH} stroke="#fff" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
           </svg>
         )}

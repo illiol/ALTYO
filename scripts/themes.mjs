@@ -25,6 +25,7 @@ export function themeCss(id, t) {
   if (t.light) lines.push(`:root[data-theme="${id}"] { color-scheme: light; }`);
   if (t.radius) lines.push(`:root[data-theme="${id}"] :is(.rounded-3xl, .rounded-2xl, .rounded-xl) { border-radius: ${t.radius}; }`);
   if (t.italicTitles) lines.push(`:root[data-theme="${id}"] h1, :root[data-theme="${id}"] h2 { font-style: italic; }`);
+  for (const r of t.rules ?? []) lines.push(`:root[data-theme="${id}"] ${r}`);
   return lines.join('\n');
 }
 

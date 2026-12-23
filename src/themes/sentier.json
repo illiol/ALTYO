@@ -1,0 +1,1 @@
+{"label": "Sentier (vert forêt, relief)", "light": false, "bg": "#0F1A14", "surface": "#14221A", "text": "#F1F4ED", "muted": "#A9BBAC", "accent": "#B8E477", "warn": "#FFB35C", "display": "'Hanken Grotesk', Inter, sans-serif", "rules": [".rounded-3xl { border-radius: 22px; }"], "template": true}

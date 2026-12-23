@@ -1,0 +1,1 @@
+{"label": "Courbes (sauge, courbes de niveau)", "light": true, "bg": "#E6ECE1", "surface": "#F8FAF4", "text": "#0E2119", "muted": "#465A4E", "accent": "#B33A0B", "warn": "#7F4B00", "display": "Onest, Inter, sans-serif", "rules": [".rounded-3xl { border-radius: 14px; }"], "template": true}

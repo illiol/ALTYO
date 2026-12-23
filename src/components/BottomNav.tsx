@@ -1,6 +1,24 @@
 import React from 'react';
 import { Activity, Calendar, Home, Map as MapIcon } from 'lucide-react';
 import type { NavTab } from '../types/altyo';
+import { currentTemplate } from '../lib/theme';
+
+// Icônes « Crête » des templates (dessin original ALTYO) : trait, repère coloré, repère plein ou non
+const CRETE: Record<string, [string, string, boolean]> = {
+  accueil: ['M2 20l5.500-7 3.500 3.500L15.500 9 22 20', 'M7.500 3.500a2.700 2.700 0 1 0 .01 0z', true],
+  plan: ['M3 20.500h4.500V16H12v-4.500h4.500V7H21', 'M16.500 7V2.500l-4 1.600 4 1.500', false],
+  activites: ['M5 3.500h12.500a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5zM5 8H3M5 12H3M5 16H3', 'M8.300 14.800l2.600-4.600 2 2.700 1.300-1.700 2 3.600', false],
+  carte: ['M3.500 14.500c-2-5.500 1.500-10.500 6.500-11 4.500-.4 4.600 2.600 7.600 4s4.700 6 2.400 9.700-7.500 3.300-10.500 3-5.200-2.700-6-5.700zM7 13.800c-1.200-3.200.6-6.300 3.500-6.600s3.300 2 5 3.200 1.900 4.400-.7 5.700-6.800.9-7.800-2.300z', 'M8.900 13.900l2.400-3.900 2.500 3.900z', true]
+};
+function Icon({ tab, Std }: { tab: string; Std: React.ComponentType<React.SVGProps<SVGSVGElement>> }) {
+  if (!currentTemplate()) return <Std className="w-5 h-5" aria-hidden="true" />;
+  const [line, mark, solid] = CRETE[tab];
+  return (
+    <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={line} /><path d={mark} stroke="rgb(var(--sky-500))" fill={solid ? 'rgb(var(--sky-500))' : 'none'} strokeWidth={solid ? 0.4 : 1.8} />
+    </svg>
+  );
+}
 
 interface BottomNavProps {
   activeTab: NavTab;
@@ -27,12 +45,12 @@ export function BottomNav({
       <div className="max-w-5xl mx-auto grid grid-cols-5 gap-1 items-center">
         {/* Le coach fait partie d'Aujourd'hui : son écran garde cet onglet actif */}
         <button type="button" onClick={() => onSelectTab('accueil')} aria-current={activeTab === 'accueil' || activeTab === 'forme' ? 'page' : undefined} className={itemClass(activeTab === 'accueil' || activeTab === 'forme')}>
-          <Home className="w-5 h-5" aria-hidden="true" />
+          <Icon tab="accueil" Std={Home} />
           <span className="text-xs font-medium mt-0.5 truncate max-w-full">Aujourd’hui</span>
         </button>
 
         <button type="button" onClick={() => onSelectTab('plan')} aria-current={activeTab === 'plan' ? 'page' : undefined} className={itemClass(activeTab === 'plan')}>
-          <Calendar className="w-5 h-5" aria-hidden="true" />
+          <Icon tab="plan" Std={Calendar} />
           <span className="text-xs font-medium mt-0.5 truncate max-w-full">Plan</span>
         </button>
 
@@ -49,12 +67,12 @@ export function BottomNav({
         </div>
 
         <button type="button" onClick={() => onSelectTab('activites')} aria-current={activeTab === 'activites' ? 'page' : undefined} className={itemClass(activeTab === 'activites')}>
-          <Activity className="w-5 h-5" aria-hidden="true" />
+          <Icon tab="activites" Std={Activity} />
           <span className="text-xs font-medium mt-0.5 truncate max-w-full">Journal</span>
         </button>
 
         <button type="button" onClick={() => onSelectTab('carte')} aria-current={activeTab === 'carte' ? 'page' : undefined} className={itemClass(activeTab === 'carte')}>
-          <MapIcon className="w-5 h-5" aria-hidden="true" />
+          <Icon tab="carte" Std={MapIcon} />
           <span className="text-xs font-medium mt-0.5 truncate max-w-full">Carte</span>
         </button>
       </div>

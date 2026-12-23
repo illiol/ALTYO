@@ -136,6 +136,9 @@ import { AuthGate } from './components/AuthGate';
 import { ConsentScreen } from './components/ConsentScreen';
 import { SESSION_USER_KEY, hasConsent, recordConsent, deleteLocalUserData } from './lib/account';
 import { BottomNav } from './components/BottomNav';
+import { TemplateHero } from './components/TemplateHero';
+import { currentTemplate } from './lib/theme';
+import { weekHours } from './domain/weekRidge';
 // Chargées à la demande : MapLibre et les vues cartographiques ne pèsent pas sur l'ouverture de l'appli
 const HistoryMapView = lazy(() => import('./components/HistoryMapView').then((m) => ({ default: m.HistoryMapView })));
 const NavigationView = lazy(() => import('./components/NavigationView').then((m) => ({ default: m.NavigationView })));
@@ -1235,6 +1238,7 @@ export function App() {
   }
 
   const pendingRecs = workspace.recommendations.filter((r) => r.status === 'pending');
+  const startRecording = () => { haptic(); setActiveTab('activites'); setFicheOpen(false); setActivitesSubView('gps'); };
   const todayStr = localDay(); // date locale : en UTC, la journée changeait à 1 h du matin en hiver
   const agenda = splitAgenda(workspace.sessions, todayStr);
   // la plus proche dans le temps (la liste n'est pas triée à la source)
@@ -1435,13 +1439,19 @@ export function App() {
         {/* ==================== 1. ACCUEIL (COCKPIT DU JOUR) ==================== */}
         {activeTab === 'accueil' && (
           <div className="space-y-5">
-            {/* Salutation (thème Sommet) */}
+            {/* Salutation (thème Sommet), ou grande image de tête dans un template */}
+            {currentTemplate() ? (
+              <TemplateHero template={currentTemplate()!} date={new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
+                firstName={workspace.profile.fullName.split(' ')[0]} session={workspace.sessions.find((x) => x.date === todayStr && x.status === 'planned')}
+                weeks={weekHours(workspace.activities, workspace.sessions, todayStr)} onStart={startRecording} />
+            ) : (
             <div>
               <p className="text-xs uppercase tracking-wider text-slate-400">
                 {new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
               </p>
               <h1 className="text-2xl font-bold mt-0.5">Bonjour {workspace.profile.fullName.split(' ')[0]}</h1>
             </div>
+            )}
 
             {/* Votre semaine : phrase selon la charge (version B neutre ou C ton du coach, au choix dans Profil) */}
             {(() => {
@@ -1707,7 +1717,7 @@ export function App() {
                     {lastElevation && (
                       <svg width="100%" height="54" viewBox="0 0 320 54" preserveAspectRatio="none" aria-hidden="true">
                         <path d={lastElevation.area} fill="rgba(0, 212, 255, 0.14)" />
-                        <path d={lastElevation.line} fill="none" stroke="#00D2FF" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+                        <path d={lastElevation.line} fill="none" stroke="rgb(var(--sky-500))" strokeWidth="2" vectorEffect="non-scaling-stroke" />
                       </svg>
                     )}
                     <div className="grid grid-cols-4 gap-2 text-xs text-slate-400">
@@ -3189,12 +3199,7 @@ export function App() {
       <BottomNav
         activeTab={activeTab}
         onSelectTab={setActiveTab}
-        onStartRecording={() => {
-          haptic();
-          setActiveTab('activites');
-          setFicheOpen(false);
-          setActivitesSubView('gps');
-        }}
+        onStartRecording={startRecording}
       />
 
       {/* Feuille « + » : actions rapides */}

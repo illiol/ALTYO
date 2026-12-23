@@ -28,6 +28,11 @@ Mis à jour le 21 décembre 2026 · version 4.42.0 · lot 1 sur la branche `lot1
     sorties passées, départs habituels et dénivelé, conditions et bulletin avalanche, lien Géoportail) ;
   - la Carte s'ouvre sur Parcours ; le bouton « + » de la carte ne recouvre plus le contenu.
 
+- **Templates (branche `templates`, en validation)** : 5 habillages complets dans Moi > Paramètres > Apparence (Sentier, Courbes, Crépuscule, Maquette, Ligne de crête) :
+  palette et police de titres (`src/themes/*.json`), image de tête avec la séance du jour (`TemplateHero.tsx`), icônes « Crête » et barre flottante
+  (`BottomNav.tsx`, `index.css`). La crête est dessinée avec les heures réelles et prévues (`src/domain/weekRidge.ts`). Les thèmes existants ne changent pas,
+  Origine reste le thème par défaut. À vérifier sur téléphone : fluidité, barre de gestes Android.
+
 ## Reste à faire (prompt « ALTYO premium »)
 
 | Lot | Sujet | Déjà en place | Manque |

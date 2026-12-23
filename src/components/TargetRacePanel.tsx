@@ -12,7 +12,7 @@ function Profile({ race }: { race: TargetRace }) {
   const pts = race.profile.map((p) => `${((p.km / end) * 400).toFixed(1)},${(70 - ((p.ele - lo) / span) * 58).toFixed(1)}`).join(' ');
   return (
     <svg viewBox="0 0 400 76" className="w-full h-20 rounded-lg bg-slate-950" role="img" aria-label="Profil altimétrique de la course">
-      <polyline points={pts} fill="none" stroke="#00D2FF" strokeWidth="1.5" />
+      <polyline points={pts} fill="none" stroke="rgb(var(--sky-500))" strokeWidth="1.5" />
     </svg>
   );
 }

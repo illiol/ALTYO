@@ -21,3 +21,12 @@ La couche « Pentes de montagne » est celle de l'IGN (calculée à partir du RG
 40-45° et plus de 45° qui sont affichées. Les couleurs de la légende ALTYO (`SLOPE_CLASSES` dans `MapLayersSheet.tsx`)
 reprennent la légende Géoportail. **Elles n'ont pas pu être comparées à une vraie tuile dans l'environnement de travail
 (accès à data.geopf.fr bloqué) : à contrôler sur le téléphone, couche activée, sur une pente connue.**
+
+## Images et polices des templates
+
+| Élément | Origine | État |
+|---|---|---|
+| `sentier.webp`, `courbes.webp`, `maquette.webp` | Calculées pour ALTYO à partir du relief SRTM (NASA) seul, sans donnée OpenStreetMap ; secteur du Comapedrosa, purement décoratif | Libre |
+| `crepuscule.webp` | Photo Unsplash reprise d'un dépôt public (thème « lynx », `mountain-sunrise`) | **À vérifier avant publication** : retrouver l'auteur et la page Unsplash d'origine, sinon remplacer la photo |
+| Hanken Grotesk, Onest, Bricolage Grotesque, Instrument Sans, Archivo (`@fontsource`) | Polices OFL embarquées | Libre |
+| Icônes « Crête » | Dessin original ALTYO | Libre |

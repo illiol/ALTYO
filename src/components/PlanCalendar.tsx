@@ -33,7 +33,7 @@ function readView(): CalView {
 }
 
 const ZoneChip: React.FC<{ zone: PlannedSession['intensityZone']; done?: boolean }> = ({ zone, done }) => (
-  <span className="inline-block px-1.5 rounded-md text-xs font-semibold text-slate-950" style={{ background: ZONE_COLOR[zone] }}>
+  <span className="inline-block px-1.5 rounded-md text-xs font-semibold text-[#0B0F14]" style={{ background: ZONE_COLOR[zone] }}>
     {zone}{done ? ' ✓' : ''}
   </span>
 );

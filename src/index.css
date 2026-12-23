@@ -61,17 +61,17 @@ table td {
 :root[data-theme="soleil"] { color-scheme: light; }
 /* Plein soleil garde un accent cyan clair : texte foncé dessus. Les autres thèmes clairs ont un accent foncé : texte clair. */
 :root[data-theme="soleil"] .text-slate-950 { color: rgb(11 15 20); }
-:root:is([data-theme="soleil"],[data-theme="jour"],[data-theme="balisage"],[data-theme="etatmajor"]) .hover\:text-white:hover { color: rgb(var(--slate-50)); }
-:root:is([data-theme="soleil"],[data-theme="jour"],[data-theme="balisage"],[data-theme="etatmajor"]) h3.text-white { color: rgb(var(--slate-50)); }
+:root:is([data-theme="soleil"],[data-theme="jour"],[data-theme="balisage"],[data-theme="etatmajor"],[data-theme="courbes"],[data-theme="maquette"]) .hover\:text-white:hover { color: rgb(var(--slate-50)); }
+:root:is([data-theme="soleil"],[data-theme="jour"],[data-theme="balisage"],[data-theme="etatmajor"],[data-theme="courbes"],[data-theme="maquette"]) h3.text-white { color: rgb(var(--slate-50)); }
 :root:is([data-theme="soleil"],[data-theme="jour"],[data-theme="balisage"],[data-theme="etatmajor"]) header.sticky { background-color: rgb(11 15 20 / 0.96); border-color: #1B2638; }
 :root:is([data-theme="soleil"],[data-theme="jour"],[data-theme="balisage"],[data-theme="etatmajor"]) header.sticky .text-amber-300,
 :root:is([data-theme="soleil"],[data-theme="jour"],[data-theme="balisage"],[data-theme="etatmajor"]) header.sticky .text-amber-400 { color: #FFC266; }
 
 /* Couleurs fixes pensées pour un fond sombre : sur fond clair, le blanc devient la couleur du texte du thème
    (sauf sur un élément qui a son propre fond coloré, et dans l'en-tête qui reste sombre) et le rose clair devient un rose foncé. */
-:root:is([data-theme="soleil"],[data-theme="jour"],[data-theme="balisage"],[data-theme="etatmajor"]) .text-white:not([class*="bg-"]) { color: rgb(var(--slate-50)); }
+:root:is([data-theme="soleil"],[data-theme="jour"],[data-theme="balisage"],[data-theme="etatmajor"],[data-theme="courbes"],[data-theme="maquette"]) .text-white:not([class*="bg-"]) { color: rgb(var(--slate-50)); }
 :root:is([data-theme="soleil"],[data-theme="jour"],[data-theme="balisage"],[data-theme="etatmajor"]) header.sticky .text-white { color: #FFFFFF; }
-:root:is([data-theme="soleil"],[data-theme="jour"],[data-theme="balisage"],[data-theme="etatmajor"]) :is(.text-rose-200, .text-rose-300, .text-rose-400, .text-pink-400) { color: #BE123C; }
+:root:is([data-theme="soleil"],[data-theme="jour"],[data-theme="balisage"],[data-theme="etatmajor"],[data-theme="courbes"],[data-theme="maquette"]) :is(.text-rose-200, .text-rose-300, .text-rose-400, .text-pink-400) { color: #BE123C; }
 /* Plein soleil : les surfaces sont presque blanches, les bordures restent franches */
 :root[data-theme="soleil"] .border-slate-800 { border-color: rgb(var(--slate-700)); }
 
@@ -94,3 +94,19 @@ h1, h2, h3 { font-family: var(--altyo-display, 'Space Grotesk', Inter, system-ui
   outline: 2px solid rgb(var(--sky-400)) !important;
   outline-offset: 2px;
 }
+
+/* Templates (src/lib/theme.ts, TEMPLATES) : ce que la palette seule ne change pas. Les autres thèmes n'ont pas l'attribut. */
+:root[data-template] body { background-image: none; }
+:root[data-template] h1 { letter-spacing: -0.045em; }
+:root[data-template] :is(h2, h3) { letter-spacing: -0.025em; }
+:root[data-template] main .uppercase { text-transform: none; letter-spacing: 0; font-size: 0.875rem; }
+:root[data-template] header.sticky { background-color: rgb(var(--slate-950) / 0.86); border-color: transparent; }
+:root:is([data-theme="courbes"],[data-theme="maquette"]) header.sticky img[alt="ALTYO"] { filter: brightness(0) opacity(0.88); }
+/* Boutons en dégradé de la charte (cyan vers bleu) : la couleur du template */
+:root[data-template] .from-altyo-cyan { background-image: none; background-color: rgb(var(--sky-500)); color: rgb(var(--slate-950)); }
+:root[data-template] main .rounded-3xl { border-color: transparent; }
+:root[data-template] [data-bottom-nav] { left: 12px; right: 12px; max-width: 40rem; margin-inline: auto; bottom: calc(10px + var(--safe-bottom)); padding-bottom: 0.25rem; border: 0; border-radius: 26px; background-color: rgb(var(--slate-900) / 0.96); box-shadow: 0 10px 30px rgb(0 0 0 / 0.28); }
+/* Le contenu s'efface sous la barre flottante au lieu de ressortir dessous (z-index : sous la barre, z-30) */
+:root[data-template] #root::after { content: ''; position: fixed; inset: auto 0 0; height: calc(56px + var(--safe-bottom)); background: linear-gradient(transparent, rgb(var(--slate-950)) 55%); pointer-events: none; z-index: 29; }
+:root[data-template] [data-bottom-nav] .bg-rose-600 { background-color: rgb(var(--sky-500)); border-color: rgb(var(--slate-900)); box-shadow: none; }
+:root[data-template] [data-bottom-nav] .bg-rose-600 > span { background-color: rgb(var(--slate-950)); }

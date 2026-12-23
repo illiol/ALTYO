@@ -1,0 +1,1 @@
+{"label": "Maquette (bleu clair, relief 3D)", "light": true, "bg": "#E4EAF1", "surface": "#FFFFFF", "text": "#0B1220", "muted": "#4A5872", "accent": "#B8400C", "warn": "#7F4B00", "display": "'Instrument Sans', Inter, sans-serif", "rules": [".rounded-3xl { border-radius: 24px; }"], "template": true}

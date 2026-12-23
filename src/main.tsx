@@ -16,6 +16,12 @@ import '@fontsource/eb-garamond/latin-600-italic.css';
 import '@fontsource/space-grotesk/latin-ext-500.css';
 import '@fontsource/space-grotesk/latin-700.css';
 import '@fontsource/space-grotesk/latin-ext-700.css';
+// Titres des templates
+import '@fontsource/hanken-grotesk/latin-700.css';
+import '@fontsource/onest/latin-700.css';
+import '@fontsource/bricolage-grotesque/latin-700.css';
+import '@fontsource/instrument-sans/latin-700.css';
+import '@fontsource/archivo/latin-700.css';
 import './index.css';
 import { requestPersistentStorage } from './data/storage';
 import { initTheme } from './lib/theme';

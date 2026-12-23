@@ -11,7 +11,7 @@ export const TrackThumb: React.FC<{ points: ActivityRecord['points']; w?: number
   const d = useMemo(() => thumbPath(points, w, h), [points, w, h]);
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className={className ?? 'w-[62px] h-10 shrink-0 rounded-lg bg-slate-800/70'} role="img" aria-label={d ? 'Mini-tracé de la sortie' : 'Pas de trace GPS'}>
-      {d && <path d={d} fill="none" stroke="#00D2FF" strokeWidth={w > 100 ? 3 : 2.2} strokeLinecap="round" strokeLinejoin="round" />}
+      {d && <path d={d} fill="none" stroke="rgb(var(--sky-500))" strokeWidth={w > 100 ? 3 : 2.2} strokeLinecap="round" strokeLinejoin="round" />}
     </svg>
   );
 };

@@ -1,0 +1,1 @@
+{"label": "Crépuscule (prune, pêche)", "light": false, "bg": "#1B101F", "surface": "#29192E", "text": "#FFF6F2", "muted": "#D3BFCF", "accent": "#FF9A6E", "warn": "#FFD27A", "display": "'Bricolage Grotesque', Inter, sans-serif", "rules": [".rounded-3xl { border-radius: 26px; }"], "template": true}

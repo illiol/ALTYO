@@ -21,7 +21,9 @@ export const tileOf = (lon: number, lat: number, z: number): Tile => {
 };
 
 /**
- * Tuiles d'un couloir autour du tracé, du zoom `zmin` à `zmax` (aux grands zooms, la tuile voisine aussi : environ 1 km de chaque côté).
+ * Tuiles d'un couloir autour du tracé, du zoom `zmin` à `zmax` : la tuile traversée et ses voisines à chaque zoom, soit au moins une
+ * tuile de chaque côté (430 m au zoom 16 à nos latitudes, le double à chaque zoom en dessous). Sans les voisines, un tracé qui longe un
+ * bord de tuile laisse la moitié de l'écran vide.
  * Si le total dépasse `cap`, le zoom maximal baisse jusqu'à tenir ; `zmax` renvoyé est celui retenu.
  */
 export function planTiles(line: LonLat[], zmin: number, zmax: number, cap = MAX_TILES): { tiles: Tile[]; zmax: number } {
@@ -29,10 +31,9 @@ export function planTiles(line: LonLat[], zmin: number, zmax: number, cap = MAX_
   const byZoom = new Map<number, Map<string, Tile>>();
   for (let z = zmin; z <= zmax; z++) {
     const m = new Map<string, Tile>();
-    const r = z >= 15 ? 1 : 0;
     for (const [lon, lat] of pts) {
       const t = tileOf(lon, lat, z);
-      for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
         const n = 2 ** z, x = t.x + dx, y = t.y + dy;
         if (x >= 0 && y >= 0 && x < n && y < n) m.set(`${z}/${x}/${y}`, { z, x, y });
       }

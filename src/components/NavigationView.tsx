@@ -265,7 +265,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
     });
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: false, showCompass: false }), 'bottom-right');
-    map.on('error', (e: any) => { if (isBaseError(base, e?.sourceId)) setTileError(`Fond « ${BASE_LABEL[base]} » indisponible (réseau ou serveur). Essaie un autre fond${rasterOf(base) ? ' ou enregistre la zone pour le hors ligne' : ''}.`); });
+    map.on('error', (e: any) => { if (!isBaseError(base, e?.sourceId)) return; const c = map.getCenter(); if (coverageAt(loadZones().filter((z) => z.layer.startsWith(BASE_LABEL[base])), c.lng, c.lat) === 'here') setTileError(''); /* carte enregistrée ici : seules des tuiles du pourtour manquent */ else setTileError(`Fond « ${BASE_LABEL[base]} » indisponible (réseau ou serveur). Essaie un autre fond${rasterOf(base) ? ' ou enregistre la zone pour le hors ligne' : ''}.`); });
     map.on('click', (e) => { if (planningRef.current) plan.add([e.lngLat.lng, e.lngLat.lat]); });
     map.on('dragstart', (e: any) => { if (e?.originalEvent) setFollow(false); }); // je déplace la carte : elle cesse de me suivre
     map.on('rotate', () => setMapBearing(map.getBearing()));
@@ -363,7 +363,14 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
   }, [base, overlays, france]);
   const myZones = zones.filter((z) => z.guideId === guideId);
   const partialHere = zoneLayers && guide ? myZones.find((z) => z.id === `${guide.id}:${zoneLayers.key}` && zoneCoverage(z) < 1) : undefined;
-  const estMo = zoneLayers && guide ? Math.round((planTiles(guide.line as LonLat[], 11, zoneLayers.zmax, Math.floor(MAX_TILES / zoneLayers.templates.length)).tiles.length * zoneLayers.templates.length * AVG_TILE_KB) / 1024) : 0;
+  const routePlan = useMemo(() => (zoneLayers && guide ? planTiles(guide.line as LonLat[], 11, zoneLayers.zmax, Math.floor(MAX_TILES / zoneLayers.templates.length)) : null), [zoneLayers, guide]);
+  const estMo = routePlan && zoneLayers ? Math.round((routePlan.tiles.length * zoneLayers.templates.length * AVG_TILE_KB) / 1024) : 0;
+  // Cartes enregistrées avant l'élargissement du couloir : elles redeviennent « Partielle », avec « Compléter »
+  useEffect(() => {
+    const planned = routePlan && zoneLayers ? routePlan.tiles.length * zoneLayers.templates.length : 0;
+    const old = guide && zones.find((z) => z.id === `${guide.id}:${zoneLayers?.key}` && (z.planned ?? z.tiles) < planned);
+    if (old) { rememberZone({ ...old, planned }); setZones(loadZones()); }
+  }, [routePlan, zoneLayers, guide, zones]);
   const FREE_ZMIN = 11, FREE_ZUSEFUL = 14; // zone libre : en dessous du zoom 14 la carte n'aide pas à marcher
   const freePlan = useMemo(() => (zoneLayers && view ? planRect(view.bbox, FREE_ZMIN, zoneLayers.zmax, Math.floor(MAX_TILES / zoneLayers.templates.length)) : null), [zoneLayers, view]);
   const freeOk = !!freePlan && !freePlan.tooBig && freePlan.zmax >= FREE_ZUSEFUL;
@@ -396,8 +403,8 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
     finally { setDl(null); dlAbort.current = null; refreshZones(); }
   };
   const saveZone = () => {
-    if (!guide || !zoneLayers) return;
-    return runDownload({ id: `${guide.id}:${zoneLayers.key}`, guideId: guide.id, guideName: guide.name, bbox: bboxOf(guide.line as LonLat[]), plan: planTiles(guide.line as LonLat[], 11, zoneLayers.zmax, Math.floor(MAX_TILES / zoneLayers.templates.length)), estMo });
+    if (!guide || !zoneLayers || !routePlan) return;
+    return runDownload({ id: `${guide.id}:${zoneLayers.key}`, guideId: guide.id, guideName: guide.name, bbox: bboxOf(guide.line as LonLat[]), plan: routePlan, estMo });
   };
   const saveFreeZone = () => {
     if (!freePlan || !view || !freeOk || !zoneLayers) return;
@@ -625,7 +632,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
               )
             ) : <p className="text-slate-400">{france ? 'Ce fond ne peut pas être enregistré : choisis Plan, Photo, État-major ou Photos 1950-65 (IGN) dans « Couches ».' : 'Cartes hors ligne : fonds IGN, donc France seulement.'}</p>}
             {dlMsg && <p role="status" className="text-slate-300">{dlMsg}</p>}
-            <p className="text-slate-400">Un couloir d’environ 1 km autour du tracé, téléchargé une fois sur le réseau puis relu sans réseau. Tuiles IGN – Géoplateforme, rien n’est partagé.</p>
+            <p className="text-slate-400">Un couloir autour du tracé : au moins 400 m de chaque côté au zoom le plus fort, davantage en dézoomant. Téléchargé une fois sur le réseau, puis relu sans réseau. Tuiles IGN – Géoplateforme, rien n’est partagé.</p>
           </div>
 
           <label className="flex items-center gap-2 min-h-[44px] text-slate-200 text-sm"><input type="checkbox" checked={recordOn && !rec.active} disabled={rec.active} onChange={(e) => setRecordOn(e.target.checked)} className="w-5 h-5 accent-sky-500" /> {rec.active ? 'Un enregistrement est déjà en cours : il continue.' : 'Enregistrer ma sortie pendant la navigation'}</label>

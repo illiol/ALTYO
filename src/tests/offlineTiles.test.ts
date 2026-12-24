@@ -12,13 +12,20 @@ describe('tuiles hors ligne', () => {
     const t = tileOf(2.3522, 48.8566, 12); // Paris
     expect(t).toEqual({ z: 12, x: 2074, y: 1409 });
   });
-  it('couloir : tuiles autour du tracé, voisines seulement aux grands zooms, sans doublon', () => {
+  it('tracé le long d’un bord de tuile : les deux côtés sont gardés à chaque zoom (écran à moitié vide avant)', () => {
+    for (const x of [6.5038, 6.4996]) {
+      const { tiles } = planTiles([[x, 44.56], [x, 44.62]], 11, 16);
+      const has = (l: number, z: number) => tiles.some((t) => { const u = tileOf(l, 44.59, z); return t.z === z && t.x === u.x && t.y === u.y; });
+      for (let z = 11; z <= 16; z++) for (const side of [-1, 1]) expect(has(x + side * 0.005, z), `zoom ${z}`).toBe(true); // 400 m à l'est et à l'ouest
+    }
+  });
+  it('couloir : tuiles autour du tracé, sans doublon', () => {
     const { tiles, zmax } = planTiles([north(0), north(5000)], 12, 16);
     expect(zmax).toBe(16);
     expect(new Set(tiles.map((t) => `${t.z}/${t.x}/${t.y}`)).size).toBe(tiles.length);
     const z12 = tiles.filter((t) => t.z === 12), z16 = tiles.filter((t) => t.z === 16);
-    expect(z12.length).toBeLessThanOrEqual(2);
-    expect(z16.length).toBeGreaterThan(z12.length * 10);
+    expect(z12.length).toBeLessThanOrEqual(12);
+    expect(z16.length).toBeGreaterThan(z12.length);
     // chaque point du tracé est couvert à chaque zoom
     for (const m of [0, 1234, 5000]) {
       const [lon, lat] = north(m);

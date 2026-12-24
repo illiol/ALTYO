@@ -1,3 +1,4 @@
+import { pluriel } from '../lib/pluriel';
 import { getSecret, removeSecret, setSecret } from '../sync/secureStore';
 import { useEffect, useRef, useState } from 'react';
 import type { ActivityRecord, SportId } from '../types/altyo';
@@ -66,9 +67,9 @@ export function GarminPersonalPanel({ userId, primarySport, activities, onActivi
       });
       const res = r.activities.length ? onActivitiesImported(r.activities, { history: !last }) : { imported: 0, duplicates: 0 };
       if (!r.stopped) localStorage.setItem(lastStore, new Date().toISOString());
-      const text =
+      const text = pluriel(
         `Garmin : ${res.imported} séance(s) ajoutée(s)` + (r.skippedKnown + res.duplicates ? `, ${r.skippedKnown + res.duplicates} déjà présente(s)` : '') +
-        (r.failed ? `, ${r.failed} illisible(s)` : '') + '.' + (r.stopped ? ` Interrompu : ${r.stopped}` : '');
+        (r.failed ? `, ${r.failed} illisible(s)` : '') + '.') + (r.stopped ? ` Interrompu : ${r.stopped}` : '');
       setMsg(text); setResult(text); setDone(!r.stopped || res.imported > 0);
     } catch (e: any) {
       setMsg(friendly(e));

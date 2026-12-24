@@ -1,3 +1,4 @@
+import { pluriel } from '../lib/pluriel';
 import type { LoadSummary, Readiness, ReadinessState } from '../domain/loadEngine';
 import { HelpTip } from './HelpTip';
 
@@ -62,7 +63,7 @@ export function LoadDetails({ metrics }: { metrics: LoadSummary }) {
       {metrics.loadBasis === null && <p className="text-slate-400">Indisponible : aucune séance récente avec une charge calculable.</p>}
       {metrics.loadBasis === 'trimp' && (
         <p className="text-slate-400">
-          TRIMP (Edwards, par zones de FC) sur {metrics.loadUsed} séance(s) sur {metrics.loadTotal} des 42 derniers jours ; les séances sans FC sont exclues.
+          TRIMP (Edwards, par zones de FC) sur {pluriel(`${metrics.loadUsed} séance(s)`)} sur {metrics.loadTotal} des 42 derniers jours ; les séances sans FC sont exclues.
         </p>
       )}
       {metrics.loadBasis === 'estimee' && (

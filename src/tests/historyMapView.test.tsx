@@ -71,8 +71,8 @@ describe('Carte de l’historique (carte simulée)', () => {
     expect(m.layout['time-casing'].visibility).toBe('none');
     expect(m.layout['heat-casing'].visibility).toBe('visible');
     expect(m.fit).toHaveLength(1);
-    expect(el.textContent).toContain('3 sortie(s)');
-    expect(el.textContent).toContain('2 passage(s)'); // a et b sur le même chemin
+    expect(el.textContent).toContain('3 sorties');
+    expect(el.textContent).toContain('2 passages'); // a et b sur le même chemin
   });
 
   it('toucher une trace : surlignée, panneau glissant avec son profil ; à côté de toute trace : rien', async () => {
@@ -98,7 +98,7 @@ describe('Carte de l’historique (carte simulée)', () => {
     expect(m.layout['time-casing'].visibility).toBe('visible');
     expect(m.layout['heat-casing'].visibility).toBe('none');
     expect(m.sources.time.data.features).toHaveLength(3);
-    expect(q('[role=status]').textContent).toContain('2026-03-10 · 3 sortie(s) · 15 km');
+    expect(q('[role=status]').textContent).toContain('2026-03-10 · 3 sorties · 15 km');
   });
 
   it('curseur : le résumé et les filtres suivent la date choisie', async () => {
@@ -107,14 +107,14 @@ describe('Carte de l’historique (carte simulée)', () => {
     const r = q('input[type=range]') as HTMLInputElement;
     const first = Number(r.min);
     await setRange(first);
-    expect(q('[role=status]').textContent).toContain('1 sortie(s) · 5 km');
+    expect(q('[role=status]').textContent).toContain('1 sortie · 5 km');
     const m = last();
     expect(m.filters['time-casing']).toEqual(['<=', ['get', 'day'], first]);
     expect(m.filters['time-recent'][1]).toEqual(['<=', ['get', 'day'], first]);
     expect(m.filters['time-recent'][2]).toEqual(['>', ['get', 'day'], first - 30]);
     expect(m.filters['time-old'][2]).toEqual(['<=', ['get', 'day'], first - 30]);
     await setRange(Number(r.max));
-    expect(q('[role=status]').textContent).toContain('3 sortie(s) · 15 km');
+    expect(q('[role=status]').textContent).toContain('3 sorties · 15 km');
   });
 
   it('filtre année et sport : données et résumés recalculés, curseur remis à la fin', async () => {
@@ -124,7 +124,7 @@ describe('Carte de l’historique (carte simulée)', () => {
     expect(last().sources.time.data.features).toHaveLength(2);
     await setSelect('Sport', 'road_cycling');
     expect(last().sources.time.data.features).toHaveLength(1);
-    expect(el.textContent).toContain('1 sortie(s) · 5 km');
+    expect(el.textContent).toContain('1 sortie · 5 km');
     await setSelect('Année', '2025');
     expect(el.textContent).toContain('Aucune sortie avec trace GPS pour ce filtre');
     expect(q('canvas, .maplibregl-map')).toBeNull();
@@ -160,7 +160,7 @@ describe('Carte de l’historique (carte simulée)', () => {
       const r = q('input[type=range]') as HTMLInputElement;
       await act(async () => { button('Lecture').click(); });
       expect(button('Pause')).toBeTruthy();
-      expect(q('[role=status]').textContent).toMatch(/0 sortie\(s\)/); // début : avant la première sortie
+      expect(q('[role=status]').textContent).toMatch(/0 sortie /); // début : avant la première sortie
       let prev = -1, steps = 0;
       while (button('Pause') && steps < 400) {
         now += 50; steps++;
@@ -172,7 +172,7 @@ describe('Carte de l’historique (carte simulée)', () => {
       expect(steps).toBeLessThan(400);
       expect(button('Lecture')).toBeTruthy();
       expect(Number(r.value)).toBe(Number(r.max));
-      expect(q('[role=status]').textContent).toContain('3 sortie(s)');
+      expect(q('[role=status]').textContent).toContain('3 sorties');
     });
   });
 });

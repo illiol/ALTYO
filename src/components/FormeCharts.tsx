@@ -1,3 +1,4 @@
+import { pluriel } from '../lib/pluriel';
 import { fmtDateFr } from '../lib/agenda';
 import { projectForm, type FormHistory, type FormPoint } from '../domain/loadEngine';
 import { tsbVerdict, TONE_TEXT } from '../domain/formeVerdict';
@@ -19,13 +20,13 @@ export function FormeChart({ past, future = [], label }: { past: FormPoint[]; fu
   return (
     <div className="space-y-1">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="w-full h-28 rounded-xl bg-slate-950 border border-slate-800">
-        <polyline points={line('ctl', 0, split)} fill="none" stroke="#00D2FF" strokeWidth="2" strokeLinejoin="round" />
-        <polyline points={line('atl', 0, split)} fill="none" stroke="#FF9500" strokeWidth="2" strokeLinejoin="round" />
+        <polyline points={line('ctl', 0, split)} fill="none" stroke="rgb(var(--sky-400))" strokeWidth="2" strokeLinejoin="round" />
+        <polyline points={line('atl', 0, split)} fill="none" stroke="rgb(var(--amber-400))" strokeWidth="2" strokeLinejoin="round" />
         {future.length > 0 && (
           <>
-            <line x1={todayX} y1={PAD} x2={todayX} y2={H - PAD} stroke="#64748b" strokeWidth="1" strokeDasharray="2 3" />
-            <polyline points={line('ctl', split - 1, all.length)} fill="none" stroke="#00D2FF" strokeWidth="2" strokeDasharray="5 4" />
-            <polyline points={line('atl', split - 1, all.length)} fill="none" stroke="#FF9500" strokeWidth="2" strokeDasharray="5 4" />
+            <line x1={todayX} y1={PAD} x2={todayX} y2={H - PAD} stroke="rgb(var(--slate-500))" strokeWidth="1" strokeDasharray="2 3" />
+            <polyline points={line('ctl', split - 1, all.length)} fill="none" stroke="rgb(var(--sky-400))" strokeWidth="2" strokeDasharray="5 4" />
+            <polyline points={line('atl', split - 1, all.length)} fill="none" stroke="rgb(var(--amber-400))" strokeWidth="2" strokeDasharray="5 4" />
           </>
         )}
       </svg>
@@ -104,7 +105,7 @@ export function PlanForecast({ history, sessions, goalDate }: { history: FormHis
           {v.tone === 'warn' || v.tone === 'bad' ? 'Tu arriverais fatigué : l’affûtage prévu ne suffit peut-être pas.' : 'Tu arriverais reposé.'}
         </p>
       ) : (
-        <p className="text-sm text-amber-300">Trop tôt pour estimer : {history.historyDays} jour(s) d’historique, il en faut environ 28 pour que la fraîcheur soit fiable.</p>
+        <p className="text-sm text-amber-300">Trop tôt pour estimer : {pluriel(`${history.historyDays} jour(s)`)} d’historique, il en faut environ 28 pour que la fraîcheur soit fiable.</p>
       )}
       {!hasPlan && <p className="text-sm text-slate-400">Aucune séance prévue d’ici là : la projection suppose un repos complet.</p>}
     </section>

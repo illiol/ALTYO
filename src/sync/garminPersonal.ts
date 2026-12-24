@@ -1,6 +1,7 @@
 // Historique Garmin par la clé API personnelle de l'utilisateur (documentation officielle Garmin « Personal API », OAS3 1.0.0).
 // La clé reste sur ce téléphone : les appels vont du téléphone à Garmin, sans passer par aucun serveur ALTYO.
 // Usage personnel seulement (FAQ Garmin : « not intended for commercial applications serving multiple end users »).
+import { pluriel } from '../lib/pluriel';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import type { ActivityRecord, SportId } from '../types/altyo';
 import { HISTORY_MAX_POINTS, importActivityArchive } from '../lib/archiveImport';
@@ -99,7 +100,7 @@ export async function syncGarminPersonal(o: GarminPersonalOptions): Promise<Garm
         if (o.signal?.stopped) throw new Error('Import arrêté.');
         r.listed++;
         if (o.isKnown?.(toIso(it.startTimeGMT))) { r.skippedKnown++; continue; }
-        o.onProgress?.(`Garmin : ${r.listed} séance(s) parcourue(s), ${r.activities.length} nouvelle(s)…`);
+        o.onProgress?.(pluriel(`Garmin : ${r.listed} séance(s) parcourue(s), ${r.activities.length} nouvelle(s)…`));
         const file = await http({ url: `${GARMIN_PERSONAL_HOST}/download-service/files/activity/${it.activityId}`, headers: auth, binary: true });
         if (file.status < 200 || file.status > 299) { if (file.status === 429 || file.status === 401 || file.status === 403) throw bad(file.status); r.failed++; continue; }
         try {

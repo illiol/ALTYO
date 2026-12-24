@@ -374,7 +374,7 @@ export function generateMultiWeekProgram(params: {
   title: string;
   sport: TrainingProgram['sport'];
   level?: string;
-  experienceYears: number;
+  experienceYears?: number;
   goalDescription?: string;
   goalDistanceKm?: number;
   goalElevationGainM?: number;
@@ -386,7 +386,7 @@ export function generateMultiWeekProgram(params: {
   weeklyHours: number;
   weeklyDistanceKm?: number;
   availability?: TrainingProgram['availability'];
-  preferences: string;
+  preferences?: string;
   equipment?: string;
   constraints: string;
   limitations?: string;

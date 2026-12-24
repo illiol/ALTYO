@@ -4,6 +4,7 @@
 // Déterministe, sans IA : la situation vient des seuils du moteur de charge (ACWR 1,3 / 1,5, voir loadEngine.ts) et de l'objectif
 // d'heures du profil. Sans historique suffisant, la phrase le dit au lieu d'inventer un état de forme.
 // Testé par src/tests/homeSummary.test.ts.
+import { pluriel } from '../lib/pluriel';
 import type { CoachStyle, SportId } from '../types/altyo';
 import type { AdviceKind } from './coachAdvice';
 
@@ -98,7 +99,7 @@ const COACH: Record<Tone, Record<Exclude<HomeSituation, Alerte>, (f: HomeFacts) 
     regulier: () => 'Charge correcte. Pas de relâchement : on tient le plan.'
   },
   analytique: {
-    peu: (f) => `Historique de ${f.historyDays} jour(s) : trop court pour calculer l’évolution de ta charge (il en faut au moins 14).`,
+    peu: (f) => `Historique de ${pluriel(`${f.historyDays} jour(s)`)} : trop court pour calculer l’évolution de ta charge (il en faut au moins 14).`,
     surcharge: (f) => (f.acwr != null && f.acwr > 1.5 ? `Montée de charge à ${f.acwr} (seuil d’alerte 1,5) : récupération conseillée avant la prochaine séance dure.` : 'Ton ressenti du jour demande de la récupération avant la prochaine séance dure.'),
     objectif: (f) => `Volume de la semaine : ${h1(f.weekHours)} h pour un objectif de ${h1(f.targetHours)} h, soit ${Math.round((f.weekHours / f.targetHours) * 100)} %.`,
     prudence: (f) => (f.acwr != null && f.acwr > 1.3 ? `Montée de charge à ${f.acwr} : au-dessus de la zone habituelle (1,3), donc surveille la fatigue.` : 'Ton ressenti du jour appelle à la prudence : surveille la fatigue.'),

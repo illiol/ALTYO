@@ -55,7 +55,7 @@ describe('Assistant historique Garmin (clé personnelle)', () => {
     expect(imported).toHaveBeenCalledWith(expect.any(Array), { history: true });
     expect(localStorage.getItem('altyo_garmin_personal_last_u1')).toBeTruthy();
     await click('Suivant');
-    expect(el.textContent).toContain('2 séance(s) ajoutée(s)');
+    expect(el.textContent).toContain('2 séances ajoutées');
     await click('Terminer');
     expect(el.textContent).toContain('Clé enregistrée sur ce téléphone');
   });

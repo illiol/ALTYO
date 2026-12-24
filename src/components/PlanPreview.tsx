@@ -1,3 +1,4 @@
+import { pluriel } from '../lib/pluriel';
 import { useMemo } from 'react';
 import { fmtDateFr, phaseLabel } from '../lib/agenda';
 import { fmtHours } from '../domain/planCalendar';
@@ -18,12 +19,12 @@ export function PlanPreview({ title, sessions, sportLabel, onChange, onConfirm, 
       <div>
         <h2 className="text-base font-bold">Aperçu : {title}</h2>
         <p className="text-slate-400">
-          {sessions.length} séance(s) sur {weeks.length} semaine(s), {fmtHours(totalMin)} au total. Rien n’est enregistré tant que tu n’as pas validé.
+          {pluriel(`${sessions.length} séance(s) sur ${weeks.length} semaine(s)`)}, {fmtHours(totalMin)} au total. Rien n’est enregistré tant que tu n’as pas validé.
         </p>
       </div>
       {alerts.length > 0 && (
         <div role="alert" className="rounded-xl bg-amber-500/10 border border-amber-500/40 p-2.5 space-y-1 text-amber-200">
-          <div className="font-semibold">{alerts.length} point(s) à regarder avant de valider</div>
+          <div className="font-semibold">{pluriel(`${alerts.length} point(s)`)} à regarder avant de valider</div>
           <ul className="list-disc pl-4 space-y-0.5">{alerts.map((a, i) => <li key={i}>{fmtDateFr(a.week)} : {a.text}</li>)}</ul>
         </div>
       )}

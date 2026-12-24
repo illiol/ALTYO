@@ -1,3 +1,4 @@
+import { pluriel } from '../lib/pluriel';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ExternalLink, MapPin, Mountain, Route, Search, X } from 'lucide-react';
 import type { ActivityRecord } from '../types/altyo';
@@ -182,7 +183,7 @@ function MiniMap({ peak, visits }: { peak: Peak; visits: ActivityRecord[] }) {
   const x = (lon: number) => W / 2 + (lon - peak.lon) * kx * pxPerKm;
   const y = (lat: number) => H / 2 - (lat - peak.lat) * ky * pxPerKm;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto rounded-2xl bg-slate-950" role="img" aria-label={`${visits.length} trace(s) autour du sommet ${peak.name}`}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto rounded-2xl bg-slate-950" role="img" aria-label={`${pluriel(`${visits.length} trace(s)`)} autour du sommet ${peak.name}`}>
       {visits.map((a) => (
         <polyline key={a.id} fill="none" stroke="rgb(var(--sky-400))" strokeWidth={2} strokeOpacity={0.8} strokeLinejoin="round"
           points={a.points.filter((_, i) => i % 3 === 0).map((p) => `${x(p.lon).toFixed(1)},${y(p.lat).toFixed(1)}`).join(' ')} />

@@ -1,3 +1,4 @@
+import { pluriel } from '../lib/pluriel';
 import { useState } from 'react';
 import {
   MEMORY_KIND_LABEL, MEMORY_MAX_CHARS, MEMORY_MAX_ITEMS, addMemory, memoryForAi, removeMemory, updateMemory,
@@ -19,7 +20,7 @@ export function CoachMemoryPanel({ items, onChange }: { items: CoachMemoryItem[]
     <details className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-xs [&>*:not(summary)]:mt-3">
       <summary className="cursor-pointer text-sm font-bold flex items-center justify-between gap-2">
         <span>Mémoire du coach</span>
-        <span className="text-xs font-normal text-slate-400">{activeCount} active(s) sur {items.length}</span>
+        <span className="text-xs font-normal text-slate-400">{pluriel(`${activeCount} active(s)`)} sur {items.length}</span>
       </summary>
       <p className="text-slate-400">
         Préférences, contraintes, blessures ou consignes que le coach IA doit connaître. Tu gardes la main : chaque élément se modifie, se désactive ou se supprime.
@@ -28,7 +29,7 @@ export function CoachMemoryPanel({ items, onChange }: { items: CoachMemoryItem[]
       <p className="text-amber-300">
         {activeCount === 0
           ? 'Aucun élément actif : rien n’est ajouté à tes demandes au Coach Gemini.'
-          : `${activeCount} élément(s) actif(s) seront envoyés au Coach Gemini à chaque demande (blessures et douleurs comprises). Désactive ce que tu ne veux pas partager.`}
+          : `${pluriel(`${activeCount} élément(s) actif(s)`)} : envoi au Coach Gemini à chaque demande (blessures et douleurs comprises). Désactive ce que tu ne veux pas partager.`}
       </p>
       <ul className="space-y-2">
         {items.map((m) => (

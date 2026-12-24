@@ -1,6 +1,6 @@
 # ALTYO — État du projet
 
-Mis à jour le 24 décembre 2026 · version 4.42.0 · refonte UX sur la branche `refonte-ux` (partie de `templates`).
+Mis à jour le 24 décembre 2026 · version 4.42.0 · refonte UX sur la branche `refonte-ux`, corrections sur la branche `fiabilite` (partie de `refonte-ux`).
 
 ## Fait
 
@@ -41,6 +41,11 @@ Mis à jour le 24 décembre 2026 · version 4.42.0 · refonte UX sur la branche 
   - Journal : titre automatique remplacé par le sport, ligne jamais coupée ; Statistiques : valeurs en 26 px, tendance en pilule ;
   - Carte : une rangée d'onglets, la vue et le « + » passent sous la carte, boutons ronds de 48 px ; bandeau des séances sans trace GPS.
   À vérifier sur téléphone : lisibilité en plein soleil, fluidité, appui avec des gants.
+- **Fiabilité (branche `fiabilite`, à valider sur le téléphone)** :
+  - maquette 3D : plus d'écran vide sans trace GPS ; le relief attend la fin du mouvement de caméra (`enableTerrain`) ; vérifié avec un relief simulé, pas avec les vraies tuiles ;
+  - la file d'envoi survit à un stockage plein (copie en mémoire et IndexedDB) ; les séances illisibles de Garmin et Strava sont nommées ;
+  - pluriels accordés partout (`src/lib/pluriel.ts`, garde-fou `src/tests/pluriel.test.ts`) ;
+  - objectifs : l'échéance se choisit et s'affiche ; courbes et profils suivent les couleurs du thème ; icône du calendrier lisible sur fond sombre ; imports inutilisés retirés.
 
 ## Reste à faire (prompt « ALTYO premium »)
 

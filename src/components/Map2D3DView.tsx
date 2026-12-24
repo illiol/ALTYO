@@ -14,7 +14,7 @@ import {
 } from '../lib/replay3d';
 import { evaluateGhost, formatGap, gapMs } from '../lib/ghost';
 import { POI_LABEL, type PoiType, type PointOfInterest } from '../lib/mapLayers';
-import { BASE_LABEL, TILE_LAYERS, inFrance, isPlan, loadBaseChoice, rasterOf, resolveBase, saveBaseChoice, styleOf, type BaseChoice } from '../lib/basemaps';
+import { BASE_LABEL, inFrance, isPlan, loadBaseChoice, rasterOf, resolveBase, saveBaseChoice, styleOf, type BaseChoice } from '../lib/basemaps';
 import { GUIDE_ACCEPT, addGuide, buildGuide, type GuideRoute } from '../lib/guide';
 import { detectClimbs, kmMarks, summitIndex } from '../lib/trackInsights';
 import { TrackInsightsPanel } from './TrackInsightsPanel';

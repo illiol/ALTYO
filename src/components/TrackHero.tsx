@@ -39,7 +39,7 @@ export function TrackHero({ points, onReplay }: { points: TrackPoint[]; onReplay
         </div>
         {prof.hasEle && (
           <svg viewBox={`0 0 ${W} ${PH}`} className="w-full h-12" preserveAspectRatio="none" aria-hidden="true">
-            <path d={`${area} L${W} ${PH} L0 ${PH} Z`} fill="rgba(0,210,255,0.15)" />
+            <path d={`${area} L${W} ${PH} L0 ${PH} Z`} fill="rgb(var(--sky-500) / 0.15)" />
             <path d={area} fill="none" stroke="rgb(var(--sky-500))" strokeWidth={2} vectorEffect="non-scaling-stroke" />
             <line x1={ex(idx)} x2={ex(idx)} y1={0} y2={PH} stroke="#fff" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
           </svg>

@@ -31,13 +31,13 @@ export function ElevationProfile({ profile, cursorKm, height = 72, label = 'Prof
   return (
     <figure className="m-0">
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="w-full rounded-lg bg-slate-950/60" style={{ height, ...(onScrub ? { touchAction: 'none', cursor: 'crosshair' } : {}) }} {...(onScrub ? { onPointerDown: (e: PointerEvent<SVGSVGElement>) => { e.currentTarget.setPointerCapture(e.pointerId); move(e); }, onPointerMove: (e: PointerEvent<SVGSVGElement>) => { if (e.buttons || e.pointerType === 'mouse') move(e); } } : {})} role="img" aria-label={`${label} : de ${Math.round(lo)} à ${Math.round(hi)} m sur ${maxKm.toFixed(1).replace('.', ',')} km`}>
-        <polygon points={`0,${H} ${pts} ${W},${H}`} fill="rgba(56,189,248,0.18)" />
+        <polygon points={`0,${H} ${pts} ${W},${H}`} fill="rgb(var(--sky-500) / 0.18)" />
         {slopeColors
           ? profile.slice(1).map((p, i) => {
               const a = profile[i], b = profile[Math.min(profile.length - 1, i + 2)], d = (b.km - a.km) * 1000; // pente lissée sur deux segments
               return <line key={i} x1={x(a.km)} y1={y(a.ele)} x2={x(p.km)} y2={y(p.ele)} stroke={slopeBandColor(d > 0 ? ((b.ele - a.ele) / d) * 100 : 0)} strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />;
             })
-          : <polyline points={pts} fill="none" stroke="#38bdf8" strokeWidth="2" vectorEffect="non-scaling-stroke" />}
+          : <polyline points={pts} fill="none" stroke="rgb(var(--sky-400))" strokeWidth="2" vectorEffect="non-scaling-stroke" />}
         {onScrub && <line ref={scrub} y1="0" y2={H} stroke="#f472b6" strokeWidth="2" vectorEffect="non-scaling-stroke" visibility="hidden" />}
         {cx !== null && <>
           <rect x="0" y="0" width={cx} height={H} fill="rgba(148,163,184,0.12)" />

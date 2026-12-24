@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_REMINDER, planNotifications, readReminder, saveReminder, syncReminders, type ReminderSettings } from '../lib/dailyReminder';
 import { ReminderPanel } from '../components/ReminderPanel';
@@ -87,7 +87,7 @@ describe('Synchronisation avec le plugin', () => {
 describe('Panneaux', () => {
   it('rappel : désactivé et expliqué sur le web ; compte des rappels sur Android', () => {
     expect(renderToStaticMarkup(<ReminderPanel settings={S} status="indisponible" native={false} onChange={() => {}} />)).toContain('Android seulement');
-    expect(renderToStaticMarkup(<ReminderPanel settings={S} status={{ programmees: 3 }} native onChange={() => {}} />)).toContain('3 rappel(s) programmé(s)');
+    expect(renderToStaticMarkup(<ReminderPanel settings={S} status={{ programmees: 3 }} native onChange={() => {}} />)).toContain('3 rappels programmés');
     expect(renderToStaticMarkup(<ReminderPanel settings={S} status="refuse" native onChange={() => {}} />)).toContain('refusées');
   });
   it('bandeau de sauvegarde : visible seulement quand dû', () => {

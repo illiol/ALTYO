@@ -46,7 +46,7 @@ describe('Mémoire du coach', () => {
     const html0 = renderToStaticMarkup(<CoachMemoryPanel items={[]} onChange={() => {}} />);
     expect(html0).toContain('Aucun élément actif');
     let items = addMemory([], 'blessure', 'mollet gauche', NOW).items;
-    expect(renderToStaticMarkup(<CoachMemoryPanel items={items} onChange={() => {}} />)).toContain('1 élément(s) actif(s) seront envoyés');
+    expect(renderToStaticMarkup(<CoachMemoryPanel items={items} onChange={() => {}} />)).toContain('1 élément actif : envoi au Coach Gemini');
     items = updateMemory(items, items[0].id, { active: false }).items;
     const html1 = renderToStaticMarkup(<CoachMemoryPanel items={items} onChange={() => {}} />);
     expect(html1).toContain('Aucun élément actif');

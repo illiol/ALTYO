@@ -58,6 +58,8 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-24 | Journal : seuls les titres posés par l'import sont remplacés par le sport ; un titre écrit par l'utilisateur reste affiché | ne pas cacher ce qu'il a saisi | `activityTitle` dans `journal.ts` |
 | 2026-12-24 | Chiffres alignés sur les métriques seulement, pas sur les phrases | dans Inter, l'option élargit aussi les traits d'union | `index.css` |
 | 2026-12-24 | Accueil : quand le conseil du jour demande de lever le pied (montre non synchronisée, douleur, surcharge, reprise, dénivelé, prudence), il décide aussi de la phrase de « Ta semaine » et de la consigne sur la séance prévue. La douleur n'y est pas nommée et la reformulation par Gemini est retirée ce jour-là | les deux textes pouvaient se contredire | `homeSummary.ts`, `App.tsx` |
+| 2026-12-24 | Relief MapLibre activé seulement caméra immobile | `setTerrain` pendant une animation bloque définitivement le rendu (MapLibre 4.7.1) | `enableTerrain` dans `mapProtocol.ts` |
+| 2026-12-24 | Un programme n'enregistre plus « 3 ans d'expérience » ni « sorties longues le week-end » | ces valeurs étaient fixées par le code, sans que l'utilisateur les ait saisies ; les anciens programmes restent lisibles | `App.tsx`, `TrainingProgram` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 
 ## Questions ouvertes (à trancher avant le lot concerné)

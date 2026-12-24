@@ -39,7 +39,7 @@ describe('Ma forme en clair', () => {
   it('historique court (< 28 jours) : pas de verdict alarmiste, les chiffres restent visibles', async () => {
     await mount(M({ historyDays: 10, tsb: -50 }));
     expect(el.textContent).toContain('Trop tôt pour juger');
-    expect(el.textContent).toContain('10 jour(s) d’historique');
+    expect(el.textContent).toContain('10 jours d’historique');
     expect(el.textContent).not.toMatch(/Très fatigué|privilégie/);
     expect(el.textContent).toContain('-50');
   });

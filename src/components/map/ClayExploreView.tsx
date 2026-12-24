@@ -1,3 +1,4 @@
+import { pluriel } from '../../lib/pluriel';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ActivityRecord } from '../../types/altyo';
 import type { GuideRoute } from '../../lib/guide';
@@ -64,7 +65,7 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
       if (!found.length) return setPoiMsg('Aucun point nommé (waypoint) dans ce fichier. Les traces seules ne contiennent pas de points remarquables.');
       const r = mergePois(pois, found);
       onChangePois(r.list);
-      setPoiMsg(`${r.added} point(s) importé(s)${r.skipped ? `, ${r.skipped} déjà présent(s) ignoré(s)` : ''}${r.full ? `, ${r.full} refusé(s) : limite de ${POI_MAX} atteinte` : ''}.`);
+      setPoiMsg(pluriel(`${r.added} point(s) importé(s)${r.skipped ? `, ${r.skipped} déjà présent(s) ignoré(s)` : ''}${r.full ? `, ${r.full} refusé(s) : limite de ${POI_MAX} atteinte` : ''}.`));
     } catch (e: any) { setPoiMsg(e?.message ?? 'Import impossible.'); }
   };
 
@@ -131,7 +132,7 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
             ))}
           </ul>
         )}
-        {racePois.length > 0 && <p className="text-slate-400">{racePois.length} point(s) viennent des GPX de tes courses cibles (non modifiables ici).</p>}
+        {racePois.length > 0 && <p className="text-slate-400">{pluriel(`${racePois.length} point(s)`)} des GPX de tes courses cibles, à modifier avec la course.</p>}
       </section>
     </div>
   );

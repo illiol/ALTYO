@@ -1,3 +1,4 @@
+import { pluriel } from '../lib/pluriel';
 // Moteur de charge déterministe (aucune IA, aucune donnée inventée) : zones de FC, TRIMP, CTL/ATL/TSB, ACWR, monotonie,
 // et état de récupération à partir des seuls signaux réellement disponibles. Testé par src/tests/loadEngine.test.ts.
 import { ActivityRecord, PlannedSession, WellnessEntry } from '../types/altyo';
@@ -308,7 +309,7 @@ export function physioSignals(readings: PhysioReading[], now = Date.now()): { si
 
   const rhr = pick('restingHr', RHR_RANGE);
   if (!rhr.recent.length) missing.push('FC de repos : aucune mesure depuis 3 jours');
-  else if (rhr.base.length < BASELINE_MIN) missing.push(`FC de repos : ${rhr.base.length} mesure(s) sur ${BASELINE_MIN} nécessaires pour établir ta référence`);
+  else if (rhr.base.length < BASELINE_MIN) missing.push(pluriel(`FC de repos : ${rhr.base.length} mesure(s) sur ${BASELINE_MIN} nécessaires pour établir ta référence`));
   else {
     const cur = rhr.recent.reduce((s, v) => s + v, 0) / rhr.recent.length;
     const ref = median(rhr.base);
@@ -319,7 +320,7 @@ export function physioSignals(readings: PhysioReading[], now = Date.now()): { si
 
   const hrv = pick('hrvMs', HRV_RANGE);
   if (!hrv.recent.length) missing.push('HRV : aucune mesure depuis 3 jours');
-  else if (hrv.base.length < BASELINE_MIN) missing.push(`HRV : ${hrv.base.length} mesure(s) sur ${BASELINE_MIN} nécessaires pour établir ta référence`);
+  else if (hrv.base.length < BASELINE_MIN) missing.push(pluriel(`HRV : ${hrv.base.length} mesure(s) sur ${BASELINE_MIN} nécessaires pour établir ta référence`));
   else {
     const cur = hrv.recent.reduce((s, v) => s + v, 0) / hrv.recent.length;
     const ref = median(hrv.base);

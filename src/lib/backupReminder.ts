@@ -1,3 +1,5 @@
+import { pluriel } from './pluriel';
+
 // Rappel de sauvegarde : tout vit dans l'appareil, donc on rappelle d'exporter la sauvegarde JSON.
 // La date est celle du dernier export LANCÉ (le téléchargement ne permet pas de confirmer que le fichier a été rangé).
 // Testé par src/tests/backupReminder.test.ts.
@@ -23,4 +25,4 @@ export function backupStatus(state: BackupState, hasData: boolean, now = Date.no
 }
 
 export const backupText = (daysSince: number | null) =>
-  daysSince === null ? 'Aucune sauvegarde exportée depuis cet appareil.' : daysSince === 0 ? 'Dernière sauvegarde exportée aujourd’hui.' : `Dernière sauvegarde exportée il y a ${daysSince} jour(s).`;
+  daysSince === null ? 'Aucune sauvegarde exportée depuis cet appareil.' : daysSince === 0 ? 'Dernière sauvegarde exportée aujourd’hui.' : `Dernière sauvegarde exportée il y a ${pluriel(`${daysSince} jour(s)`)}.`;

@@ -145,14 +145,14 @@ export interface TrainingProgram {
   title: string;
   sport: SportId;
   level?: string;
-  experienceYears: number;
+  experienceYears?: number; // anciens programmes : valeur jamais saisie par l'utilisateur
   goalDescription: string;
   goalDate: string;
   daysPerWeek: number;
   weeklyHours: number;
   weeklyDistanceKm?: number; // si renseignée, elle pilote les durées (à l'allure de référence du sport)
   availability?: DaySlot[]; // créneaux exacts par jour ; absent : jours choisis par le générateur
-  preferences: string;
+  preferences?: string; // idem
   equipment?: string;
   constraints: string;
   limitations: string;

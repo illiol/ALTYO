@@ -1,3 +1,4 @@
+import { pluriel } from '../lib/pluriel';
 import { useMemo, useState } from 'react';
 import { Trophy } from 'lucide-react';
 import { ActivityRecord, PlannedSession, SportId } from '../types/altyo';
@@ -132,7 +133,7 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
         {current && (
           <>
             <p className="text-sm text-slate-400">
-              {current.count} activité(s) {getSportById(current.sport).label}
+              {pluriel(`${current.count} activité(s)`)} {getSportById(current.sport).label}
               {firstDay ? ` depuis le ${new Date(`${firstDay}T00:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}` : ''}
             </p>
             <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2">

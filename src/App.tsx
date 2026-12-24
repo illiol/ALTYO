@@ -1,36 +1,24 @@
+import { pluriel } from './lib/pluriel';
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Activity,
-  Award,
-  BarChart3,
   Bot,
-  Calendar,
   Check,
   CheckCircle2,
   ChevronRight,
-  Clock,
   Cloud,
   CloudOff,
   ArrowLeft,
   Download,
-  Dumbbell,
-  Flame,
-  HeartPulse,
-  Home,
   LogOut,
-  Map as MapIcon,
   Play,
   Plus,
-  RefreshCw,
   Shield,
-  Sliders,
   Sparkles,
   Target,
   Trash2,
   Upload,
   Search,
   User,
-  Watch,
   X
 } from 'lucide-react';
 import {
@@ -91,7 +79,7 @@ import type { GuideRoute } from './lib/guide';
 import type { DaySlot } from './types/altyo';
 import { homePhrase, sessionAdvice, type HomeVersion } from './domain/homeSummary';
 import { estimatedMaxHr } from './lib/bodyProfile';
-import { needsRef, paceMinPerKm, zoneTarget } from './lib/performance';
+import { needsRef, paceMinPerKm } from './lib/performance';
 import { ActivityList, TrackThumb } from './components/ActivityJournal';
 import { analyseRoute, parseRouteGpx } from './domain/targetRace';
 import { recentLevel, startGuard } from './domain/planLevel';
@@ -317,7 +305,6 @@ export function App() {
   // Program generator form
   const [progTitle, setProgTitle] = useState('Préparation Trail & Endurance');
   const [progSport, setProgSport] = useState<SportId>('trail');
-  const [progExpYears, setProgExpYears] = useState(3);
   const [progGoalKm, setProgGoalKm] = useState('');
   const [progGoalDp, setProgGoalDp] = useState('');
   const [progGpxMsg, setProgGpxMsg] = useState('');
@@ -331,7 +318,6 @@ export function App() {
   });
   const [progDays, setProgDays] = useState(4);
   const [progHours, setProgHours] = useState(6);
-  const [progPrefs, setProgPrefs] = useState('Sorties longues le week-end, côtes et renforcement');
   const [progKm, setProgKm] = useState(40);
   const [progSlots, setProgSlots] = useState<DaySlot[]>([]);
   const [progError, setProgError] = useState('');
@@ -342,7 +328,6 @@ export function App() {
   // Goal form
   const [newGoalTitle, setNewGoalTitle] = useState('');
   const [newGoalSport, setNewGoalSport] = useState<SportId>('trail');
-  const [newGoalCat, setNewGoalCat] = useState<GoalItem['category']>('distance');
   const [newGoalTarget, setNewGoalTarget] = useState(100);
   const [newGoalUnit, setNewGoalUnit] = useState('km');
   const [newGoalDeadline, setNewGoalDeadline] = useState(() => {
@@ -627,9 +612,9 @@ export function App() {
       setReplayActivityId(added[0].id);
     }
 
-    setImportBanner(
-      `${added.length} activité(s) importée(s)${skipped > 0 ? ` • ${skipped} doublon(s) détecté(s)${merge.replaced.length ? `, dont ${merge.replaced.length} remplacé(s) par une trace plus précise` : ''}` : ''}${failed.length ? ` • illisible(s) ou sans GPS : ${failed.join(', ')}` : ''}.`
-    );
+    setImportBanner(pluriel(
+      `${added.length} activité(s) importée(s)${skipped > 0 ? ` • ${skipped} doublon(s) détecté(s)${merge.replaced.length ? `, dont ${merge.replaced.length} remplacé(s) par une trace plus précise` : ''}` : ''}${failed.length ? ` • ${failed.length} illisible(s) ou sans GPS` : ''}`
+    ) + (failed.length ? ` : ${failed.join(', ')}.` : '.'));
     setTimeout(() => setImportBanner(''), 5000);
   };
 
@@ -677,11 +662,11 @@ export function App() {
     try {
       setStravaStatus('Import des activités Strava…');
       const { activities: acts, stopped, unreadable } = await fetchNewStravaActivities(profile.id, (n) =>
-        setStravaStatus(`Import Strava : ${n} activité(s)…`)
+        setStravaStatus(pluriel(`Import Strava : ${n} activité(s)…`))
       );
       // Un seul import groupé : les objectifs et recommandations sont calculés une fois sur l'ensemble
       const { imported, duplicates } = acts.length ? importActivitiesRef.current(acts) : { imported: 0, duplicates: 0 };
-      const summary = `${imported} nouvelle(s) activité(s)` + (duplicates ? `, ${duplicates} déjà présente(s)` : '');
+      const summary = pluriel(`${imported} nouvelle(s) activité(s)` + (duplicates ? `, ${duplicates} déjà présente(s)` : ''));
       if (stopped && /non connecté/i.test(stopped)) localStorage.removeItem(stravaConnectedKey(profile.id));
       setStravaStatus((stopped ? `Import Strava interrompu après ${summary}. ${stopped}` : `Strava synchronisé : ${summary}.`) + unreadableText(unreadable));
       if (unreadable) setImportBanner(`Strava :${unreadableText(unreadable)}`);
@@ -696,7 +681,7 @@ export function App() {
     try {
       setGarminStatus('Réception des séances Garmin…');
       const { imported, duplicates, stopped, unreadable } = await syncGarminInbox(profile.id, (acts) => importActivitiesRef.current(acts));
-      const summary = `${imported} nouvelle(s) séance(s)` + (duplicates ? `, ${duplicates} déjà présente(s)` : '');
+      const summary = pluriel(`${imported} nouvelle(s) séance(s)` + (duplicates ? `, ${duplicates} déjà présente(s)` : ''));
       if (stopped && /non connecté/i.test(stopped)) {
         localStorage.removeItem(garminConnectedKey(profile.id));
         setGarminConnected(false);
@@ -716,15 +701,15 @@ export function App() {
       const acts = await fetchHealthConnectActivities(profile.id, profile.primarySport);
       // Facultatif : un refus ou un échec n'affecte pas les séances ; le nombre de jours lus permet de vérifier sur le téléphone
       fetchHealthConnectBiometrics()
-        .then((r) => { setHcReadings(r); if (r.length) setHcStatus((st) => `${st} · FC de repos / HRV : ${r.length} jour(s) lu(s)`); })
+        .then((r) => { setHcReadings(r); if (r.length) setHcStatus((st) => `${st} · FC de repos / HRV : ${pluriel(`${r.length} jour(s) lu(s)`)}`); })
         .catch(() => {});
       const { imported, duplicates } = acts.length ? importActivitiesRef.current(acts) : { imported: 0, duplicates: 0 };
       const pending = acts.filter((a) => a.hcRoutePending).length;
-      setHcStatus(
+      setHcStatus(pluriel(
         `Health Connect synchronisé : ${imported} nouvelle(s) séance(s)` +
           (duplicates ? `, ${duplicates} déjà présente(s)` : '') +
           (pending ? `. ${pending} trace(s) GPS à autoriser : ouvre l’activité dans le Journal.` : '')
-      );
+      ));
     } catch (e: any) {
       setHcStatus(`Échec Health Connect : ${e?.message ?? e}`);
     }
@@ -781,7 +766,7 @@ export function App() {
       const r = await syncGarminPersonal({ key, userId: p.id, fallbackSport: p.primarySport, sinceDay: garminSinceDay(last), isKnown: knownStarts(activitiesRef.current) });
       const res = r.activities.length ? importActivitiesRef.current(r.activities) : { imported: 0 };
       if (!r.stopped) localStorage.setItem(garminPersonalLastStore(p.id), new Date().toISOString());
-      if (res.imported) { setImportBanner(`Garmin : ${res.imported} nouvelle(s) séance(s).`); setTimeout(() => setImportBanner(''), 5000); }
+      if (res.imported) { setImportBanner(pluriel(`Garmin : ${res.imported} nouvelle(s) séance(s).`)); setTimeout(() => setImportBanner(''), 5000); }
     } catch (e: any) {
       if (/refusé/.test(e?.message ?? '')) { setImportBanner(e.message); setTimeout(() => setImportBanner(''), 8000); }
     }
@@ -966,7 +951,6 @@ export function App() {
       userId: workspace.profile.id,
       title: progTitle,
       sport: progSport,
-      experienceYears: progExpYears,
       goalDistanceKm: Number(progGoalKm) > 0 ? Number(progGoalKm) : undefined,
       goalElevationGainM: Number(progGoalDp) > 0 ? Number(progGoalDp) : undefined,
       progression: progProgression,
@@ -977,7 +961,6 @@ export function App() {
       weeklyHours: pace ? Math.round(((progKm * pace) / 60) * 10) / 10 : progHours,
       weeklyDistanceKm: pace ? progKm : undefined,
       availability: progSlots.length ? progSlots : undefined,
-      preferences: progPrefs,
       constraints: progSlots.length ? describeSlots(progSlots) : 'Jours choisis par le générateur'
     });
 
@@ -1100,7 +1083,7 @@ export function App() {
     const g: GoalItem = {
       id: `goal_${Date.now()}`,
       userId: workspace.profile.id,
-      category: newGoalCat,
+      category: 'distance', // l'unité choisie décide de ce qui est compté (applyActivitiesToGoals)
       sport: newGoalSport,
       title: newGoalTitle.trim(),
       targetValue: Number(newGoalTarget) || 50,
@@ -1203,7 +1186,7 @@ export function App() {
     if (added.sessions) await pushSessionsToCloud(workspace.profile, merged.sessions.slice(workspace.sessions.length));
     const n = (k: keyof typeof added) => added[k] ?? 0;
     return Object.keys(added).length
-      ? `Importé : ${n('activities')} sortie(s), ${n('sessions')} séance(s), ${n('wellness')} jour(s) de journal, ${n('goals')} objectif(s). Le compte local reste intact sur ce téléphone.`
+      ? pluriel(`Importé : ${n('activities')} sortie(s), ${n('sessions')} séance(s), ${n('wellness')} jour(s) de journal, ${n('goals')} objectif(s). Le compte local reste intact sur ce téléphone.`)
       : 'Tout était déjà dans ce compte : rien à importer.';
   };
 
@@ -1269,7 +1252,7 @@ export function App() {
   const lastZoneSec = lastAct ? hrZoneSeconds(lastAct, hrRefOf(workspace.profile, workspace.activities)) : null;
   const lastZoneTotal = lastZoneSec ? Object.values(lastZoneSec).reduce((a, b) => a + b, 0) : 0;
   const lastZones = lastZoneSec && lastZoneTotal
-    ? (['Z1', 'Z2', 'Z3', 'Z4', 'Z5'] as const).map((zone, i) => ({
+    ? (['Z1', 'Z2', 'Z3', 'Z4', 'Z5'] as const).map((zone) => ({
         zone,
         min: Math.round(lastZoneSec[zone] / 60),
         pct: (lastZoneSec[zone] / lastZoneTotal) * 100,
@@ -1715,7 +1698,7 @@ export function App() {
                     </div>
                     {lastElevation && (
                       <svg width="100%" height="54" viewBox="0 0 320 54" preserveAspectRatio="none" aria-hidden="true">
-                        <path d={lastElevation.area} fill="rgba(0, 212, 255, 0.14)" />
+                        <path d={lastElevation.area} fill="rgb(var(--sky-500) / 0.14)" />
                         <path d={lastElevation.line} fill="none" stroke="rgb(var(--sky-500))" strokeWidth="2" vectorEffect="non-scaling-stroke" />
                       </svg>
                     )}
@@ -1872,7 +1855,7 @@ export function App() {
                     {agenda.past.length > 0 && (
                       <details className="pt-1">
                         <summary className="cursor-pointer text-xs text-slate-400 py-2 min-h-[44px] flex items-center">
-                          Séances passées ({agenda.past.length}{agenda.missed ? `, dont ${agenda.missed} non validée(s)` : ''})
+                          Séances passées ({agenda.past.length}{agenda.missed ? pluriel(`, dont ${agenda.missed} non validée(s)`) : ''})
                         </summary>
                         <div className="space-y-2.5 pt-2">{agenda.past.map(renderPlanned)}</div>
                       </details>
@@ -2081,8 +2064,8 @@ export function App() {
                   })}
                   {progSlots.length > 0 && (
                     <p className="text-slate-400">
-                      {progSlots.length} créneau(x), {totalSlotHours(progSlots)} h disponibles par semaine
-                      {progSlots.length < progDays ? ` : le plan aura ${progSlots.length} séance(s) par semaine, pas ${progDays}` : ''}.
+                      {pluriel(`${progSlots.length} créneau(x)`)}, {totalSlotHours(progSlots).toLocaleString('fr-FR')} h disponibles par semaine
+                      {progSlots.length < progDays ? pluriel(` : le plan aura ${progSlots.length} séance(s) par semaine, pas ${progDays}`) : ''}.
                     </p>
                   )}
                   {progError && <p role="alert" className="text-amber-300">{progError}</p>}
@@ -2999,6 +2982,10 @@ export function App() {
                       </select>
                     </div>
                   </div>
+                  <label className="block space-y-1">
+                    <span className="text-slate-400">Échéance</span>
+                    <input type="date" required value={newGoalDeadline} onChange={(e) => setNewGoalDeadline(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800" />
+                  </label>
                   <button
                     type="submit"
                     className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-semibold"
@@ -3026,6 +3013,7 @@ export function App() {
                             <div className="flex justify-between items-center">
                               <span className="font-medium">
                                 {g.title} ({getSportById(g.sport).label})
+                                {g.deadline && <span className="block font-normal text-slate-400">{g.category === 'competition' ? 'le' : 'avant le'} {fullDate(g.deadline)}</span>}
                               </span>
                               <div className="flex items-center gap-2">
                                 <span className="tabular-nums text-slate-400">

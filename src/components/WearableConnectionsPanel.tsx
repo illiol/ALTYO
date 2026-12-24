@@ -1,3 +1,4 @@
+import { pluriel } from '../lib/pluriel';
 import React, { useRef, useState } from 'react';
 import {
   Watch,
@@ -246,16 +247,16 @@ export const WearableConnectionsPanel: React.FC<Props> = ({
     try {
       setArchiveStatus(`Lecture de ${zip.name}…`);
       const r = await importActivityArchive(zip, userId, primarySport, (p) =>
-        setArchiveStatus(`Lecture de l’export : ${p.filesRead} fichier(s) lu(s), ${p.activities.length} séance(s) trouvée(s)…`)
+        setArchiveStatus(pluriel(`Lecture de l’export : ${p.filesRead} fichier(s) lu(s), ${p.activities.length} séance(s) trouvée(s)…`))
       );
       r.activities.forEach(tagSource);
       const res = onActivitiesImported ? onActivitiesImported(r.activities, { history: true }) : { imported: 0, duplicates: 0 };
-      const msg =
+      const msg = pluriel(
         `Export importé : ${res.imported} séance(s) ajoutée(s)` +
         (res.duplicates ? `, ${res.duplicates} déjà présente(s)` : '') +
         (r.notActivities ? `, ${r.notActivities} fichier(s) sans séance ignoré(s)` : '') +
         (r.failed ? `, ${r.failed} fichier(s) illisible(s)` : '') +
-        '.';
+        '.');
       setArchiveStatus(msg);
       addLog(activeBrand.name, msg, res.imported, res.duplicates);
     } catch (err: any) {
@@ -288,14 +289,14 @@ export const WearableConnectionsPanel: React.FC<Props> = ({
       const res = onActivitiesImported(parsedList);
       addLog(
         activeBrand.name,
-        `${res.imported} activité(s) importée(s)${res.duplicates > 0 ? `, ${res.duplicates} doublon(s) ignoré(s)` : ''}.`,
+        pluriel(`${res.imported} activité(s) importée(s)${res.duplicates > 0 ? `, ${res.duplicates} doublon(s) ignoré(s)` : ''}.`),
         res.imported,
         res.duplicates
       );
     } else {
       addLog(
         activeBrand.name,
-        `${files.length} fichier(s) GPX/TCX/FIT transmis au moteur d’analyse ALTYO.`,
+        pluriel(`${files.length} fichier(s) GPX/TCX/FIT transmis au moteur d’analyse ALTYO.`),
         files.length
       );
     }
@@ -524,7 +525,7 @@ export const WearableConnectionsPanel: React.FC<Props> = ({
                   <strong className="text-emerald-300">[{l.timestamp}] {l.provider} :</strong> {l.details}
                 </span>
                 {l.importedCount > 0 && (
-                  <span className="text-emerald-400 font-medium shrink-0">+{l.importedCount} activité(s)</span>
+                  <span className="text-emerald-400 font-medium shrink-0">{pluriel(`+${l.importedCount} activité(s)`)}</span>
                 )}
               </div>
             ))}

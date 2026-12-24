@@ -1,3 +1,4 @@
+import { pluriel } from '../lib/pluriel';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import type { ActivityRecord, SportId } from '../types/altyo';
@@ -204,7 +205,7 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
           <p className="text-slate-400">Aucune sortie avec trace GPS pour ce filtre.</p>
         ) : mode === 'chaleur' && heat ? (
           <div className="space-y-1">
-            <p className="text-slate-300">{heat.used} sortie(s) · jusqu’à {heat.maxPasses} passage(s) au même endroit.</p>
+            <p className="text-slate-300">{pluriel(`${heat.used} sortie(s) · jusqu’à ${heat.maxPasses} passage(s) au même endroit.`)}</p>
             <p className="flex flex-wrap items-center gap-3 text-slate-400">
               Légende :
               {[['#0072FF', '1 passage'], ['#00D2FF', '2'], ['#FF9500', '3 à 5'], ['#FF6B00', '6 et plus']].map(([c, t]) => (
@@ -219,7 +220,7 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
               <button type="button" onClick={togglePlay} disabled={timeline.lastDay <= timeline.firstDay} className="px-3 py-1.5 rounded-lg border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold disabled:opacity-40">{playing ? 'Pause' : 'Lecture'}</button>
               <input type="range" aria-label="Date" className="flex-1" min={timeline.firstDay} max={timeline.lastDay} step={1} value={Math.min(timeline.lastDay, Math.max(timeline.firstDay, Math.round(cursor)))} disabled={timeline.lastDay <= timeline.firstDay} onChange={(e) => { setPlaying(false); setCursor(Number(e.target.value)); }} />
             </div>
-            <p className="text-slate-300" role="status">{summaryAt(timeline, Math.round(cursor)).label} · {summary.count} sortie(s) · {summary.km} km · +{summary.gainM} m cumulés. En rouge : les {RECENT_DAYS} derniers jours ; en bleu : les plus anciennes.</p>
+            <p className="text-slate-300" role="status">{summaryAt(timeline, Math.round(cursor)).label} · {pluriel(`${summary.count} sortie(s)`)} · {summary.km} km · +{summary.gainM} m cumulés. En rouge : les {RECENT_DAYS} derniers jours ; en bleu : les plus anciennes.</p>
           </div>
         )}
         {hasData && <p className="text-slate-400">Touche une trace pour voir son profil.</p>}

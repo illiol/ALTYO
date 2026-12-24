@@ -1,6 +1,7 @@
+import { pluriel } from '../lib/pluriel';
 import { SegmentedTabs } from './SegmentedTabs';
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { fmtDateFr, phaseLabel } from '../lib/agenda';
 import { planBOf } from '../lib/planB';
 import {
@@ -71,7 +72,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
         key={date}
         type="button"
         onClick={() => pick(date)}
-        aria-label={`${label} : ${list.length ? `${list.length} séance(s)` : 'aucune séance'}`}
+        aria-label={`${label} : ${list.length ? pluriel(`${list.length} séance(s)`) : 'aucune séance'}`}
         aria-pressed={selected === date}
         className={`min-h-[44px] rounded-lg py-1 text-xs tabular-nums flex flex-col items-center justify-start gap-0.5 transition ${
           selected === date ? 'bg-sky-500/[0.14] ring-1 ring-sky-500 text-sky-400 font-semibold' : 'bg-slate-900 text-slate-200 hover:bg-slate-800'
@@ -182,7 +183,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
               <div className="text-xs text-slate-400">
                 {subtitle.count === 0
                   ? 'Aucune séance'
-                  : `${subtitle.count} séance(s) · ${fmtHours(subtitle.plannedMin)} prévues${subtitle.doneCount ? ` · ${fmtHours(subtitle.doneMin)} validées` : ''}`}
+                  : `${pluriel(`${subtitle.count} séance(s)`)} · ${fmtHours(subtitle.plannedMin)} prévues${subtitle.doneCount ? ` · ${fmtHours(subtitle.doneMin)} validées` : ''}`}
               </div>
             )}
             {view === 'annee' && goalFuture && <div className="text-xs text-slate-400">Objectif le {new Date(`${goalFuture}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</div>}
@@ -239,7 +240,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
               <button
                 key={m.start}
                 type="button"
-                aria-label={`${monthLabel(m.start)} : ${m.count ? `${m.count} séance(s), ${fmtHours(m.plannedMin)}` : 'rien de planifié'}`}
+                aria-label={`${monthLabel(m.start)} : ${m.count ? `${pluriel(`${m.count} séance(s)`)}, ${fmtHours(m.plannedMin)}` : 'rien de planifié'}`}
                 onClick={() => { setAnchor(m.start); setView('mois'); }}
                 className="w-full min-h-[44px] grid grid-cols-[44px_1fr_56px] items-center gap-2 border-b border-slate-800 last:border-0 text-left"
               >

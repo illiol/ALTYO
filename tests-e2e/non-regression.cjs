@@ -236,7 +236,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     fs.writeFileSync(zip, zipSync({ 'DI_CONNECT/DI-Connect-Uploaded-Files/UploadedFiles_0-_Part1.zip': [inner, { level: 0 }] }));
     await tab('Profil'); await sub('Montres & Apps');
     await p.locator('input[type=file][accept*="zip"]').first().setInputFiles(zip); await p.waitForTimeout(1500);
-    assert((await text()).includes('Export importé : 1 séance(s) ajoutée(s), 1 déjà présente(s)'), 'bilan d’import absent ou faux');
+    assert((await text()).includes('Export importé : 1 séance ajoutée, 1 déjà présente'), 'bilan d’import absent ou faux');
     await tab('Activités'); await sub('Historique'); await p.waitForTimeout(300);
     assert((await text()).includes('Trail & Ultra-trail du 01/06/2025'), 'séance de l’export absente du journal');
   });

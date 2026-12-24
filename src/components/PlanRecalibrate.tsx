@@ -13,7 +13,7 @@ export function PlanRecalibrate({ sessions, today, onApply }: { sessions: Planne
   return (
     <section aria-label="Recaler mon plan" className="rounded-2xl bg-amber-500/10 border border-amber-500/40 p-3 space-y-2 text-xs">
       <p className="text-amber-200">
-        {rec.missed.length} séance(s) prévue(s) ces 7 derniers jours n’ont pas été faites.
+        {rec.missed.length > 1 ? `${rec.missed.length} séances prévues ces 7 derniers jours n’ont pas été faites.` : '1 séance prévue ces 7 derniers jours n’a pas été faite.'}
         {rec.mode === 'lighten' ? ' Le plus sain est de ne pas les rattraper et d’alléger la semaine qui vient.' : ' On peut les replacer sur les prochains jours libres.'}
       </p>
       {!open ? (

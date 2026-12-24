@@ -120,7 +120,7 @@ describe('FC de repos et HRV (référence personnelle)', () => {
   it('référence insuffisante ou mesure absente : pas de verdict, raison indiquée', () => {
     const r = readinessOf(ok, undefined, NOW, [...base.slice(0, 3), { date: dayStr(0), restingHr: 70 }]);
     expect(r.state).toBe('normal');
-    expect(r.missing).toContain('FC de repos : 3 mesure(s) sur 7 nécessaires pour établir ta référence');
+    expect(r.missing).toContain('FC de repos : 3 mesures sur 7 nécessaires pour établir ta référence');
     expect(r.missing).toContain('HRV : aucune mesure depuis 3 jours');
   });
   it('valeurs aberrantes ignorées (saisie erronée)', () => {

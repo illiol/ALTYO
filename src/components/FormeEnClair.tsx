@@ -1,3 +1,4 @@
+import { pluriel } from '../lib/pluriel';
 import { useState } from 'react';
 import type { LoadSummary } from '../domain/loadEngine';
 import { GLOSSARY, TONE_TEXT, acwrVerdict, tsbVerdict } from '../domain/formeVerdict';
@@ -51,7 +52,7 @@ export function FormeEnClair({ metrics }: { metrics: LoadSummary }) {
         ) : short ? (
           <>
             <p className="font-display text-xl font-bold text-slate-200">Trop tôt pour juger</p>
-            <p className="text-sm text-slate-300 leading-relaxed">Il faut environ 4 semaines de séances pour que la forme et la fraîcheur soient fiables : {metrics.historyDays} jour(s) d’historique pour l’instant. Les chiffres ci-dessous se précisent avec le temps.</p>
+            <p className="text-sm text-slate-300 leading-relaxed">Il faut environ 4 semaines de séances pour que la forme et la fraîcheur soient fiables : {pluriel(`${metrics.historyDays} jour(s)`)} d’historique pour l’instant. Les chiffres ci-dessous se précisent avec le temps.</p>
           </>
         ) : (
           <p className="text-sm text-slate-300 pt-1">Indisponible : aucune séance récente avec une charge calculable.</p>

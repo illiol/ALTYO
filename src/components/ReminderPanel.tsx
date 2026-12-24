@@ -1,3 +1,4 @@
+import { pluriel } from '../lib/pluriel';
 import type { ReminderSettings, ReminderStatus } from '../lib/dailyReminder';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -7,7 +8,7 @@ export function ReminderPanel({ settings, status, native, onChange }: { settings
     !native || status === 'indisponible' ? 'Disponible dans l’application Android seulement.'
     : status === 'refuse' ? 'Notifications refusées : autorise-les pour ALTYO dans les réglages du téléphone, puis réactive ici.'
     : status === 'erreur' ? 'Programmation impossible sur cet appareil.'
-    : typeof status === 'object' && status ? (status.programmees ? `${status.programmees} rappel(s) programmé(s) pour les 14 prochains jours, d’après ton plan.` : 'Aucune séance planifiée dans les 14 prochains jours : rien à programmer.')
+    : typeof status === 'object' && status ? (status.programmees ? pluriel(`${status.programmees} rappel(s) programmé(s) pour les 14 prochains jours, d’après ton plan.`) : 'Aucune séance planifiée dans les 14 prochains jours : rien à programmer.')
     : '';
   return (
     <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2 text-xs">

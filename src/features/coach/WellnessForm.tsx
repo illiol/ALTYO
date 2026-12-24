@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { HelpTip } from '../../components/HelpTip';
 import { GLOSSARY } from '../../domain/formeVerdict';
+import { localDay } from '../../domain/weeklySummary';
 import type { WellnessEntry } from '../../types/altyo';
 
 /** Saisie du journal bien-être. L'état vit dans App : la saisie en cours survit au changement d'onglet. */
@@ -23,9 +24,8 @@ export function WellnessForm({ form, onSave }: { form: ReturnType<typeof useWell
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const today = new Date().toISOString().slice(0, 10);
     onSave({
-      date: today,
+      date: localDay(), // jour local : en UTC, une saisie après minuit remplaçait celle de la veille
       fatigueScore,
       sleepHours,
       sleepQuality,

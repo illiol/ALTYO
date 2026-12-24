@@ -444,7 +444,7 @@ export function App() {
   });
   const handleCoachDay = async (rule: string) => {
     if (!workspace) return;
-    const date = new Date().toISOString().slice(0, 10);
+    const date = localDay();
     setCoachDay({ date, rule, loading: true });
     try {
       const text = (await rephraseDailyWithGemini(rule, workspace.profile.coachStyle, memoryForAi(workspace.coachMemory))).trim();
@@ -500,10 +500,8 @@ export function App() {
         hrRefOf(workspace.profile, [...added, ...workspace.activities]),
         readinessWith([...added, ...workspace.activities])
       );
-      const updatedGoals = applyActivitiesToGoals(workspace.goals, added);
-
       setWorkspace((prev) =>
-        prev ? { ...prev, goals: updatedGoals, recommendations: [latestRec, ...prev.recommendations] } : prev
+        prev ? { ...prev, goals: applyActivitiesToGoals(prev.goals, added), recommendations: [latestRec, ...prev.recommendations] } : prev
       );
       setSelectedActivityId(added[0].id);
       setReplayActivityId(added[0].id);
@@ -536,10 +534,8 @@ export function App() {
         hrRefOf(workspace.profile, [...unique, ...workspace.activities]),
         readinessWith([...unique, ...workspace.activities])
       );
-      const updatedGoals = applyActivitiesToGoals(workspace.goals, unique);
-
       setWorkspace((prev) =>
-        prev ? { ...prev, goals: updatedGoals, recommendations: [rec, ...prev.recommendations] } : prev
+        prev ? { ...prev, goals: applyActivitiesToGoals(prev.goals, unique), recommendations: [rec, ...prev.recommendations] } : prev
       );
       setSelectedActivityId(unique[0].id);
       setReplayActivityId(unique[0].id);
@@ -778,14 +774,12 @@ export function App() {
       hrRefOf(workspace.profile, [newAct, ...workspace.activities]),
       readinessWith([newAct, ...workspace.activities])
     );
-    const updatedGoals = applyActivitiesToGoals(workspace.goals, [newAct]);
-
     setWorkspace((prev) =>
       prev
         ? {
             ...prev,
             activities: [newAct, ...prev.activities].sort((a, b) => b.date.localeCompare(a.date)),
-            goals: updatedGoals,
+            goals: applyActivitiesToGoals(prev.goals, [newAct]),
             recommendations: [rec, ...prev.recommendations]
           }
         : prev
@@ -906,7 +900,7 @@ export function App() {
       ...tpl,
       id: crypto.randomUUID(),
       userId: workspace.profile.id,
-      date: tomorrow.toISOString().slice(0, 10),
+      date: localDay(tomorrow),
       status: 'planned'
     };
     setWorkspace((prev) =>
@@ -1115,7 +1109,7 @@ export function App() {
     maxHr: hrMax(analysisCtx.maxHr), // vers Gemini : la FC max seule, jamais la FC de repos
     week: metrics,
     memory: memoryForAi(workspace.coachMemory),
-    today: new Date().toISOString().slice(0, 10),
+    today: todayStr,
     focus: coachFocus
       ? { activity: coachFocus, analysis: (() => { const st = analysisState(coachFocus.id, factsHash(buildSessionFacts(coachFocus, workspace.activities, workspace.sessions, analysisCtx.maxHr))); return st.status === 'ready' || st.status === 'stale' ? st.analysis : null; })() }
       : null

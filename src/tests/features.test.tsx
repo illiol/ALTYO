@@ -3,8 +3,9 @@ import React, { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ManualActivityDialog, useManualForm } from '../features/journal/ManualActivityDialog';
+import { WellnessForm, useWellnessForm } from '../features/coach/WellnessForm';
 import { AthletePanel } from '../features/moi/AthletePanel';
-import type { ActivityRecord, AthleteProfile } from '../types/altyo';
+import type { ActivityRecord, AthleteProfile, WellnessEntry } from '../types/altyo';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let el: HTMLElement, root: Root;
@@ -38,4 +39,16 @@ it('profil : année de naissance, taille et poids se tapent chiffre par chiffre'
   type(field('Année'), '1988'); type(field('Taille'), '181'); type(field('Poids'), '74,5');
   expect(field('Année').value).toBe('1988');
   expect(saved).toMatchObject({ birthYear: 1988, heightCm: 181, weightKg: 74.5 });
+});
+
+it('bien-être : une saisie après minuit est datée du jour, pas de la veille', () => {
+  const tz = process.env.TZ; process.env.TZ = 'Europe/Paris';
+  vi.useFakeTimers({ now: new Date('2026-12-24T23:30:00Z'), toFake: ['Date'] }); // 0 h 30 le 25 à Paris
+  try {
+    const onSave = vi.fn<(e: WellnessEntry) => void>();
+    const Host = () => <WellnessForm form={useWellnessForm()} onSave={onSave} />;
+    act(() => root.render(<Host />));
+    act(() => { el.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
+    expect(onSave.mock.calls[0][0].date).toBe('2026-12-25');
+  } finally { vi.useRealTimers(); process.env.TZ = tz; }
 });

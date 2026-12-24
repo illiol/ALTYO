@@ -51,10 +51,11 @@ Mis à jour le 24 décembre 2026 · version 4.42.0 · refonte UX sur la branche 
   - une écriture refusée laisse une copie de secours, reprise au démarrage suivant ; si rien ne peut être écrit, l'appli le dit et propose l'export ;
   - stockage plein : la discussion avec le coach, les rapports et la liste des cartes hors ligne prennent la place des données recalculables (`src/lib/localStore.ts`) ;
   - accueil : plus de « Rythme régulier » sans séance depuis 7 jours. Contrôle : `tests-e2e/donnees-sures.cjs`.
-- **Découpage d'`App.tsx` (branche `decoupage-app`)** : 3 374 → 2 150 lignes environ. Programme, séances types, bien-être, coach, fiche d'une sortie, statistiques, séance manuelle,
-  profil, objectifs et fenêtres du compte sont dans `src/features/{plan,coach,journal,moi}`. HTML de 68 écrans et états de formulaire comparé avant / après : identique.
-  Restent dans `App.tsx` : l'accueil, l'agenda, la carte, les montres et la synchro.
-  Corrigé au passage : année de naissance, taille et poids se saisissent dans Profil ; séance manuelle sans valeurs proposées (FC 145, 8 km, 120 m D+) ; confirmation avant de remplacer ses données par une sauvegarde.
+- **Découpage d'`App.tsx` (branche `decoupage-app`)** : 3 374 → 1 670 lignes environ. Tous les écrans sont dans `src/features/{aujourdhui,plan,journal,carte,coach,moi}`.
+  Le HTML de 99 écrans et états de formulaire est identique avant et après.
+  Restent dans `App.tsx` : l'état du compte, la navigation, les imports et la synchro des montres (à déplacer seulement avec un test sur un vrai compte Garmin / Strava).
+  Corrigé au passage : année de naissance, taille et poids se saisissent dans Profil ; séance manuelle sans valeurs proposées (FC 145, 8 km, 120 m D+) ; confirmation avant de remplacer
+  ses données par une sauvegarde ; saisies faites après minuit datées du bon jour ; objectifs à jour même si deux imports arrivent ensemble.
 
 ## Reste à faire (prompt « ALTYO premium »)
 

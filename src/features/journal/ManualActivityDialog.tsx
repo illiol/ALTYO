@@ -1,13 +1,14 @@
 import { X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { SPORTS_CATALOG, getSportById } from '../../data/sportsCatalog';
+import { localDay } from '../../domain/weeklySummary';
 import type { ActivityRecord, SportId } from '../../types/altyo';
 
 /** Saisie d’une séance manuelle. L'état vit dans App : la saisie en cours survit au changement d'onglet. */
 export function useManualForm() {
   const [manualTitle, setManualTitle] = useState('');
   const [manualSport, setManualSport] = useState<SportId>('running');
-  const [manualDate, setManualDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [manualDate, setManualDate] = useState(() => localDay());
   const [manualDurationMin, setManualDurationMin] = useState(45);
   // Vides : une valeur proposée finirait enregistrée comme une vraie mesure
   const [manualDistanceKm, setManualDistanceKm] = useState('');

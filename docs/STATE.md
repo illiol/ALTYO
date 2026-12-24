@@ -62,6 +62,10 @@ Mis à jour le 24 décembre 2026 · version 4.42.0 · refonte UX sur la branche 
   - Montres : Garmin, Strava et Health Connect avec leur état réel, import de fichier pour les autres marques ;
   - Paramètres : sauvegarde, apparence, rappel, coach IA, compte, diagnostic. Objectifs a son propre onglet ;
   - onglets : même modèle partout, sur deux rangées si le texte du téléphone est agrandi (contrôle 32 de `tests-e2e/non-regression.cjs`).
+- **Carte : Plan IGN HD et tracé sur les sentiers (branche `carto-ign-snap`, à valider sur le téléphone)** :
+  - fond « Plan IGN HD » (France) dans Couches : plan vectoriel officiel, net à tous les zooms jusqu'à 18,9. Il ne s'enregistre pas hors ligne : garder « Plan » pour ça ;
+  - planificateur : entre deux points, le tracé suit le chemin piéton le plus court de l'IGN (`src/lib/pathSnap.ts`, `src/hooks/useRoutePlan.ts`). Point à plus de 150 m d'un chemin, panne ou étranger : ligne droite, dite à l'écran (pastille orange). Case à décocher pour tracer librement ;
+  - contrôle : `tests-e2e/trace-sentiers.cjs` avec un faux serveur IGN. Le vrai service et les vraies tuiles n'ont pas pu être appelés depuis l'environnement de travail.
 
 ## Reste à faire (prompt « ALTYO premium »)
 

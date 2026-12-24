@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import type { ActivityRecord, SportId } from '../types/altyo';
 import { getSportById } from '../data/sportsCatalog';
-import { BASE_LABEL, choicesAt, loadBaseChoice, rasterOf, resolveBase, saveBaseChoice, styleOf, type BaseChoice } from '../lib/basemaps';
+import { BASE_LABEL, choicesAt, isBaseError, loadBaseChoice, mapOptionsOf, rasterOf, resolveBase, saveBaseChoice, styleOf, type BaseChoice } from '../lib/basemaps';
 import { RECENT_DAYS, availableSports, availableYears, buildHeat, buildTimeline, filterActivities, nearestActivity, summaryAt, timelineGeoJson, type HistoryFilter } from '../lib/historyMap';
 import { buildActivitySummary, indexAtKm, profileOf } from '../lib/altyoMapData';
 import { BottomSheet } from './BottomSheet';
@@ -64,10 +64,11 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
             layers: [{ id: 'base-layer', type: 'raster', source: 'baseRaster' }]
           }
         : styleOf(baseLayer),
+      ...mapOptionsOf(baseLayer),
       center: viewRef.current?.center ?? [6.5, 45], zoom: viewRef.current?.zoom ?? 5
     });
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), 'top-right');
-    map.on('error', (e: any) => { if (e?.sourceId === 'baseRaster' || (!raster && !e?.sourceId)) setTileError(`Fond « ${BASE_LABEL[baseLayer]} » indisponible (réseau ou serveur). Essaie l’autre fond.`); });
+    map.on('error', (e: any) => { if (isBaseError(baseLayer, e?.sourceId)) setTileError(`Fond « ${BASE_LABEL[baseLayer]} » indisponible (réseau ou serveur). Essaie l’autre fond.`); });
     map.on('load', () => {
       map.addSource('heat', { type: 'geojson', data: EMPTY });
       // liseré blanc sous les traces : lisible sur un fond clair (topo, plan) comme sombre (satellite)

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { choicesAt, inFrance, resolveBase, TILE_LAYERS, WORLD_PLAN, WORLD_STYLES } from '../lib/basemaps';
+import { choicesAt, inFrance, isBaseError, mapOptionsOf, rasterOf, resolveBase, styleOf, TILE_LAYERS, WORLD_PLAN, VECTOR_STYLES } from '../lib/basemaps';
 
 describe('Fonds de carte selon l’endroit', () => {
   it.each([
@@ -25,10 +25,28 @@ describe('Fonds de carte selon l’endroit', () => {
   });
 
   it('aucun fond ne passe par le serveur public d’OpenStreetMap ni par OpenTopoMap', () => {
-    const all = JSON.stringify([TILE_LAYERS, WORLD_PLAN, WORLD_STYLES]);
+    const all = JSON.stringify([TILE_LAYERS, WORLD_PLAN, VECTOR_STYLES]);
     expect(all).not.toContain('tile.openstreetmap.org');
     expect(all).not.toContain('opentopomap');
     expect(WORLD_PLAN.style).toContain('openfreemap.org');
+  });
+
+  it('Plan IGN HD : style vectoriel de l’IGN, France seulement, source citée, zoom borné aux tuiles existantes', () => {
+    expect(resolveBase('planhd', 45.9, 6.9)).toBe('ignhd');
+    expect(resolveBase('planhd', 46.02, 7.75)).toBe('monde');
+    expect(rasterOf('ignhd')).toBeNull();
+    expect(styleOf('ignhd')).toContain('data.geopf.fr');
+    expect(mapOptionsOf('ignhd')).toMatchObject({ maxZoom: 18.9, attributionControl: { customAttribution: '© IGN – Géoplateforme' } });
+    expect(mapOptionsOf('ign')).toEqual({});
+  });
+
+  it('une couche posée dessus ou le relief en panne n’accuse pas le fond', () => {
+    expect(isBaseError('ign', 'baseRaster')).toBe(true);
+    expect(isBaseError('ign', 'ov-pentes')).toBe(false);
+    expect(isBaseError('ignhd', 'plan_ign')).toBe(true);
+    expect(isBaseError('ignhd')).toBe(true); // style introuvable
+    expect(isBaseError('ignhd', 'ov-pentes')).toBe(false);
+    expect(isBaseError('monde', 'terrainDem')).toBe(false);
   });
 
   it('autres fonds : plans du monde partout, fonds historiques IGN en France seulement', () => {
@@ -38,7 +56,7 @@ describe('Fonds de carte selon l’endroit', () => {
     expect(resolveBase('photo1950', 45.9, 6.9)).toBe('ortho1950');
     expect(resolveBase('etatmajor', 46.02, 7.75)).toBe('monde');   // Zermatt : pas d'état-major IGN
     expect(resolveBase('photo1950', 46.02, 7.75)).toBe('satellite');
-    expect(choicesAt(45.9, 6.9).map((c) => c.id)).toEqual(['plan', 'photo', 'clair', 'classique', 'etatmajor', 'photo1950']);
+    expect(choicesAt(45.9, 6.9).map((c) => c.id)).toEqual(['plan', 'planhd', 'photo', 'clair', 'classique', 'etatmajor', 'photo1950']);
     expect(choicesAt(46.02, 7.75).map((c) => c.id)).toEqual(['plan', 'photo', 'clair', 'classique']);
   });
 });

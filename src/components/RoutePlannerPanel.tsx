@@ -1,16 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Route, Undo2, Trash2, Repeat, Download, Save, X } from 'lucide-react';
 import type { ActivityRecord } from '../types/altyo';
-import { PLAN_SPORTS, estimateDurationSec, fetchElevations, fmtDuration, planStats, resample, stepFor, toGpx, typicalPlanSpeed, type LonLat } from '../lib/routePlanner';
+import { PLAN_SPORTS, estimateDurationSec, fetchElevations, fmtDuration, planStats, resample, stepFor, toGpx, typicalPlanSpeed } from '../lib/routePlanner';
 import { downloadBlob } from '../lib/exportMedia';
+import { MISS_TEXT } from '../lib/pathSnap';
+import type { RoutePlan } from '../hooks/useRoutePlan';
 
 interface Props {
-  points: LonLat[];
+  plan: RoutePlan;
   activities: ActivityRecord[];
   defaultSport: string;
-  onUndo: () => void;
-  onClear: () => void;
-  onLoop: () => void;
   onClose: () => void;
   /** Enregistre le tracé comme parcours de guidage ; renvoie un message d'erreur éventuel. */
   onSave: (gpx: string) => string | undefined;
@@ -20,13 +19,16 @@ const btn = 'min-h-[44px] px-3 rounded-xl border border-slate-600 text-slate-200
 const fr = (n: number) => String(n).replace('.', ',');
 
 /** Tracer un parcours sur la carte : distance, dénivelé et durée estimée, puis export GPX ou enregistrement pour le guidage. */
-export function RoutePlannerPanel({ points, activities, defaultSport, onUndo, onClear, onLoop, onClose, onSave }: Props) {
+export function RoutePlannerPanel({ plan, activities, defaultSport, onClose, onSave }: Props) {
+  const { nodes: points, line: drawn, pending } = plan;
   const [sportId, setSportId] = useState(PLAN_SPORTS.some((s) => s.id === defaultSport) ? defaultSport : 'trail');
   const [name, setName] = useState('Mon parcours');
   const [msg, setMsg] = useState('');
   const [eles, setEles] = useState<(number | null)[]>([]);
   const [fetching, setFetching] = useState(false);
-  const line = useMemo(() => (points.length >= 2 ? resample(points, stepFor(points)) : points), [points]);
+  const line = useMemo(() => (drawn.length >= 2 ? resample(drawn, stepFor(drawn)) : drawn), [drawn]);
+  const straight = points.filter((n) => n.state === 'droit').length;
+  const last = points[points.length - 1];
 
   useEffect(() => {
     let cancelled = false;
@@ -36,7 +38,7 @@ export function RoutePlannerPanel({ points, activities, defaultSport, onUndo, on
     return () => { cancelled = true; };
   }, [line]);
 
-  const loading = fetching || (line.length >= 2 && eles.length !== line.length); // altitudes pas encore à jour pour ce tracé
+  const loading = pending || fetching || (line.length >= 2 && eles.length !== line.length); // altitudes pas encore à jour pour ce tracé
   const complete = eles.length === line.length && eles.every((e) => e !== null);
   const stats = useMemo(() => planStats(line, complete ? eles : line.map(() => null)), [line, eles, complete]);
   const sport = PLAN_SPORTS.find((s) => s.id === sportId)!;
@@ -52,8 +54,17 @@ export function RoutePlannerPanel({ points, activities, defaultSport, onUndo, on
         <button type="button" onClick={onClose} aria-label="Fermer le planificateur" className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-slate-600 text-slate-200"><X className="w-4 h-4" /></button>
       </div>
 
-      {points.length === 0 && <p className="text-slate-300">Touche la carte pour poser le point de départ, puis chaque étape. Le tracé relie tes points en ligne droite : pose-les assez près pour suivre le sentier.</p>}
+      {points.length === 0 && <p className="text-slate-300">Touche la carte pour poser le point de départ, puis chaque étape. {plan.snap ? 'Le tracé suit les sentiers et les routes de l’IGN entre tes points.' : 'Le tracé relie tes points en ligne droite.'}</p>}
       {points.length === 1 && <p className="text-slate-300">Départ posé. Touche la carte pour ajouter la prochaine étape.</p>}
+
+      <label className="flex items-center gap-2 min-h-[44px] text-slate-100 text-sm">
+        <input type="checkbox" checked={plan.snap} onChange={(e) => plan.setSnap(e.target.checked)} className="w-5 h-5 accent-sky-500" /> Suivre les sentiers et les routes
+      </label>
+      {plan.snap && points.length < 2 && <p className="text-slate-400">France seulement. Les points posés sont envoyés à l’IGN pour calculer le chemin. Pour couper hors sentier, décoche avant de poser le point suivant.</p>}
+      {pending && <p role="status" className="text-sky-300">Recherche du chemin…</p>}
+      {!pending && last?.why && <p role="status" className="text-amber-300">{MISS_TEXT[last.why]}</p>}
+      {!pending && straight > 0 && <p className="text-slate-300">{straight === 1 ? '1 étape rejointe' : `${straight} étapes rejointes`} en ligne droite (pastille orange) : aucun chemin vérifié sur ce tronçon.</p>}
+      {!pending && points.some((n) => n.state === 'sentier') && <p className="text-slate-400">Chemins : © IGN, BD TOPO. Un chemin sur la carte peut être fermé, enneigé ou dangereux : vérifie avant de partir.</p>}
 
       {points.length >= 2 && (
         <div className="grid grid-cols-3 gap-2" aria-live="polite">
@@ -76,9 +87,9 @@ export function RoutePlannerPanel({ points, activities, defaultSport, onUndo, on
       </label>
 
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" className={btn} onClick={onUndo} disabled={!points.length}><Undo2 className="w-4 h-4" aria-hidden="true" /> Annuler le dernier point</button>
-        <button type="button" className={btn} onClick={onClear} disabled={!points.length}><Trash2 className="w-4 h-4" aria-hidden="true" /> Tout effacer</button>
-        <button type="button" className={btn} onClick={onLoop} disabled={points.length < 3}><Repeat className="w-4 h-4" aria-hidden="true" /> Boucler au départ</button>
+        <button type="button" className={btn} onClick={plan.undo} disabled={!points.length}><Undo2 className="w-4 h-4" aria-hidden="true" /> Annuler le dernier point</button>
+        <button type="button" className={btn} onClick={plan.clear} disabled={!points.length}><Trash2 className="w-4 h-4" aria-hidden="true" /> Tout effacer</button>
+        <button type="button" className={btn} onClick={plan.loop} disabled={points.length < 3 || pending}><Repeat className="w-4 h-4" aria-hidden="true" /> Boucler au départ</button>
         <button type="button" className={btn} disabled={points.length < 2 || loading} onClick={() => downloadBlob(new Blob([gpx()], { type: 'application/gpx+xml' }), `altyo-${safe.normalize('NFD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'parcours'}.gpx`)}><Download className="w-4 h-4" aria-hidden="true" /> Exporter en GPX</button>
       </div>
       <button type="button" disabled={points.length < 2 || loading} onClick={() => setMsg(onSave(gpx()) ?? '')} className="w-full min-h-[48px] rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-40">

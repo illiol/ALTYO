@@ -65,6 +65,9 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-24 | Profil : le téléphone fait foi tant que le serveur n'a pas reçu la modification | sinon l'ouverture suivante rétablissait l'ancien profil | `profileQueue.ts`, `App.tsx` |
 | 2026-12-24 | L'objectif de 5 ou 6 h par semaine venu du serveur est ignoré | ces valeurs étaient écrites par le code, jamais choisies | `profileFromRow` |
 | 2026-12-24 | Poids, taille et genre ne sont plus demandés | aucun calcul ne s'en servait (minimisation des données) | `BodyProfileScreen`, `AthletePanel` |
+| 2026-12-24 | « IGN HD » = Plan IGN en tuiles vectorielles, ajouté à côté du Plan IGN en images | seul le plan en images s'enregistre hors ligne ; le vectoriel est dessiné par le téléphone, donc net à tous les zooms | `basemaps.ts` |
+| 2026-12-24 | Suivi des sentiers par le service d'itinéraire de l'IGN, plutôt que par un calcul dans le téléphone sur OpenStreetMap | sans clé, BD TOPO complète, aucune donnée à télécharger ; en échange : France et réseau obligatoires | `pathSnap.ts` |
+| 2026-12-24 | Un point à plus de 150 m d'un chemin n'est jamais déplacé | en montagne, un point hors sentier est souvent voulu (col, sommet, pente à ski) | `SNAP_MAX_M` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 
 ## Questions ouvertes (à trancher avant le lot concerné)

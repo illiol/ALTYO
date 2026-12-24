@@ -14,12 +14,14 @@ import {
 } from '../lib/replay3d';
 import { evaluateGhost, formatGap, gapMs } from '../lib/ghost';
 import { POI_LABEL, type PoiType, type PointOfInterest } from '../lib/mapLayers';
-import { BASE_LABEL, inFrance, isPlan, loadBaseChoice, rasterOf, resolveBase, saveBaseChoice, styleOf, type BaseChoice } from '../lib/basemaps';
+import { BASE_LABEL, inFrance, isPlan, isBaseError, loadBaseChoice, mapOptionsOf, rasterOf, resolveBase, saveBaseChoice, styleOf, type BaseChoice } from '../lib/basemaps';
 import { GUIDE_ACCEPT, addGuide, buildGuide, type GuideRoute } from '../lib/guide';
 import { detectClimbs, kmMarks, summitIndex } from '../lib/trackInsights';
 import { TrackInsightsPanel } from './TrackInsightsPanel';
 import { GuideNavPanel } from './GuideNavPanel';
 import { RoutePlannerPanel } from './RoutePlannerPanel';
+import { useRoutePlan } from '../hooks/useRoutePlan';
+import { nodePinClass } from '../lib/pathSnap';
 import { enableTerrain } from '../lib/mapProtocol';
 import { MapControlsOverlay } from './MapControlsOverlay';
 import { MapStatusBar } from './MapStatusBar';
@@ -27,7 +29,6 @@ import { useEcoGuard } from '../lib/ecoMode';
 import { coverageAt, statusChips, useOnline } from '../lib/mapStatus';
 import { loadZones } from '../lib/offlineTiles';
 import { initialView, locateOnce } from '../lib/lastPosition';
-import type { LonLat } from '../lib/routePlanner';
 import { typicalSpeedKmh } from '../lib/guideNav';
 import { activityTitle, fullDate, kmText } from '../lib/journal';
 import { OVERLAYS, loadOverlays, overlayAvailable, saveOverlays, type OverlayPrefs } from '../lib/mapOverlays';
@@ -244,7 +245,7 @@ export const Map2D3DView: React.FC<Props> = ({
   const [showMarks, setShowMarks] = useState(true);
   const [following, setFollowing] = useState(false);
   const [planning, setPlanning] = useState(false);
-  const [planPts, setPlanPts] = useState<LonLat[]>([]);
+  const plan = useRoutePlan();
   const planningRef = useRef(false);
   planningRef.current = planning && activeTab === 'prepare';
   const posMarkerRef = useRef<maplibregl.Marker | null>(null);
@@ -340,6 +341,7 @@ export const Map2D3DView: React.FC<Props> = ({
             terrain: viewMode === '3d' ? { source: 'terrainDem', exaggeration: EXAGGERATION } : undefined
           }
         : styleOf(resolvedBase),
+      ...mapOptionsOf(resolvedBase),
       center: [start.lon, start.lat],
       zoom: samples[0] || guide?.line.length ? 13.2 : fallbackView.zoom,
       pitch: viewMode === '3d' ? PITCH : 0,
@@ -352,7 +354,7 @@ export const Map2D3DView: React.FC<Props> = ({
     map.on('error', (e: any) => {
       const src = e?.sourceId;
       if (src === 'terrainDem') setTileError('Relief 3D indisponible (réseau) : la carte reste affichée à plat.');
-      else if (src === 'baseRaster' || (!raster && (!src || src === 'openmaptiles'))) {
+      else if (isBaseError(resolvedBase, src)) {
         setTileError(`Fond « ${BASE_LABEL[resolvedBase]} » indisponible (réseau ou serveur). Essaie l’autre fond.`);
       }
     });
@@ -385,7 +387,7 @@ export const Map2D3DView: React.FC<Props> = ({
     }
 
     map.on('click', (e) => {
-      if (planningRef.current) { setPlanPts((p) => [...p, [e.lngLat.lng, e.lngLat.lat]]); return; }
+      if (planningRef.current) { plan.add([e.lngLat.lng, e.lngLat.lat]); return; }
       const i = nearestSampleIndex(samples, e.lngLat.lng, e.lngLat.lat);
       if (i < 0) return;
       const p = map.project([samples[i].lon, samples[i].lat]);
@@ -554,20 +556,20 @@ export const Map2D3DView: React.FC<Props> = ({
     const apply = () => {
       for (const id of ['plan-route-line', 'plan-route-casing']) if (map.getLayer(id)) map.removeLayer(id);
       if (map.getSource('plan-route')) map.removeSource('plan-route');
-      if (planPts.length < 2) return;
-      map.addSource('plan-route', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: planPts } } });
+      if (plan.line.length < 2) return;
+      map.addSource('plan-route', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: plan.line } } });
       map.addLayer({ id: 'plan-route-casing', type: 'line', source: 'plan-route', paint: { 'line-color': '#ffffff', 'line-width': 8, 'line-opacity': 0.85 } });
       map.addLayer({ id: 'plan-route-line', type: 'line', source: 'plan-route', paint: { 'line-color': '#22c55e', 'line-width': 4 } });
     };
     if (mapLoadedRef.current) apply(); else map.once('load', apply);
-    planPts.forEach(([lon, lat], i) => {
+    plan.nodes.forEach((n, i) => {
       const el = document.createElement('div');
-      el.className = `w-5 h-5 rounded-full border-2 border-white text-xs font-bold flex items-center justify-center pointer-events-none ${i === 0 ? 'bg-emerald-500 text-white' : 'bg-slate-950 text-slate-100'}`;
+      el.className = `w-5 h-5 rounded-full border-2 border-white text-xs font-bold flex items-center justify-center pointer-events-none ${nodePinClass(n)}`;
       el.textContent = i === 0 ? 'D' : String(i);
-      ms.push(new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(map));
+      ms.push(new maplibregl.Marker({ element: el }).setLngLat(n.pt).addTo(map));
     });
     return () => ms.forEach((m) => m.remove());
-  }, [planPts, resolvedBase, primaryTrack, compareTrack]);
+  }, [plan.nodes, plan.line, resolvedBase, primaryTrack, compareTrack]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -793,12 +795,9 @@ export const Map2D3DView: React.FC<Props> = ({
       {/* MODE PRÉPARER */}
       {activeTab === 'prepare' && planning && onChangeGuides && (
         <RoutePlannerPanel
-          points={planPts}
+          plan={plan}
           activities={activities}
           defaultSport={primaryTrack?.sport ?? 'trail'}
-          onUndo={() => setPlanPts((p) => p.slice(0, -1))}
-          onClear={() => setPlanPts([])}
-          onLoop={() => setPlanPts((p) => (p.length >= 3 ? [...p, p[0]] : p))}
           onClose={() => setPlanning(false)}
           onSave={(gpx) => {
             try {
@@ -809,7 +808,7 @@ export const Map2D3DView: React.FC<Props> = ({
               setGuideId(g.id);
               setGuideMsg(`« ${g.name} » enregistré (${g.distanceKm} km${g.gainM != null ? `, +${Math.round(g.gainM)} m D+` : ''}). Retrouve-le dans Navigation.`);
               setPlanning(false);
-              setPlanPts([]);
+              plan.clear();
             } catch (e: any) { return e?.message ?? 'Tracé illisible.'; }
           }}
         />

@@ -4,10 +4,11 @@
 // choisir un autre fond. Testé par src/tests/basemaps.test.ts.
 
 export type BaseLayerId = 'ign' | 'ortho' | 'satellite' | 'etatmajor' | 'ortho1950';
-/** Fonds raster ci-dessus, plus les plans du monde (styles vectoriels OpenFreeMap). */
-export type MapBase = BaseLayerId | 'monde' | 'clair' | 'classique';
+/** Plans vectoriels : dessinés par le téléphone, donc nets à tous les zooms. Monde : OpenFreeMap ; `ignhd` : Plan IGN. */
+type VectorBase = 'ignhd' | 'monde' | 'clair' | 'classique';
+export type MapBase = BaseLayerId | VectorBase;
 /** « Plan » et « Photo » changent de fournisseur selon le lieu ; les autres choix sont fixes. */
-export type BaseChoice = 'plan' | 'photo' | 'clair' | 'classique' | 'etatmajor' | 'photo1950';
+export type BaseChoice = 'plan' | 'planhd' | 'photo' | 'clair' | 'classique' | 'etatmajor' | 'photo1950';
 
 // Géoplateforme IGN : WMTS public sans clé (France + DOM), tuiles en Web Mercator (PM)
 const IGN_WMTS = (layer: string, format: string) =>
@@ -29,8 +30,9 @@ export const TILE_LAYERS: Record<BaseLayerId, { label: string; url: string; attr
 // pas utilisé : sa politique d'usage exclut les applis distribuées.
 export const WORLD_PLAN = { label: 'Plan OpenStreetMap (monde)', style: 'https://tiles.openfreemap.org/styles/liberty' };
 
-/** Autres plans du monde du même fournisseur (OpenFreeMap) : plus sobre pour lire une trace, ou plus détaillé. */
-export const WORLD_STYLES: Record<'monde' | 'clair' | 'classique', { label: string; style: string }> = {
+/** Plans vectoriels : le Plan IGN officiel (style « standard »), et ceux d'OpenFreeMap (plus sobre pour lire une trace, ou plus détaillé). */
+export const VECTOR_STYLES: Record<VectorBase, { label: string; style: string }> = {
+  ignhd: { label: 'Plan IGN HD', style: 'https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/standard.json' },
   monde: WORLD_PLAN,
   clair: { label: 'Plan clair (monde)', style: 'https://tiles.openfreemap.org/styles/positron' },
   classique: { label: 'Plan classique (monde)', style: 'https://tiles.openfreemap.org/styles/bright' }
@@ -38,15 +40,19 @@ export const WORLD_STYLES: Record<'monde' | 'clair' | 'classique', { label: stri
 
 export const BASE_LABEL: Record<MapBase, string> = {
   ign: TILE_LAYERS.ign.label, ortho: TILE_LAYERS.ortho.label, satellite: TILE_LAYERS.satellite.label, etatmajor: TILE_LAYERS.etatmajor.label, ortho1950: TILE_LAYERS.ortho1950.label,
-  monde: WORLD_PLAN.label, clair: WORLD_STYLES.clair.label, classique: WORLD_STYLES.classique.label
+  ignhd: VECTOR_STYLES.ignhd.label, monde: WORLD_PLAN.label, clair: VECTOR_STYLES.clair.label, classique: VECTOR_STYLES.classique.label
 };
 
 /** Fond raster (tuiles images), ou null pour un plan vectoriel. */
 export const rasterOf = (b: MapBase) => (b in TILE_LAYERS ? TILE_LAYERS[b as BaseLayerId] : null);
-/** Style vectoriel d'un plan du monde. */
-export const styleOf = (b: MapBase) => WORLD_STYLES[b as 'monde' | 'clair' | 'classique']?.style ?? WORLD_PLAN.style;
+/** Style d'un plan vectoriel. */
+export const styleOf = (b: MapBase) => VECTOR_STYLES[b as VectorBase]?.style ?? WORLD_PLAN.style;
+/** Réglages de carte propres au Plan IGN HD : son style ne cite pas la source, et ses tuiles s'arrêtent au zoom 18 (carte vide au-delà). */
+export const mapOptionsOf = (b: MapBase) => (b === 'ignhd' ? { maxZoom: 18.9, attributionControl: { customAttribution: '© IGN – Géoplateforme' } } : {});
+/** L'erreur de carte vient-elle du fond (et non d'une couche posée dessus ou du relief) ? */
+export const isBaseError = (b: MapBase, sourceId?: string) => (rasterOf(b) ? sourceId === 'baseRaster' : !/^(ov-|terrainDem|hillshadeDem)/.test(sourceId ?? ''));
 /** Plans (par opposition aux photos) : l'ombrage du relief s'y ajoute. */
-export const isPlan = (b: MapBase) => b === 'ign' || b === 'monde' || b === 'clair' || b === 'classique' || b === 'etatmajor';
+export const isPlan = (b: MapBase) => b === 'ign' || b === 'ignhd' || b === 'monde' || b === 'clair' || b === 'classique' || b === 'etatmajor';
 
 // [longitude, latitude], France métropolitaine (contour simplifié), puis Corse et outre-mer en rectangles
 const MAINLAND: [number, number][] = [
@@ -81,19 +87,21 @@ export function inFrance(lat: number, lon: number): boolean {
 
 export const BASE_CHOICES: { id: BaseChoice; label: string; franceOnly: boolean }[] = [
   { id: 'plan', label: 'Plan', franceOnly: false },
+  { id: 'planhd', label: 'Plan IGN HD', franceOnly: true },
   { id: 'photo', label: 'Photo', franceOnly: false },
   { id: 'clair', label: 'Plan clair', franceOnly: false },
   { id: 'classique', label: 'Plan classique', franceOnly: false },
   { id: 'etatmajor', label: 'État-major 1820-66', franceOnly: true },
   { id: 'photo1950', label: 'Photos 1950-65', franceOnly: true }
 ];
-/** Choix proposés à cet endroit : les fonds historiques de l'IGN n'existent qu'en France. */
+/** Choix proposés à cet endroit : le Plan IGN HD et les fonds historiques de l'IGN n'existent qu'en France. */
 export const choicesAt = (lat: number, lon: number) => BASE_CHOICES.filter((c) => !c.franceOnly || inFrance(lat, lon));
 
-/** Choix → fournisseur. Hors de France, un fond historique retombe sur « Plan ». */
+/** Choix → fournisseur. Hors de France, un fond de l'IGN retombe sur le plan ou le satellite du monde. */
 export function resolveBase(choice: BaseChoice, lat: number, lon: number): MapBase {
   const fr = inFrance(lat, lon);
   if (choice === 'clair' || choice === 'classique') return choice;
+  if (choice === 'planhd') return fr ? 'ignhd' : 'monde';
   if (choice === 'etatmajor') return fr ? 'etatmajor' : 'monde';
   if (choice === 'photo1950') return fr ? 'ortho1950' : 'satellite';
   return choice === 'plan' ? (fr ? 'ign' : 'monde') : fr ? 'ortho' : 'satellite';

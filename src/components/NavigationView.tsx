@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import maplibregl from 'maplibre-gl';
 import { ArrowUp, Compass, Copy, Crosshair, Lock, LocateFixed, Download, Layers, MessageSquare, Navigation, OctagonAlert, Route as RouteIcon, Share2, Trash2, X, MapPinned, CloudOff } from 'lucide-react';
 import type { ActivityRecord } from '../types/altyo';
-import { BASE_LABEL, inFrance, loadBaseChoice, rasterOf, resolveBase, saveBaseChoice, styleOf, type BaseChoice, type BaseLayerId } from '../lib/basemaps';
+import { BASE_LABEL, inFrance, isBaseError, loadBaseChoice, mapOptionsOf, rasterOf, resolveBase, saveBaseChoice, styleOf, type BaseChoice, type BaseLayerId } from '../lib/basemaps';
 import { GUIDE_ACCEPT, GUIDE_MAX, addGuide, buildGuide, guideFromActivity, type GuideRoute } from '../lib/guide';
 import { OVERLAYS, loadOverlays, overlayAvailable, saveOverlays, type OverlayPrefs } from '../lib/mapOverlays';
 import { bearingDeg, cardinal, etaOf, nextPoi, remainingElevation, typicalSpeedKmh } from '../lib/guideNav';
@@ -18,6 +18,8 @@ import { POI_LABEL, type PoiType, type PointOfInterest } from '../lib/mapLayers'
 import { recordingBridge } from '../lib/recordingBridge';
 import type { SportId } from '../types/altyo';
 import { RoutePlannerPanel } from './RoutePlannerPanel';
+import { useRoutePlan } from '../hooks/useRoutePlan';
+import { nodePinClass } from '../lib/pathSnap';
 import { useRacePlan } from '../hooks/useRacePlan';
 import { RacePlanCockpitPanel } from './RacePlanCockpitPanel';
 import type { TrackPoint } from '../types/racePlan';
@@ -98,7 +100,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
   const [mapBearing, setMapBearing] = useState(0);
   const [awake, setAwake] = useState(() => { try { return localStorage.getItem(AWAKE_KEY) !== '0'; } catch { return true; } });
   const [planning, setPlanning] = useState(false);
-  const [planPts, setPlanPts] = useState<LonLat[]>([]);
+  const plan = useRoutePlan();
   const [msg, setMsg] = useState('');
   const [tileError, setTileError] = useState('');
   const [ready, setReady] = useState(false);
@@ -257,13 +259,14 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
       style: raster
         ? { version: 8, sources: { baseRaster: { type: 'raster', tiles: [src(raster.url)], tileSize: 256, attribution: raster.attribution, ...(raster.maxzoom ? { maxzoom: raster.maxzoom } : {}) } }, layers: [{ id: 'base-layer', type: 'raster', source: 'baseRaster' }] }
         : styleOf(base),
+      ...mapOptionsOf(base),
       center: viewRef.current?.center ?? [where.lon, where.lat],
       zoom: viewRef.current?.zoom ?? view0.zoom
     });
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: false, showCompass: false }), 'bottom-right');
-    map.on('error', (e: any) => { if (e?.sourceId === 'baseRaster' || (!raster && !e?.sourceId)) setTileError(`Fond « ${BASE_LABEL[base]} » indisponible (réseau ou serveur). Essaie un autre fond${rasterOf(base) ? ' ou enregistre la zone pour le hors ligne' : ''}.`); });
-    map.on('click', (e) => { if (planningRef.current) setPlanPts((p) => [...p, [e.lngLat.lng, e.lngLat.lat]]); });
+    map.on('error', (e: any) => { if (isBaseError(base, e?.sourceId)) setTileError(`Fond « ${BASE_LABEL[base]} » indisponible (réseau ou serveur). Essaie un autre fond${rasterOf(base) ? ' ou enregistre la zone pour le hors ligne' : ''}.`); });
+    map.on('click', (e) => { if (planningRef.current) plan.add([e.lngLat.lng, e.lngLat.lat]); });
     map.on('dragstart', (e: any) => { if (e?.originalEvent) setFollow(false); }); // je déplace la carte : elle cesse de me suivre
     map.on('rotate', () => setMapBearing(map.getBearing()));
     map.on('moveend', () => { const c = map.getCenter(), b = map.getBounds(); setCenter({ lon: c.lng, lat: c.lat }); setView({ bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], zoom: map.getZoom() }); });
@@ -295,9 +298,9 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
     const map = mapRef.current;
     if (!map || !ready) return;
     (map.getSource('guide-route') as maplibregl.GeoJSONSource).setData(guide && guide.line.length >= 2 ? lineFeature(guide.line) : EMPTY);
-    (map.getSource('plan-route') as maplibregl.GeoJSONSource).setData(planPts.length >= 2 ? lineFeature(planPts) : EMPTY);
+    (map.getSource('plan-route') as maplibregl.GeoJSONSource).setData(plan.line.length >= 2 ? lineFeature(plan.line) : EMPTY);
     if (guide && fitRef.current !== guide.id) { fitRef.current = guide.id; map.fitBounds(boundsOf(guide.line), { padding: 40, duration: 500 }); }
-  }, [guide, planPts, ready]);
+  }, [guide, plan.line, ready]);
 
   useEffect(() => {
     saveOverlays(overlays);
@@ -328,9 +331,9 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
       pin('bg-rose-500 text-white', 'A', e[0], e[1]);
       for (const p of pois) pin(p.type === 'danger' ? 'bg-rose-500 text-white' : 'bg-sky-400 text-slate-950', POI_LABEL[p.type][0], p.lon, p.lat, p.name);
     }
-    planPts.forEach(([lon, lat], i) => pin(i === 0 ? 'bg-emerald-500 text-white' : 'bg-slate-950 text-slate-100', i === 0 ? 'D' : String(i), lon, lat));
+    plan.nodes.forEach((n, i) => pin(nodePinClass(n), i === 0 ? 'D' : String(i), n.pt[0], n.pt[1]));
     return () => ms.forEach((m) => m.remove());
-  }, [guide, planPts, planning, pois, ready]);
+  }, [guide, plan.nodes, planning, pois, ready]);
 
   // ---------- Parcours : import, refaire une sortie, supprimer ----------
   const add = (g: GuideRoute) => {
@@ -501,7 +504,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
           </div>
         </div>
 
-        {planning && <p className="absolute top-2 left-14 right-28 z-10 rounded-lg bg-slate-950/90 border border-emerald-400/50 text-sm text-emerald-200 p-2">Touche la carte pour poser un point.</p>}
+        {planning && <p className="absolute top-2 left-14 right-28 z-10 rounded-lg bg-slate-950/90 border border-emerald-400/50 text-sm text-emerald-200 p-2">{plan.pending ? 'Recherche du chemin…' : plan.nodes[plan.nodes.length - 1]?.why ? 'Ligne droite : pas de chemin trouvé. Détail sous la carte.' : 'Touche la carte pour poser un point.'}</p>}
         {!following && <MapStatusBar chips={chips} className="absolute bottom-2 left-2 right-16 z-10 pointer-events-none" />}
         {!following && tileError && <div role="alert" className="absolute left-2 right-16 bottom-12 z-10 rounded-lg bg-amber-500/90 text-slate-950 text-xs font-medium px-3 py-2">{tileError}</div>}
 
@@ -634,18 +637,15 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
 
       {!following && planning && (
         <RoutePlannerPanel
-          points={planPts}
+          plan={plan}
           activities={activities}
           defaultSport={gpsActivities[0]?.sport ?? 'trail'}
-          onUndo={() => setPlanPts((p) => p.slice(0, -1))}
-          onClear={() => setPlanPts([])}
-          onLoop={() => setPlanPts((p) => (p.length >= 3 ? [...p, p[0]] : p))}
-          onClose={() => { setPlanning(false); setPlanPts([]); }}
+          onClose={() => { setPlanning(false); plan.clear(); }}
           onSave={(gpx) => {
             try {
               if (!add(buildGuide(gpx))) return guides.length >= GUIDE_MAX ? `${GUIDE_MAX} parcours au maximum : supprimes-en un d’abord.` : undefined;
               setPlanning(false);
-              setPlanPts([]);
+              plan.clear();
             } catch (e: any) { return e?.message ?? 'Tracé illisible.'; }
           }}
         />

@@ -80,7 +80,7 @@ export function GlobalSearch({ activities, guides, position, onOpenActivity, onO
                 {res.peaks.map((p) => (
                   <button key={p.id} type="button" onClick={() => setPeak(p)} className={row}>
                     <Mountain className="w-5 h-5 text-sky-300 shrink-0" aria-hidden="true" />
-                    <span className="flex-1 text-sm font-semibold">{p.name}</span>
+                    <span className="flex-1 text-sm font-semibold nom">{p.name}</span>
                     <span className="text-sm text-slate-400 tabular-nums">{p.ele != null ? `${p.ele} m` : 'altitude inconnue'}</span>
                   </button>
                 ))}
@@ -92,7 +92,7 @@ export function GlobalSearch({ activities, guides, position, onOpenActivity, onO
                 {res.guides.map((g) => (
                   <button key={g.id} type="button" onClick={() => onOpenGuide(g.id)} className={row}>
                     <Route className="w-5 h-5 text-emerald-300 shrink-0" aria-hidden="true" />
-                    <span className="flex-1 text-sm font-semibold">{g.name}</span>
+                    <span className="flex-1 text-sm font-semibold nom">{g.name}</span>
                     <span className="text-sm text-slate-400 tabular-nums">{g.distanceKm.toFixed(1).replace('.', ',')} km{g.gainM != null ? ` · +${Math.round(g.gainM)} m` : ''}</span>
                   </button>
                 ))}
@@ -104,7 +104,7 @@ export function GlobalSearch({ activities, guides, position, onOpenActivity, onO
                 {res.activities.map((a) => (
                   <button key={a.id} type="button" onClick={() => onOpenActivity(a.id)} className={row}>
                     <MapPin className="w-5 h-5 text-amber-300 shrink-0" aria-hidden="true" />
-                    <span className="flex-1 text-sm font-semibold">{a.title}</span>
+                    <span className="flex-1 text-sm font-semibold nom">{a.title}</span>
                     <span className="text-sm text-slate-400">{fmtDate(a.date)}</span>
                   </button>
                 ))}
@@ -128,7 +128,7 @@ export function SummitSheet({ peak, activities, onOpenActivity, onGoal, onBack }
       <div className="max-w-3xl mx-auto p-4 space-y-4">
         <button type="button" onClick={onBack} className="min-h-[44px] px-3 rounded-xl bg-slate-900 border border-slate-800 text-sm inline-flex items-center gap-2"><ArrowLeft className="w-4 h-4" aria-hidden="true" /> Recherche</button>
         <header>
-          <h1 className="text-2xl font-bold">{peak.name}</h1>
+          <h1 className="text-2xl font-bold nom">{peak.name}</h1>
           <p className="text-sm text-slate-400 tabular-nums">{peak.ele != null ? `${peak.ele} m` : 'Altitude inconnue'} · {peak.lat.toFixed(4)}° N, {peak.lon.toFixed(4)}° E</p>
           {onGoal && (
             // Objectif « sommet » (lot 3) : le D+ vient de vos sorties vers ce sommet (médiane du départ le plus fréquent), sinon il reste à saisir
@@ -149,7 +149,7 @@ export function SummitSheet({ peak, activities, onOpenActivity, onGoal, onBack }
           <h2 className="text-xs uppercase tracking-wider text-slate-400">Tes sorties passées par le sommet</h2>
           {visits.length === 0 ? <p className="text-sm text-slate-400">Aucune de tes traces ne passe à moins de 150 m de ce sommet.</p> : visits.map((v) => (
             <button key={v.activity.id} type="button" onClick={() => onOpenActivity(v.activity.id)} className="w-full min-h-[48px] flex items-center justify-between gap-2 text-left text-sm hover:text-sky-300">
-              <span className="font-semibold">{v.activity.title}</span>
+              <span className="font-semibold nom">{v.activity.title}</span>
               <span className="text-slate-400 tabular-nums">{fmtDate(v.activity.date)} · +{Math.round(v.activity.elevationGainM || 0)} m</span>
             </button>
           ))}

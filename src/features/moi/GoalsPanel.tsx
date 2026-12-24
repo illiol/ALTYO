@@ -138,7 +138,7 @@ export function GoalsPanel({ form, goals, userId, onGoals, onAddSession }: Props
               return (
                 <div key={g.id} className="space-y-1 text-xs">
                   <div className="flex justify-between items-center">
-                    <span className="font-medium">
+                    <span className="font-medium nom">
                       {g.title} ({getSportById(g.sport).label})
                       {g.deadline && <span className="block font-normal text-slate-400">{g.category === 'competition' ? 'le' : 'avant le'} {fullDate(g.deadline)}</span>}
                     </span>

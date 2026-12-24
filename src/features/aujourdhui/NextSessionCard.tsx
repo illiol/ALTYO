@@ -36,7 +36,7 @@ export function NextSessionCard({ session, program, today, detail, missingRef, o
       {session ? (
         <>
           <div>
-            <h2 className="text-xl font-bold leading-tight">{session.title}</h2>
+            <h2 className="text-xl font-bold leading-tight nom">{session.title}</h2>
             <p className="text-sm text-slate-400 mt-1">{session.date === today ? 'Aujourd’hui' : fmtDateFr(session.date)} · {getSportById(session.sport).label} · {session.targetDurationMin} min · {session.intensityZone}</p>
           </div>
           {detail(session)}

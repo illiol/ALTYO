@@ -125,7 +125,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
                   </span>
                   <ZoneChip zone={s.intensityZone} />
                 </div>
-                <h4 className="font-semibold text-sm">{s.title}</h4>
+                <h4 className="font-semibold text-sm nom">{s.title}</h4>
                 {detail(s)}
                 {!done && (
                   <details className="text-xs text-slate-400">
@@ -157,7 +157,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
                     <span className="block text-base font-semibold">{Number(s.date.slice(8, 10))}</span>
                   </span>
                   <span>
-                    <span className="block text-sm font-semibold">{s.title}</span>
+                    <span className="block text-sm font-semibold nom">{s.title}</span>
                     <span className="block text-xs text-slate-400">{s.startTime ? `${s.startTime} · ` : ''}{s.targetDurationMin} min · {sportLabel(s.sport)}</span>
                   </span>
                   <ZoneChip zone={s.intensityZone} done={s.status === 'completed'} />

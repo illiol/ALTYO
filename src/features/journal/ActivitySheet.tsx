@@ -48,20 +48,20 @@ export function ActivitySheet({ activity: a, hrRef, gear, ctx, onBack, onReplay,
       )}
       <div>
         <div className="text-xs text-slate-400">{fullDate(a.date)} · {getSportById(a.sport).label}</div>
-        <h2 className="text-base font-bold">{activityTitle(a)}</h2>
+        <h2 className="text-base font-bold nom">{activityTitle(a)}</h2>
       </div>
       <div className="grid grid-cols-3 gap-2">
         {[['Distance', a.distanceKm ? `${String(a.distanceKm).replace('.', ',')} km` : 'indisponible'], ['Durée', a.durationSec ? formatDuration(a.durationSec) : 'indisponible'], ['Dénivelé positif', `+${a.elevationGainM || 0} m`]].map(([l, v]) => (
           <div key={l} className="rounded-xl bg-slate-900 border border-slate-800 p-3">
             <div className="text-xs text-slate-400">{l}</div>
-            <div className="font-display text-lg font-bold">{v}</div>
+            <div className={`font-display font-bold ${v === 'indisponible' ? 'text-sm' : 'text-lg'}`}>{v}</div>
           </div>
         ))}
       </div>
       <p className="text-sm text-slate-400">Vitesse moyenne {a.avgSpeedKmh ? `${a.avgSpeedKmh} km/h` : 'indisponible'} · Charge {a.durationSec ? a.trainingLoad : 'indisponible'}</p>
       <SessionAnalysisPanel activity={a} ctx={ctx} onAsk={onAsk} />
       {a.hcRoutePending && (
-        <button type="button" onClick={onFetchRoute} className="w-full px-4 py-2.5 min-h-[44px] rounded-xl bg-sky-500/20 text-sky-300 text-xs font-semibold">
+        <button type="button" onClick={onFetchRoute} className="w-full px-4 py-2.5 min-h-[44px] rounded-xl bg-sky-500/20 text-sky-300 text-xs font-semibold nom">
           Récupérer la trace GPS de « {a.title} » (Health Connect)
         </button>
       )}

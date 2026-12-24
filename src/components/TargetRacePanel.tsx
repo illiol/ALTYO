@@ -56,7 +56,7 @@ function RaceCard({ goal, onUpdate, onAddSession }: { goal: GoalItem; onUpdate: 
   return (
     <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-xs text-slate-300">
       <div>
-        <h3 className="text-sm font-semibold text-slate-100">{goal.title}</h3>
+        <h3 className="text-sm font-semibold text-slate-100 nom">{goal.title}</h3>
         <p className="text-slate-400">{goal.deadline ? `Le ${new Date(goal.deadline).toLocaleDateString('fr-FR')} · ` : ''}{race.distanceKm} km · D+ {dash(race.gainM, ' m')} · D- {dash(race.lossM, ' m')}</p>
         <p className="text-slate-400">Altitude min / max / moyenne : {dash(race.minEleM, ' m')} / {dash(race.maxEleM, ' m')} / {dash(race.avgEleM, ' m')}{race.hasElevation ? ' (D+ et D- sur altitude lissée)' : ''}</p>
       </div>

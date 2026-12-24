@@ -116,7 +116,7 @@ export function MapScreen({ mode, onMode, workspace, onChange, racePois, guideId
                       <SportIconBadge sport={a.sport} className="w-11 h-11" />
                       {a.points.length >= 2 && <TrackThumb points={a.points} w={100} h={44} className="flex-1 h-11 rounded-xl bg-slate-950" />}
                     </span>
-                    <span className="text-sm font-semibold leading-snug">{activityTitle(a)}</span>
+                    <span className="text-sm font-semibold leading-snug nom">{activityTitle(a)}</span>
                     <span className="text-xs text-slate-400 mt-auto">{fullDate(a.date)}</span>
                     <span className="text-base font-bold leading-none tabular-nums">{kmText(a.distanceKm) ?? 'Sans distance'}</span>
                   </button>

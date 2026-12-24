@@ -23,6 +23,10 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Un nom sans espace (« 2026-12-19_reco_col… ») se coupe au lieu d'élargir la page et de sortir la barre du bas de l'écran */
+.nom { overflow-wrap: anywhere; }
+main :is(p, li), [role="dialog"] :is(p, li) { overflow-wrap: break-word; }
+
 /* Chiffres alignés sur toutes les métriques. Pas sur « body » : dans Inter, l'option élargit aussi les traits d'union des phrases. */
 .font-display,
 .font-mono,

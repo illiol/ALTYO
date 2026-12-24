@@ -23,7 +23,7 @@ export function ActiveGoalsCard({ goals, onManage }: { goals: GoalItem[]; onMana
             return (
               <div key={g.id} className="space-y-1">
                 <div className="flex justify-between text-xs">
-                  <span className="font-medium pr-2">{g.title}</span>
+                  <span className="font-medium pr-2 nom">{g.title}</span>
                   <span className="tabular-nums text-slate-400 shrink-0">
                     {g.currentValue} / {g.targetValue} {g.unit}
                   </span>

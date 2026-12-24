@@ -48,7 +48,7 @@ function Row({ u, onChange, onDelete }: { u: GearUsage; onChange: (g: GearItem) 
   return (
     <li className={`rounded-xl border border-slate-800 bg-slate-950 p-3 space-y-1 ${g.retiredAt ? 'opacity-60' : ''}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold text-slate-100">{g.name} <span className="font-normal text-slate-500">({GEAR_KIND_LABEL[g.kind]}{g.isDefault ? ', par défaut' : ''})</span></span>
+        <span className="font-semibold text-slate-100 nom">{g.name} <span className="font-normal text-slate-500">({GEAR_KIND_LABEL[g.kind]}{g.isDefault ? ', par défaut' : ''})</span></span>
         <span className={STATUS_COLOR[u.status]}>{g.retiredAt ? `Mis au rebut le ${g.retiredAt}` : STATUS_TEXT[u.status]}</span>
       </div>
       <p className="text-slate-400">{u.km} km · {u.hours} h · {pluriel(`${u.sessions} séance(s) rattachée(s)`)}{u.ratio !== null ? ` · ${Math.round(u.ratio * 100)} % du seuil` : ''}</p>

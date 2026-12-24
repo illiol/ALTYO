@@ -880,7 +880,7 @@ export const Map2D3DView: React.FC<Props> = ({
       {activeTab === 'replay' && primaryTrack && (
         <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
           <div>
-            <h3 className="text-sm font-semibold">{activityTitle(primaryTrack)}</h3>
+            <h3 className="text-sm font-semibold nom">{activityTitle(primaryTrack)}</h3>
             <p className="text-sm text-slate-300">
               {fullDate(primaryTrack.date)} · {kmText(primaryTrack.distanceKm) ?? 'sans distance'} · dénivelé positif +{Math.round(primaryTrack.elevationGainM)} m · {primaryTrack.durationSec ? fmtDuration(primaryTrack.durationSec) : 'durée indisponible'}
               {primaryTrack.avgSpeedKmh ? ` · moy ${primaryTrack.avgSpeedKmh} km/h` : ''}
@@ -1003,7 +1003,7 @@ export const Map2D3DView: React.FC<Props> = ({
                   <ul className="space-y-0.5 text-slate-300">
                     {pois.map((p) => (
                       <li key={p.id} className="flex justify-between gap-2">
-                        <span>{POI_LABEL[p.type]} · {p.name} · {p.date}</span>
+                        <span className="nom">{POI_LABEL[p.type]} · {p.name} · {p.date}</span>
                         {onRemovePoi && <button type="button" onClick={() => onRemovePoi(p.id)} className="text-slate-400 hover:text-rose-400">Supprimer</button>}
                       </li>
                     ))}

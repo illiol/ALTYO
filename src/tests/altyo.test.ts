@@ -16,7 +16,7 @@ import {
   getSampleAtElapsedMs
 } from '../lib/replay3d';
 import { stravaToActivity } from '../lib/cloudServices';
-import { GoalItem, TrackPoint } from '../types/altyo';
+import { TrackPoint } from '../types/altyo';
 
 // Trace datée d'aujourd'hui : les métriques « 7 derniers jours » doivent la compter
 const TODAY = new Date().toISOString().slice(0, 10);

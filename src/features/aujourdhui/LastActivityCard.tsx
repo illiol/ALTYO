@@ -57,7 +57,7 @@ export function LastActivityCard({ activity, hrRef, ctx, onHistory, onOpen, onRe
       {activity ? (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-sm">{activityTitle(activity)}</span>
+            <span className="font-semibold text-sm nom">{activityTitle(activity)}</span>
             <span className="text-xs text-slate-400 whitespace-nowrap">{fullDate(activity.date)}</span>
           </div>
           {elevation && (

@@ -585,7 +585,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
 
       {!following && guide && (
         <section aria-label="Fiche du parcours" className="rounded-2xl bg-slate-900 border border-pink-400/40 p-4 space-y-3 text-xs">
-          <h3 className="text-sm font-semibold">{guide.name}</h3>
+          <h3 className="text-sm font-semibold nom">{guide.name}</h3>
           <div className="grid grid-cols-4 gap-2 text-center">
             <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2"><div className="text-xs text-slate-300">Distance</div><div className="font-display text-base font-bold">{fr1(guide.distanceKm)} km</div></div>
             <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2"><div className="text-xs text-slate-300">D+</div><div className="font-display text-base font-bold">{gainM != null ? `${Math.round(gainM)} m` : '—'}</div></div>
@@ -666,7 +666,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
             {guides.map((g) => (
               <li key={g.id} className="flex items-stretch gap-2">
                 <button type="button" aria-pressed={guideId === g.id} onClick={() => setGuideId(g.id)} className={`flex-1 min-h-[44px] text-left rounded-xl border px-3 py-2 ${guideId === g.id ? 'border-pink-400 bg-pink-400/10 text-slate-100' : 'border-slate-700 text-slate-300'}`}>
-                  <span className="block font-semibold">{g.name}</span>
+                  <span className="block font-semibold nom">{g.name}</span>
                   <span className="block text-slate-300">{kmText(g.distanceKm) ?? '0 km'}{g.gainM != null ? ` · +${Math.round(g.gainM)} m` : ' · dénivelé indisponible'} · ajouté le {g.addedAt}</span>
                 </button>
                 <button type="button" onClick={() => remove(g.id)} aria-label={`Supprimer le parcours ${g.name}`} className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-slate-700 text-slate-300"><Trash2 className="w-4 h-4" /></button>

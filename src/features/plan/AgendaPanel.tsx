@@ -30,7 +30,7 @@ function PlannedCard({ s, detail, onToggle }: { s: PlannedSession; detail: Detai
           </span>
           <span className="text-slate-500">{phaseLabel(s.phase)}</span>
         </div>
-        <h3 className="font-semibold text-sm">{s.title}</h3>
+        <h3 className="font-semibold text-sm nom">{s.title}</h3>
         {detail(s)}
         {s.exercises && s.exercises.length > 0 && (
           <details className="pt-1">

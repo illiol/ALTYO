@@ -62,7 +62,7 @@ export const ActivityList: React.FC<{
                   </button>
                 ) : <SportIconBadge sport={a.sport} />}
                 <div className="min-w-0 flex-1">
-                  <div className="font-semibold text-sm leading-snug">{activityTitle(a)}</div>
+                  <div className="font-semibold text-sm leading-snug nom">{activityTitle(a)}</div>
                   <div className="text-slate-400 tabular-nums">{facts}</div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />

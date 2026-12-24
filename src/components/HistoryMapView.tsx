@@ -231,7 +231,7 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
         <BottomSheet title={`Trace : ${activityTitle(picked)}`} onClose={() => setPicked(null)} initial="replie">
           <div className="space-y-3 text-sm">
             <div>
-              <h2 className="text-lg font-bold leading-tight">{activityTitle(picked)}</h2>
+              <h2 className="text-lg font-bold leading-tight nom">{activityTitle(picked)}</h2>
               <p className="text-slate-300 tabular-nums">
                 {new Date(picked.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} · {picked.distanceKm.toFixed(1).replace('.', ',')} km · +{Math.round(picked.elevationGainM || 0)} m · {Math.floor(picked.durationSec / 3600)} h {String(Math.round((picked.durationSec % 3600) / 60)).padStart(2, '0')}
               </p>

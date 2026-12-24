@@ -36,7 +36,7 @@ export function PlanPreview({ title, sessions, sportLabel, onChange, onConfirm, 
           {w.sessions.map((s) => (
             <div key={s.id} className="rounded-xl bg-slate-950 border border-slate-800 p-2.5 flex items-center gap-2">
               <div className="flex-1 min-w-0">
-                <div className="font-semibold text-slate-100">{s.title}</div>
+                <div className="font-semibold text-slate-100 nom">{s.title}</div>
                 <div className="text-slate-400">{fmtDateFr(s.date)}{s.startTime ? ` · ${s.startTime}` : ''} · {sportLabel(s.sport)} · {s.targetDurationMin} min · {s.intensityZone}</div>
               </div>
               <button type="button" aria-label={`Avancer d’un jour : ${s.title}`} onClick={() => onChange(shiftSession(sessions, s.id, -1))} className={`${btn} bg-slate-800 text-slate-200`}>−1 j</button>

@@ -26,7 +26,7 @@ export function PlanRecalibrate({ sessions, today, onApply }: { sessions: Planne
           <ul className="space-y-1">
             {rec.changes.map((c) => (
               <li key={c.id} className="rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-2 text-slate-200">
-                <b>{c.title}</b>{' : '}
+                <b className="nom">{c.title}</b>{' : '}
                 {c.kind === 'move' && <>du {fmtDateFr(c.from)} au {fmtDateFr(c.to!)}</>}
                 {c.kind === 'drop' && <>du {fmtDateFr(c.from)}, abandonnée (marquée non faite)</>}
                 {c.kind === 'lighten' && <>le {fmtDateFr(c.from)}, {c.minFrom} min → {c.minTo} min</>}

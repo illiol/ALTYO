@@ -33,6 +33,16 @@ export function groupByMonth(acts: ActivityRecord[]): MonthGroup[] {
   return [...groups.values()].map((g) => ({ ...g, km: Math.round(g.km * 10) / 10, gainM: Math.round(g.gainM) }));
 }
 
+/** Titre à l'écran : un titre posé par l'import (« Séance Garmin Connect du 12/12/2026 ») laisse place au nom du sport ; un titre choisi reste. */
+export const activityTitle = (a: Pick<ActivityRecord, 'title' | 'sport'>) =>
+  /^(Séance .+ du \d{2}\/\d{2}\/\d{4}|Activité (Garmin|Strava|importée))$/.test((a.title ?? '').trim()) ? getSportById(a.sport).label : a.title;
+
+/** « 14,3 km » ; sans distance, null (rien n'est inventé). */
+export const kmText = (km?: number) => (km ? `${km.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km` : null);
+
+/** « 13 déc. 2026 » */
+export const fullDate = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
 /** « 13 déc. » */
 export const shortDate = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 

@@ -1,3 +1,4 @@
+import { SegmentedTabs } from './SegmentedTabs';
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { fmtDateFr, phaseLabel } from '../lib/agenda';
@@ -72,8 +73,8 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
         onClick={() => pick(date)}
         aria-label={`${label} : ${list.length ? `${list.length} séance(s)` : 'aucune séance'}`}
         aria-pressed={selected === date}
-        className={`min-h-[44px] rounded-lg py-1 text-xs flex flex-col items-center justify-start gap-0.5 transition ${
-          selected === date ? 'bg-emerald-500 text-slate-950 font-semibold' : 'bg-slate-900 text-slate-200 hover:bg-slate-800'
+        className={`min-h-[44px] rounded-lg py-1 text-xs tabular-nums flex flex-col items-center justify-start gap-0.5 transition ${
+          selected === date ? 'bg-sky-500/[0.14] ring-1 ring-sky-500 text-sky-400 font-semibold' : 'bg-slate-900 text-slate-200 hover:bg-slate-800'
         } ${date === today && selected !== date ? 'ring-1 ring-emerald-500' : ''}`}
       >
         {content}
@@ -169,22 +170,10 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
       {/* 3. Calendrier */}
       <section aria-label="Calendrier" className="space-y-3">
         <h3 className="text-xs uppercase tracking-wide text-emerald-400 border-b border-slate-800 pb-1">Calendrier</h3>
-        <div role="group" aria-label="Vue du calendrier" className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800">
-          {VIEWS.map((v) => (
-            <button
-              key={v.id}
-              type="button"
-              aria-pressed={view === v.id}
-              onClick={() => setView(v.id)}
-              className={`py-2 min-h-[44px] rounded-lg text-xs font-semibold transition ${view === v.id ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
-            >
-              {v.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedTabs label="Vue du calendrier" tabs={VIEWS} value={view} onChange={setView} />
 
         <div className="flex items-center justify-between gap-2">
-          <button type="button" aria-label="Période précédente" onClick={() => step(-1)} className="w-11 h-11 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center">
+          <button type="button" aria-label="Période précédente" onClick={() => step(-1)} className="w-12 h-12 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center">
             <ChevronLeft className="w-4 h-4" />
           </button>
           <div className="text-center min-w-0">
@@ -198,7 +187,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
             )}
             {view === 'annee' && goalFuture && <div className="text-xs text-slate-400">Objectif le {new Date(`${goalFuture}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</div>}
           </div>
-          <button type="button" aria-label="Période suivante" onClick={() => step(1)} className="w-11 h-11 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center">
+          <button type="button" aria-label="Période suivante" onClick={() => step(1)} className="w-12 h-12 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center">
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
@@ -260,7 +249,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
                 <span className="h-2 rounded-full bg-slate-800 overflow-hidden">
                   <span className="block h-2 bg-emerald-500" style={{ width: `${(m.plannedMin / maxMin) * 100}%` }} />
                 </span>
-                <span className="text-xs text-right text-slate-300">{m.count ? fmtHours(m.plannedMin) : '—'}</span>
+                <span className="text-xs text-right text-slate-300 tabular-nums">{m.count ? fmtHours(m.plannedMin) : '—'}</span>
               </button>
             ))}
             <p className="pt-2 text-sm text-slate-500">« — » : rien de planifié ce mois-là. Touche un mois pour ouvrir sa grille.</p>

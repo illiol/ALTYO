@@ -176,7 +176,7 @@ export const AuthGate: React.FC<Props> = ({ onAuthenticated, onEnterDemo }) => {
               type="button"
               onClick={() => { setMode('login'); setError(''); setInfo(''); }}
               className={`py-2 text-sm font-medium rounded-lg transition ${
-                mode === 'login' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                mode === 'login' ? 'bg-sky-500/[0.14] ring-1 ring-sky-500 text-sky-400' : 'text-slate-400 hover:text-slate-100'
               }`}
             >
               Connexion
@@ -185,7 +185,7 @@ export const AuthGate: React.FC<Props> = ({ onAuthenticated, onEnterDemo }) => {
               type="button"
               onClick={() => { setMode('signup'); setError(''); setInfo(''); }}
               className={`py-2 text-sm font-medium rounded-lg transition ${
-                mode === 'signup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                mode === 'signup' ? 'bg-sky-500/[0.14] ring-1 ring-sky-500 text-sky-400' : 'text-slate-400 hover:text-slate-100'
               }`}
             >
               Créer un compte

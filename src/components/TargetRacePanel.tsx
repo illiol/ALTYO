@@ -1,3 +1,4 @@
+import { GpxDropzone } from './GpxDropzone';
 import { useState } from 'react';
 import type { GoalItem, PlannedSession, SportId } from '../types/altyo';
 import { SPORTS_CATALOG } from '../data/sportsCatalog';
@@ -30,7 +31,7 @@ function NeedRow({ need, race, onAccept, onDismiss }: { need: RaceNeed; race: Ta
       ) : (
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={`Date de la séance ${need.label}`} className="rounded-lg bg-slate-800 border border-slate-700 px-2 py-1" />
-          <button type="button" disabled={!date} onClick={() => onAccept(date)} className="px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 font-semibold disabled:opacity-40">Accepter</button>
+          <button type="button" disabled={!date} onClick={() => onAccept(date)} className="px-3 py-1 rounded-lg border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold disabled:opacity-40">Accepter</button>
           <button type="button" onClick={onDismiss} className="px-3 py-1 rounded-lg bg-slate-800 text-slate-300">Refuser</button>
         </div>
       )}
@@ -138,8 +139,8 @@ export function TargetRacePanel({ goals, userId, onAddGoal, onUpdateGoal, onAddS
           <select value={sport} onChange={(e) => setSport(e.target.value as SportId)} aria-label="Sport de la course" className="rounded-lg bg-slate-800 border border-slate-700 px-2 py-1">
             {Object.values(SPORTS_CATALOG).map((sp) => <option key={sp.id} value={sp.id}>{sp.label}</option>)}
           </select>
-          <input type="file" accept=".gpx" aria-label="Fichier GPX de la course" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
         </div>
+        <GpxDropzone onFile={onFile} />
         {error && <p className="text-rose-400">{error}</p>}
       </div>
       {races.map((g) => <RaceCard key={g.id} goal={g} onUpdate={onUpdateGoal} onAddSession={onAddSession} />)}

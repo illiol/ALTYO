@@ -56,7 +56,7 @@ export function GuideNavPanel({ guide, speedKmh, onPosition, onStop }: Props) {
         </>
       )}
       <label className="flex items-center gap-2 min-h-[44px] text-slate-300">
-        <input type="checkbox" checked={center} onChange={(e) => setCenter(e.target.checked)} className="w-4 h-4 accent-[#00D2FF]" /> Garder la carte centrée sur moi
+        <input type="checkbox" checked={center} onChange={(e) => setCenter(e.target.checked)} className="w-4 h-4 accent-sky-500" /> Garder la carte centrée sur moi
       </label>
       <p className="text-slate-400">Aide à l’orientation, pas un guidage garanti : en montagne, fie-toi aussi à la carte et au terrain. Ta position reste sur le téléphone.</p>
     </section>

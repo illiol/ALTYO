@@ -128,7 +128,7 @@ export function GearPanel({ gear, activities, onChange }: { gear: GearItem[]; ac
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-1"><input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} /> Par défaut pour ces sports, depuis le</label>
           <input type="date" value={since} onChange={(e) => setSince(e.target.value)} aria-label="Date de début" className="rounded-lg bg-slate-800 border border-slate-700 px-2 py-1" />
-          <button type="submit" className="px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 font-semibold">Ajouter</button>
+          <button type="submit" className="px-3 py-1 rounded-lg border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold">Ajouter</button>
         </div>
         {error && <p className="text-rose-400">{error}</p>}
       </form>

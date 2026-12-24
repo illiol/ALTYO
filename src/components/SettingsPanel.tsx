@@ -103,7 +103,7 @@ export function SettingsPanel({ profile }: { profile: AthleteProfile }) {
       <section aria-label="Coach IA" className={card}>
         <h2 className="text-base font-bold">Coach IA</h2>
         <label className="flex items-center gap-2 min-h-[44px] text-slate-200">
-          <input type="checkbox" checked={auto} onChange={(e) => setAutoAnalysis(e.target.checked)} className="w-4 h-4 accent-[#00D2FF]" />
+          <input type="checkbox" checked={auto} onChange={(e) => setAutoAnalysis(e.target.checked)} className="w-4 h-4 accent-sky-500" />
           Analyser automatiquement mes nouvelles sorties
         </label>
         <div className="flex flex-wrap gap-2">

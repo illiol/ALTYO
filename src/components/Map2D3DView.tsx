@@ -28,6 +28,7 @@ import { loadZones } from '../lib/offlineTiles';
 import { initialView, locateOnce } from '../lib/lastPosition';
 import type { LonLat } from '../lib/routePlanner';
 import { typicalSpeedKmh } from '../lib/guideNav';
+import { activityTitle, fullDate, kmText } from '../lib/journal';
 import { OVERLAYS, loadOverlays, overlayAvailable, saveOverlays, type OverlayPrefs } from '../lib/mapOverlays';
 
 export { TILE_LAYERS } from '../lib/basemaps';
@@ -40,6 +41,8 @@ interface Props {
   pois?: PointOfInterest[];
   racePois?: PointOfInterest[];
   onAddPoi?: (p: PointOfInterest) => void;
+  /** Choix de la vue, posé sous la carte. */
+  views?: React.ReactNode;
   onRemovePoi?: (id: string) => void;
   /** Parcours de guidage importés ou tracés (GPX), conservés sur l'appareil. */
   guides?: GuideRoute[];
@@ -145,6 +148,7 @@ export const Map2D3DView: React.FC<Props> = ({
   pois = [],
   racePois = [],
   onAddPoi,
+  views,
   onRemovePoi,
   guides = [],
   onChangeGuides,
@@ -717,8 +721,6 @@ export const Map2D3DView: React.FC<Props> = ({
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-slate-300">{tabDescription}</p>
-
       <div className="relative rounded-2xl overflow-hidden border border-slate-800 bg-slate-900">
         <div ref={mapContainerRef} className="w-full h-[58vh] min-h-[340px] max-h-[620px]" />
 
@@ -730,7 +732,7 @@ export const Map2D3DView: React.FC<Props> = ({
             className="absolute top-2 left-2 z-10 max-w-[55%] px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700 text-xs text-slate-100"
           >
             {gpsActivities.map((a) => (
-              <option key={a.id} value={a.id}>{a.title} — {a.distanceKm} km</option>
+              <option key={a.id} value={a.id}>{activityTitle(a)} — {fullDate(a.date)}{a.distanceKm ? ` — ${kmText(a.distanceKm)}` : ''}</option>
             ))}
           </select>
         )}
@@ -782,6 +784,9 @@ export const Map2D3DView: React.FC<Props> = ({
           </div>
         )}
       </div>
+
+      {views}
+      <p className="text-sm text-slate-400">{tabDescription}</p>
 
       {/* MODE PRÉPARER */}
       {activeTab === 'prepare' && planning && onChangeGuides && (
@@ -850,7 +855,7 @@ export const Map2D3DView: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => setFollowing(true)}
-              className="w-full min-h-[48px] rounded-xl bg-gradient-to-r from-altyo-cyan to-altyo-blue text-slate-950 text-sm font-semibold flex items-center justify-center gap-2"
+              className="w-full min-h-[48px] rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold flex items-center justify-center gap-2"
             >
               <Locate className="w-4 h-4" aria-hidden="true" /> Me guider sur « {guide.name} »
             </button>
@@ -873,9 +878,9 @@ export const Map2D3DView: React.FC<Props> = ({
       {activeTab === 'replay' && primaryTrack && (
         <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
           <div>
-            <h3 className="text-sm font-semibold">{primaryTrack.title}</h3>
+            <h3 className="text-sm font-semibold">{activityTitle(primaryTrack)}</h3>
             <p className="text-sm text-slate-300">
-              {primaryTrack.date.slice(0, 10)} · {primaryTrack.distanceKm} km · dénivelé positif +{Math.round(primaryTrack.elevationGainM)} m · {fmtDuration(primaryTrack.durationSec)}
+              {fullDate(primaryTrack.date)} · {kmText(primaryTrack.distanceKm) ?? 'sans distance'} · dénivelé positif +{Math.round(primaryTrack.elevationGainM)} m · {fmtDuration(primaryTrack.durationSec)}
               {primaryTrack.avgSpeedKmh ? ` · moy ${primaryTrack.avgSpeedKmh} km/h` : ''}
               {primaryTrack.trainingLoad ? ` · charge ${primaryTrack.trainingLoad}` : ''}
             </p>
@@ -898,14 +903,14 @@ export const Map2D3DView: React.FC<Props> = ({
                   <button
                     type="button"
                     onClick={togglePlay}
-                    className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5"
+                    className="px-3.5 py-2 rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold text-xs flex items-center gap-1.5"
                   >
                     {playing ? <><Pause className="w-3.5 h-3.5" /> Pause</> : <><Play className="w-3.5 h-3.5" /> Rejouer</>}
                   </button>
-                  <button type="button" onClick={() => { setPlaying(false); setElapsedMs(0); }} className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300" aria-label="Revenir au départ">
+                  <button type="button" onClick={() => { setPlaying(false); setElapsedMs(0); }} className="w-12 h-12 flex items-center justify-center rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300" aria-label="Revenir au départ">
                     <RotateCcw className="w-3.5 h-3.5" />
                   </button>
-                  <button type="button" onClick={() => { setPlaying(false); setCameraMode('overview'); }} className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300" aria-label="Voir toute la sortie">
+                  <button type="button" onClick={() => { setPlaying(false); setCameraMode('overview'); }} className="w-12 h-12 flex items-center justify-center rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300" aria-label="Voir toute la sortie">
                     <Locate className="w-3.5 h-3.5" />
                   </button>
                 </div>

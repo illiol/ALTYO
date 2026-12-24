@@ -81,7 +81,7 @@ export function RoutePlannerPanel({ points, activities, defaultSport, onUndo, on
         <button type="button" className={btn} onClick={onLoop} disabled={points.length < 3}><Repeat className="w-4 h-4" aria-hidden="true" /> Boucler au départ</button>
         <button type="button" className={btn} disabled={points.length < 2 || loading} onClick={() => downloadBlob(new Blob([gpx()], { type: 'application/gpx+xml' }), `altyo-${safe.normalize('NFD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'parcours'}.gpx`)}><Download className="w-4 h-4" aria-hidden="true" /> Exporter en GPX</button>
       </div>
-      <button type="button" disabled={points.length < 2 || loading} onClick={() => setMsg(onSave(gpx()) ?? '')} className="w-full min-h-[48px] rounded-xl bg-gradient-to-r from-altyo-cyan to-altyo-blue text-slate-950 text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-40">
+      <button type="button" disabled={points.length < 2 || loading} onClick={() => setMsg(onSave(gpx()) ?? '')} className="w-full min-h-[48px] rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-40">
         <Save className="w-4 h-4" aria-hidden="true" /> Enregistrer pour me guider dessus
       </button>
       {msg && <p role="alert" className="text-amber-300">{msg}</p>}

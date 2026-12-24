@@ -23,7 +23,7 @@ export function CoachChat({ inputs, coachStyle, canAI, focusTitle, onClearFocus 
 
       {focusTitle && (
         <div className="flex items-center gap-2 text-xs rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5">
-          <span className="text-slate-300 truncate">À propos de : « {focusTitle} »</span>
+          <span className="text-slate-300">À propos de : « {focusTitle} »</span>
           <button type="button" onClick={onClearFocus} aria-label="Parler de la dernière sortie à la place" className="ml-auto min-w-[28px] min-h-[28px] flex items-center justify-center text-slate-400"><X className="w-3.5 h-3.5" aria-hidden="true" /></button>
         </div>
       )}

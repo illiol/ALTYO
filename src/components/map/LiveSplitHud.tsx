@@ -1,3 +1,4 @@
+import { ZONE_COLOR as ZONES } from '../../domain/planCalendar';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Lock, Pause, Play, Square, Minimize2 } from 'lucide-react';
 import type { RecordingDraft } from '../../lib/gpsRecorder';
@@ -9,7 +10,7 @@ import { TouchLockOverlay } from '../TouchLockOverlay';
 
 type Snap = 'PEEK' | 'SPLIT' | 'EXPANDED';
 const RATIO: Record<Snap, number> = { PEEK: 0.2, SPLIT: 0.5, EXPANDED: 0.86 };
-const ZONE_COLOR = ['#52677D', '#00D2FF', '#3DDC97', '#FF9500', '#ef4444'];
+const ZONE_COLOR = Object.values(ZONES);
 const fr = (n: number, d = 0) => n.toFixed(d).replace('.', ',');
 const btn = 'min-h-[48px] min-w-0 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5';
 

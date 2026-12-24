@@ -63,14 +63,14 @@ export function ConditionsCard({ position, where = 'de ta dernière position' }:
   const accept = () => { try { localStorage.setItem(CONSENT_KEY, '1'); } catch { /* accord valable pour cette ouverture */ } setOk(true); };
 
   return (
-    <section aria-label="Conditions du jour" className="rounded-3xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+    <section aria-label="Conditions du jour" className="rounded-3xl bg-slate-900 border border-slate-800 p-4 space-y-3">
       <h2 className="text-xs uppercase tracking-wider text-slate-400">Conditions du jour</h2>
       {!position ? (
         <p className="text-sm text-slate-300">Position inconnue : enregistre une sortie ou utilise « Me localiser » sur la carte pour voir la météo de ton secteur.</p>
       ) : !ok ? (
         <div className="space-y-2">
           <p className="text-sm text-slate-300">Météo, isotherme 0 °C et heures du soleil autour {where}. Ta position, arrondie à environ 10 km, est envoyée à Open-Meteo.</p>
-          <button type="button" onClick={accept} className="min-h-[44px] px-4 rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold">Afficher les conditions</button>
+          <button type="button" onClick={accept} className="min-h-[44px] px-4 rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 text-sm font-semibold">Afficher les conditions</button>
         </div>
       ) : error ? (
         <p role="alert" className="text-sm text-amber-300">{error}</p>

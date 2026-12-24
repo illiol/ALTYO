@@ -25,7 +25,7 @@ export function FormeEnClair({ metrics }: { metrics: LoadSummary }) {
             aria-label={`Expliquer : ${GLOSSARY[k][0]}`}
             aria-expanded={open === k}
             onClick={() => setOpen(open === k ? null : k)}
-            className="w-11 h-11 flex items-center justify-center"
+            className="w-12 h-12 flex items-center justify-center"
           >
             <span className="w-6 h-6 rounded-full border border-slate-600 text-xs text-slate-300 flex items-center justify-center">?</span>
           </button>

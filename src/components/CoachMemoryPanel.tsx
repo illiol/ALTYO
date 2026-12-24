@@ -61,7 +61,7 @@ export function CoachMemoryPanel({ items, onChange }: { items: CoachMemoryItem[]
           {(Object.keys(MEMORY_KIND_LABEL) as MemoryKind[]).map((k) => <option key={k} value={k}>{MEMORY_KIND_LABEL[k]}</option>)}
         </select>
         <input value={text} maxLength={MEMORY_MAX_CHARS} onChange={(e) => setText(e.target.value)} placeholder="Ex. : pas de séance le jeudi" aria-label="Nouvel élément" className="flex-1 min-w-[10rem] rounded-lg bg-slate-800 border border-slate-700 px-2 py-1" />
-        <button type="submit" disabled={!text.trim()} className="px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 font-semibold disabled:opacity-40">Ajouter</button>
+        <button type="submit" disabled={!text.trim()} className="px-3 py-1 rounded-lg border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold disabled:opacity-40">Ajouter</button>
       </form>
       <p className="text-slate-500">{items.length} / {MEMORY_MAX_ITEMS} éléments.</p>
       {error && <p className="text-rose-400">{error}</p>}

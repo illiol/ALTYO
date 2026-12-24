@@ -24,7 +24,7 @@ export function AdviceCard({ advice, planned, onAdd, onSkip }: {
         {advice.session && (
           planned
             ? <span className="min-h-[44px] px-3 rounded-xl border border-emerald-500/40 text-sm text-emerald-300 flex items-center">Ajouté au plan</span>
-            : <button type="button" onClick={onAdd} className="min-h-[44px] px-4 rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold">
+            : <button type="button" onClick={onAdd} className="min-h-[44px] px-4 rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 text-sm font-semibold">
                 Ajouter au plan ({advice.session.durationMin} min, {advice.session.zone})
               </button>
         )}

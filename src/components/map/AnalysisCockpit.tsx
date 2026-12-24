@@ -1,5 +1,6 @@
+import { ZONE_COLOR as ZONES } from '../../domain/planCalendar';
 import type { HrRef } from '../../domain/loadEngine';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ActivityRecord } from '../../types/altyo';
 import { formatDuration, formatPace, type MapLayerVariant } from '../../types/altyoMap';
 import { buildActivitySummary, indexAtKm, profileOf } from '../../lib/altyoMapData';
@@ -7,14 +8,15 @@ import { ElevationProfile } from '../ElevationProfile';
 import { AltyoMapCanvas, type AltyoMapHandle } from './AltyoMapCanvas';
 import { shareFromActivity } from '../../lib/shareCard';
 import { ShareCardButton } from '../share/ShareCardButton';
+import { activityTitle, fullDate } from '../../lib/journal';
 import type { PointOfInterest } from '../../lib/mapLayers';
 
-const ZONE_COLOR = ['#52677D', '#00D2FF', '#3DDC97', '#FF9500', '#ef4444'];
+const ZONE_COLOR = Object.values(ZONES);
 const card = 'rounded-2xl bg-slate-900 border border-slate-800 p-3';
 const fr = (n: number, d = 0) => n.toFixed(d).replace('.', ',');
 
 /** Analyse d'une sortie : carte (satellite ou relief), graphique d'altitude qu'on parcourt du doigt, et cartes de synthèse. */
-export function AnalysisCockpit({ activities, maxHr, pois = [] }: { activities: ActivityRecord[]; maxHr?: HrRef; pois?: PointOfInterest[] }) {
+export function AnalysisCockpit({ activities, maxHr, pois = [], views }: { activities: ActivityRecord[]; maxHr?: HrRef; pois?: PointOfInterest[]; views?: ReactNode }) {
   const gps = useMemo(() => activities.filter((a) => a.points.length >= 2), [activities]);
   const [id, setId] = useState(gps[0]?.id ?? '');
   const [variant, setVariant] = useState<MapLayerVariant>('SATELLITE');
@@ -27,7 +29,7 @@ export function AnalysisCockpit({ activities, maxHr, pois = [] }: { activities: 
   const profile = useMemo(() => (s ? profileOf(s.points) : []), [s]);
   const share = useMemo(() => (act ? shareFromActivity(act) : null), [act]);
 
-  if (!s) return <p className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-sm text-slate-300">Aucune sortie avec une trace GPS à analyser. Enregistre ou importe une sortie.</p>;
+  if (!s) return <div className="space-y-3"><p className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-sm text-slate-300">Aucune sortie avec une trace GPS à analyser. Enregistre ou importe une sortie.</p>{views}</div>;
 
   // Glissé sur le graphique : le curseur de la carte et la ligne de mesures bougent sans repasser par React
   const scrub = (km: number) => {
@@ -43,7 +45,7 @@ export function AnalysisCockpit({ activities, maxHr, pois = [] }: { activities: 
       {gps.length > 1 && (
         <label className="block text-xs text-slate-300">Sortie analysée
           <select value={act.id} onChange={(e) => { setId(e.target.value); setNotice(''); }} className="mt-1 w-full min-h-[44px] rounded-xl bg-slate-900 border border-slate-700 px-3 text-slate-100">
-            {gps.slice(0, 60).map((a) => <option key={a.id} value={a.id}>{a.date.slice(0, 10)} · {a.title} · {fr(a.distanceKm, 1)} km</option>)}
+            {gps.slice(0, 60).map((a) => <option key={a.id} value={a.id}>{fullDate(a.date)} · {activityTitle(a)} · {fr(a.distanceKm, 1)} km</option>)}
           </select>
         </label>
       )}
@@ -51,11 +53,13 @@ export function AnalysisCockpit({ activities, maxHr, pois = [] }: { activities: 
         <AltyoMapCanvas ref={map} mode="ANALYSIS_COCKPIT" variant={variant} route={route} fitKey={s.id} terrain3d={variant !== 'IGN_SCAN25'} exaggeration={1.4} onTerrainFallback={setNotice} className="relative h-[40vh] min-h-[260px] bg-slate-950" ariaLabel="Carte de la sortie analysée" />
         <div className="absolute top-2 left-14 flex gap-1.5" role="group" aria-label="Fond de la carte">
           {([['SATELLITE', 'Satellite'], ['CLAY_3D', 'Relief'], ['IGN_SCAN25', 'Plan']] as const).map(([v, l]) => (
-            <button key={v} type="button" aria-pressed={variant === v} onClick={() => { setNotice(''); setVariant(v); }} className={`px-3 min-h-[44px] rounded-xl border text-xs font-semibold ${variant === v ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'border-slate-600 text-slate-200 bg-slate-950/80'}`}>{l}</button>
+            <button key={v} type="button" aria-pressed={variant === v} onClick={() => { setNotice(''); setVariant(v); }} className={`px-3 min-h-[44px] rounded-xl border text-xs font-semibold ${variant === v ? 'bg-sky-500/[0.14] text-sky-400 border-sky-500' : 'border-slate-600 text-slate-200 bg-slate-950/80'}`}>{l}</button>
           ))}
         </div>
         {notice && <p role="status" className="absolute left-2 right-2 bottom-14 rounded-lg bg-amber-500/90 text-slate-950 text-xs font-medium px-3 py-2">{notice}</p>}
       </div>
+
+      {views}
 
       <div className={card}>
         <ElevationProfile profile={profile} height={96} onScrub={scrub} label="Profil d’altitude de la sortie" />

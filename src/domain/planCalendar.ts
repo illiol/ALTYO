@@ -5,7 +5,7 @@ import type { PlannedSession } from '../types/altyo';
 export type CalView = 'semaine' | 'mois' | 'annee';
 export type Zone = PlannedSession['intensityZone'];
 
-export const ZONE_COLOR: Record<Zone, string> = { Z1: '#8FA1B3', Z2: '#4ADE80', Z3: '#FF9500', Z4: '#FB923C', Z5: '#F87171' };
+export const ZONE_COLOR: Record<Zone, string> = { Z1: '#60A5FA', Z2: '#00D4FF', Z3: '#10B981', Z4: '#F59E0B', Z5: '#FB7185' };
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const toIso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

@@ -108,7 +108,7 @@ export function GarminPersonalPanel({ userId, primarySport, activities, onActivi
   const go = (n: number) => { setStep(n); setMsg(''); setFaq(-1); };
   const box = 'rounded-xl bg-slate-900 border border-slate-800 p-3 space-y-1';
   const btn = 'px-3 py-2 min-h-[44px] rounded-lg text-xs font-semibold disabled:opacity-50';
-  const primary = `${btn} bg-emerald-500 text-slate-950`, second = `${btn} bg-slate-800 text-slate-300`;
+  const primary = `${btn} border border-sky-500/50 text-sky-300 hover:bg-sky-500/10`, second = `${btn} bg-slate-800 text-slate-300`;
   const warn = expiryWarning(exp);
   const message = msg && <p className="text-sky-300" role="status">{msg}</p>;
 

@@ -112,7 +112,7 @@ export const MapLayersSheet: React.FC<Props> = ({
                       on: { ...prev.on, [o.id as OverlayId]: nextChecked }
                     }));
                   }}
-                  className="w-4 h-4 accent-[#00D2FF]"
+                  className="w-4 h-4 accent-sky-500"
                 />
                 <span>{o.label}</span>
               </label>
@@ -134,7 +134,7 @@ export const MapLayersSheet: React.FC<Props> = ({
                 const nextOpacity = Number(e.target.value);
                 onChangeOverlays((prev) => ({ ...prev, opacity: nextOpacity }));
               }}
-              className="w-full mt-1 accent-[#00D2FF]"
+              className="w-full mt-1 accent-sky-500"
             />
           </label>
         ) : (

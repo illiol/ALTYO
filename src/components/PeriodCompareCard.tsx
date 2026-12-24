@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 import type { ActivityRecord } from '../types/altyo';
 import { deltaPct, periodCompare } from '../lib/stats';
 import { localDay } from '../domain/weeklySummary';
+import { SegmentedTabs } from './SegmentedTabs';
 
 const PERIODS = [7, 30, 90] as const;
 const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}` : `${min} min`);
@@ -13,22 +13,17 @@ export function PeriodCompareCard({ activities }: { activities: ActivityRecord[]
   const [days, setDays] = useState<(typeof PERIODS)[number]>(30);
   const today = localDay();
   const { current: c, previous: p } = useMemo(() => periodCompare(activities, days, today), [activities, days, today]);
-  const tiles: { label: string; value: string; d: number | null }[] = [
+  const tiles: { label: string; value: string; unit?: string; d: number | null }[] = [
     { label: 'Sorties', value: String(c.count), d: deltaPct(c.count, p.count) },
-    { label: 'Distance', value: `${fr(c.km)} km`, d: deltaPct(c.km, p.km) },
+    { label: 'Distance', value: fr(c.km), unit: 'km', d: deltaPct(c.km, p.km) },
     { label: 'Temps', value: hm(c.durationMin), d: deltaPct(c.durationMin, p.durationMin) },
-    { label: 'Dénivelé +', value: `${fr(c.elevM)} m`, d: deltaPct(c.elevM, p.elevM) }
+    { label: 'Dénivelé +', value: fr(c.elevM), unit: 'm', d: deltaPct(c.elevM, p.elevM) }
   ];
   return (
     <section aria-label="Bilan de période" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Bilan</h3>
-        <div className="flex gap-1.5" role="group" aria-label="Durée du bilan">
-          {PERIODS.map((n) => (
-            <button key={n} type="button" aria-pressed={days === n} onClick={() => setDays(n)}
-              className={`px-3 min-h-[44px] rounded-lg text-xs font-semibold ${days === n ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>{n} j</button>
-          ))}
-        </div>
+        <SegmentedTabs label="Durée du bilan" className="w-44" value={days} onChange={setDays} tabs={PERIODS.map((n) => ({ id: n, label: `${n} j` }))} />
       </div>
       {c.count === 0 ? (
         <p className="text-sm text-slate-400">Aucune sortie sur les {days} derniers jours.</p>
@@ -37,15 +32,13 @@ export function PeriodCompareCard({ activities }: { activities: ActivityRecord[]
           {tiles.map((t) => (
             <div key={t.label} className="rounded-xl bg-slate-950/60 border border-slate-800 p-3">
               <div className="text-xs text-slate-400">{t.label}</div>
-              <div className="font-display text-lg font-bold">{t.value}</div>
-              <div className="text-xs flex items-center gap-1 text-slate-400">
-                {t.d === null ? <>—<span className="sr-only">pas de période précédente</span></> : (
-                  <>
-                    {t.d > 0 ? <ArrowUpRight className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" /> : t.d < 0 ? <ArrowDownRight className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" /> : <Minus className="w-3.5 h-3.5" aria-hidden="true" />}
-                    {t.d > 0 ? '+' : ''}{t.d} % <span>vs {days} j avant</span>
-                  </>
-                )}
-              </div>
+              <div className="text-[26px] leading-8 font-bold whitespace-nowrap tabular-nums">{t.value}{t.unit && <span className="text-sm font-semibold text-slate-400"> {t.unit}</span>}</div>
+              {t.d === null ? <span className="text-xs text-slate-400">—<span className="sr-only">pas de période précédente</span></span> : (
+                <>
+                  <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap tabular-nums ${t.d > 0 ? 'bg-altyo-ok/15 text-altyo-ok' : t.d < 0 ? 'bg-amber-500/15 text-amber-400' : 'bg-slate-800 text-slate-300'}`}>{t.d > 0 ? '+' : ''}{t.d.toLocaleString('fr-FR')}%</span>
+                  <div className="text-xs text-slate-400 mt-1">vs {days} j préc.</div>
+                </>
+              )}
             </div>
           ))}
         </div>

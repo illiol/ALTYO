@@ -323,7 +323,7 @@ export const WearableConnectionsPanel: React.FC<Props> = ({
           </span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-slate-950 to-sky-500/10 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <div className="text-sm font-semibold text-slate-100 flex items-center gap-2">
               <FileCheck2 className="w-4 h-4 text-emerald-400" />
@@ -466,7 +466,7 @@ export const WearableConnectionsPanel: React.FC<Props> = ({
                           fileInputRef.current?.click();
                         }
                       }}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold transition"
+                      className="px-2.5 py-1 rounded-lg border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 text-xs font-semibold transition"
                     >
                       {brand.mode === 'health_connect' ? 'Activer' : brand.id === 'strava' ? 'Importer un fichier' : 'Importer'}
                     </button>

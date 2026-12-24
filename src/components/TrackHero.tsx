@@ -26,7 +26,7 @@ export function TrackHero({ points, onReplay }: { points: TrackPoint[]; onReplay
         <circle cx={prof.xy[last][0]} cy={prof.xy[last][1]} r={5} fill="#EF4444" />
         <circle cx={cx} cy={cy} r={7} fill="#fff" stroke="rgb(var(--sky-500))" strokeWidth={3} />
       </svg>
-      <button type="button" onClick={onReplay} className="absolute left-3 top-3 px-3 min-h-[44px] rounded-full bg-altyo-orange hover:bg-altyo-gold text-slate-950 text-xs font-semibold flex items-center gap-1.5">
+      <button type="button" onClick={onReplay} className="absolute left-3 top-3 px-3 min-h-[44px] rounded-full bg-[var(--bg-map-btn)] border border-white/20 text-white text-xs font-semibold flex items-center gap-1.5">
         <Play className="w-3.5 h-3.5" /> Replay 3D
       </button>
       <div className="p-3 space-y-1.5">
@@ -44,7 +44,7 @@ export function TrackHero({ points, onReplay }: { points: TrackPoint[]; onReplay
             <line x1={ex(idx)} x2={ex(idx)} y1={0} y2={PH} stroke="#fff" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
           </svg>
         )}
-        <input type="range" min={0} max={last} value={idx} onChange={(e) => setI(Number(e.target.value))} aria-label="Position sur la trace" className="w-full accent-[#00D2FF] h-8" />
+        <input type="range" min={0} max={last} value={idx} onChange={(e) => setI(Number(e.target.value))} aria-label="Position sur la trace" className="w-full accent-sky-500 h-8" />
       </div>
     </div>
   );

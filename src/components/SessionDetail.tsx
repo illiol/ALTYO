@@ -2,11 +2,8 @@ import React from 'react';
 import type { PlannedSession } from '../types/altyo';
 import { currentText, sessionSteps, templateOf } from '../domain/sessionSteps';
 import { sessionTips } from '../domain/sessionTips';
+import { ZONE_COLOR } from '../domain/planCalendar';
 import type { Refs } from '../lib/performance';
-
-const ZONE_COLOR: Record<PlannedSession['intensityZone'], string> = {
-  Z1: 'bg-slate-400', Z2: 'bg-emerald-400', Z3: 'bg-sky-400', Z4: 'bg-amber-400', Z5: 'bg-rose-500'
-};
 
 /** Texte du modèle sans ses chiffres fixes : seules les notes ajoutées au plan (jalon, ajustement) restent quand le déroulé est calculé. */
 export function extraNote(s: Pick<PlannedSession, 'sport' | 'sessionType' | 'description'>): string {
@@ -22,15 +19,15 @@ export function SessionDetail({ session, refs, refLink }: { session: PlannedSess
   const note = extraNote(session);
   return (
     <div className="space-y-1.5">
-      <div className="flex h-1.5 rounded-full overflow-hidden bg-slate-800" aria-hidden="true">
-        {steps.map((st, i) => <span key={i} className={ZONE_COLOR[st.zone]} style={{ width: `${(st.min / session.targetDurationMin) * 100}%` }} />)}
+      <div className="flex h-2 rounded-full overflow-hidden bg-slate-800" aria-hidden="true">
+        {steps.map((st, i) => <span key={i} style={{ width: `${(st.min / session.targetDurationMin) * 100}%`, background: ZONE_COLOR[st.zone] }} />)}
       </div>
       <ol className="space-y-1 text-xs" aria-label="Déroulé de la séance">
         {steps.map((st, i) => (
           <li key={i} className="flex gap-2">
             <span className="shrink-0 w-12 font-semibold text-slate-200 tabular-nums">{st.min} min</span>
             <span className="min-w-0">
-              <span className="text-slate-100">{st.label}</span> <span className="text-amber-300">{st.zone}</span>
+              <span className="text-slate-100">{st.label}</span> <span className="inline-block px-1 rounded text-[#0B0F14] font-semibold" style={{ background: ZONE_COLOR[st.zone] }}>{st.zone}</span>
               <span className="block text-slate-400">{st.target}{st.detail ? ` · ${st.detail}` : ''}</span>
             </span>
           </li>
@@ -40,7 +37,7 @@ export function SessionDetail({ session, refs, refLink }: { session: PlannedSess
       {note && <p className="text-sm text-slate-400">{note}</p>}
       {tips && (
         <details className="text-xs">
-          <summary className="cursor-pointer min-h-[36px] flex items-center text-sky-300">Consignes techniques</summary>
+          <summary className="cursor-pointer min-h-[48px] flex items-center text-sky-300">Consignes techniques</summary>
           <ul className="list-disc pl-4 space-y-0.5 text-slate-300">
             {tips.warmup?.map((t, i) => <li key={`w${i}`}><span className="text-slate-400">Échauffement : </span>{t}</li>)}
             {tips.focus.map((t, i) => <li key={`f${i}`}>{t}</li>)}

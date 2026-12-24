@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronRight, Play } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import type { ActivityRecord, SportId } from '../types/altyo';
 import { getSportById } from '../data/sportsCatalog';
-import { filterJournal, groupByMonth, shortDate, thumbPath } from '../lib/journal';
+import { activityTitle, filterJournal, groupByMonth, kmText, shortDate, thumbPath } from '../lib/journal';
+import { SportIconBadge } from './SportIconBadge';
 
 const PAGE = 50;
 
@@ -32,7 +33,7 @@ export const ActivityList: React.FC<{
   return (
     <div className="space-y-2 text-xs">
       <div className="flex flex-wrap gap-2">
-        <input type="search" aria-label="Rechercher une sortie" placeholder="Rechercher une sortie" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} className={`${ctl} flex-1 min-w-[150px]`} />
+        <input type="search" aria-label="Rechercher une sortie" placeholder="Rechercher..." value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} className={`${ctl} flex-1 min-w-[120px]`} />
         <select aria-label="Sport" value={sport} onChange={(e) => { setSport(e.target.value as SportId | 'all'); setLimit(PAGE); }} className={ctl}>
           <option value="all">Tous les sports</option>
           {sports.map((s) => <option key={s} value={s}>{getSportById(s).label}</option>)}
@@ -45,25 +46,23 @@ export const ActivityList: React.FC<{
         shown += rows.length;
         return (
           <section key={g.key} aria-label={g.label} className="space-y-1.5">
-            <h3 className="text-xs text-slate-400 pt-2">{g.label} · {g.items.length} sortie(s) · {String(g.km).replace('.', ',')} km · +{g.gainM} m</h3>
+            <h3 className="text-xs text-slate-400 pt-2 tabular-nums">{g.label} · {g.items.length} sortie{g.items.length > 1 ? 's' : ''} · {g.km.toLocaleString('fr-FR')} km · +{g.gainM.toLocaleString('fr-FR')} m</h3>
             {rows.map((a) => (
               <div
                 key={a.id} role="button" tabIndex={0} onClick={() => onOpen(a.id)}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(a.id); } }}
                 className="flex items-center gap-3 p-2 rounded-xl bg-slate-900/70 border border-slate-800 hover:border-slate-600 cursor-pointer min-h-[56px]"
               >
-                <TrackThumb points={a.points} />
-                <div className="min-w-0 flex-1">
-                  <div className="font-semibold text-sm truncate">{a.title}</div>
-                  <div className="text-slate-400 truncate">
-                    {shortDate(a.date)} · {getSportById(a.sport).label} · {a.distanceKm ? `${String(a.distanceKm).replace('.', ',')} km` : 'distance indisponible'} · {a.elevationGainM ? `+${a.elevationGainM} m` : '+0 m'}
-                  </div>
-                </div>
-                {a.points.length >= 2 && (
-                  <button type="button" aria-label={`Replay 3D : ${a.title}`} onClick={(e) => { e.stopPropagation(); onReplay(a.id); }} className="px-2.5 py-2 min-h-[44px] rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-medium flex items-center gap-1">
-                    <Play className="w-3 h-3" /> 3D
+                {a.points.length >= 2 ? (
+                  <button type="button" aria-label={`Replay 3D : ${activityTitle(a)}, ${shortDate(a.date)}`} onClick={(e) => { e.stopPropagation(); onReplay(a.id); }} className="relative shrink-0 min-h-[48px] flex items-center">
+                    <TrackThumb points={a.points} w={56} h={44} className="w-14 h-11 rounded-xl bg-slate-800" />
+                    <span aria-hidden="true" className="absolute right-0.5 bottom-0.5 px-1 rounded-md bg-slate-950/85 text-xs font-semibold leading-4 text-sky-400">3D</span>
                   </button>
-                )}
+                ) : <SportIconBadge sport={a.sport} />}
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold text-sm leading-snug">{activityTitle(a)}</div>
+                  <div className="text-slate-400 tabular-nums">{[shortDate(a.date), kmText(a.distanceKm), a.elevationGainM ? `+${Math.round(a.elevationGainM).toLocaleString('fr-FR')} m` : null].filter(Boolean).join(' · ')}</div>
+                </div>
                 <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
               </div>
             ))}

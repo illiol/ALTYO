@@ -64,7 +64,7 @@ export function MediaExportPanel({ activity }: { activity: ActivityRecord }) {
       {!mask && <p className="text-amber-300">Sans masquage, la forme complète du parcours est visible, y compris le départ et l’arrivée.</p>}
       {ok ? <canvas ref={preview} aria-label="Aperçu 9:16" className="w-32 rounded-lg border border-slate-800" style={{ aspectRatio: '9 / 16' }} /> : <p className="text-rose-400">{model.error}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" disabled={busy || !ok} onClick={exportImage} className="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-semibold disabled:opacity-40">Image 9:16 (PNG)</button>
+        <button type="button" disabled={busy || !ok} onClick={exportImage} className="px-3 py-1.5 rounded-lg border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold disabled:opacity-40">Image 9:16 (PNG)</button>
         <button type="button" disabled={busy || !ok} onClick={exportVideo} className="px-3 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 disabled:opacity-40">Vidéo 9:16 (≈ 13 s)</button>
         {busy && progress > 0 && <span className="text-slate-400">Enregistrement {Math.round(progress * 100)} % : garde l’écran allumé.</span>}
       </div>

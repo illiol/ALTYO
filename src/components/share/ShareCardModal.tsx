@@ -121,7 +121,7 @@ export default function ShareCardModal({ source, pois, onClose }: { source: Shar
     setBusy(false);
   };
 
-  const chip = (on: boolean) => `px-4 min-h-[44px] rounded-xl border text-xs font-semibold ${on ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'border-slate-600 text-slate-200 bg-slate-900'}`;
+  const chip = (on: boolean) => `px-4 min-h-[44px] rounded-xl border text-xs font-semibold ${on ? 'bg-sky-500/[0.14] text-sky-400 border-sky-500' : 'border-slate-600 text-slate-200 bg-slate-900'}`;
   return (
     <div role="dialog" aria-modal="true" aria-label="Carte de partage 3D" className="fixed inset-0 z-[110] bg-slate-950/95 overflow-y-auto">
       <div className="max-w-md mx-auto p-4 space-y-3">
@@ -140,13 +140,13 @@ export default function ShareCardModal({ source, pois, onClose }: { source: Shar
           {(Object.keys(RATIO) as Fmt[]).map((f) => <button key={f} type="button" aria-pressed={fmt === f} onClick={() => setFmt(f)} className={chip(fmt === f)}>{f}</button>)}
           <button type="button" onClick={refit} className={chip(false)}>Recadrer</button>
         </div>
-        <label className="block text-xs text-slate-300">Inclinaison {pitch}°<input type="range" min={0} max={70} value={pitch} onChange={(e) => setPitch(Number(e.target.value))} className="w-full accent-[#00D2FF]" /></label>
-        <label className="block text-xs text-slate-300">Rotation {bearing}°<input type="range" min={-180} max={180} value={bearing} onChange={(e) => setBearing(Number(e.target.value))} className="w-full accent-[#00D2FF]" /></label>
+        <label className="block text-xs text-slate-300">Inclinaison {pitch}°<input type="range" min={0} max={70} value={pitch} onChange={(e) => setPitch(Number(e.target.value))} className="w-full accent-sky-500" /></label>
+        <label className="block text-xs text-slate-300">Rotation {bearing}°<input type="range" min={-180} max={180} value={bearing} onChange={(e) => setBearing(Number(e.target.value))} className="w-full accent-sky-500" /></label>
         <label className="flex items-center gap-2 min-h-[44px] text-xs text-slate-200"><input type="checkbox" checked={mask} onChange={(e) => setMask(e.target.checked)} className="w-4 h-4" /> Masquer 300 m autour du départ et de l’arrivée (vie privée)</label>
         {mask && !trimmed && <p className="text-sm text-amber-300">Tracé trop court pour masquer : il est affiché en entier.</p>}
         <p className="text-sm text-slate-400">Pince ou glisse la carte pour la cadrer. {nearPois.length > 0 ? `${nearPois.length} point(s) remarquable(s) du tracé figurent sur l’image.` : 'Aucun point remarquable proche du tracé.'}</p>
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" disabled={busy} onClick={() => run(true)} className="min-h-[48px] rounded-xl bg-gradient-to-r from-altyo-cyan to-altyo-blue text-slate-950 font-bold text-sm disabled:opacity-50">{busy ? 'Création…' : 'Partager'}</button>
+          <button type="button" disabled={busy} onClick={() => run(true)} className="min-h-[48px] rounded-xl bg-sky-500 text-slate-950 font-bold text-sm disabled:opacity-50">{busy ? 'Création…' : 'Partager'}</button>
           <button type="button" disabled={busy} onClick={() => run(false)} className="min-h-[48px] rounded-xl border border-slate-600 text-slate-100 font-semibold text-sm disabled:opacity-50">Enregistrer l’image</button>
         </div>
         {msg && <p role="status" className="text-xs text-amber-300">{msg}</p>}

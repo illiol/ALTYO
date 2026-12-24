@@ -19,7 +19,7 @@ export function QuickWellness({ onSave, onMore }: { onSave: (q: Quick) => void; 
   const [picked, setPicked] = useState<Partial<Quick>>({});
   const complete = QUESTIONS.every(([k]) => picked[k] != null);
   return (
-    <section aria-label="Comment te sens-tu aujourd’hui ?" className="rounded-3xl bg-slate-900 border border-sky-500/30 p-5 space-y-4">
+    <section aria-label="Comment te sens-tu aujourd’hui ?" className="rounded-3xl bg-slate-900 border border-sky-500/30 p-4 space-y-4">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-base font-bold">Comment te sens-tu aujourd’hui ?</h2>
         <button type="button" onClick={onMore} className="text-xs text-slate-400 hover:text-white underline underline-offset-2">Journal complet</button>
@@ -35,7 +35,7 @@ export function QuickWellness({ onSave, onMore }: { onSave: (q: Quick) => void; 
                 aria-pressed={picked[key] === value}
                 onClick={() => setPicked((p) => ({ ...p, [key]: value }))}
                 className={`min-h-[44px] px-1 rounded-xl border text-xs font-semibold leading-tight transition ${
-                  picked[key] === value ? 'bg-sky-500 border-sky-400 text-slate-950' : 'bg-slate-950 border-slate-700 text-slate-200 hover:border-slate-500'
+                  picked[key] === value ? 'bg-sky-500/[0.14] text-sky-400 border-sky-500' : 'bg-slate-950 border-slate-700 text-slate-200 hover:border-slate-500'
                 }`}
               >
                 {text}
@@ -48,7 +48,7 @@ export function QuickWellness({ onSave, onMore }: { onSave: (q: Quick) => void; 
         type="button"
         disabled={!complete}
         onClick={() => complete && onSave(picked as Quick)}
-        className="w-full min-h-[48px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-40"
+        className="w-full min-h-[48px] rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-40"
       >
         <Check className="w-4 h-4" aria-hidden="true" /> Enregistrer
       </button>

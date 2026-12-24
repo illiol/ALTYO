@@ -55,7 +55,7 @@ afterEach(async () => { await act(async () => root.unmount()); el.remove(); });
 describe('Carte de l’historique (carte simulée)', () => {
   it('sans trace GPS : message, aucune carte créée', async () => {
     await render([{ ...ACTS[0], points: [] } as ActivityRecord]);
-    expect(el.textContent).toContain('Aucune sortie avec trace GPS');
+    expect(el.textContent).toContain('La carte de tes traces apparaîtra ici');
     expect(h.maps).toHaveLength(0);
   });
 

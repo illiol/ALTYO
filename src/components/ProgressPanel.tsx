@@ -56,7 +56,7 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
   const hh = (h: number) => `${Math.floor(h)} h ${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
 
   const tile = 'rounded-xl bg-slate-900 border border-slate-800 p-3';
-  const chip = (on: boolean) => `px-3 py-2 min-h-[44px] rounded-lg text-xs font-semibold ${on ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`;
+  const chip = (on: boolean) => `px-3 py-2 min-h-[44px] rounded-lg border text-xs font-semibold ${on ? 'bg-sky-500/[0.14] text-sky-400 border-sky-500' : 'border-transparent bg-slate-800 text-slate-300'}`;
   const R = 34, C = 2 * Math.PI * R;
   const reg = stats.regularityPct;
 

@@ -41,7 +41,7 @@ export const ThresholdCalculators: React.FC<Props> = ({ profile, onSave }) => {
           <input inputMode="numeric" value={d6} onChange={(e) => { setD6(e.target.value); setMsg(null); }} placeholder="1650" className={inp} /></label>
         {vma.ok === true && <p className="text-slate-200">Ta VMA : <strong>{vma.value.vmaKmh} km/h</strong>, soit {paceFmt(3600 / vma.value.vmaKmh)} /km à 100 %.</p>}
         <button type="button" onClick={() => (vma.ok === true ? (onSave({ vmaKmh: vma.value.vmaKmh }), say('vma', `VMA enregistrée : ${vma.value.vmaKmh} km/h.`)) : say('vma', d6.trim() === '' ? 'Entre la distance.' : vma.error, false))}
-          className="px-4 py-2.5 min-h-[44px] rounded-xl bg-emerald-500 text-slate-950 font-semibold">Enregistrer ma VMA</button>
+          className="px-4 py-2.5 min-h-[44px] rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold">Enregistrer ma VMA</button>
         {msg?.id === 'vma' && <p role="status" className={msg.ok ? 'text-emerald-300' : 'text-amber-300'}>{msg.text}</p>}
       </section>
 
@@ -56,7 +56,7 @@ export const ThresholdCalculators: React.FC<Props> = ({ profile, onSave }) => {
         </div>
         {thr.ok === true && <p className="text-slate-200">Allure de seuil : <strong>{paceFmt(thr.value.paceSecKm)} /km</strong>{thr.value.hr ? <>, fréquence cardiaque de seuil : <strong>{thr.value.hr} bpm</strong></> : ''}.</p>}
         <button type="button" onClick={() => (thr.ok === true ? (onSave({ thresholdPaceSecKm: thr.value.paceSecKm, thresholdHr: thr.value.hr }), say('thr', 'Seuil enregistré.')) : say('thr', d30.trim() === '' ? 'Entre la distance.' : thr.error, false))}
-          className="px-4 py-2.5 min-h-[44px] rounded-xl bg-emerald-500 text-slate-950 font-semibold">Enregistrer mon seuil</button>
+          className="px-4 py-2.5 min-h-[44px] rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold">Enregistrer mon seuil</button>
         {msg?.id === 'thr' && <p role="status" className={msg.ok ? 'text-emerald-300' : 'text-amber-300'}>{msg.text}</p>}
       </section>
 
@@ -67,7 +67,7 @@ export const ThresholdCalculators: React.FC<Props> = ({ profile, onSave }) => {
           <input inputMode="numeric" value={p20} onChange={(e) => { setP20(e.target.value); setMsg(null); }} placeholder="250" className={inp} /></label>
         {ftp.ok === true && <p className="text-slate-200">Ta FTP : <strong>{ftp.value.ftpWatts} W</strong>.</p>}
         <button type="button" onClick={() => (ftp.ok === true ? (onSave({ ftpWatts: ftp.value.ftpWatts }), say('ftp', `FTP enregistrée : ${ftp.value.ftpWatts} W.`)) : say('ftp', p20.trim() === '' ? 'Entre la puissance.' : ftp.error, false))}
-          className="px-4 py-2.5 min-h-[44px] rounded-xl bg-emerald-500 text-slate-950 font-semibold">Enregistrer ma FTP</button>
+          className="px-4 py-2.5 min-h-[44px] rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold">Enregistrer ma FTP</button>
         {msg?.id === 'ftp' && <p role="status" className={msg.ok ? 'text-emerald-300' : 'text-amber-300'}>{msg.text}</p>}
       </section>
     </details>

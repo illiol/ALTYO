@@ -73,7 +73,7 @@ export function RacePlanCockpitPanel({
         </div>
         <div className="rounded-lg bg-slate-950/70 p-2">
           <div className="text-slate-400">Source MNT</div>
-          <div className="truncate font-semibold text-slate-100">
+          <div className="font-semibold text-slate-100">
             {activePlan?.elevationSource ?? 'trace'}
           </div>
         </div>

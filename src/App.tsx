@@ -63,7 +63,12 @@ import { LoadDetails, ReadinessCard, fmtMetric } from './components/ReadinessCar
 import { FormeEnClair } from './components/FormeEnClair';
 import { WeekStrip } from './components/WeekStrip';
 import { TrackHero } from './components/TrackHero';
-import { ObjectiveCard } from './components/ObjectiveCard';
+import { daysUntil, ObjectiveCard } from './components/ObjectiveCard';
+import { GpxDropzone } from './components/GpxDropzone';
+import { SegmentedTabs } from './components/SegmentedTabs';
+import { SportIconBadge } from './components/SportIconBadge';
+import { activityTitle, fullDate, kmText } from './lib/journal';
+import { ZONE_COLOR } from './domain/planCalendar';
 import { PeriodCompareCard } from './components/PeriodCompareCard';
 import { CoachChat } from './components/CoachChat';
 import { ProfileSummary } from './components/ProfileSummary';
@@ -215,6 +220,12 @@ function elevationSparkline(points: { ele: number }[]): { line: string; area: st
 }
 const AUTO_SYNC_EVERY_MS = 5 * 60_000;
 /** Squelette pendant le chargement du module carte (chargé à la demande) */
+type CartesMode = 'replay' | 'chaleur' | 'temps' | 'navigation' | 'maquette' | 'analyse';
+const MAP_GROUPS: { id: string; label: string; modes: [CartesMode, string][] }[] = [
+  { id: 'parcours', label: 'Parcours', modes: [['navigation', 'Guider'], ['maquette', 'Maquette 3D']] },
+  { id: 'sortie', label: 'Sortie', modes: [['analyse', 'Bilan'], ['replay', 'Replay 3D']] },
+  { id: 'historique', label: 'Mes traces', modes: [['chaleur', 'Chaleur'], ['temps', 'Temps']] }
+];
 const MAP_SKELETON = <div role="status" aria-label="Chargement de la carte" className="h-[60vh] rounded-2xl bg-slate-800/60 animate-pulse" />;
 
 function createEmptyWorkspace(profile: AthleteProfile): UserWorkspace {
@@ -265,7 +276,7 @@ export function App() {
   const [planSubView, setPlanSubView] = useState<'calendrier' | 'generateur' | 'bibliotheque'>('calendrier');
   const [draftPlan, setDraftPlan] = useState<{ program: TrainingProgram; sessions: PlannedSession[] } | null>(null); // aperçu avant enregistrement
   const [activitesSubView, setActivitesSubView] = useState<'historique' | 'progression' | 'statistiques' | 'gps'>('historique');
-  const [cartesMode, setCartesMode] = useState<'replay' | 'chaleur' | 'temps' | 'navigation' | 'maquette' | 'analyse'>('navigation'); // la Carte s'ouvre sur Parcours (Guider)
+  const [cartesMode, setCartesMode] = useState<CartesMode>('navigation'); // la Carte s'ouvre sur Parcours (Guider)
   const [ficheOpen, setFicheOpen] = useState(false); // fiche détaillée de la sortie choisie (sinon : liste)
   const [formeSubView, setFormeSubView] = useState<'coach' | 'bienetre'>('coach');
   const [profilSubView, setProfilSubView] = useState<'athlete' | 'montres' | 'donnees' | 'reglages'>('athlete');
@@ -1259,25 +1270,48 @@ export function App() {
         zone,
         min: Math.round(lastZoneSec[zone] / 60),
         pct: (lastZoneSec[zone] / lastZoneTotal) * 100,
-        color: ['#52677D', '#00D2FF', '#0072FF', '#FF9500', '#FF6B00'][i]
+        color: ZONE_COLOR[zone]
       }))
     : null;
 
   const { due: backupDue, daysSince: backupDays } = backupStatus(backupState, workspace.activities.length > 0);
   const refs = { vmaKmh: workspace.profile.vmaKmh, ftpWatts: workspace.profile.ftpWatts, thresholdPaceSecKm: workspace.profile.thresholdPaceSecKm };
+  const refPill = (what: 'VMA' | 'FTP') => (
+    <button type="button" onClick={() => { setActiveTab('plan'); setPlanSubView('bibliotheque'); }} className="min-h-[44px] px-4 rounded-full border border-slate-600 text-sm font-semibold text-slate-200 hover:bg-slate-800">
+      Calculer ma {what} →
+    </button>
+  );
   // Déroulé précis de la séance (blocs, durées, cibles) ; repère manquant : un lien qui ouvre directement le calcul
   const sessionDetail = (s: PlannedSession): React.ReactNode => {
     const ref = needsRef(s.sport);
     const missing = ref === 'vma' ? !refs.vmaKmh && !refs.thresholdPaceSecKm : ref === 'ftp' ? !refs.ftpWatts : false;
-    const refLink = missing ? (
-      <p className="text-sm text-emerald-300">
-        <button type="button" onClick={() => { setActiveTab('plan'); setPlanSubView('bibliotheque'); }} className="underline underline-offset-2 hover:text-emerald-200 min-h-[32px]">
-          Calcule ton {ref === 'vma' ? 'VMA' : 'FTP'}
-        </button>{' '}pour avoir {ref === 'vma' ? 'l’allure' : 'la puissance'} de chaque bloc.
-      </p>
-    ) : null;
+    const refLink = missing ? refPill(ref === 'vma' ? 'VMA' : 'FTP') : null;
     return <SessionDetail session={s} refs={{ ...refs, maxHr: workspace.profile.maxHr }} refLink={refLink} />;
   };
+
+  const mapGroup = MAP_GROUPS.find((g) => g.modes.some((m) => m[0] === cartesMode)) ?? MAP_GROUPS[2];
+  // Sous la carte, pour lui laisser la hauteur : la vue (guider, maquette…) et le « + »
+  const mapViews = (
+    <div className="flex gap-2 items-center">
+      <SegmentedTabs className="flex-1" label={mapGroup.label} value={cartesMode} onChange={setCartesMode} tabs={mapGroup.modes.map(([id, label]) => ({ id, label }))} />
+      <button type="button" onClick={() => setShowQuickAdd(true)} aria-haspopup="dialog" aria-label="Ajouter : enregistrer une sortie, importer un fichier ou ajouter une séance"
+        className="w-12 h-12 shrink-0 rounded-full border border-slate-600 bg-slate-900 text-slate-100 flex items-center justify-center">
+        <Plus className="w-5 h-5" aria-hidden="true" />
+      </button>
+    </div>
+  );
+  const weekWord = (() => {
+    const target = workspace.profile.weeklyHoursTarget || 0;
+    const version = workspace.homeVersion ?? 'neutre';
+    const phrase = homePhrase(
+      { historyDays: metrics.historyDays, acwr: metrics.acwr, tsb: metrics.tsb, readiness: readiness ? readiness.state : 'indisponible', weekHours: metrics.weeklyHours, targetHours: target },
+      version, workspace.profile.coachStyle
+    );
+    const pct = target > 0 ? Math.min(100, Math.round((metrics.weeklyHours / target) * 100)) : 0;
+    const advice = sessionAdvice(phrase.situation, workspace.sessions.find((x) => x.date === todayStr && x.status !== 'completed'));
+    const rule = advice ? `${phrase.text} ${advice}` : phrase.text;
+    return { target, version, phrase, pct, advice, rule, fromGemini: coachDay && coachDay.date === todayStr && coachDay.rule === rule ? coachDay : null };
+  })();
 
   const renderPlanned = (s: PlannedSession) => (
         <div
@@ -1402,7 +1436,7 @@ export function App() {
               type="button"
               onClick={() => setShowSearch(true)}
               aria-label="Rechercher un sommet, un itinéraire ou une sortie"
-              className="w-11 h-11 rounded-full border bg-slate-900 border-slate-800 text-slate-300 hover:text-white flex items-center justify-center"
+              className="w-12 h-12 rounded-full border bg-slate-900 border-slate-800 text-slate-300 hover:text-white flex items-center justify-center"
             >
               <Search className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -1413,7 +1447,7 @@ export function App() {
               onClick={() => setActiveTab('profil')}
               aria-label={backupDue ? 'Moi (profil), une sauvegarde est à faire' : 'Moi (profil)'}
               aria-current={activeTab === 'profil' ? 'page' : undefined}
-              className={`relative w-11 h-11 rounded-full border flex items-center justify-center transition ${
+              className={`relative w-12 h-12 rounded-full border flex items-center justify-center transition ${
                 activeTab === 'profil' ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300' : 'bg-slate-900 border-slate-800 text-slate-300 hover:text-white'
               }`}
             >
@@ -1455,19 +1489,9 @@ export function App() {
 
             {/* Votre semaine : phrase selon la charge (version B neutre ou C ton du coach, au choix dans Profil) */}
             {(() => {
-              const target = workspace.profile.weeklyHoursTarget || 0;
-              const version = workspace.homeVersion ?? 'neutre';
-              const phrase = homePhrase(
-                { historyDays: metrics.historyDays, acwr: metrics.acwr, tsb: metrics.tsb, readiness: readiness ? readiness.state : 'indisponible', weekHours: metrics.weeklyHours, targetHours: target },
-                version, workspace.profile.coachStyle
-              );
-              const pct = target > 0 ? Math.min(100, Math.round((metrics.weeklyHours / target) * 100)) : 0;
-              const todaySession = workspace.sessions.find((x) => x.date === todayStr && x.status !== 'completed');
-              const advice = sessionAdvice(phrase.situation, todaySession);
-              const rule = advice ? `${phrase.text} ${advice}` : phrase.text;
-              const fromGemini = coachDay && coachDay.date === todayStr && coachDay.rule === rule ? coachDay : null;
+              const { target, version, phrase, pct, advice, fromGemini } = weekWord;
               return (
-                <section aria-label="Ta semaine" className="rounded-3xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+                <section aria-label="Ta semaine" className="rounded-3xl bg-slate-900 border border-slate-800 p-4 space-y-3">
                   <p className="text-xs uppercase tracking-wider text-slate-400">{version === 'coach' ? 'Ton coach te dit' : 'Ta semaine'}</p>
                   {fromGemini?.text ? (
                     <p className="text-lg font-semibold leading-snug">{fromGemini.text}<span className="block mt-1 text-xs font-normal text-slate-500">Reformulé par le coach Gemini à partir des règles d’ALTYO</span></p>
@@ -1477,17 +1501,10 @@ export function App() {
                       {advice && <p className="text-sm text-sky-200 leading-snug">{advice}</p>}
                     </>
                   )}
-                  {canSyncCloud(workspace.profile) && !fromGemini?.text && (
-                    <button type="button" onClick={() => handleCoachDay(rule)} disabled={!!fromGemini?.loading}
-                      className="min-h-[40px] px-3 rounded-full border border-sky-500/40 text-xs font-semibold text-sky-200 hover:bg-sky-500/10 flex items-center gap-1.5 disabled:opacity-50">
-                      <Bot className="w-3.5 h-3.5" aria-hidden="true" /> {fromGemini?.loading ? 'Le coach réfléchit…' : 'Le mot du coach Gemini'}
-                    </button>
-                  )}
-                  {fromGemini?.error && <p role="alert" className="text-xs text-rose-300">{fromGemini.error}</p>}
                   <div className="space-y-1">
                     <div className="flex justify-between text-xs text-slate-400">
                       <span>7 derniers jours</span>
-                      <span>{metrics.weeklyHours} h{target > 0 ? ` sur ${target} h visées` : ''}</span>
+                      <span>{metrics.weeklyHours.toLocaleString('fr-FR')} h{target > 0 ? ` sur ${target.toLocaleString('fr-FR')} h visées` : ''}</span>
                     </div>
                     {target > 0 && (
                       <div className="h-2 rounded-full bg-slate-800 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Objectif d’heures de la semaine">
@@ -1500,8 +1517,8 @@ export function App() {
                     const { cur, prev } = rollingWeeks(workspace.activities, todayStr);
                     const stats: [string, string, number, number][] = [
                       ['Séances', String(cur.sessions), cur.sessions, prev.sessions],
-                      ['Distance', `${Math.round(cur.km * 10) / 10} km`, cur.km, prev.km],
-                      ['Dénivelé positif', `${Math.round(cur.gainM)} m`, cur.gainM, prev.gainM]
+                      ['Distance', `${(Math.round(cur.km * 10) / 10).toLocaleString('fr-FR')} km`, cur.km, prev.km],
+                      ['Dénivelé +', `${Math.round(cur.gainM).toLocaleString('fr-FR')} m`, cur.gainM, prev.gainM]
                     ];
                     const noBase = stats.every(([, , , pr]) => trendPct(1, pr) == null);
                     return (
@@ -1513,7 +1530,7 @@ export function App() {
                             <div key={label}>
                               <dt className="text-slate-400">{label}</dt>
                               <dd className="text-xl font-bold tabular-nums">{value}</dd>
-                              {!noBase && <dd className={`tabular-nums ${t == null || t === 0 ? 'text-slate-400' : t > 0 ? 'text-emerald-300' : 'text-amber-300'}`}>
+                              {!noBase && <dd className={`tabular-nums ${t == null || t === 0 ? 'text-slate-400' : t > 0 ? 'text-altyo-ok' : 'text-amber-300'}`}>
                                 {t == null ? 'pas de semaine avant' : `${t > 0 ? '▲' : t < 0 ? '▼' : '='} ${Math.abs(t)} %`}
                                 <span className="sr-only"> par rapport aux 7 jours précédents</span>
                               </dd>}
@@ -1521,10 +1538,55 @@ export function App() {
                           );
                         })}
                       </dl>
+                      <button type="button" onClick={() => { setActiveTab('forme'); setFormeSubView('coach'); }}
+                        className="min-h-[44px] px-4 rounded-full border border-slate-600 text-sm font-semibold text-slate-200 hover:bg-slate-800 inline-flex items-center gap-2">
+                        <Bot className="w-4 h-4 text-sky-400" aria-hidden="true" /> Demander au coach Gemini
+                        {pendingRecs.length > 0 && <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs">{pendingRecs.length} à valider</span>}
+                      </button>
                       <p className="text-sm text-slate-500">{noBase ? 'Tendances : visibles dès que la semaine précédente compte une sortie.' : 'Tendances : comparées aux 7 jours précédents.'}</p>
                       </>
                     );
                   })()}
+                </section>
+              );
+            })()}
+
+            {/* Ma prochaine séance : un seul bouton plein, « Créer mon programme » tant qu'il n'y a pas de programme, « Valider » ensuite */}
+            {(() => {
+              const program = workspace.programs[0];
+              const left = program?.goalDate ? daysUntil(program.goalDate, todayStr) : null;
+              const create = (
+                <button type="button" onClick={() => { setActiveTab('plan'); setPlanSubView('generateur'); }}
+                  className="min-h-[48px] px-5 rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4" aria-hidden="true" /> Créer mon programme
+                </button>
+              );
+              return (
+                <section aria-label="Ma prochaine séance" className="rounded-3xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs uppercase tracking-wider text-slate-400">Ma prochaine séance</p>
+                    {left != null && left >= 0 && <span className="px-2.5 py-0.5 rounded-full bg-sky-500/[0.14] border border-sky-500 text-sky-400 text-xs font-semibold" aria-label={`Objectif dans ${left} jours`}>{left > 0 ? `J-${left}` : 'Jour J'}</span>}
+                  </div>
+                  {nextSession ? (
+                    <>
+                      <div>
+                        <h2 className="text-xl font-bold leading-tight">{nextSession.title}</h2>
+                        <p className="text-sm text-slate-400 mt-1">{nextSession.date === todayStr ? 'Aujourd’hui' : fmtDateFr(nextSession.date)} · {getSportById(nextSession.sport).label} · {nextSession.targetDurationMin} min · {nextSession.intensityZone}</p>
+                      </div>
+                      {sessionDetail(nextSession)}
+                    </>
+                  ) : (
+                    <>
+                      <h2 className="text-xl font-bold leading-tight">Aucune séance prévue</h2>
+                      <p className="text-sm text-slate-300">Crée un plan à ton niveau, ou importe une sortie GPS pour démarrer.</p>
+                    </>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {nextSession && <ValidateSession done={false} secondary={!program || !!currentTemplate()} onValidate={(fb, felt) => handleToggleSessionStatus(nextSession.id, fb, felt)} />}
+                    {!program && create}
+                    {!nextSession && needsRef(workspace.profile.primarySport) === 'vma' && !refs.vmaKmh && !refs.thresholdPaceSecKm && refPill('VMA')}
+                    {nextSession && <button type="button" onClick={() => { setActiveTab('plan'); setPlanSubView('calendrier'); }} className="min-h-[44px] px-4 rounded-xl border border-slate-600 hover:bg-slate-800 text-slate-200 text-sm font-semibold">Voir l’agenda</button>}
+                  </div>
                 </section>
               );
             })()}
@@ -1558,22 +1620,6 @@ export function App() {
               );
             })()}
 
-            {/* Le coach n'a plus d'onglet : on le rejoint d'ici (discussion, propositions, bien-être) */}
-            <button
-              type="button"
-              onClick={() => { setActiveTab('forme'); setFormeSubView('coach'); }}
-              className="w-full min-h-[52px] px-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-sky-500/50 flex items-center gap-3 text-left"
-            >
-              <Bot className="w-5 h-5 text-sky-300 shrink-0" aria-hidden="true" />
-              <span className="flex-1 text-sm font-semibold">Demander au coach</span>
-              {pendingRecs.length > 0 && (
-                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300">
-                  {pendingRecs.length} proposition{pendingRecs.length > 1 ? 's' : ''} à valider
-                </span>
-              )}
-              <ChevronRight className="w-4 h-4 text-slate-500" aria-hidden="true" />
-            </button>
-
             {/* Conditions du jour : dernière position connue, sinon départ de la dernière sortie avec trace */}
             {(() => {
               const last = lastPosition();
@@ -1582,58 +1628,6 @@ export function App() {
             })()}
 
             <WeekStrip sessions={workspace.sessions} activities={workspace.activities} onOpen={() => { setActiveTab('plan'); setPlanSubView('calendrier'); }} />
-
-            {/* Séance du jour */}
-              <div className="rounded-3xl bg-slate-900 border border-emerald-500/30 p-5 flex flex-col gap-3">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-xs uppercase tracking-wider font-semibold text-slate-400">Prochaine séance planifiée</span>
-                  {nextSession && (
-                    <span className="text-xs font-semibold text-emerald-400">Zone {nextSession.intensityZone} · {phaseLabel(nextSession.phase)}</span>
-                  )}
-                </div>
-                {nextSession ? (
-                  <>
-                    <h2 className="text-xl font-bold leading-tight">{nextSession.title}</h2>
-                    <p className="text-sm text-slate-300">
-                      {fmtDateFr(nextSession.date)} • {getSportById(nextSession.sport).label} • {nextSession.targetDurationMin} min
-                    </p>
-                    {sessionDetail(nextSession)}
-                  </>
-                ) : (
-                  <>
-                    <h2 className="text-xl font-bold leading-tight">Aucune séance prévue</h2>
-                    <p className="text-sm text-slate-300">Génère un plan personnalisé ou importe une sortie GPS pour démarrer.</p>
-                  </>
-                )}
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {nextSession ? (
-                    <>
-                      <ValidateSession done={false} onValidate={(fb, felt) => handleToggleSessionStatus(nextSession.id, fb, felt)} />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveTab('plan');
-                          setPlanSubView('calendrier');
-                        }}
-                        className="min-h-[44px] px-4 rounded-full border border-slate-600 hover:bg-slate-800 text-slate-200 text-xs font-semibold"
-                      >
-                        Voir l’agenda
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab('plan');
-                        setPlanSubView('generateur');
-                      }}
-                      className="min-h-[44px] px-5 rounded-full bg-gradient-to-r from-altyo-cyan to-altyo-blue text-slate-950 text-xs font-semibold flex items-center gap-1.5"
-                    >
-                      <Sparkles className="w-4 h-4" /> Créer mon programme
-                    </button>
-                  )}
-                </div>
-              </div>
 
             {/* Journal du jour en trois touches : disparaît dès qu'une saisie existe pour aujourd'hui */}
             {!workspace.wellness.some((w) => w.date === todayStr) && (
@@ -1676,7 +1670,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => handleApplyRecommendation(pendingRecs[0], true)}
-                    className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold flex items-center gap-1"
+                    className="px-3.5 py-2 rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 text-xs font-semibold flex items-center gap-1"
                   >
                     <Check className="w-3.5 h-3.5" /> Appliquer ({pendingRecs[0].proposedAction.label})
                   </button>
@@ -1703,7 +1697,7 @@ export function App() {
                       setFicheOpen(false);
                       setActivitesSubView('historique');
                     }}
-                    className="text-xs text-emerald-400 hover:underline"
+                    className="px-2 -mr-2 min-w-[48px] text-xs text-sky-400 hover:underline"
                   >
                     Historique complet
                   </button>
@@ -1711,8 +1705,8 @@ export function App() {
                 {workspace.activities[0] ? (
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-sm">{workspace.activities[0].title}</span>
-                      <span className="text-xs text-slate-400">{workspace.activities[0].date.slice(0, 10)}</span>
+                      <span className="font-semibold text-sm">{activityTitle(workspace.activities[0])}</span>
+                      <span className="text-xs text-slate-400 whitespace-nowrap">{fullDate(workspace.activities[0].date)}</span>
                     </div>
                     {lastElevation && (
                       <svg width="100%" height="54" viewBox="0 0 320 54" preserveAspectRatio="none" aria-hidden="true">
@@ -1721,8 +1715,8 @@ export function App() {
                       </svg>
                     )}
                     <div className="grid grid-cols-4 gap-2 text-xs text-slate-400">
-                      <span><strong className="block font-display text-base text-slate-100">{workspace.activities[0].distanceKm} km</strong>distance</span>
-                      <span><strong className="block font-display text-base text-slate-100">+{workspace.activities[0].elevationGainM} m</strong>D+</span>
+                      <span><strong className="block font-display text-base text-slate-100">{kmText(workspace.activities[0].distanceKm) ?? '—'}</strong>distance</span>
+                      <span><strong className="block font-display text-base text-slate-100">+{Math.round(workspace.activities[0].elevationGainM || 0).toLocaleString('fr-FR')} m</strong>D+</span>
                       <span><strong className="block font-display text-base text-slate-100">{formatDuration(workspace.activities[0].durationSec)}</strong>durée</span>
                       <span><strong className="block font-display text-base text-slate-100">{workspace.activities[0].trainingLoad}</strong>Charge</span>
                     </div>
@@ -1756,7 +1750,7 @@ export function App() {
                           setActiveTab('carte');
                           setCartesMode('replay');
                         }}
-                        className="mt-1 w-full min-h-[52px] rounded-xl bg-altyo-orange hover:bg-altyo-gold text-slate-950 text-sm font-semibold flex items-center justify-center gap-2 active:scale-[0.99] transition"
+                        className="mt-1 w-full min-h-[48px] rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 text-sm font-semibold flex items-center justify-center gap-2"
                       >
                         <Play className="w-5 h-5" /> Lancer le Replay 3D
                       </button>
@@ -1765,7 +1759,7 @@ export function App() {
                 ) : (
                   <div className="space-y-2">
                     <p className="text-sm text-slate-400">Aucune activité pour l’instant : importe ta première sortie, ou enregistre-la avec le bouton rouge.</p>
-                    <button type="button" onClick={() => fileInputRef.current?.click()} className="min-h-[44px] px-4 rounded-xl bg-emerald-500 text-slate-950 font-semibold text-sm inline-flex items-center gap-1.5">
+                    <button type="button" onClick={() => fileInputRef.current?.click()} className="min-h-[44px] px-4 rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold text-sm inline-flex items-center gap-1.5">
                       <Upload className="w-4 h-4" aria-hidden="true" /> Importer une sortie (GPX, TCX, FIT)
                     </button>
                   </div>
@@ -1781,7 +1775,7 @@ export function App() {
                       setActiveTab('profil');
                       setProfilSubView('donnees');
                     }}
-                    className="text-xs text-emerald-400 hover:underline"
+                    className="px-2 -mr-2 min-w-[48px] text-xs text-sky-400 hover:underline"
                   >
                     Gérer
                   </button>
@@ -1795,8 +1789,8 @@ export function App() {
                       return (
                         <div key={g.id} className="space-y-1">
                           <div className="flex justify-between text-xs">
-                            <span className="font-medium truncate pr-2">{g.title}</span>
-                            <span className="text-slate-400 shrink-0">
+                            <span className="font-medium pr-2">{g.title}</span>
+                            <span className="tabular-nums text-slate-400 shrink-0">
                               {g.currentValue} / {g.targetValue} {g.unit}
                             </span>
                           </div>
@@ -1819,28 +1813,7 @@ export function App() {
         {/* ==================== 2. PLAN (CALENDRIER / GÉNÉRATEUR / BIBLIOTHÈQUE) ==================== */}
         {activeTab === 'plan' && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800 w-full sm:w-auto">
-                {(
-                  [
-                    { id: 'calendrier', label: 'Agenda' },
-                    { id: 'generateur', label: 'Programme' },
-                    { id: 'bibliotheque', label: 'Séances types' }
-                  ] as const
-                ).map((sub) => (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    onClick={() => setPlanSubView(sub.id)}
-                    className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition ${
-                      planSubView === sub.id ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    {sub.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <SegmentedTabs label="Plan" value={planSubView} onChange={setPlanSubView} tabs={[{ id: 'calendrier', label: 'Agenda' }, { id: 'generateur', label: 'Programme' }, { id: 'bibliotheque', label: 'Séances types' }] as const} />
 
             {planSubView === 'calendrier' && (
               <div className="space-y-3">
@@ -1936,7 +1909,7 @@ export function App() {
                     />
                   </label>
 
-                  <div className="sm:col-span-2 grid grid-cols-2 gap-3">
+                  <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="space-y-1">
                     <span className="text-slate-300 font-medium">Sport principal</span>
                     <select
@@ -2046,10 +2019,8 @@ export function App() {
                       <input type="number" min={0} step={50} value={progGoalDp} onChange={(e) => setProgGoalDp(e.target.value)} placeholder="Facultatif" className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800" />
                     </label>
                   </div>
-                  <label className="block space-y-1">
-                    <span className="text-slate-400">Ou lire le tracé GPX de la course</span>
-                    <input type="file" accept=".gpx" aria-label="Tracé GPX de l’objectif" onChange={(e) => { handleGoalGpx(e.target.files?.[0]); e.target.value = ''; }} className="block" />
-                  </label>
+                  <p className="text-slate-400">Ou lire le tracé de la course :</p>
+                  <GpxDropzone onFile={handleGoalGpx} />
                   {progGpxMsg && <p role="status" className="text-slate-300">{progGpxMsg}</p>}
                   {Number(progGoalKm) > 0 && Number(progGoalDp) > 0 && (
                     <p className="text-slate-400">Pente moyenne de l’objectif : {Math.round(Number(progGoalDp) / Number(progGoalKm))} m de D+ par km.</p>
@@ -2057,10 +2028,11 @@ export function App() {
                   <label className="block space-y-1">
                     <span className="text-slate-300 font-medium">Progression</span>
                     <select value={progProgression} onChange={(e) => setProgProgression(e.target.value as Progression)} className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800">
-                      <option value="prudente">Prudente : +2 % par semaine, semaine allégée toutes les 3 semaines</option>
-                      <option value="standard">Standard : +3 % par semaine, semaine allégée toutes les 4 semaines</option>
-                      <option value="ambitieuse">Ambitieuse : +4 % par semaine, semaine allégée toutes les 4 semaines</option>
+                      <option value="prudente">Prudente (+2 % / sem.)</option>
+                      <option value="standard">Standard (+3 % / sem.)</option>
+                      <option value="ambitieuse">Ambitieuse (+4 % / sem.)</option>
                     </select>
+                    <span className="block text-slate-400">Une semaine allégée toutes les {progProgression === 'prudente' ? 3 : 4} semaines.</span>
                   </label>
                   <label className="flex items-start gap-2 min-h-[44px]">
                     <input type="checkbox" checked={progJalons} onChange={(e) => setProgJalons(e.target.checked)} className="w-5 h-5 mt-0.5" />
@@ -2087,7 +2059,7 @@ export function App() {
                       setProgSlots((prev) => (patch === null ? prev.filter((s) => s.day !== day) : prev.some((s) => s.day === day) ? prev.map((s) => (s.day === day ? { ...s, ...patch } : s)) : [...prev, { day, start: '18:00', end: '19:00', ...patch }]));
                     return (
                       <div key={day} className="flex flex-wrap items-center gap-2 min-h-[44px]">
-                        <label className="flex items-center gap-2 w-28">
+                        <label className="flex items-center gap-2 w-28 min-h-[48px]">
                           <input type="checkbox" checked={!!slot} onChange={(e) => setSlot(e.target.checked ? {} : null)} className="w-5 h-5" />
                           <span className="text-slate-200">{name}</span>
                         </label>
@@ -2183,23 +2155,8 @@ export function App() {
         {/* ==================== 3. ACTIVITÉS (HISTORIQUE & CARTE 2D/3D) ==================== */}
         {activeTab === 'activites' && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800 w-full sm:w-auto">
-                {([['historique', 'Historique'], ['progression', 'Progrès'], ['statistiques', 'Statistiques']] as const).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => { if (id === 'historique') setFicheOpen(false); setActivitesSubView(id); }}
-                    className={`px-4 py-2.5 min-h-[44px] rounded-lg text-xs font-semibold transition ${
-                      activitesSubView === id ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-            </div>
+            <SegmentedTabs label="Journal" value={activitesSubView} onChange={(id) => { if (id === 'historique') setFicheOpen(false); setActivitesSubView(id); }}
+              tabs={[{ id: 'historique', label: 'Historique' }, { id: 'progression', label: 'Progrès' }, { id: 'statistiques', label: 'Statistiques' }] as const} />
 
             {activitesSubView === 'historique' && (
               <div className="space-y-4">
@@ -2251,8 +2208,8 @@ export function App() {
                         <p className="text-sm text-slate-500">Pas de trace GPS : carte et replay indisponibles pour cette sortie.</p>
                       )}
                       <div>
-                        <div className="text-xs text-slate-400">{a.date.slice(0, 10)} · {getSportById(a.sport).label}</div>
-                        <h2 className="text-base font-bold">{a.title}</h2>
+                        <div className="text-xs text-slate-400">{fullDate(a.date)} · {getSportById(a.sport).label}</div>
+                        <h2 className="text-base font-bold">{activityTitle(a)}</h2>
                       </div>
                       <div className="grid grid-cols-3 gap-2">
                         {[['Distance', a.distanceKm ? `${String(a.distanceKm).replace('.', ',')} km` : 'indisponible'], ['Durée', a.durationSec ? formatDuration(a.durationSec) : 'indisponible'], ['Dénivelé positif', `+${a.elevationGainM || 0} m`]].map(([l, v]) => (
@@ -2339,20 +2296,20 @@ export function App() {
                 <PeriodCompareCard activities={workspace.activities} />
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
-                    <span className="text-xs text-slate-400">Forme de fond (CTL)<HelpTip label={GLOSSARY.ctl[0]}>{GLOSSARY.ctl[1]}</HelpTip></span>
-                    <div className="text-2xl font-bold text-sky-400 mt-1">{fmtMetric(metrics.ctl)}</div>
+                    <div className="grid grid-cols-[1fr_auto] items-center -mr-3 text-xs text-slate-400"><span>Forme de fond (CTL)</span><HelpTip className="contents" label={GLOSSARY.ctl[0]}>{GLOSSARY.ctl[1]}</HelpTip></div>
+                    <div className="text-2xl font-bold tabular-nums text-sky-400 mt-1">{fmtMetric(metrics.ctl)}</div>
                   </div>
                   <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
-                    <span className="text-xs text-slate-400">Fatigue récente (ATL)<HelpTip label={GLOSSARY.atl[0]}>{GLOSSARY.atl[1]}</HelpTip></span>
-                    <div className="text-2xl font-bold text-amber-400 mt-1">{fmtMetric(metrics.atl)}</div>
+                    <div className="grid grid-cols-[1fr_auto] items-center -mr-3 text-xs text-slate-400"><span>Fatigue récente (ATL)</span><HelpTip className="contents" label={GLOSSARY.atl[0]}>{GLOSSARY.atl[1]}</HelpTip></div>
+                    <div className="text-2xl font-bold tabular-nums text-amber-400 mt-1">{fmtMetric(metrics.atl)}</div>
                   </div>
                   <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
-                    <span className="text-xs text-slate-400">Fraîcheur (TSB)<HelpTip label={GLOSSARY.tsb[0]}>{GLOSSARY.tsb[1]}</HelpTip></span>
-                    <div className="text-2xl font-bold text-emerald-400 mt-1">{fmtMetric(metrics.tsb, true)}</div>
+                    <div className="grid grid-cols-[1fr_auto] items-center -mr-3 text-xs text-slate-400"><span>Fraîcheur (TSB)</span><HelpTip className="contents" label={GLOSSARY.tsb[0]}>{GLOSSARY.tsb[1]}</HelpTip></div>
+                    <div className="text-2xl font-bold tabular-nums text-emerald-400 mt-1">{fmtMetric(metrics.tsb, true)}</div>
                   </div>
                   <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
-                    <span className="text-xs text-slate-400">Montée de charge (ACWR)<HelpTip label={GLOSSARY.acwr[0]}>{GLOSSARY.acwr[1]}</HelpTip></span>
-                    <div className="text-2xl font-bold mt-1">{fmtMetric(metrics.acwr)}</div>
+                    <div className="grid grid-cols-[1fr_auto] items-center -mr-3 text-xs text-slate-400"><span>Montée de charge (ACWR)</span><HelpTip className="contents" label={GLOSSARY.acwr[0]}>{GLOSSARY.acwr[1]}</HelpTip></div>
+                    <div className="text-2xl font-bold tabular-nums mt-1">{fmtMetric(metrics.acwr)}</div>
                   </div>
                 </div>
                 <FormeCurve history={history} />
@@ -2397,53 +2354,19 @@ export function App() {
         {/* ==================== CARTE (onglet dédié) : Préparer (guider, maquette 3D), Relire (bilan, replay 3D), Historique (chaleur, temps) ==================== */}
         {activeTab === 'carte' && (
           <div className="space-y-3">
-            {(() => {
-              const groups = [
-                { id: 'parcours', label: 'Parcours', modes: [['navigation', 'Guider'], ['maquette', 'Maquette 3D']] },
-                { id: 'sortie', label: 'Sortie', modes: [['analyse', 'Bilan'], ['replay', 'Replay 3D']] },
-                { id: 'historique', label: 'Mes traces', modes: [['chaleur', 'Chaleur'], ['temps', 'Temps']] }
-              ] as const;
-              const current = groups.find((g) => g.modes.some((m) => m[0] === cartesMode)) ?? groups[2];
-              const tab = (on: boolean) => `px-2 py-2 min-h-[44px] rounded-lg text-xs font-semibold transition ${on ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'}`;
-              return (
-                <div className="space-y-2">
-                  <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800" role="tablist" aria-label="Carte">
-                    {groups.map((g) => (
-                      <button key={g.id} type="button" role="tab" aria-selected={current.id === g.id} onClick={() => current.id !== g.id && setCartesMode(g.modes[0][0])} className={tab(current.id === g.id)}>{g.label}</button>
-                    ))}
-                  </div>
-                  {/* Le « + » vit dans cette ligne : posé sur la carte, il cachait le texte des onglets */}
-                  <div className="flex gap-2 items-stretch">
-                    <div className="flex-1 grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-900/60 border border-slate-800" role="group" aria-label={current.label}>
-                      {current.modes.map(([id, label]) => (
-                        <button key={id} type="button" aria-pressed={cartesMode === id} onClick={() => setCartesMode(id)} className={tab(cartesMode === id)}>{label}</button>
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowQuickAdd(true)}
-                      aria-label="Ajouter : enregistrer une sortie, importer un fichier ou ajouter une séance"
-                      aria-haspopup="dialog"
-                      className="w-[52px] shrink-0 rounded-xl bg-gradient-to-r from-altyo-cyan to-altyo-blue text-slate-950 flex items-center justify-center"
-                    >
-                      <Plus className="w-5 h-5" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })()}
+            <SegmentedTabs label="Carte" value={mapGroup.id} onChange={(id) => { const g = MAP_GROUPS.find((x) => x.id === id)!; if (g !== mapGroup) setCartesMode(g.modes[0][0]); }} tabs={MAP_GROUPS} />
             <div className="relative">
             {cartesMode === 'maquette' ? (
               <Suspense fallback={MAP_SKELETON}>
-                <ClayExploreView activities={workspace.activities} guides={workspace.guides ?? []} pois={workspace.pois ?? []} racePois={racePois} onChangePois={(p) => setWorkspace((prev) => (prev ? { ...prev, pois: p } : prev))} />
+                <ClayExploreView views={mapViews} activities={workspace.activities} guides={workspace.guides ?? []} pois={workspace.pois ?? []} racePois={racePois} onChangePois={(p) => setWorkspace((prev) => (prev ? { ...prev, pois: p } : prev))} />
               </Suspense>
             ) : cartesMode === 'analyse' ? (
               <Suspense fallback={MAP_SKELETON}>
-                <AnalysisCockpit activities={workspace.activities} maxHr={hrRefOf(workspace.profile, workspace.activities)} pois={[...racePois, ...(workspace.pois ?? [])]} />
+                <AnalysisCockpit views={mapViews} activities={workspace.activities} maxHr={hrRefOf(workspace.profile, workspace.activities)} pois={[...racePois, ...(workspace.pois ?? [])]} />
               </Suspense>
             ) : cartesMode === 'navigation' ? (
               <Suspense fallback={MAP_SKELETON}>
-                <NavigationView
+                <NavigationView views={mapViews}
                   key={navGuideId ?? 'nav'}
                   initialGuideId={navGuideId}
                   activities={workspace.activities}
@@ -2455,7 +2378,7 @@ export function App() {
               </Suspense>
             ) : cartesMode === 'replay' ? (
               <Suspense fallback={MAP_SKELETON}>
-                <Map2D3DView
+                <Map2D3DView views={mapViews}
                   activeTab="replay"
                   activities={workspace.activities}
                   selectedActivityId={replayActivityId}
@@ -2470,54 +2393,63 @@ export function App() {
               </Suspense>
             ) : (
               <Suspense fallback={MAP_SKELETON}>
-                <HistoryMapView activities={workspace.activities} mode={cartesMode === 'temps' ? 'temps' : 'chaleur'} onOpenActivity={(id) => { setSelectedActivityId(id); setFicheOpen(true); setActiveTab('activites'); setActivitesSubView('historique'); }} />
+                <HistoryMapView views={mapViews} activities={workspace.activities} mode={cartesMode === 'temps' ? 'temps' : 'chaleur'} onOpenActivity={(id) => { setSelectedActivityId(id); setFicheOpen(true); setActiveTab('activites'); setActivitesSubView('historique'); }} />
               </Suspense>
             )}
             </div>
-            {(cartesMode === 'temps' || cartesMode === 'chaleur') && workspace.activities.length > 0 && (
-              <section aria-label="Dernières sorties" className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4">
-                {workspace.activities.slice(0, 8).map((a) => (
-                  <button
-                    key={a.id}
-                    type="button"
-                    onClick={() => { setSelectedActivityId(a.id); setFicheOpen(true); setActivitesSubView('historique'); setActiveTab('activites'); }}
-                    className="shrink-0 w-36 rounded-2xl bg-slate-900 border border-slate-800 p-2 text-left"
-                  >
-                    <TrackThumb points={a.points} w={120} h={70} className="w-full h-16 rounded-lg bg-slate-950" />
-                    <div className="text-xs font-semibold truncate mt-1.5">{a.title}</div>
-                    <div className="text-xs text-slate-400 truncate">{a.date.slice(0, 10)} · {a.distanceKm ? `${String(a.distanceKm).replace('.', ',')} km` : 'distance indisponible'}</div>
+            {(cartesMode === 'temps' || cartesMode === 'chaleur') && (() => {
+              const noTrack = workspace.activities.filter((a) => a.points.length < 2).length;
+              return (
+                <section aria-label="Dernières sorties" className="space-y-3">
+                  {noTrack > 0 && (
+                    <p role="status" className="rounded-xl bg-slate-900 border border-amber-500/40 px-3 py-2.5 text-sm text-slate-200">
+                      {noTrack > 1 ? `${noTrack} séances importées` : '1 séance importée'} sans trace GPS : {noTrack > 1 ? 'elles comptent' : 'elle compte'} dans tes statistiques, pas sur la carte.
+                    </p>
+                  )}
+                  {workspace.activities.length > 0 && (
+                    <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4">
+                      {workspace.activities.slice(0, 8).map((a) => (
+                        <button key={a.id} type="button" onClick={() => { setSelectedActivityId(a.id); setFicheOpen(true); setActivitesSubView('historique'); setActiveTab('activites'); }}
+                          className="shrink-0 w-[190px] rounded-2xl bg-slate-900 border border-slate-800 p-3 text-left flex flex-col gap-2">
+                          <span className="flex items-center gap-2">
+                            <SportIconBadge sport={a.sport} className="w-11 h-11" />
+                            {a.points.length >= 2 && <TrackThumb points={a.points} w={100} h={44} className="flex-1 h-11 rounded-xl bg-slate-950" />}
+                          </span>
+                          <span className="text-sm font-semibold leading-snug">{activityTitle(a)}</span>
+                          <span className="text-xs text-slate-400 mt-auto">{fullDate(a.date)}</span>
+                          <span className="text-base font-bold leading-none tabular-nums">{kmText(a.distanceKm) ?? 'Sans distance'}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <button type="button" onClick={() => fileInputRef.current?.click()} className="w-full min-h-[48px] rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold flex items-center justify-center gap-2">
+                    <Upload className="w-4 h-4" aria-hidden="true" /> Importer un fichier GPX
                   </button>
-                ))}
-              </section>
-            )}
+                </section>
+              );
+            })()}
           </div>
         )}
 
         {/* ==================== 4. FORME & COACH (COACH IA / CHARGE / BIEN-ÊTRE) ==================== */}
         {activeTab === 'forme' && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800 w-full sm:w-auto">
-              {(
-                [
-                  { id: 'coach', label: 'Coach IA' },
-                  { id: 'bienetre', label: 'Bien-être' }
-                ] as const
-              ).map((sub) => (
-                <button
-                  key={sub.id}
-                  type="button"
-                  onClick={() => setFormeSubView(sub.id)}
-                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition ${
-                    formeSubView === sub.id ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {sub.label}
-                </button>
-              ))}
-            </div>
+            <SegmentedTabs label="Coach" value={formeSubView} onChange={setFormeSubView} tabs={[{ id: 'coach', label: 'Coach IA' }, { id: 'bienetre', label: 'Bien-être' }] as const} />
 
             {formeSubView === 'coach' && (
               <div className="space-y-4">
+                {canSyncCloud(workspace.profile) && (
+                  <section aria-label="Le mot du jour" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2">
+                    <p className="text-xs uppercase tracking-wider text-slate-400">Le mot du jour</p>
+                    <p className="text-sm text-slate-200">{weekWord.fromGemini?.text ?? weekWord.rule}</p>
+                    {!weekWord.fromGemini?.text && (
+                      <button type="button" onClick={() => handleCoachDay(weekWord.rule)} disabled={!!weekWord.fromGemini?.loading} className="min-h-[44px] px-4 rounded-full border border-slate-600 text-sm font-semibold text-slate-200 disabled:opacity-50">
+                        {weekWord.fromGemini?.loading ? 'Le coach réfléchit…' : 'Le reformuler avec Gemini'}
+                      </button>
+                    )}
+                    {weekWord.fromGemini?.error && <p role="alert" className="text-xs text-rose-300">{weekWord.fromGemini.error}</p>}
+                  </section>
+                )}
                 <CoachChat
                   inputs={chatInputs}
                   coachStyle={workspace.profile.coachStyle}
@@ -2598,7 +2530,7 @@ export function App() {
                             <button
                               type="button"
                               onClick={() => handleApplyRecommendation(rec, true)}
-                              className="px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-semibold flex items-center gap-1"
+                              className="px-3.5 py-2 rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 text-xs font-semibold flex items-center gap-1"
                             >
                               <Check className="w-3.5 h-3.5" /> Accepter ({rec.proposedAction.label})
                             </button>
@@ -2757,7 +2689,7 @@ export function App() {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-xs">
               <span className={backupDue ? 'text-amber-300' : 'text-slate-400'}>{backupText(backupDays)}</span>
-              <button type="button" onClick={handleExportBackupJson} className="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-semibold">
+              <button type="button" onClick={handleExportBackupJson} className="px-3 py-1.5 rounded-lg border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold">
                 Exporter une sauvegarde
               </button>
             </div>
@@ -2774,8 +2706,9 @@ export function App() {
                   key={sub.id}
                   type="button"
                   onClick={() => setProfilSubView(sub.id)}
-                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition ${
-                    profilSubView === sub.id ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                  aria-pressed={profilSubView === sub.id}
+                  className={`px-3.5 py-2 rounded-lg border text-xs font-semibold transition ${
+                    profilSubView === sub.id ? 'bg-sky-500/[0.14] border-sky-500 text-sky-400' : 'border-transparent text-slate-400 hover:text-slate-100'
                   }`}
                 >
                   {sub.label}
@@ -3090,7 +3023,7 @@ export function App() {
                                 {g.title} ({getSportById(g.sport).label})
                               </span>
                               <div className="flex items-center gap-2">
-                                <span className="text-slate-400">
+                                <span className="tabular-nums text-slate-400">
                                   {g.currentValue} / {g.targetValue} {g.unit} ({pct}%)
                                 </span>
                                 <button
@@ -3100,9 +3033,10 @@ export function App() {
                                       prev ? { ...prev, goals: prev.goals.filter((x) => x.id !== g.id) } : prev
                                     )
                                   }
-                                  className="text-slate-500 hover:text-rose-400"
+                                  aria-label={`Supprimer l’objectif ${g.title}`}
+                                  className="w-12 h-12 -my-3 shrink-0 flex items-center justify-center text-slate-400 hover:text-rose-400"
                                 >
-                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <Trash2 className="w-4 h-4" aria-hidden="true" />
                                 </button>
                               </div>
                             </div>
@@ -3126,7 +3060,7 @@ export function App() {
                     <button
                       type="button"
                       onClick={handleExportBackupJson}
-                      className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-semibold flex items-center gap-1.5"
+                      className="px-4 py-2 rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold flex items-center gap-1.5"
                     >
                       <Download className="w-3.5 h-3.5" /> Exporter ma sauvegarde (.json)
                     </button>

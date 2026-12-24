@@ -15,11 +15,11 @@ export function ProfileSummary({ profile }: { profile: AthleteProfile }) {
   return (
     <section aria-label="Résumé du profil" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
       <div className="flex items-center gap-3">
-        <div aria-hidden="true" className="w-12 h-12 rounded-full bg-gradient-to-br from-altyo-cyan to-altyo-blue text-slate-950 font-display font-bold text-xl flex items-center justify-center">
+        <div aria-hidden="true" className="w-12 h-12 rounded-full bg-sky-500 text-slate-950 font-display font-bold text-xl flex items-center justify-center">
           {(profile.fullName.trim()[0] || '?').toUpperCase()}
         </div>
         <div className="min-w-0">
-          <div className="font-display font-bold text-lg truncate">{profile.fullName.trim() || 'Nom non renseigné'}</div>
+          <div className="font-display font-bold text-lg">{profile.fullName.trim() || 'Nom non renseigné'}</div>
           <div className="text-xs text-slate-400">{getSportById(profile.primarySport).label}{age ? ` · ${age} ans` : ''}</div>
         </div>
       </div>

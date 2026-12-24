@@ -24,7 +24,7 @@ describe('ObjectiveCard', () => {
   it('affiche le compte à rebours et les faits connus, sans D+ inventé', () => {
     const el = document.createElement('div');
     act(() => { createRoot(el).render(<ObjectiveCard program={prog} today="2026-12-16" />); });
-    expect(el.textContent).toContain('J−67');
+    expect(el.textContent).toContain('J-67');
     expect(el.textContent).toContain('10 km');
     expect(el.textContent).toContain('4 séances par semaine');
     expect(el.textContent).not.toContain('+0 m');

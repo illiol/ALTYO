@@ -30,6 +30,7 @@ import { OfflineMapsPanel, ZoneBadge } from './OfflineMapsPanel';
 import { coverageAt, statusChips, useOnline, type GpsState } from '../lib/mapStatus';
 import { SLOT_LABEL, cycleSlot, hhmm, loadSlots, saveSlots, slotValue, type Slots } from '../lib/navSlots';
 import { climbText, nextClimb, windowProfile, windowStartKm } from '../lib/nextClimb';
+import { activityTitle, fullDate, kmText } from '../lib/journal';
 import { initialView, locateOnce } from '../lib/lastPosition';
 
 const GUIDE_COLOR = '#f472b6';
@@ -39,8 +40,8 @@ const boundsOf = (c: [number, number][]): [[number, number], [number, number]] =
   const lons = c.map((p) => p[0]), lats = c.map((p) => p[1]);
   return [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]];
 };
-const chip = (on: boolean) => `px-3 min-h-[44px] rounded-xl border text-xs font-semibold ${on ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'border-slate-600 text-slate-200'}`;
-const mapBtn = 'min-h-[48px] min-w-[48px] px-3 rounded-xl bg-slate-950/90 border border-slate-700 text-slate-100 text-xs font-semibold flex items-center justify-center gap-1.5 backdrop-blur';
+const chip = (on: boolean) => `px-3 min-h-[44px] rounded-xl border text-xs font-semibold ${on ? 'bg-sky-500/[0.14] text-sky-400 border-sky-500' : 'border-slate-600 text-slate-200'}`;
+const mapBtn = 'min-h-[48px] min-w-[48px] rounded-full bg-[var(--bg-map-btn)] border border-white/20 text-white px-3 text-xs font-semibold flex items-center justify-center gap-1.5';
 const NAV_OVERLAYS = OVERLAYS.filter((o) => o.url); // l'ombrage demande le relief 3D : il reste dans le Replay
 const IGN_BASES: BaseLayerId[] = ['ign', 'ortho', 'etatmajor', 'ortho1950'];
 const AWAKE_KEY = 'altyo.nav.awake';
@@ -55,6 +56,8 @@ interface Props {
   onChangeGuides: (g: GuideRoute[]) => void;
   /** « Marquer ici » en marche : ajoute un point d'intérêt à la position courante. */
   onAddPoi?: (p: PointOfInterest) => void;
+  /** Choix de la vue, posé sous la carte. */
+  views?: React.ReactNode;
   /** Parcours à ouvrir directement (depuis la recherche globale) */
   initialGuideId?: string;
 }
@@ -83,7 +86,7 @@ function useProfile(guide: GuideRoute | null) {
 const REC_KEY = 'altyo.nav.record';
 const MARK_TYPES: PoiType[] = ['danger', 'eau', 'refuge', 'col', 'sommet', 'ravitaillement', 'autre'];
 
-export function NavigationView({ activities, guides, pois = [], onChangeGuides, onAddPoi, initialGuideId }: Props) {
+export function NavigationView({ activities, guides, pois = [], onChangeGuides, onAddPoi, initialGuideId, views }: Props) {
   const [guideId, setGuideId] = useState(initialGuideId ?? guides[0]?.id ?? '');
   const guide = guides.find((g) => g.id === guideId) ?? null;
   const [baseChoice, setBaseChoice] = useState<BaseChoice>(loadBaseChoice);
@@ -435,10 +438,8 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
 
   return (
     <div className="space-y-3">
-      {!following && <p className="text-sm text-slate-300">Choisis un parcours, regarde sa fiche, puis laisse-toi guider. Importe un fichier ou trace le tien.</p>}
-
       <div className={following ? 'fixed inset-0 z-[100] bg-slate-950' : 'relative rounded-2xl overflow-hidden border border-slate-800 bg-slate-900'}>
-        <div ref={containerRef} className={following ? 'absolute inset-0' : 'w-full h-[52vh] min-h-[300px]'} role="application" aria-label="Carte de navigation" />
+        <div ref={containerRef} className={following ? 'absolute inset-0' : 'w-full h-[62vh] min-h-[340px]'} role="application" aria-label="Carte de navigation" />
         {overlays.on.pentes && NAV_OVERLAYS.some((o) => o.id === 'pentes' && overlayAvailable(o, base, france)) && (
           <div className={`absolute left-2 z-10 rounded-xl bg-slate-950/85 px-2.5 py-1.5 pointer-events-none ${following ? 'bottom-36' : 'bottom-2'}`}><SlopeLegend compact /></div>
         )}
@@ -491,7 +492,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
             {!following && <button type="button" onClick={locateMe} disabled={locating} aria-label="Me localiser sur la carte" className={mapBtn}>{locating ? '…' : <LocateFixed className="w-5 h-5" aria-hidden="true" />}</button>}
             <SunModeButton />
             {following && !follow && (
-              <button type="button" onClick={() => { setFollow(true); const f = lastFix.current; if (f) mapRef.current?.easeTo({ center: [f.lon, f.lat], duration: 400 }); }} className={`${mapBtn} bg-sky-500 text-slate-950 border-sky-300`}>
+              <button type="button" onClick={() => { setFollow(true); const f = lastFix.current; if (f) mapRef.current?.easeTo({ center: [f.lon, f.lat], duration: 400 }); }} className={mapBtn}>
                 <Crosshair className="w-5 h-5" aria-hidden="true" /> Me recentrer
               </button>
             )}
@@ -509,7 +510,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
             <div className="absolute bottom-0 inset-x-0 z-10 bg-slate-950/90 backdrop-blur border-t border-slate-700 px-3 pt-2 pb-[max(env(safe-area-inset-bottom),10px)] space-y-2">
               {profile && fix && <p className="text-sm font-semibold text-slate-100" aria-live="polite">{climb ? climbText(climb, alongKm) : 'Pas de côte significative jusqu’à l’arrivée'}</p>}
               {ahead ? <ElevationProfile profile={ahead.p} cursorKm={ahead.cursor} height={64} slopeColors label="Profil des 5 prochains kilomètres" /> : profile && <ElevationProfile profile={profile} height={56} slopeColors />}
-              <label className="flex items-center gap-2 text-xs text-slate-300 min-h-[32px]"><input type="checkbox" checked={awake} onChange={(e) => setAwake(e.target.checked)} className="w-4 h-4 accent-[#00D2FF]" /> Garder l’écran allumé (décoche pour économiser la batterie)</label>
+              <label className="flex items-center gap-2 text-xs text-slate-300 min-h-[48px]"><input type="checkbox" checked={awake} onChange={(e) => setAwake(e.target.checked)} className="w-4 h-4 accent-sky-500" /> Garder l’écran allumé (décoche pour économiser la batterie)</label>
               {rec.active && (
                 <div className="flex items-center gap-2 text-sm" role="status">
                   <span className={`w-2.5 h-2.5 rounded-full ${rec.status === 'recording' ? 'bg-rose-500 animate-pulse' : 'bg-amber-400'}`} aria-hidden="true" />
@@ -570,6 +571,8 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
         )}
       </div>
 
+      {!following && views}
+
       {!following && guide && (
         <section aria-label="Fiche du parcours" className="rounded-2xl bg-slate-900 border border-pink-400/40 p-4 space-y-3 text-xs">
           <h3 className="text-sm font-semibold">{guide.name}</h3>
@@ -622,8 +625,8 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
             <p className="text-slate-400">Un couloir d’environ 1 km autour du tracé, téléchargé une fois sur le réseau puis relu sans réseau. Tuiles IGN – Géoplateforme, rien n’est partagé.</p>
           </div>
 
-          <label className="flex items-center gap-2 min-h-[44px] text-slate-200 text-sm"><input type="checkbox" checked={recordOn && !rec.active} disabled={rec.active} onChange={(e) => setRecordOn(e.target.checked)} className="w-5 h-5 accent-[#00D2FF]" /> {rec.active ? 'Un enregistrement est déjà en cours : il continue.' : 'Enregistrer ma sortie pendant la navigation'}</label>
-          <button type="button" onClick={startNav} className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 shadow-xl shadow-black/40 w-full min-h-[56px] rounded-xl bg-gradient-to-r from-altyo-cyan to-altyo-blue text-slate-950 text-base font-bold flex items-center justify-center gap-2">
+          <label className="flex items-center gap-2 min-h-[44px] text-slate-200 text-sm"><input type="checkbox" checked={recordOn && !rec.active} disabled={rec.active} onChange={(e) => setRecordOn(e.target.checked)} className="w-5 h-5 accent-sky-500" /> {rec.active ? 'Un enregistrement est déjà en cours : il continue.' : 'Enregistrer ma sortie pendant la navigation'}</label>
+          <button type="button" onClick={startNav} className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 shadow-xl shadow-black/40 w-full min-h-[56px] rounded-xl bg-sky-500 text-slate-950 text-base font-bold flex items-center justify-center gap-2">
             <Navigation className="w-5 h-5" aria-hidden="true" /> Démarrer la navigation
           </button>
         </section>
@@ -657,7 +660,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
               <li key={g.id} className="flex items-stretch gap-2">
                 <button type="button" aria-pressed={guideId === g.id} onClick={() => setGuideId(g.id)} className={`flex-1 min-h-[44px] text-left rounded-xl border px-3 py-2 ${guideId === g.id ? 'border-pink-400 bg-pink-400/10 text-slate-100' : 'border-slate-700 text-slate-300'}`}>
                   <span className="block font-semibold">{g.name}</span>
-                  <span className="block text-slate-300">{g.distanceKm} km{g.gainM != null ? ` · +${Math.round(g.gainM)} m` : ' · dénivelé indisponible'} · ajouté le {g.addedAt}</span>
+                  <span className="block text-slate-300">{kmText(g.distanceKm) ?? '0 km'}{g.gainM != null ? ` · +${Math.round(g.gainM)} m` : ' · dénivelé indisponible'} · ajouté le {g.addedAt}</span>
                 </button>
                 <button type="button" onClick={() => remove(g.id)} aria-label={`Supprimer le parcours ${g.name}`} className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-slate-700 text-slate-300"><Trash2 className="w-4 h-4" /></button>
               </li>
@@ -672,7 +675,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
             <label className="block text-slate-300">Refaire une de mes sorties
               <select value="" onChange={(e) => { const a = gpsActivities.find((x) => x.id === e.target.value); if (a) { try { add(guideFromActivity(a)); } catch (err: any) { setMsg(err.message); } } }} className="mt-1 w-full min-h-[44px] rounded-xl bg-slate-950 border border-slate-700 px-3 text-slate-100">
                 <option value="">Choisir…</option>
-                {gpsActivities.slice(0, 40).map((a) => <option key={a.id} value={a.id}>{a.date.slice(0, 10)} · {a.title} · {a.distanceKm} km</option>)}
+                {gpsActivities.slice(0, 40).map((a) => <option key={a.id} value={a.id}>{fullDate(a.date)} · {activityTitle(a)} · {kmText(a.distanceKm) ?? 'sans distance'}</option>)}
               </select>
             </label>
           )}

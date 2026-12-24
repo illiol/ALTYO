@@ -28,7 +28,7 @@ export function WeeklySharePanel({ activities, readiness }: { activities: Activi
       <h3 className="text-sm font-semibold">Partager mon bilan de la semaine</h3>
       <div className="flex gap-2">
         {[false, true].map((p) => (
-          <button key={String(p)} type="button" onClick={() => setPrev(p)} className={`px-3 py-1 rounded-lg ${prev === p ? 'bg-emerald-500 text-slate-950 font-semibold' : 'bg-slate-800 text-slate-300'}`}>{p ? 'Semaine dernière' : 'Cette semaine'}</button>
+          <button key={String(p)} type="button" onClick={() => setPrev(p)} className={`px-3 py-1 rounded-lg border ${prev === p ? 'bg-sky-500/[0.14] text-sky-400 border-sky-500 font-semibold' : 'border-transparent bg-slate-800 text-slate-300'}`}>{p ? 'Semaine dernière' : 'Cette semaine'}</button>
         ))}
       </div>
       {summary.sessions === 0 ? (
@@ -36,7 +36,7 @@ export function WeeklySharePanel({ activities, readiness }: { activities: Activi
       ) : (
         <>
           <canvas ref={preview} aria-label="Aperçu du bilan" className="w-32 rounded-lg border border-slate-800" style={{ aspectRatio: '9 / 16' }} />
-          <button type="button" onClick={save} className="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-semibold">Image 9:16 (PNG)</button>
+          <button type="button" onClick={save} className="px-3 py-1.5 rounded-lg border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold">Image 9:16 (PNG)</button>
           <p className="text-slate-500">Chiffres de la semaine seulement, aucune position.</p>
         </>
       )}

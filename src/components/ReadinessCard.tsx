@@ -52,7 +52,7 @@ export function ReadinessCard({ readiness, className = '' }: { readiness: Readin
 /** Détail de la charge : base de calcul, couverture, TRIMP de la semaine, monotonie. */
 export function LoadDetails({ metrics }: { metrics: LoadSummary }) {
   return (
-    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-1 text-xs text-slate-300">
+    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-1 text-xs text-slate-300 tabular-nums">
       <h3 className="text-sm font-semibold text-slate-100">
         Charge d’entraînement
         <HelpTip label="la charge d’entraînement">

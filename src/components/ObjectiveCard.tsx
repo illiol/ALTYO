@@ -19,11 +19,11 @@ export function ObjectiveCard({ program, today }: { program: TrainingProgram; to
       <div className="flex items-baseline justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs uppercase tracking-wider text-slate-400">Objectif</p>
-          <h2 className="font-display text-lg font-bold truncate">{program.goalDescription || program.title}</h2>
+          <h2 className="font-display text-lg font-bold">{program.goalDescription || program.title}</h2>
         </div>
         {d !== null && (
           <span className="font-display text-2xl font-bold text-emerald-400 shrink-0" aria-label={d >= 0 ? `Dans ${d} jours` : 'Objectif passé'}>
-            {d > 0 ? `J−${d}` : d === 0 ? 'Jour J' : 'Passé'}
+            {d > 0 ? `J-${d}` : d === 0 ? 'Jour J' : 'Passé'}
           </span>
         )}
       </div>

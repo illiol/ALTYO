@@ -46,12 +46,12 @@ export function BottomNav({
         {/* Le coach fait partie d'Aujourd'hui : son écran garde cet onglet actif */}
         <button type="button" onClick={() => onSelectTab('accueil')} aria-current={activeTab === 'accueil' || activeTab === 'forme' ? 'page' : undefined} className={itemClass(activeTab === 'accueil' || activeTab === 'forme')}>
           <Icon tab="accueil" Std={Home} />
-          <span className="text-xs font-medium mt-0.5 truncate max-w-full">Aujourd’hui</span>
+          <span className="text-xs font-medium mt-0.5 whitespace-nowrap">Aujourd’hui</span>
         </button>
 
         <button type="button" onClick={() => onSelectTab('plan')} aria-current={activeTab === 'plan' ? 'page' : undefined} className={itemClass(activeTab === 'plan')}>
           <Icon tab="plan" Std={Calendar} />
-          <span className="text-xs font-medium mt-0.5 truncate max-w-full">Plan</span>
+          <span className="text-xs font-medium mt-0.5 whitespace-nowrap">Plan</span>
         </button>
 
         <div className="flex flex-col items-center">
@@ -68,12 +68,12 @@ export function BottomNav({
 
         <button type="button" onClick={() => onSelectTab('activites')} aria-current={activeTab === 'activites' ? 'page' : undefined} className={itemClass(activeTab === 'activites')}>
           <Icon tab="activites" Std={Activity} />
-          <span className="text-xs font-medium mt-0.5 truncate max-w-full">Journal</span>
+          <span className="text-xs font-medium mt-0.5 whitespace-nowrap">Journal</span>
         </button>
 
         <button type="button" onClick={() => onSelectTab('carte')} aria-current={activeTab === 'carte' ? 'page' : undefined} className={itemClass(activeTab === 'carte')}>
           <Icon tab="carte" Std={MapIcon} />
-          <span className="text-xs font-medium mt-0.5 truncate max-w-full">Carte</span>
+          <span className="text-xs font-medium mt-0.5 whitespace-nowrap">Carte</span>
         </button>
       </div>
     </nav>

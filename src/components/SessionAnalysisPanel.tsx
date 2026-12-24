@@ -50,7 +50,7 @@ export function SessionAnalysisPanel({ activity, ctx, onAsk }: { activity: Activ
 
       {!ctx.canAI && !a && <p className="pt-3 text-slate-400">L’analyse rédigée par le coach demande un compte en ligne (pas le mode Démo ni un compte local).</p>}
       {ctx.canAI && state.status === 'idle' && (
-        <button type="button" onClick={run} className="mt-3 w-full min-h-[44px] rounded-xl bg-gradient-to-r from-altyo-cyan to-altyo-blue text-slate-950 text-sm font-semibold">Générer l’analyse du coach</button>
+        <button type="button" onClick={run} className="mt-3 w-full min-h-[44px] rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold">Générer l’analyse du coach</button>
       )}
       {ctx.canAI && state.status === 'running' && <p role="status" className="pt-3 text-slate-300">Analyse en cours…</p>}
       {ctx.canAI && state.status === 'error' && (
@@ -79,7 +79,7 @@ export function SessionAnalysisPanel({ activity, ctx, onAsk }: { activity: Activ
 
       {ctx.canAI && (
         <label className="flex items-center gap-2 pt-3 min-h-[44px] text-slate-300">
-          <input type="checkbox" checked={auto} onChange={(e) => setAutoAnalysis(e.target.checked)} className="w-4 h-4 accent-[#00D2FF]" />
+          <input type="checkbox" checked={auto} onChange={(e) => setAutoAnalysis(e.target.checked)} className="w-4 h-4 accent-sky-500" />
           Analyser automatiquement mes nouvelles sorties
         </label>
       )}

@@ -35,7 +35,7 @@ export function PlanRecalibrate({ sessions, today, onApply }: { sessions: Planne
           </ul>
           <p className="text-slate-400">Rien ne change avant ton accord. Les séances déjà faites ne sont pas touchées.</p>
           <div className="flex gap-2">
-            <button type="button" onClick={() => { onApply(rec.next); setOpen(false); }} className={`${btn} bg-emerald-500 text-slate-950`}>Appliquer</button>
+            <button type="button" onClick={() => { onApply(rec.next); setOpen(false); }} className={`${btn} border border-sky-500/50 text-sky-300 hover:bg-sky-500/10`}>Appliquer</button>
             <button type="button" onClick={() => { setOpen(false); setDismissed(true); }} className={`${btn} bg-slate-800 text-slate-300`}>Refuser</button>
           </div>
         </div>

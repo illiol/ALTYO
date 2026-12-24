@@ -10,8 +10,8 @@ export interface SessionFelt { rpe?: number; pain?: boolean }
  * « Valider la séance » puis, au choix : effort ressenti de 1 à 10, douleur oui/non, et l'avis en une touche.
  * L'avis ajuste les prochaines séances ; le ressenti et la douleur nourrissent le conseil du jour (lot 3).
  */
-export function ValidateSession({ done, feedback, rpe, onValidate, className = '' }: {
-  done: boolean; feedback?: SessionFeedback; rpe?: number; onValidate: (fb?: SessionFeedback, felt?: SessionFelt) => void; className?: string;
+export function ValidateSession({ done, feedback, rpe, onValidate, secondary = false, className = '' }: {
+  done: boolean; feedback?: SessionFeedback; rpe?: number; onValidate: (fb?: SessionFeedback, felt?: SessionFelt) => void; secondary?: boolean; className?: string;
 }) {
   const [asking, setAsking] = useState(false);
   const [felt, setFelt] = useState<SessionFelt>({});
@@ -25,7 +25,7 @@ export function ValidateSession({ done, feedback, rpe, onValidate, className = '
   }
   if (!asking) {
     return (
-      <button type="button" onClick={() => setAsking(true)} className={`min-h-[44px] px-5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-semibold flex items-center justify-center gap-1.5 ${className}`}>
+      <button type="button" onClick={() => setAsking(true)} className={`min-h-[44px] px-5 rounded-xl ${secondary ? 'border border-sky-500/50 text-sky-300 hover:bg-sky-500/10' : 'bg-sky-500 text-slate-950'} text-sm font-semibold flex items-center justify-center gap-1.5 ${className}`}>
         <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> Valider la séance
       </button>
     );

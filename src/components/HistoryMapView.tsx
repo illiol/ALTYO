@@ -6,6 +6,7 @@ import { BASE_LABEL, choicesAt, loadBaseChoice, rasterOf, resolveBase, saveBaseC
 import { RECENT_DAYS, availableSports, availableYears, buildHeat, buildTimeline, filterActivities, nearestActivity, summaryAt, timelineGeoJson, type HistoryFilter } from '../lib/historyMap';
 import { buildActivitySummary, indexAtKm, profileOf } from '../lib/altyoMapData';
 import { BottomSheet } from './BottomSheet';
+import { activityTitle } from '../lib/journal';
 import { ElevationProfile } from './ElevationProfile';
 
 const HEAT_STYLE = [
@@ -18,7 +19,7 @@ const PLAY_SECONDS = 12; // durée de la lecture de toute la chronologie
 const EMPTY = { type: 'FeatureCollection' as const, features: [] as any[] };
 
 /** Toutes vos traces sur une carte : chaleur (nombre de passages) ou chronologie (les sorties apparaissent au fil des dates). */
-export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'chaleur' | 'temps'; onOpenActivity?: (id: string) => void }> = ({ activities, mode: forcedMode, onOpenActivity }) => {
+export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'chaleur' | 'temps'; onOpenActivity?: (id: string) => void; views?: React.ReactNode }> = ({ activities, mode: forcedMode, onOpenActivity, views }) => {
   const [ownMode, setMode] = useState<'chaleur' | 'temps'>('chaleur');
   const mode = forcedMode ?? ownMode; // imposé par l'écran Cartes (qui porte alors le choix chaleur / temps)
   const [filter, setFilter] = useState<HistoryFilter>({ sport: 'all', year: 'all' });
@@ -169,16 +170,22 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
   };
 
   if (!activities.some((a) => a.points.length >= 2)) {
-    return <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-sm text-slate-300">Aucune sortie avec trace GPS pour l’instant. Enregistres-en une avec le bouton rouge « Enregistrer », ou importe un fichier GPX, TCX ou FIT depuis le Journal : la carte de tes traces apparaîtra ici.</div>;
+    return (
+      <div className="space-y-3">
+        <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-sm text-slate-300">La carte de tes traces apparaîtra ici dès qu’une sortie aura une trace GPS : enregistre-la avec le bouton rouge « Enregistrer », ou importe un fichier.</div>
+        {views}
+      </div>
+    );
   }
   const sel = 'px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-800';
   return (
     <div className="space-y-3 text-xs">
       {hasData && <div ref={containerRef} className="w-full h-[60vh] min-h-[320px] rounded-2xl overflow-hidden border border-slate-800" />}
+      {views}
       <div className="rounded-2xl bg-slate-900 border border-slate-800 p-3 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           {!forcedMode && ([['chaleur', 'Carte de chaleur'], ['temps', 'Carte du temps']] as const).map(([id, label]) => (
-            <button key={id} type="button" onClick={() => { setMode(id); setPlaying(false); }} className={`px-3 py-1.5 rounded-lg font-semibold ${mode === id ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>{label}</button>
+            <button key={id} type="button" onClick={() => { setMode(id); setPlaying(false); }} className={`px-3 py-1.5 rounded-lg font-semibold ${mode === id ? 'bg-sky-500/[0.14] ring-1 ring-sky-500 text-sky-400' : 'bg-slate-800 text-slate-300'}`}>{label}</button>
           ))}
           <select aria-label="Sport" value={filter.sport} onChange={(e) => setFilter((f) => ({ ...f, sport: e.target.value as SportId | 'all' }))} className={sel}>
             <option value="all">Tous les sports</option>
@@ -209,7 +216,7 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
         ) : (
           <div className="space-y-2">
             <div className="flex items-center gap-3">
-              <button type="button" onClick={togglePlay} disabled={timeline.lastDay <= timeline.firstDay} className="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-semibold disabled:opacity-40">{playing ? 'Pause' : 'Lecture'}</button>
+              <button type="button" onClick={togglePlay} disabled={timeline.lastDay <= timeline.firstDay} className="px-3 py-1.5 rounded-lg border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold disabled:opacity-40">{playing ? 'Pause' : 'Lecture'}</button>
               <input type="range" aria-label="Date" className="flex-1" min={timeline.firstDay} max={timeline.lastDay} step={1} value={Math.min(timeline.lastDay, Math.max(timeline.firstDay, Math.round(cursor)))} disabled={timeline.lastDay <= timeline.firstDay} onChange={(e) => { setPlaying(false); setCursor(Number(e.target.value)); }} />
             </div>
             <p className="text-slate-300" role="status">{summaryAt(timeline, Math.round(cursor)).label} · {summary.count} sortie(s) · {summary.km} km · +{summary.gainM} m cumulés. En rouge : les {RECENT_DAYS} derniers jours ; en bleu : les plus anciennes.</p>
@@ -219,10 +226,10 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
         {tileError && <p className="text-amber-300">{tileError}</p>}
       </div>
       {picked && (
-        <BottomSheet title={`Trace : ${picked.title}`} onClose={() => setPicked(null)} initial="replie">
+        <BottomSheet title={`Trace : ${activityTitle(picked)}`} onClose={() => setPicked(null)} initial="replie">
           <div className="space-y-3 text-sm">
             <div>
-              <h2 className="text-lg font-bold leading-tight">{picked.title}</h2>
+              <h2 className="text-lg font-bold leading-tight">{activityTitle(picked)}</h2>
               <p className="text-slate-300 tabular-nums">
                 {new Date(picked.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} · {picked.distanceKm.toFixed(1).replace('.', ',')} km · +{Math.round(picked.elevationGainM || 0)} m · {Math.floor(picked.durationSec / 3600)} h {String(Math.round((picked.durationSec % 3600) / 60)).padStart(2, '0')}
               </p>

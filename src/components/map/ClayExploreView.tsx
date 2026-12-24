@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ActivityRecord } from '../../types/altyo';
 import type { GuideRoute } from '../../lib/guide';
 import type { MapLayerVariant } from '../../types/altyoMap';
@@ -8,16 +8,17 @@ import { AltyoMapCanvas, CLAY_COLOR, type AltyoMapHandle } from './AltyoMapCanva
 import { POI_LABEL, type PointOfInterest, type PoiType } from '../../lib/mapLayers';
 import { POI_MAX, mergePois, poisFromGpx } from '../../lib/poiImport';
 import { shareFromActivity, shareFromGuide } from '../../lib/shareCard';
+import { activityTitle, fullDate } from '../../lib/journal';
 import { ShareCardButton } from '../share/ShareCardButton';
 
 const VARIANTS: { id: MapLayerVariant; label: string }[] = [
   { id: 'CLAY_3D', label: 'Maquette' }, { id: 'SATELLITE', label: 'Satellite' }, { id: 'IGN_SCAN25', label: 'Plan IGN' }, { id: 'TOPO_DARK', label: 'Sombre' }
 ];
-const chip = (on: boolean) => `px-3 min-h-[44px] rounded-xl border text-xs font-semibold ${on ? 'bg-emerald-500 text-slate-950 border-emerald-500' : 'border-slate-600 text-slate-200 bg-slate-950/80'}`;
+const chip = (on: boolean) => `px-3 min-h-[44px] rounded-xl border text-xs font-semibold ${on ? 'bg-sky-500/[0.14] text-sky-400 border-sky-500' : 'border-slate-600 text-slate-200 bg-slate-950/80'}`;
 const fr1 = (n: number) => n.toFixed(1).replace('.', ',');
 
 /** Vue d'exploration : le relief en maquette de plâtre (ombrage de 3 directions, courbes de niveau gravées), avec un parcours ou une sortie posés dessus. */
-export function ClayExploreView({ activities, guides, pois, racePois, onChangePois }: { activities: ActivityRecord[]; guides: GuideRoute[]; pois: PointOfInterest[]; racePois: PointOfInterest[]; onChangePois: (p: PointOfInterest[]) => void }) {
+export function ClayExploreView({ activities, guides, pois, racePois, onChangePois, views }: { views?: ReactNode; activities: ActivityRecord[]; guides: GuideRoute[]; pois: PointOfInterest[]; racePois: PointOfInterest[]; onChangePois: (p: PointOfInterest[]) => void }) {
   const gps = useMemo(() => activities.filter((a) => a.points.length >= 2).slice(0, 40), [activities]);
   const [key, setKey] = useState(() => (guides[0] ? `g:${guides[0].id}` : gps[0] ? `a:${gps[0].id}` : ''));
   const [variant, setVariant] = useState<MapLayerVariant>('CLAY_3D');
@@ -76,6 +77,8 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
         {notice && <p role="status" className="absolute left-2 right-2 bottom-14 rounded-lg bg-amber-500/90 text-slate-950 text-xs font-medium px-3 py-2">{notice}</p>}
       </div>
 
+      {views}
+
       <section aria-label="Parcours affiché" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-xs">
         {guides.length + gps.length === 0 ? (
           <p className="text-slate-300">Aucun parcours ni sortie à poser sur la maquette. Importe un fichier ou trace un parcours dans « Navigation ».</p>
@@ -83,15 +86,15 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
           <label className="block text-slate-300">Parcours ou sortie
             <select value={key} onChange={(e) => setKey(e.target.value)} className="mt-1 w-full min-h-[44px] rounded-xl bg-slate-950 border border-slate-700 px-3 text-slate-100">
               {guides.length > 0 && <optgroup label="Mes parcours">{guides.map((g) => <option key={g.id} value={`g:${g.id}`}>{g.name}</option>)}</optgroup>}
-              {gps.length > 0 && <optgroup label="Mes sorties">{gps.map((a) => <option key={a.id} value={`a:${a.id}`}>{a.date.slice(0, 10)} · {a.title}</option>)}</optgroup>}
+              {gps.length > 0 && <optgroup label="Mes sorties">{gps.map((a) => <option key={a.id} value={`a:${a.id}`}>{fullDate(a.date)} · {activityTitle(a)}</option>)}</optgroup>}
             </select>
           </label>
         )}
         {sel && <p className="text-slate-200 font-semibold text-sm">{fr1(sel.km)} km · {sel.gain != null ? `+${Math.round(sel.gain)} m` : 'dénivelé indisponible'}</p>}
         <label className="block text-slate-300">Relief exagéré × {fr1(exaggeration)}
-          <input type="range" min={1} max={2.5} step={0.1} value={exaggeration} onChange={(e) => setExaggeration(Number(e.target.value))} className="w-full accent-[#00D2FF]" />
+          <input type="range" min={1} max={2.5} step={0.1} value={exaggeration} onChange={(e) => setExaggeration(Number(e.target.value))} className="w-full accent-sky-500" />
         </label>
-        <label className="flex items-center gap-2 min-h-[40px] text-slate-200 font-medium"><input type="checkbox" checked={contours} onChange={(e) => setContours(e.target.checked)} className="w-4 h-4 accent-[#00D2FF]" /> Courbes de niveau gravées (France)</label>
+        <label className="flex items-center gap-2 min-h-[40px] text-slate-200 font-medium"><input type="checkbox" checked={contours} onChange={(e) => setContours(e.target.checked)} className="w-4 h-4 accent-sky-500" /> Courbes de niveau gravées (France)</label>
         {source && <ShareCardButton source={source} pois={[...racePois, ...pois]} />}
         <p className="text-slate-400">Relief : modèle d’altitude mondial, précision de l’ordre de la dizaine de mètres. Courbes : IGN – Géoplateforme. Pas un bulletin d’avalanche.</p>
       </section>
@@ -111,7 +114,7 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
               {(Object.keys(POI_LABEL) as PoiType[]).map((t) => <option key={t} value={t}>{POI_LABEL[t]}</option>)}
             </select>
             <input value={pName} onChange={(e) => setPName(e.target.value)} placeholder="Nom (ex. Ravito 2)" aria-label="Nom du point" className="min-h-[44px] flex-1 min-w-[140px] rounded-xl bg-slate-950 border border-slate-700 px-3" />
-            <button type="button" disabled={!pName.trim()} onClick={addPoint} className="px-4 min-h-[44px] rounded-xl bg-emerald-500 text-slate-950 font-bold disabled:opacity-40">Ajouter</button>
+            <button type="button" disabled={!pName.trim()} onClick={addPoint} className="px-4 min-h-[44px] rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-bold disabled:opacity-40">Ajouter</button>
           </div>
         )}
         {poiMsg && <p role="status" className="text-amber-300">{poiMsg}</p>}
@@ -119,7 +122,7 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
           <ul className="space-y-1">
             {pois.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-2 text-slate-300">
-                <span className="truncate">{POI_LABEL[p.type]} · {p.name}</span>
+                <span>{POI_LABEL[p.type]} · {p.name}</span>
                 <button type="button" onClick={() => onChangePois(pois.filter((x) => x.id !== p.id))} className="min-h-[36px] px-2 text-slate-300 hover:text-rose-400">Supprimer</button>
               </li>
             ))}

@@ -29,7 +29,7 @@ interface Props {
 }
 
 const OVERLAY_BTN_CLASS =
-  'min-h-[48px] min-w-[48px] justify-center px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700 hover:border-slate-500 text-slate-100 text-xs font-semibold flex items-center gap-1.5 backdrop-blur transition';
+  'min-h-[48px] min-w-[48px] rounded-full bg-[var(--bg-map-btn)] border border-white/20 text-white justify-center px-3 text-xs font-semibold flex items-center gap-1.5';
 
 export const MapControlsOverlay: React.FC<Props> = ({
   viewMode,
@@ -55,7 +55,7 @@ export const MapControlsOverlay: React.FC<Props> = ({
   const activeOverlays = OVERLAYS.filter((o) => overlays.on[o.id] && overlayAvailable(o, resolvedBase, france)).length;
   return (
     <div className="absolute top-2 right-2 z-10 flex flex-col items-end gap-2">
-      <div role="group" aria-label="Mode d’affichage de la carte" className="flex rounded-xl overflow-hidden border border-slate-700 bg-slate-950/90 backdrop-blur">
+      <div role="group" aria-label="Mode d’affichage de la carte" className="flex rounded-full overflow-hidden border border-white/20 bg-[var(--bg-map-btn)]">
         {(['2d', '3d'] as const).map((m) => (
           <button
             key={m}
@@ -63,7 +63,7 @@ export const MapControlsOverlay: React.FC<Props> = ({
             aria-pressed={viewMode === m}
             aria-label={m === '3d' ? 'Relief 3D' : 'Carte à plat'}
             onClick={() => viewMode !== m && onToggleViewMode()}
-            className={`min-h-[48px] min-w-[48px] px-3 text-xs font-semibold ${viewMode === m ? 'bg-emerald-500 text-slate-950' : 'text-slate-100'}`}
+            className={`min-h-[48px] min-w-[48px] px-3 text-xs font-semibold ${viewMode === m ? 'bg-white/20 text-white underline underline-offset-4' : 'bg-transparent text-white'}`}
           >
             {m === '3d' ? '3D' : '2D'}
           </button>
@@ -77,12 +77,12 @@ export const MapControlsOverlay: React.FC<Props> = ({
         aria-expanded={layersOpen}
         aria-label={`Couches · ${BASE_LABEL[resolvedBase]}${activeOverlays ? ` + ${activeOverlays}` : ''}`}
       >
-        <Layers className="w-4 h-4" aria-hidden="true" />
+        <Layers className="w-5 h-5" aria-hidden="true" />
       </button>
 
       {onLocate && (
         <button type="button" onClick={onLocate} className={OVERLAY_BTN_CLASS} aria-label="Me localiser sur la carte">
-          <LocateFixed className="w-4 h-4" aria-hidden="true" />
+          <LocateFixed className="w-5 h-5" aria-hidden="true" />
         </button>
       )}
       <SunModeButton />

@@ -1300,11 +1300,12 @@ export function App() {
       </button>
     </div>
   );
+  const dayAdvice = dailyAdvice(adviceFacts({ today: todayStr, activities: workspace.activities, sessions: workspace.sessions, load: metrics, readiness }), todayStr);
   const weekWord = (() => {
     const target = workspace.profile.weeklyHoursTarget || 0;
     const version = workspace.homeVersion ?? 'neutre';
     const phrase = homePhrase(
-      { historyDays: metrics.historyDays, acwr: metrics.acwr, tsb: metrics.tsb, readiness: readiness ? readiness.state : 'indisponible', weekHours: metrics.weeklyHours, targetHours: target },
+      { historyDays: metrics.historyDays, acwr: metrics.acwr, tsb: metrics.tsb, readiness: readiness ? readiness.state : 'indisponible', weekHours: metrics.weeklyHours, targetHours: target, advice: dayAdvice.kind },
       version, workspace.profile.coachStyle
     );
     const pct = target > 0 ? Math.min(100, Math.round((metrics.weeklyHours / target) * 100)) : 0;
@@ -1593,7 +1594,7 @@ export function App() {
 
             {/* Conseil du jour (lot 3) : règles seules, hors ligne, jamais envoyé à l'IA (il peut citer une douleur) */}
             {(() => {
-              const advice = dailyAdvice(adviceFacts({ today: todayStr, activities: workspace.activities, sessions: workspace.sessions, load: metrics, readiness }), todayStr);
+              const advice = dayAdvice;
               const skipKey = `${todayStr}|${advice.kind}`;
               if (adviceSkip === skipKey) {
                 return (
@@ -2442,7 +2443,7 @@ export function App() {
                   <section aria-label="Le mot du jour" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2">
                     <p className="text-xs uppercase tracking-wider text-slate-400">Le mot du jour</p>
                     <p className="text-sm text-slate-200">{weekWord.fromGemini?.text ?? weekWord.rule}</p>
-                    {!weekWord.fromGemini?.text && (
+                    {!weekWord.fromGemini?.text && weekWord.phrase.situation !== 'douleur' && (
                       <button type="button" onClick={() => handleCoachDay(weekWord.rule)} disabled={!!weekWord.fromGemini?.loading} className="min-h-[44px] px-4 rounded-full border border-slate-600 text-sm font-semibold text-slate-200 disabled:opacity-50">
                         {weekWord.fromGemini?.loading ? 'Le coach réfléchit…' : 'Le reformuler avec Gemini'}
                       </button>

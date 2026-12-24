@@ -4,10 +4,14 @@
 // Déterministe, sans IA : la situation vient des seuils du moteur de charge (ACWR 1,3 / 1,5, voir loadEngine.ts) et de l'objectif
 // d'heures du profil. Sans historique suffisant, la phrase le dit au lieu d'inventer un état de forme.
 // Testé par src/tests/homeSummary.test.ts.
-import type { CoachStyle } from '../types/altyo';
+import type { CoachStyle, SportId } from '../types/altyo';
+import type { AdviceKind } from './coachAdvice';
 
 export type HomeVersion = 'neutre' | 'coach';
-export type HomeSituation = 'peu' | 'surcharge' | 'objectif' | 'prudence' | 'frais' | 'basse' | 'regulier';
+type Alerte = 'sync' | 'douleur' | 'reprise' | 'denivele';
+export type HomeSituation = 'peu' | 'surcharge' | 'objectif' | 'prudence' | 'frais' | 'basse' | 'regulier' | Alerte;
+// Quand le conseil du jour demande de lever le pied, c'est lui qui décide : la phrase du haut ne peut pas dire l'inverse
+const CONSEIL_PRIME: readonly AdviceKind[] = ['sync', 'douleur', 'surcharge', 'reprise', 'denivele', 'prudence'];
 
 export interface HomeFacts {
   historyDays: number;        // jours depuis la première séance chargée
@@ -16,9 +20,11 @@ export interface HomeFacts {
   readiness: 'normal' | 'prudence' | 'recuperation' | 'indisponible';
   weekHours: number;          // 7 derniers jours
   targetHours: number;        // objectif hebdomadaire du profil
+  advice?: AdviceKind;        // conseil du jour (coachAdvice.ts)
 }
 
 export function situationOf(f: HomeFacts): HomeSituation {
+  if (f.advice && CONSEIL_PRIME.includes(f.advice)) return f.advice as HomeSituation;
   if (f.historyDays < 14 || (f.acwr == null && f.tsb == null)) return 'peu';
   if (f.readiness === 'recuperation' || (f.acwr != null && f.acwr > 1.5)) return 'surcharge';
   if (f.targetHours > 0 && f.weekHours >= f.targetHours) return 'objectif';
@@ -33,7 +39,15 @@ export const toneOf = (s: CoachStyle): Tone => (s === 'encourageant' || s === 'b
 
 const h1 = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 
-const NEUTRE: Record<HomeSituation, ((f: HomeFacts) => string)[]> = {
+// Mêmes mots pour tous les styles. La douleur n'est pas nommée : cette phrase est la seule partie de l'accueil qui peut partir vers Gemini.
+const ALERTE: Record<Alerte, string> = {
+  sync: 'Tes chiffres sont incomplets : synchronise ta montre avant de juger ta semaine.',
+  douleur: 'Aujourd’hui, pas d’intensité : laisse ton corps récupérer.',
+  reprise: 'Tu reprends après une coupure : reste sur du court et du facile cette semaine.',
+  denivele: 'Ton dénivelé monte vite : garde des sorties roulantes cette semaine.'
+};
+
+const NEUTRE: Record<Exclude<HomeSituation, Alerte>, ((f: HomeFacts) => string)[]> = {
   peu: [
     () => 'Encore quelques sorties et je pourrai te dire où tu en es.',
     () => 'Pas assez d’historique pour juger ta forme : continue, elle apparaîtra d’elle-même.'
@@ -64,7 +78,7 @@ const NEUTRE: Record<HomeSituation, ((f: HomeFacts) => string)[]> = {
   ]
 };
 
-const COACH: Record<Tone, Record<HomeSituation, (f: HomeFacts) => string>> = {
+const COACH: Record<Tone, Record<Exclude<HomeSituation, Alerte>, (f: HomeFacts) => string>> = {
   doux: {
     peu: () => 'On fait connaissance : quelques sorties de plus et je te dirai comment tu vas. Pas de pression.',
     surcharge: () => 'Tu as beaucoup donné. Aujourd’hui, offre-toi du repos ou une sortie très tranquille : c’est utile aussi.',
@@ -99,16 +113,17 @@ export const dayOfYear = (d = new Date()) => Math.floor((Date.UTC(d.getFullYear(
 
 export function homePhrase(f: HomeFacts, version: HomeVersion, style: CoachStyle, day = dayOfYear()): { situation: HomeSituation; text: string } {
   const situation = situationOf(f);
+  if (situation === 'sync' || situation === 'douleur' || situation === 'reprise' || situation === 'denivele') return { situation, text: ALERTE[situation] };
   if (version === 'coach') return { situation, text: COACH[toneOf(style)][situation](f) };
   const list = NEUTRE[situation];
   return { situation, text: list[day % list.length](f) };
 }
 
-export interface TodaySession { title: string; intensityZone: 'Z1' | 'Z2' | 'Z3' | 'Z4' | 'Z5'; targetDurationMin: number }
+const SANS_MONTEE: readonly SportId[] = ['swimming', 'strength', 'fitness', 'ppg'];
+export interface TodaySession { sport?: SportId; title: string; intensityZone: 'Z1' | 'Z2' | 'Z3' | 'Z4' | 'Z5'; targetDurationMin: number }
 
 /**
- * Conseil du jour sur la séance prévue aujourd'hui, décidé par les mêmes seuils que le moteur d'adaptation
- * (coachingEngine : récupération → séance facile, prudence → volume −20 % sur une séance intense).
+ * Quoi faire de la séance prévue aujourd'hui, dans le même sens que le conseil du jour (coachAdvice.ts).
  * Aucune séance prévue : rien à dire (null), on n'invente pas de séance.
  */
 export function sessionAdvice(situation: HomeSituation, s?: TodaySession | null): string | null {
@@ -116,7 +131,10 @@ export function sessionAdvice(situation: HomeSituation, s?: TodaySession | null)
   const intense = s.intensityZone === 'Z4' || s.intensityZone === 'Z5';
   const plan = `« ${s.title} » (${s.targetDurationMin} min, ${s.intensityZone})`;
   if (situation === 'surcharge' && s.intensityZone !== 'Z1') return `Prévu aujourd’hui : ${plan}. Remplace-la par une sortie très facile en Z1 ou par du repos.`;
-  if (situation === 'prudence' && intense) return `Prévu aujourd’hui : ${plan}. Réduis le volume d’environ 20 % et arrête-toi si les sensations ne suivent pas.`;
+  if (situation === 'prudence' && intense) return `Prévu aujourd’hui : ${plan}. Garde-la en zone 2, sans intensité, et arrête-toi si les sensations ne suivent pas.`;
+  if (situation === 'douleur') return `Prévu aujourd’hui : ${plan}. Remplace-la par du repos ou une activité douce.`;
+  if (situation === 'reprise' && (intense || s.targetDurationMin > 60)) return `Prévu aujourd’hui : ${plan}. Fais-la plus courte et en zone 2.`;
+  if (situation === 'denivele' && !SANS_MONTEE.includes(s.sport!)) return `Prévu aujourd’hui : ${plan}. Choisis un parcours avec peu de montée.`;
   if (situation === 'frais' && intense) return `Prévu aujourd’hui : ${plan}. Bon jour pour la faire en entier.`;
   return `Prévu aujourd’hui : ${plan}.`;
 }

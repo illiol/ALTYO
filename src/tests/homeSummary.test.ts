@@ -25,7 +25,7 @@ describe('Accueil : situation selon la charge', () => {
 
 describe('Accueil : phrases', () => {
   const all: HomeSituation[] = ['peu', 'surcharge', 'objectif', 'prudence', 'frais', 'basse', 'regulier'];
-  const facts: Record<HomeSituation, Partial<HomeFacts>> = {
+  const facts: Partial<Record<HomeSituation, Partial<HomeFacts>>> = {
     peu: { historyDays: 3 }, surcharge: { acwr: 1.7 }, objectif: { weekHours: 7 }, prudence: { acwr: 1.4 },
     frais: { tsb: 9 }, basse: { acwr: 0.5 }, regulier: {}
   };
@@ -33,12 +33,12 @@ describe('Accueil : phrases', () => {
   it('chaque situation a une phrase non vide dans les deux versions et pour tous les styles', () => {
     for (const s of all) {
       for (const style of ['encourageant', 'exigeant', 'analytique', 'bienveillant', 'direct'] as const) {
-        const c = homePhrase(f(facts[s]), 'coach', style, 3);
+        const c = homePhrase(f(facts[s]!), 'coach', style, 3);
         expect(c.situation).toBe(s);
         expect(c.text.length).toBeGreaterThan(10);
         expect(c.text).not.toMatch(/undefined|NaN/);
       }
-      expect(homePhrase(f(facts[s]), 'neutre', 'direct', 0).text).not.toMatch(/undefined|NaN/);
+      expect(homePhrase(f(facts[s]!), 'neutre', 'direct', 0).text).not.toMatch(/undefined|NaN/);
     }
   });
 
@@ -68,11 +68,38 @@ describe('Conseil sur la séance du jour', () => {
   const dure = { title: 'Fractionné', intensityZone: 'Z4' as const, targetDurationMin: 60 };
   it('suit les décisions du moteur selon la situation', () => {
     expect(sessionAdvice('surcharge', dure)).toMatch(/très facile en Z1 ou par du repos/);
-    expect(sessionAdvice('prudence', dure)).toMatch(/environ 20 %/);
+    expect(sessionAdvice('prudence', dure)).toMatch(/zone 2, sans intensité/);
     expect(sessionAdvice('frais', dure)).toMatch(/en entier/);
     expect(sessionAdvice('prudence', { ...dure, intensityZone: 'Z2' })).toBe('Prévu aujourd’hui : « Fractionné » (60 min, Z2).');
   });
   it('ne dit rien sans séance prévue', () => {
     expect(sessionAdvice('frais', null)).toBeNull();
+  });
+});
+
+describe('Accueil : la phrase du haut suit le conseil du jour', () => {
+  const dure = { title: 'Fractionné en côte', intensityZone: 'Z4' as const, targetDurationMin: 55 };
+  const styles = ['encourageant', 'exigeant', 'analytique', 'bienveillant', 'direct'] as const;
+  const POSITIF = /gardes? le cap|bien dosée|continue|bonnes jambes|Tu es frais|séance dure\. Va|ajouter une séance|On tient le plan|Bravo/i;
+  // Pires cas : la charge seule donnerait une phrase positive
+  const charges: Partial<HomeFacts>[] = [{}, { tsb: 9 }, { acwr: 0.5 }, { weekHours: 7 }, { historyDays: 5 }];
+  it.each(['sync', 'douleur', 'surcharge', 'reprise', 'denivele', 'prudence'] as const)('%s : jamais de phrase qui pousse à continuer', (advice) => {
+    for (const c of charges) for (const style of styles) for (const v of ['neutre', 'coach'] as const) for (const day of [0, 1]) {
+      const r = homePhrase(f({ ...c, advice }), v, style, day);
+      expect(r.situation).toBe(advice);
+      expect(r.text).not.toMatch(POSITIF);
+      expect(r.text).not.toMatch(/undefined|NaN|null/);
+      if (advice !== 'sync') expect(sessionAdvice(r.situation, dure)).toMatch(/Remplace-la|zone 2|peu de montée/);
+    }
+  });
+  it('la douleur n’est jamais écrite : cette phrase peut partir vers Gemini', () => {
+    expect(homePhrase(f({ advice: 'douleur' }), 'coach', 'direct', 0).text + sessionAdvice('douleur', dure)).not.toMatch(/douleur|mal\b|bless/i);
+  });
+  it('dénivelé : rien à dire sur la montée pour une séance de natation', () => {
+    expect(sessionAdvice('denivele', { ...dure, sport: 'swimming' })).toMatch(/Z4\)\.$/);
+  });
+  it('sans alerte, la charge décide comme avant', () => {
+    expect(situationOf(f({ advice: 'seance' }))).toBe('regulier');
+    expect(situationOf(f({ advice: 'frais', tsb: 8 }))).toBe('frais');
   });
 });

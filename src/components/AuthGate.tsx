@@ -38,7 +38,7 @@ export const AuthGate: React.FC<Props> = ({ onAuthenticated, onEnterDemo }) => {
           isDemo: false,
           primarySport: 'trail',
           level: 'intermediaire',
-          weeklyHoursTarget: 6,
+          weeklyHoursTarget: 0,
           coachStyle: 'bienveillant'
         });
       }),
@@ -95,7 +95,7 @@ export const AuthGate: React.FC<Props> = ({ onAuthenticated, onEnterDemo }) => {
             isDemo: false,
             primarySport: 'trail',
             level: 'intermediaire',
-            weeklyHoursTarget: 6,
+            weeklyHoursTarget: 0,
             coachStyle: 'bienveillant'
           });
         } else {
@@ -112,7 +112,7 @@ export const AuthGate: React.FC<Props> = ({ onAuthenticated, onEnterDemo }) => {
             isDemo: false,
             primarySport: 'trail',
             level: 'intermediaire',
-            weeklyHoursTarget: 6,
+            weeklyHoursTarget: 0,
             coachStyle: 'bienveillant'
           });
         }
@@ -131,7 +131,7 @@ export const AuthGate: React.FC<Props> = ({ onAuthenticated, onEnterDemo }) => {
             isDemo: false,
             primarySport: 'trail',
             level: 'intermediaire',
-            weeklyHoursTarget: 6,
+            weeklyHoursTarget: 0,
             coachStyle: 'bienveillant'
           };
           await saveLocalProfile(cleanEmail, newProfile, password);

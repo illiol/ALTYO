@@ -102,7 +102,7 @@ export function GearPanel({ gear, activities, onChange }: { gear: GearItem[]; ac
         Les fabricants donnent des repères très variables (souvent 600 à 800 km pour des chaussures de route) : fie-toi à l’état réel de l’objet.
         La liste reste sur cet appareil (et dans ta sauvegarde JSON).
       </p>
-      {usage.length > 0 && <ul className="space-y-2">{usage.map((u) => <Row key={u.gear.id} u={u} onChange={(g) => onChange(gear.map((x) => (x.id === g.id ? g : x)))} onDelete={() => onChange(gear.filter((x) => x.id !== u.gear.id))} />)}</ul>}
+      {usage.length > 0 && <ul className="space-y-2">{usage.map((u) => <Row key={u.gear.id} u={u} onChange={(g) => onChange(gear.map((x) => (x.id === g.id ? g : x)))} onDelete={() => { if (window.confirm(`Supprimer « ${u.gear.name} » et son suivi d’usure ? Pour garder l’historique, choisis plutôt « Mettre au rebut ».`)) onChange(gear.filter((x) => x.id !== u.gear.id)); }} />)}</ul>}
       <form onSubmit={add} className="space-y-2 border-t border-slate-800 pt-2">
         <div className="flex flex-wrap items-center gap-2">
           <select value={kind} onChange={(e) => setKind(e.target.value as GearKind)} aria-label="Type de matériel" className="rounded-lg bg-slate-800 border border-slate-700 px-2 py-1">

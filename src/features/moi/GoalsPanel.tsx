@@ -136,7 +136,7 @@ export function GoalsPanel({ form, goals, userId, onGoals, onAddSession }: Props
                       </span>
                       <button
                         type="button"
-                        onClick={() => onGoals((all) => all.filter((x) => x.id !== g.id))}
+                        onClick={() => { if (window.confirm(`Supprimer l’objectif « ${g.title} » et son avancement ?`)) onGoals((all) => all.filter((x) => x.id !== g.id)); }}
                         aria-label={`Supprimer l’objectif ${g.title}`}
                         className="w-12 h-12 -my-3 shrink-0 flex items-center justify-center text-slate-400 hover:text-rose-400"
                       >

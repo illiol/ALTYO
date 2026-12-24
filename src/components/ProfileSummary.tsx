@@ -27,7 +27,7 @@ export function ProfileSummary({ profile }: { profile: AthleteProfile }) {
         {refs.map((r) => (
           <div key={r.label} className="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5">
             <div className="text-xs text-slate-400">{r.label}</div>
-            <div className={`font-display font-bold ${r.value ? 'text-base' : 'text-sm text-slate-500'}`}>{r.value ? `${r.value} ${r.unit}` : 'à renseigner'}</div>
+            <div className={`font-display font-bold ${r.value ? 'text-base' : 'text-sm text-slate-500'}`}>{r.value ? `${r.value.toLocaleString('fr-FR')} ${r.unit}` : 'à renseigner'}</div>
           </div>
         ))}
       </div>

@@ -1,6 +1,7 @@
 // Compte : profils locaux, PIN chiffré, consentement RGPD, effacement des données de l'appareil.
 import { AthleteProfile } from '../types/altyo';
 import { idbDelete, rescueKey } from '../data/storage';
+import { profileDirtyKey } from '../sync/profileQueue';
 
 export const LOCAL_PROFILES_KEY = 'altyo_v4_local_profiles';
 export const SESSION_USER_KEY = 'altyo_v4_current_user';
@@ -73,6 +74,7 @@ export async function deleteLocalUserData(profile: AthleteProfile) {
   for (const k of [
     `altyo_v4_workspace_${profile.id}`,
     rescueKey(profile.id),
+    profileDirtyKey(profile.id),
     `altyo_hc_enabled_${profile.id}`,
     `altyo_hc_last_sync_${profile.id}`,
     `altyo_strava_connected_${profile.id}`,

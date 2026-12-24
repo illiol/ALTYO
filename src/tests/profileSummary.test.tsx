@@ -9,7 +9,7 @@ describe('ProfileSummary', () => {
   it('affiche les repères renseignés', () => {
     const h = renderToStaticMarkup(<ProfileSummary profile={{ ...base, maxHr: 188, vmaKmh: 16.5, ftpWatts: 260 }} />);
     expect(h).toContain('188 bpm');
-    expect(h).toContain('16.5 km/h');
+    expect(h).toContain('16,5 km/h');
     expect(h).toContain('260 W');
     expect(h).not.toContain('à renseigner');
   });

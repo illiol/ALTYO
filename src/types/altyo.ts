@@ -31,7 +31,8 @@ export interface AthleteProfile {
   isDemo: boolean;
   primarySport: SportId;
   level: 'debutant' | 'intermediaire' | 'avance' | 'expert';
-  weeklyHoursTarget: number;
+  weeklyHoursTarget: number; // compte seulement si weeklyHoursSet : l'ancienne valeur (6 h) était fixée par le code
+  weeklyHoursSet?: boolean;
   maxHr?: number;
   restingHr?: number;
   vmaKmh?: number;
@@ -40,8 +41,8 @@ export interface AthleteProfile {
   ftpWatts?: number;
   coachStyle: CoachStyle;
   physicalLimitations?: string;
-  // Données corporelles : facultatives, locales (jamais envoyées au serveur ni à l'IA), demandées une fois à la première connexion
-  birthYear?: number;
+  birthYear?: number; // facultatif, local (jamais envoyé au serveur ni à l'IA)
+  // Plus demandés (aucun calcul ne s'en servait) : gardés pour les comptes qui les ont saisis, effaçables dans le profil
   weightKg?: number;
   heightCm?: number;
   gender?: 'femme' | 'homme' | 'autre';

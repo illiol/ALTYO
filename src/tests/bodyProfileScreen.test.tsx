@@ -32,14 +32,17 @@ describe('Première connexion : questions de profil', () => {
   it('valeur absurde : message et rien enregistré ; valeurs correctes : enregistrées', async () => {
     const done = vi.fn();
     const r = await mount(done);
-    const [birth, weight] = [...r.querySelectorAll('input')] as HTMLInputElement[];
-    await type(weight, '5');
+    const [birth, hours] = [...r.querySelectorAll('input')] as HTMLInputElement[];
+    await type(hours, '90');
     await act(async () => { r.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
-    expect(r.querySelector('[role=alert]')?.textContent).toMatch(/Poids/);
+    expect(r.querySelector('[role=alert]')?.textContent).toMatch(/Heures visées/);
     expect(done).not.toHaveBeenCalled();
-    await type(weight, '70');
+    await type(hours, '7,5');
     await type(birth, '1990');
     await act(async () => { r.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
-    expect(done).toHaveBeenCalledWith({ birthYear: 1990, weightKg: 70, heightCm: undefined, gender: undefined });
+    expect(done).toHaveBeenCalledWith({ birthYear: 1990, weeklyHoursTarget: 7.5, weeklyHoursSet: true });
+  });
+  it('ne demande ni poids, ni taille, ni genre', async () => {
+    expect((await mount(vi.fn())).textContent).not.toMatch(/poids|taille|genre/i);
   });
 });

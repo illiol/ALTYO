@@ -27,18 +27,23 @@ it('séance manuelle : les champs laissés vides n’inventent ni fréquence car
   expect(onAdd.mock.calls[0][0].avgHr).toBeUndefined();
 });
 
-it('profil : année de naissance, taille et poids se tapent chiffre par chiffre', () => {
+it('profil : les repères se tapent chiffre par chiffre ; une valeur impossible est signalée et l’ancienne reste utilisée', () => {
   let saved = {} as AthleteProfile;
   const Host = () => {
     const [p, setP] = useState({ id: 'fictif', fullName: 'Fictif', email: 'x@test.local', primarySport: 'trail', coachStyle: 'direct', isDemo: false } as AthleteProfile);
     saved = p; const no = () => {};
-    return <AthletePanel profile={p} homeVersion="neutre" gear={[]} activities={[]} onProfile={(x) => setP((q) => ({ ...q, ...x }))} onHomeVersion={no} onGear={no} onSave={no} onPrivacy={no} onLogout={no} onDelete={no} />;
+    return <AthletePanel profile={p} homeVersion="neutre" gear={[]} activities={[]} onProfile={(x) => setP((q) => ({ ...q, ...x }))} onHomeVersion={no} onGear={no} synced={null} onPrivacy={no} onLogout={no} onDelete={no} />;
   };
   act(() => root.render(<Host />));
-  const field = (label: string) => [...el.querySelectorAll('label')].find((l) => l.textContent!.startsWith(label))!.querySelector('input')!;
-  type(field('Année'), '1988'); type(field('Taille'), '181'); type(field('Poids'), '74,5');
+  const field = (label: string) => document.getElementById([...el.querySelectorAll('label')].find((l) => l.textContent!.startsWith(label))!.htmlFor) as HTMLInputElement;
+  type(field('Année'), '1988'); type(field('VMA'), '16,5'); type(field('FC max'), '186');
   expect(field('Année').value).toBe('1988');
-  expect(saved).toMatchObject({ birthYear: 1988, heightCm: 181, weightKg: 74.5 });
+  expect(saved).toMatchObject({ birthYear: 1988, vmaKmh: 16.5, maxHr: 186 });
+  const fc = field('FC max');
+  act(() => { fc.focus(); }); type(fc, '0'); // 1860
+  act(() => { fc.blur(); });
+  expect(saved.maxHr).toBe(186);
+  expect(el.querySelector('[role=alert]')!.textContent).toContain('186 reste utilisé');
 });
 
 it('bien-être : une saisie après minuit est datée du jour, pas de la veille', () => {

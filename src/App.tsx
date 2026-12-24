@@ -110,6 +110,7 @@ import { BottomNav } from './components/BottomNav';
 import { TemplateHero } from './components/TemplateHero';
 import { currentTemplate } from './lib/theme';
 import { weekHours } from './domain/weekRidge';
+import { flushProfile, isProfileDirty, markProfileDirty } from './sync/profileQueue';
 import { WearableConnectionsPanel } from './components/WearableConnectionsPanel';
 import { ProgressPanel } from './components/ProgressPanel';
 import { getSecret } from './sync/secureStore';
@@ -231,6 +232,24 @@ export function App() {
     if (online && cloudStatus === 'synced' && ws) flushPendingToCloud(ws.profile, ws).catch(() => { /* reste dans la file */ });
   }, [online, cloudStatus]);
 
+  // Profil : chaque changement est gardé sur le téléphone, puis envoyé tout seul au compte en ligne (1,5 s après la dernière frappe)
+  const profileEdits = useRef(0);
+  const [profilePending, setProfilePending] = useState(false);
+  const updateProfile = (patch: Partial<AthleteProfile>) => {
+    if (!workspace) return;
+    profileEdits.current++;
+    if (canSyncCloud(workspace.profile)) markProfileDirty(workspace.profile.id);
+    setWorkspace((prev) => (prev ? { ...prev, profile: { ...prev.profile, ...patch } } : prev));
+  };
+  useEffect(() => {
+    const profile = workspace?.profile;
+    if (!profile || !canSyncCloud(profile)) return;
+    setProfilePending(isProfileDirty(profile.id));
+    if (!online || !isProfileDirty(profile.id)) return;
+    const t = setTimeout(() => flushProfile(profile, syncProfileToCloud).then(() => setProfilePending(isProfileDirty(profile.id))), 1500);
+    return () => clearTimeout(t);
+  }, [workspace?.profile, online, cloudStatus]);
+
   // Manual Activity Modal
   const [showManualModal, setShowManualModal] = useState(false);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
@@ -295,6 +314,8 @@ export function App() {
 
     if (canSyncCloud(currentUser)) {
       setCloudStatus('syncing');
+      // Profil modifié ici et pas encore envoyé, ou modifié pendant la lecture : le téléphone fait foi
+      const localProfileWins = isProfileDirty(currentUser.id), edits = profileEdits.current;
       pullWorkspaceFromCloud(currentUser)
         .then((remote) => {
           if (remote) {
@@ -310,7 +331,7 @@ export function App() {
 
               return {
                 ...prev,
-                profile: remote.profile ? { ...prev.profile, ...remote.profile } : prev.profile,
+                profile: localProfileWins || profileEdits.current !== edits ? prev.profile : { ...prev.profile, ...remote.profile },
                 activities: mergedActivities,
                 sessions: mergedSessions,
                 goals: remote.goals.length > 0 ? remote.goals : prev.goals
@@ -799,16 +820,6 @@ export function App() {
     if (canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, [session]);
   };
 
-  const handleSaveProfile = () => {
-    if (!workspace) return;
-    if (canSyncCloud(workspace.profile)) {
-      setCloudStatus('syncing');
-      syncProfileToCloud(workspace.profile).finally(() => setCloudStatus('synced'));
-    }
-    setImportBanner('Profil athlète sauvegardé.');
-    setTimeout(() => setImportBanner(''), 3000);
-  };
-
   const handleConfirmDraft = () => {
     if (!workspace || !draftPlan) return;
     const { program, sessions } = draftPlan;
@@ -1044,7 +1055,7 @@ export function App() {
     return (
       <BodyProfileScreen
         firstName={workspace.profile.fullName.split(' ')[0]}
-        onDone={(fields) => setWorkspace((prev) => (prev ? { ...prev, profile: { ...prev.profile, ...(fields ?? {}), bodyAsked: true } } : prev))}
+        onDone={(fields) => updateProfile({ ...fields, bodyAsked: true })}
       />
     );
   }
@@ -1083,7 +1094,7 @@ export function App() {
 
   const dayAdvice = dailyAdvice(adviceFacts({ today: todayStr, activities: workspace.activities, sessions: workspace.sessions, load: metrics, readiness }), todayStr);
   const weekWord = (() => {
-    const target = workspace.profile.weeklyHoursTarget || 0;
+    const target = workspace.profile.weeklyHoursSet ? workspace.profile.weeklyHoursTarget : 0;
     const version = workspace.homeVersion ?? 'neutre';
     const phrase = homePhrase(
       { historyDays: metrics.historyDays, acwr: metrics.acwr, tsb: metrics.tsb, readiness: readiness ? readiness.state : 'indisponible', weekHours: metrics.weeklyHours, targetHours: target, advice: dayAdvice.kind },
@@ -1335,7 +1346,7 @@ export function App() {
                 sessions={sessionLibrary}
                 sport={libSportFilter}
                 onSport={setLibSportFilter}
-                onProfile={(patch) => setWorkspace((prev) => (prev ? { ...prev, profile: { ...prev.profile, ...patch } } : prev))}
+                onProfile={updateProfile}
                 onPlan={handleAddLibrarySessionToTomorrow}
                 detail={sessionDetail}
               />
@@ -1444,7 +1455,7 @@ export function App() {
                 memory={workspace.coachMemory ?? []}
                 onMemory={(coachMemory) => setWorkspace((prev) => (prev ? { ...prev, coachMemory } : prev))}
                 coachStyle={workspace.profile.coachStyle}
-                onCoachStyle={(coachStyle) => setWorkspace((prev) => (prev ? { ...prev, profile: { ...prev.profile, coachStyle } } : prev))}
+                onCoachStyle={(coachStyle) => updateProfile({ coachStyle })}
                 recommendations={workspace.recommendations}
                 explain={explain}
                 onExplain={handleExplainRec}
@@ -1494,10 +1505,10 @@ export function App() {
                 homeVersion={workspace.homeVersion ?? 'neutre'}
                 gear={workspace.gear ?? []}
                 activities={workspace.activities}
-                onProfile={(patch) => setWorkspace((prev) => (prev ? { ...prev, profile: { ...prev.profile, ...patch } } : prev))}
+                onProfile={updateProfile}
                 onHomeVersion={(homeVersion) => setWorkspace((prev) => (prev ? { ...prev, homeVersion } : prev))}
                 onGear={(gear) => setWorkspace((prev) => (prev ? { ...prev, gear } : prev))}
-                onSave={handleSaveProfile}
+                synced={canSyncCloud(workspace.profile) ? !profilePending : null}
                 onPrivacy={() => setShowPrivacyModal(true)}
                 onLogout={handleLogout}
                 onDelete={() => setShowDeleteModal(true)}

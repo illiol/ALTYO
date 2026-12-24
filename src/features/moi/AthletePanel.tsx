@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react';
 import { LogOut, Shield, Trash2 } from 'lucide-react';
 import { GearPanel } from '../../components/GearPanel';
 import { ProfileSummary } from '../../components/ProfileSummary';
 import { SPORTS_CATALOG } from '../../data/sportsCatalog';
 import type { HomeVersion } from '../../domain/homeSummary';
-import { estimatedMaxHr } from '../../lib/bodyProfile';
+import { estimatedMaxHr, refPatch, type RefField } from '../../lib/profileRefs';
+import { RefInput } from './RefInput';
 import type { GearItem } from '../../lib/gear';
 import type { ActivityRecord, AthleteProfile, SportId } from '../../types/altyo';
 
@@ -15,27 +17,28 @@ interface Props {
   onProfile: (patch: Partial<AthleteProfile>) => void;
   onHomeVersion: (version: HomeVersion) => void;
   onGear: (gear: GearItem[]) => void;
-  onSave: () => void;
+  synced: boolean | null; // null : compte local, rien à envoyer
   onPrivacy: () => void;
   onLogout: () => void;
   onDelete: () => void;
 }
 
 /** Moi › Profil : identité, sport, repères physiologiques, compte et matériel. */
-export function AthletePanel({ profile, homeVersion, gear, activities, onProfile, onHomeVersion, onGear, onSave, onPrivacy, onLogout, onDelete }: Props) {
+export function AthletePanel({ profile, homeVersion, gear, activities, onProfile, onHomeVersion, onGear, synced, onPrivacy, onLogout, onDelete }: Props) {
+  const ref = (field: RefField, hint?: ReactNode) => (
+    <RefInput field={field} hint={hint} value={field === 'weeklyHoursTarget' && !profile.weeklyHoursSet ? undefined : profile[field]} onChange={(v) => onProfile(refPatch(field, v))} />
+  );
+  const estimated = estimatedMaxHr(profile.birthYear);
+  const unused = profile.weightKg || profile.heightCm || profile.gender;
   return (
     <>
     <ProfileSummary profile={profile} />
     <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4 text-xs">
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-bold">Paramètres physiologiques & préférences</h2>
-        <button
-          type="button"
-          onClick={onSave}
-          className="px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-semibold"
-        >
-          Sauvegarder
-        </button>
+      <div>
+        <h2 className="text-base font-bold">Mes repères</h2>
+        <p role="status" className="text-slate-400">
+          {synced === null ? 'Enregistré automatiquement sur ce téléphone.' : synced ? 'Enregistré automatiquement, sur ce téléphone et dans ton compte.' : 'Enregistré sur ce téléphone. Envoi à ton compte dès que possible.'}
+        </p>
       </div>
 
       <fieldset className="space-y-3">
@@ -50,30 +53,14 @@ export function AthletePanel({ profile, homeVersion, gear, activities, onProfile
             className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800"
           />
         </label>
-        <label className="space-y-1">
-          <span className="text-slate-400">Année de naissance</span>
-          {/* defaultValue sur ces trois champs : seule une valeur plausible est gardée, sans effacer la saisie en cours */}
-          <input inputMode="numeric" defaultValue={profile.birthYear ?? ''} placeholder="1985" onChange={(e) => { const n = Number(e.target.value); onProfile({ birthYear: Number.isInteger(n) && n > 1900 && n < new Date().getFullYear() - 9 ? n : undefined }); }} className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800" />
-          {estimatedMaxHr(profile.birthYear) && <span className="text-xs text-slate-500">FC max indicative (220 − âge) : {estimatedMaxHr(profile.birthYear)} bpm. Saisis ta valeur mesurée si tu la connais.</span>}
-        </label>
-        <label className="space-y-1">
-          <span className="text-slate-400">Genre</span>
-          <select value={profile.gender ?? ''} onChange={(e) => { const g = e.target.value; onProfile({ gender: g === 'femme' || g === 'homme' || g === 'autre' ? g : undefined }); }} className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800">
-            <option value="">Non renseigné</option>
-            <option value="femme">Femme</option>
-            <option value="homme">Homme</option>
-            <option value="autre">Autre</option>
-          </select>
-        </label>
-        <label className="space-y-1">
-          <span className="text-slate-400">Taille (cm)</span>
-          <input inputMode="numeric" defaultValue={profile.heightCm ?? ''} placeholder="178" onChange={(e) => { const n = Number(e.target.value); onProfile({ heightCm: n >= 120 && n <= 230 ? Math.round(n) : undefined }); }} className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800" />
-        </label>
-        <label className="space-y-1">
-          <span className="text-slate-400">Poids (kg)</span>
-          <input inputMode="decimal" defaultValue={String(profile.weightKg ?? '').replace('.', ',')} placeholder="72" onChange={(e) => { const n = Number(e.target.value.replace(',', '.')); onProfile({ weightKg: n >= 30 && n <= 250 ? n : undefined }); }} className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800" />
-        </label>
+        {ref('birthYear')}
         </div>
+        {unused && (
+          <p className="text-slate-400">
+            Ton poids, ta taille ou ton genre, saisis auparavant, ne servent à aucun calcul : ALTYO ne les demande plus.{' '}
+            <button type="button" onClick={() => { if (window.confirm('Effacer de ce téléphone le poids, la taille et le genre déjà saisis ?')) onProfile({ weightKg: undefined, heightCm: undefined, gender: undefined }); }} className="min-h-[44px] text-sky-300 underline">Les effacer</button>
+          </p>
+        )}
       </fieldset>
       <fieldset className="space-y-3">
         <legend className="text-xs uppercase tracking-wider text-slate-400 mb-1">Sport et accueil</legend>
@@ -99,52 +86,16 @@ export function AthletePanel({ profile, homeVersion, gear, activities, onProfile
             <option value="coach">Avec le ton de mon coach</option>
           </select>
         </label>
+        {ref('weeklyHoursTarget', 'Facultatif. L’accueil compare ta semaine à cet objectif ; sans valeur, il n’affiche aucun objectif.')}
         </div>
       </fieldset>
       <fieldset className="space-y-3">
         <legend className="text-xs uppercase tracking-wider text-slate-400 mb-1">Repères physiologiques</legend>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <label className="space-y-1">
-          <span className="text-slate-400">FC Max (bpm)</span>
-          <input
-            type="number"
-            value={profile.maxHr || ''}
-            placeholder="188"
-            onChange={(e) => onProfile({ maxHr: Number(e.target.value) || undefined })}
-            className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800"
-          />
-        </label>
-        <label className="space-y-1">
-          <span className="text-slate-400">FC Repos (bpm)</span>
-          <input
-            type="number"
-            value={profile.restingHr || ''}
-            placeholder="50"
-            onChange={(e) => onProfile({ restingHr: Number(e.target.value) || undefined })}
-            className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800"
-          />
-        </label>
-        <label className="space-y-1">
-          <span className="text-slate-400">VMA (km/h)</span>
-          <input
-            type="number"
-            step="0.1"
-            value={profile.vmaKmh || ''}
-            placeholder="16.5"
-            onChange={(e) => onProfile({ vmaKmh: Number(e.target.value) || undefined })}
-            className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800"
-          />
-        </label>
-        <label className="space-y-1">
-          <span className="text-slate-400">FTP Cyclisme (Watts)</span>
-          <input
-            type="number"
-            value={profile.ftpWatts || ''}
-            placeholder="260"
-            onChange={(e) => onProfile({ ftpWatts: Number(e.target.value) || undefined })}
-            className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800"
-          />
-        </label>
+        {ref('maxHr', estimated && `Estimation d’après ton âge (220 − âge) : ${estimated} bpm. Préfère ta valeur mesurée.`)}
+        {ref('restingHr')}
+        {ref('vmaKmh', 'Tu peux la calculer dans Plan › Séances types.')}
+        {ref('ftpWatts')}
         </div>
       </fieldset>
 

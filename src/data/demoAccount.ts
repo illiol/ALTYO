@@ -11,6 +11,7 @@ export const DEMO_PROFILE: AthleteProfile = {
   primarySport: 'trail',
   level: 'intermediaire',
   weeklyHoursTarget: 7,
+  weeklyHoursSet: true,
   maxHr: 186,
   restingHr: 48,
   vmaKmh: 16.5,

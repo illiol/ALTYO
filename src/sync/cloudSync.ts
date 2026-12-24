@@ -27,8 +27,9 @@ export function canSyncCloud(profile: AthleteProfile): boolean {
   return Boolean(isCloudConfigured && supabase && !profile.isDemo && !profile.id.startsWith('local_'));
 }
 
-export async function syncProfileToCloud(profile: AthleteProfile): Promise<void> {
-  if (!canSyncCloud(profile) || !supabase) return;
+/** true : le serveur a bien reçu le profil. */
+export async function syncProfileToCloud(profile: AthleteProfile): Promise<boolean> {
+  if (!canSyncCloud(profile) || !supabase) return false;
   try {
     const res = await supabase.from('altyo_profiles').upsert({
       id: profile.id,
@@ -36,7 +37,7 @@ export async function syncProfileToCloud(profile: AthleteProfile): Promise<void>
       full_name: profile.fullName,
       primary_sport: profile.primarySport,
       level: profile.level,
-      weekly_hours_target: profile.weeklyHoursTarget,
+      weekly_hours_target: profile.weeklyHoursSet ? profile.weeklyHoursTarget : 0,
       max_hr: profile.maxHr ?? null,
       resting_hr: profile.restingHr ?? null,
       vma_kmh: profile.vmaKmh ?? null,
@@ -47,9 +48,23 @@ export async function syncProfileToCloud(profile: AthleteProfile): Promise<void>
       updated_at: new Date().toISOString()
     });
     check(res, 'Synchro profil');
+    return true;
   } catch (e) {
-    console.warn(e); // hors-ligne : les données restent en local
+    console.warn(e); // hors-ligne : le profil reste marqué à envoyer
+    return false;
   }
+}
+
+/** Ligne du serveur → profil : une colonne vide est ignorée, elle n'efface pas la valeur du téléphone. */
+export function profileFromRow(row: Record<string, any>): Partial<AthleteProfile> {
+  const hours = Number(row.weekly_hours_target);
+  const all = {
+    fullName: row.full_name, primarySport: row.primary_sport, level: row.level, coachStyle: row.coach_style,
+    maxHr: row.max_hr, restingHr: row.resting_hr, vmaKmh: row.vma_kmh && Number(row.vma_kmh), ftpWatts: row.ftp_watts,
+    // shortcut: 5 et 6 h sont les valeurs que le code écrivait d'office, donc ignorées ; à revoir quand le serveur saura si l'utilisateur a choisi
+    ...(hours > 0 && hours !== 5 && hours !== 6 ? { weeklyHoursTarget: hours, weeklyHoursSet: true } : {})
+  };
+  return Object.fromEntries(Object.entries(all).filter(([, v]) => v != null && v !== ''));
 }
 
 const EXTRA_KEYS = ['maxHr', 'avgCadence', 'calories', 'trainingEffect', 'anaerobicTrainingEffect', 'avgPaceMinPerKm', 'startTime', 'skiPhases', 'gearId'] as const;
@@ -215,20 +230,7 @@ export async function pullWorkspaceFromCloud(profile: AthleteProfile): Promise<C
       completed: Boolean(row.completed)
     }));
 
-    const pData = profRes.data;
-    const mappedProfile: Partial<AthleteProfile> | undefined = pData
-      ? {
-          fullName: pData.full_name || profile.fullName,
-          primarySport: pData.primary_sport || profile.primarySport,
-          level: pData.level || profile.level,
-          weeklyHoursTarget: Number(pData.weekly_hours_target || profile.weeklyHoursTarget),
-          maxHr: pData.max_hr ?? profile.maxHr,
-          restingHr: pData.resting_hr ?? profile.restingHr,
-          vmaKmh: pData.vma_kmh ? Number(pData.vma_kmh) : profile.vmaKmh,
-          ftpWatts: pData.ftp_watts ?? profile.ftpWatts,
-          coachStyle: pData.coach_style || profile.coachStyle
-        }
-      : undefined;
+    const mappedProfile = profRes.data ? profileFromRow(profRes.data) : undefined;
 
     return {
       profile: mappedProfile,

@@ -52,7 +52,7 @@ describe('Compte local et RGPD', () => {
     await saveLocalProfile('a@test.fr', a, '1');
     await saveLocalProfile('b@test.fr', b, '2');
     for (const id of ['local_a', 'local_b'])
-      for (const k of [`altyo_v4_workspace_${id}`, `altyo_secours_${id}`, `altyo_hc_enabled_${id}`, `altyo_hc_last_sync_${id}`, `altyo_strava_connected_${id}`]) localStorage.setItem(k, '1');
+      for (const k of [`altyo_v4_workspace_${id}`, `altyo_secours_${id}`, `altyo_profile_dirty_${id}`, `altyo_hc_enabled_${id}`, `altyo_hc_last_sync_${id}`, `altyo_strava_connected_${id}`]) localStorage.setItem(k, '1');
     recordConsent('local_a'); recordConsent('local_b');
     localStorage.setItem(SESSION_USER_KEY, JSON.stringify(a));
 

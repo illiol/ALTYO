@@ -986,6 +986,8 @@ export function App() {
         setImportBanner('Fichier de sauvegarde ALTYO invalide.');
         return;
       }
+      const now = workspace.activities.length;
+      if (now && !window.confirm(pluriel(`Remplacer tes données actuelles (${now} sortie(s)) par cette sauvegarde (${parsed.activities.length} sortie(s)) ? Ce qui n’est pas dans la sauvegarde sera perdu.`))) return;
       setWorkspace((prev) =>
         prev
           ? {
@@ -2022,7 +2024,7 @@ export function App() {
                       type="file"
                       accept=".json"
                       className="hidden"
-                      onChange={(e) => handleImportBackupJson(e.target.files)}
+                      onChange={async (e) => { const input = e.target; await handleImportBackupJson(input.files); input.value = ''; /* même fichier rechoisi après un refus */ }}
                     />
                     <button
                       type="button"

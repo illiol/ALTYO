@@ -52,7 +52,8 @@ export function AthletePanel({ profile, homeVersion, gear, activities, onProfile
         </label>
         <label className="space-y-1">
           <span className="text-slate-400">Année de naissance</span>
-          <input inputMode="numeric" value={profile.birthYear ?? ''} placeholder="1985" onChange={(e) => { const n = Number(e.target.value); onProfile({ birthYear: Number.isInteger(n) && n > 1900 && n < new Date().getFullYear() - 9 ? n : undefined }); }} className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800" />
+          {/* defaultValue sur ces trois champs : seule une valeur plausible est gardée, sans effacer la saisie en cours */}
+          <input inputMode="numeric" defaultValue={profile.birthYear ?? ''} placeholder="1985" onChange={(e) => { const n = Number(e.target.value); onProfile({ birthYear: Number.isInteger(n) && n > 1900 && n < new Date().getFullYear() - 9 ? n : undefined }); }} className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800" />
           {estimatedMaxHr(profile.birthYear) && <span className="text-xs text-slate-500">FC max indicative (220 − âge) : {estimatedMaxHr(profile.birthYear)} bpm. Saisis ta valeur mesurée si tu la connais.</span>}
         </label>
         <label className="space-y-1">
@@ -66,11 +67,11 @@ export function AthletePanel({ profile, homeVersion, gear, activities, onProfile
         </label>
         <label className="space-y-1">
           <span className="text-slate-400">Taille (cm)</span>
-          <input inputMode="numeric" value={profile.heightCm ?? ''} placeholder="178" onChange={(e) => { const n = Number(e.target.value); onProfile({ heightCm: n >= 120 && n <= 230 ? Math.round(n) : undefined }); }} className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800" />
+          <input inputMode="numeric" defaultValue={profile.heightCm ?? ''} placeholder="178" onChange={(e) => { const n = Number(e.target.value); onProfile({ heightCm: n >= 120 && n <= 230 ? Math.round(n) : undefined }); }} className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800" />
         </label>
         <label className="space-y-1">
           <span className="text-slate-400">Poids (kg)</span>
-          <input inputMode="decimal" value={profile.weightKg ?? ''} placeholder="72" onChange={(e) => { const n = Number(e.target.value.replace(',', '.')); onProfile({ weightKg: n >= 30 && n <= 250 ? n : undefined }); }} className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800" />
+          <input inputMode="decimal" defaultValue={String(profile.weightKg ?? '').replace('.', ',')} placeholder="72" onChange={(e) => { const n = Number(e.target.value.replace(',', '.')); onProfile({ weightKg: n >= 30 && n <= 250 ? n : undefined }); }} className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800" />
         </label>
         </div>
       </fieldset>

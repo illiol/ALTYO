@@ -9,9 +9,10 @@ export function useManualForm() {
   const [manualSport, setManualSport] = useState<SportId>('running');
   const [manualDate, setManualDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [manualDurationMin, setManualDurationMin] = useState(45);
-  const [manualDistanceKm, setManualDistanceKm] = useState(8);
-  const [manualElevGain, setManualElevGain] = useState(120);
-  const [manualAvgHr, setManualAvgHr] = useState(145);
+  // Vides : une valeur proposée finirait enregistrée comme une vraie mesure
+  const [manualDistanceKm, setManualDistanceKm] = useState('');
+  const [manualElevGain, setManualElevGain] = useState('');
+  const [manualAvgHr, setManualAvgHr] = useState('');
   return { manualTitle, setManualTitle, manualSport, setManualSport, manualDate, setManualDate, manualDurationMin, setManualDurationMin, manualDistanceKm, setManualDistanceKm, manualElevGain, setManualElevGain, manualAvgHr, setManualAvgHr };
 }
 
@@ -29,8 +30,10 @@ export function ManualActivityDialog({ form, userId, onAdd, onClose }: Props) {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const durationSec = Math.max(60, manualDurationMin * 60);
-    const avgSpeedKmh = manualDistanceKm > 0 ? Math.round((manualDistanceKm / (durationSec / 3600)) * 10) / 10 : 0;
-    const trainingLoad = Math.round((durationSec / 60) * 0.85 + manualElevGain * 0.04);
+    const distanceKm = Number(manualDistanceKm) || 0;
+    const gainM = Number(manualElevGain) || 0;
+    const avgSpeedKmh = Math.round((distanceKm / (durationSec / 3600)) * 10) / 10;
+    const trainingLoad = Math.round((durationSec / 60) * 0.85 + gainM * 0.04);
     const newAct: ActivityRecord = {
       id: `act_manual_${Date.now()}`,
       userId,
@@ -38,9 +41,9 @@ export function ManualActivityDialog({ form, userId, onAdd, onClose }: Props) {
       sport: manualSport,
       date: `${manualDate}T09:00:00Z`,
       durationSec,
-      distanceKm: Number(manualDistanceKm) || 0,
-      elevationGainM: Number(manualElevGain) || 0,
-      elevationLossM: Number(manualElevGain) || 0,
+      distanceKm,
+      elevationGainM: gainM,
+      elevationLossM: gainM,
       maxEleM: 0,
       minEleM: 0,
       avgSpeedKmh,
@@ -52,7 +55,7 @@ export function ManualActivityDialog({ form, userId, onAdd, onClose }: Props) {
       splits: []
     };
     onAdd(newAct);
-    setManualTitle('');
+    setManualTitle(''); setManualDistanceKm(''); setManualElevGain(''); setManualAvgHr('');
   };
 
   return (
@@ -124,7 +127,8 @@ export function ManualActivityDialog({ form, userId, onAdd, onClose }: Props) {
                 step="0.1"
                 min={0}
                 value={manualDistanceKm}
-                onChange={(e) => setManualDistanceKm(Number(e.target.value))}
+                onChange={(e) => setManualDistanceKm(e.target.value)}
+                placeholder="Facultatif"
                 className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
               />
             </label>
@@ -135,7 +139,8 @@ export function ManualActivityDialog({ form, userId, onAdd, onClose }: Props) {
                 type="number"
                 min={0}
                 value={manualElevGain}
-                onChange={(e) => setManualElevGain(Number(e.target.value))}
+                onChange={(e) => setManualElevGain(e.target.value)}
+                placeholder="Facultatif"
                 className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
               />
             </label>
@@ -147,7 +152,8 @@ export function ManualActivityDialog({ form, userId, onAdd, onClose }: Props) {
                 min={60}
                 max={220}
                 value={manualAvgHr}
-                onChange={(e) => setManualAvgHr(Number(e.target.value))}
+                onChange={(e) => setManualAvgHr(e.target.value)}
+                placeholder="Facultatif"
                 className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
               />
             </label>

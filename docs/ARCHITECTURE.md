@@ -21,7 +21,8 @@ Dépendances d'exécution : `@supabase/supabase-js`, `maplibre-gl`, `fit-file-pa
 
 ```
 src/
-  App.tsx            3 295 lignes : état global, navigation, la plupart des écrans
+  App.tsx            état global, navigation, synchro, accueil, agenda, carte et montres
+  features/          écrans sortis d'App.tsx : plan, coach, journal, moi (l'état des formulaires reste appelé par App)
   components/        58 composants (cartes, calendrier, coach, profil…) ; map/, share/
   domain/            calculs purs testés : charge et zones (loadEngine), conseil du jour (coachAdvice), plan (coachingEngine,
                      planCalendar, planSlots, planLevel, planRecalibrate), séances (sessionSteps, sessionTips, strengthSessions),
@@ -87,7 +88,7 @@ L'IA ne fait que reformuler (prompts qui interdisent d'ajouter des chiffres).
 
 ## Points faibles
 
-1. **`App.tsx` fait 3 400 lignes** (découpage en `src/features/…` pas encore fait, voir DECISIONS) : état, navigation et écrans mêlés ; chaque évolution touche ce fichier.
+1. **`App.tsx` fait encore 2 150 lignes** (découpage commencé dans `src/features/`, reste l'accueil, l'agenda, la carte et les montres).
 2. ~~Copie morte `App.tsx` à la racine~~ : supprimée le 24 décembre 2026, avec les 8 fichiers inutilisés de `src/wearables/providers/`.
 3. **Lisibilité en extérieur** : 87 textes sous 12 px (`text-[10px]` ×12, `text-[11px]` ×75) — corrigé au lot 1.
 4. **Pas de météo, d'isotherme, de bulletin avalanche ni d'heure du coucher du soleil** dans les données : le prompt premium les demande pour « Aujourd'hui » et le coach (seul le texte des consignes mentionne le BERA).

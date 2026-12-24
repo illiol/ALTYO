@@ -61,6 +61,7 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-24 | Relief MapLibre activé seulement caméra immobile | `setTerrain` pendant une animation bloque définitivement le rendu (MapLibre 4.7.1) | `enableTerrain` dans `mapProtocol.ts` |
 | 2026-12-24 | Un programme n'enregistre plus « 3 ans d'expérience » ni « sorties longues le week-end » | ces valeurs étaient fixées par le code, sans que l'utilisateur les ait saisies ; les anciens programmes restent lisibles | `App.tsx`, `TrainingProgram` |
 | 2026-12-24 | Base illisible : l'appli s'arrête sur un message au lieu d'ouvrir un compte vide | un compte vide serait enregistré par-dessus l'historique | `storage.ts`, `App.tsx` |
+| 2026-12-24 | Écrans sortis d'`App.tsx` : l'état des formulaires est un hook du même fichier, appelé par App | une saisie en cours doit survivre au changement d'onglet, comme avant | `src/features` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 
 ## Questions ouvertes (à trancher avant le lot concerné)

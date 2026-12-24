@@ -47,9 +47,11 @@ export const ActivityList: React.FC<{
         return (
           <section key={g.key} aria-label={g.label} className="space-y-1.5">
             <h3 className="text-xs text-slate-400 pt-2 tabular-nums">{g.label} · {g.items.length} sortie{g.items.length > 1 ? 's' : ''} · {g.km.toLocaleString('fr-FR')} km · +{g.gainM.toLocaleString('fr-FR')} m</h3>
-            {rows.map((a) => (
+            {rows.map((a) => {
+              const facts = [shortDate(a.date), kmText(a.distanceKm), a.elevationGainM ? `+${Math.round(a.elevationGainM).toLocaleString('fr-FR')} m` : null].filter(Boolean).join(' · ');
+              return (
               <div
-                key={a.id} role="button" tabIndex={0} onClick={() => onOpen(a.id)}
+                key={a.id} role="button" tabIndex={0} aria-label={`${activityTitle(a)}, ${facts}`} onClick={() => onOpen(a.id)}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(a.id); } }}
                 className="flex items-center gap-3 p-2 rounded-xl bg-slate-900/70 border border-slate-800 hover:border-slate-600 cursor-pointer min-h-[56px]"
               >
@@ -61,11 +63,12 @@ export const ActivityList: React.FC<{
                 ) : <SportIconBadge sport={a.sport} />}
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold text-sm leading-snug">{activityTitle(a)}</div>
-                  <div className="text-slate-400 tabular-nums">{[shortDate(a.date), kmText(a.distanceKm), a.elevationGainM ? `+${Math.round(a.elevationGainM).toLocaleString('fr-FR')} m` : null].filter(Boolean).join(' · ')}</div>
+                  <div className="text-slate-400 tabular-nums">{facts}</div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
               </div>
-            ))}
+              );
+            })}
           </section>
         );
       })}

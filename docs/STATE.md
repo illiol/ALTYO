@@ -1,6 +1,6 @@
 # ALTYO — État du projet
 
-Mis à jour le 21 décembre 2026 · version 4.42.0 · lot 1 sur la branche `lot1-lisibilite` (partie de `docs/cartographie`, elle-même partie de `hrv-gemini`).
+Mis à jour le 24 décembre 2026 · version 4.42.0 · refonte UX sur la branche `refonte-ux` (partie de `templates`).
 
 ## Fait
 
@@ -32,6 +32,15 @@ Mis à jour le 21 décembre 2026 · version 4.42.0 · lot 1 sur la branche `lot1
   palette et police de titres (`src/themes/*.json`), image de tête avec la séance du jour (`TemplateHero.tsx`), icônes « Crête » et barre flottante
   (`BottomNav.tsx`, `index.css`). La crête est dessinée avec les heures réelles et prévues (`src/domain/weekRidge.ts`). Les thèmes existants ne changent pas,
   Origine reste le thème par défaut. À vérifier sur téléphone : fluidité, barre de gestes Android.
+
+- **Refonte UX/UI (branche `refonte-ux`, en validation)**, d'après le cahier des charges du 24 décembre :
+  - tokens dans `src/themes.css` (fond #0B0F14, cartes #151B23, bordures #26303D, champs #11161D, cyan #00D4FF seul, vert #10B981, orange #F59E0B) ; Inter partout ;
+  - tutoiement dans toute l'appli et dans les consignes à Gemini, gardé par `src/tests/tutoiement.test.ts` ;
+  - composants partagés `SegmentedTabs`, `GpxDropzone`, `SportIconBadge` ; critères vérifiés par `src/tests/refonteUx.test.tsx` ;
+  - Aujourd'hui : Ta semaine puis Ma prochaine séance (J-56, zones, un seul bouton plein) ; le « mot du coach » est dans l'écran Coach ;
+  - Journal : titre automatique remplacé par le sport, ligne jamais coupée ; Statistiques : valeurs en 26 px, tendance en pilule ;
+  - Carte : une rangée d'onglets, la vue et le « + » passent sous la carte, boutons ronds de 48 px ; bandeau des séances sans trace GPS.
+  À vérifier sur téléphone : lisibilité en plein soleil, fluidité, appui avec des gants.
 
 ## Reste à faire (prompt « ALTYO premium »)
 

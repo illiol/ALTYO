@@ -20,7 +20,7 @@ export function themeCss(id, t) {
     600: mix(sf, tx, 0.35), 700: mix(sf, tx, 0.2), 800: mix(sf, tx, 0.1), 900: sf, 950: bg };
   const lines = [`:root[data-theme="${id}"] {`, ...STEPS.map((s) => `  --slate-${s}: ${v(slate[s])};`),
     ...ramp('sky', ac, tx, bg), ...ramp('emerald', ac, tx, bg), ...ramp('amber', wa, tx, bg),
-    `  --altyo-accent: ${v(ac)};`, `  --altyo-ok: ${t.light ? '5 150 105' : '16 185 129'};`, `  --altyo-warn: ${v(wa)};`, `  --altyo-danger: ${t.light ? '225 29 72' : '244 63 94'};`,
+    `  --altyo-accent: ${v(ac)};`, `  --altyo-ok: ${t.light ? '6 95 70' : '16 185 129'};`, `  --altyo-warn: ${v(wa)};`, `  --altyo-danger: ${t.light ? '225 29 72' : '244 63 94'};`,
     ...(t.display ? [`  --altyo-display: ${t.display};`] : []), '}'];
   if (t.light) lines.push(`:root[data-theme="${id}"] { color-scheme: light; }`);
   if (t.radius) lines.push(`:root[data-theme="${id}"] :is(.rounded-3xl, .rounded-2xl, .rounded-xl) { border-radius: ${t.radius}; }`);

@@ -53,6 +53,10 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-21 | Clé API personnelle Garmin dans le coffre-fort natif (Android Keystore, `@aparajita/capacitor-secure-storage` 6.0.1) ; une clé en clair d'une version précédente y passe à la première lecture. Les jetons Strava restent côté serveur (jamais sur le téléphone) | lot 5, sécurité ; demande `npx cap sync android` puis un nouvel APK | `src/sync/secureStore.ts` |
 | 2026-12-21 | Budget de taille : `npm run size` après le build (démarrage ≤ 900 Ko, carte ≤ 850 Ko, lecteur .FIT ≤ 320 Ko) | mesure du 21/12 : 832 / 786 / 291 Ko | `scripts/bundle-size.mjs` |
 | 2026-12-21 | Découpage : calculs dans `src/domain`, stockage dans `src/data`, synchro dans `src/sync` (déplacements seuls, seules les lignes d'import changent). Le découpage d'`App.tsx` en `src/features/{aujourdhui,carte,journal,coach,moi}` est reporté : 3 400 lignes d'état partagé, à faire écran par écran avec un test de bout en bout à chaque étape | risque de régression trop élevé en une fois | `src/domain`, `src/data`, `src/sync` |
+| 2026-12-24 | Refonte UX : les tokens du cahier des charges sont ceux du thème par défaut ; les autres thèmes et les templates gardent leurs couleurs et reçoivent la nouvelle mise en page | ne rien supprimer d'existant | `themes.css`, `index.css` |
+| 2026-12-24 | Onglets de 38 px avec une zone de toucher de 48 px (débord invisible) | le cahier demande les deux | `SegmentedTabs.tsx`, `index.css` |
+| 2026-12-24 | Journal : seuls les titres posés par l'import sont remplacés par le sport ; un titre écrit par l'utilisateur reste affiché | ne pas cacher ce qu'il a saisi | `activityTitle` dans `journal.ts` |
+| 2026-12-24 | Chiffres alignés sur les métriques seulement, pas sur les phrases | dans Inter, l'option élargit aussi les traits d'union | `index.css` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 
 ## Questions ouvertes (à trancher avant le lot concerné)

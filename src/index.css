@@ -45,7 +45,7 @@ table td {
 @media (pointer: coarse) {
   #root button:not(.maplibregl-ctrl *, .maplibregl-marker, .seg-tab, [class*="min-h-[5"], [class*="min-h-[6"]),
   #root select,
-  #root summary,
+  #root summary:not(.maplibregl-ctrl *),
   #root input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]) {
     min-height: 48px;
   }

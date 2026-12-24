@@ -11,7 +11,7 @@ const css = readFileSync('src/themes.css', 'utf8');
 export const THEMES: Record<string, Record<string, number[]>> = {};
 for (const b of css.matchAll(/data-theme="([a-z]+)"\] \{([^}]*)\}/g)) {
   const vars: Record<string, number[]> = {};
-  for (const m of b[2].matchAll(/--([a-z]+-\d+|altyo-accent):\s*(\d+) (\d+) (\d+)/g)) vars[m[1]] = [+m[2], +m[3], +m[4]];
+  for (const m of b[2].matchAll(/--([a-z]+-\d+|altyo-(?:accent|ok)):\s*(\d+) (\d+) (\d+)/g)) vars[m[1]] = [+m[2], +m[3], +m[4]];
   if (Object.keys(vars).length) THEMES[b[1]] = vars;
 }
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -33,6 +33,10 @@ describe.each(Object.keys(THEMES))('Contraste du thème %s', (theme) => {
   const rgbT = (c: string) => { const r = light ? LIGHT_REMAP[c] : undefined; return r ? (r.startsWith('#') ? hex(r) : v[r]) : rgbIn(v, c); };
   it.each([...used].sort())('%s lisible sur le fond, les cartes et les surfaces (≥ 4,5:1)', (c) => {
     for (const bg of ['slate-950', 'slate-900', 'slate-800']) expect(ratio(rgbT(c), rgbIn(v, bg)), `${c} sur ${bg}`).toBeGreaterThanOrEqual(4.5);
+  });
+  it('tendance positive lisible sur sa pilule (≥ 4,5:1)', () => {
+    const ok = v['altyo-ok'], pill = v['slate-950'].map((x, i) => x * 0.85 + ok[i] * 0.15);
+    expect(ratio(ok, pill)).toBeGreaterThanOrEqual(4.5);
   });
   it('accent visible sur le fond (≥ 3:1)', () => expect(ratio(v['altyo-accent'], v['slate-950'])).toBeGreaterThanOrEqual(3));
 });

@@ -87,6 +87,7 @@ import { LocalAccountImport } from './components/LocalAccountImport';
 import { AthletePanel } from './features/moi/AthletePanel';
 import { CoachPanel } from './features/coach/CoachPanel';
 import { withProgress } from './domain/goalProgress';
+import { goBack, useBack } from './lib/backStack';
 import { InventedDurations } from './features/journal/InventedDurations';
 import { ActivitySheet } from './features/journal/ActivitySheet';
 import { StatsPanel } from './features/journal/StatsPanel';
@@ -192,6 +193,7 @@ export function App() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState('');
   const [deleteStatus, setDeleteStatus] = useState('');
+  const closeDelete = () => { setShowDeleteModal(false); setDeleteConfirm(''); setDeleteStatus(''); };
 
   const [workspace, setWorkspace] = useState<UserWorkspace | null>(null);
   const [loadFailed, setLoadFailed] = useState(false); // base du téléphone illisible : on n'ouvre pas un compte vide à la place
@@ -274,6 +276,21 @@ export function App() {
   const [hcStatus, setHcStatus] = useState('');
   const [hcReadings, setHcReadings] = useState<PhysioReading[]>([]); // FC de repos / HRV lues dans Health Connect (relues à chaque synchro, non stockées)
   const [coachFocusId, setCoachFocusId] = useState<string | null>(null); // sortie dont on parle au coach (depuis son rapport)
+
+  // Bouton Retour d'Android : ferme ce qui est ouvert, sinon revient à Aujourd'hui, sinon réduit l'appli (un enregistrement continue)
+  useBack(activeTab === 'activites' && activitesSubView === 'historique' && ficheOpen, () => setFicheOpen(false));
+  useBack(showQuickAdd, () => setShowQuickAdd(false));
+  useBack(showManualModal, () => setShowManualModal(false));
+  useBack(showDeleteModal, closeDelete);
+  useBack(showPrivacyModal, () => setShowPrivacyModal(false));
+  const tabRef = useRef(activeTab); tabRef.current = activeTab;
+  useEffect(() => {
+    const handle = CapApp.addListener('backButton', () => {
+      if (goBack()) return;
+      if (tabRef.current !== 'accueil') setActiveTab('accueil'); else CapApp.minimizeApp();
+    });
+    return () => { handle.then((h) => h.remove()); };
+  }, []);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const backupInputRef = useRef<HTMLInputElement | null>(null);
@@ -1659,7 +1676,7 @@ export function App() {
           status={deleteStatus}
           onOpenBackup={() => { setShowDeleteModal(false); setActiveTab('profil'); setProfilSubView('reglages'); }}
           onDelete={handleDeleteAccount}
-          onClose={() => { setShowDeleteModal(false); setDeleteConfirm(''); setDeleteStatus(''); }}
+          onClose={closeDelete}
         />
       )}
       {showPrivacyModal && <PrivacyDialog onClose={() => setShowPrivacyModal(false)} />}

@@ -1,3 +1,4 @@
+import { useBack } from '../lib/backStack';
 import { pluriel } from '../lib/pluriel';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ExternalLink, MapPin, Mountain, Route, Search, X } from 'lucide-react';
@@ -28,6 +29,7 @@ export function GlobalSearch({ activities, guides, position, onOpenActivity, onO
   const [ok, setOk] = useState(() => { try { return localStorage.getItem(PEAKS_OK) === '1'; } catch { return false; } });
   const [peak, setPeak] = useState<Peak | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  useBack(true, onClose);
 
   useEffect(() => { input.current?.focus(); }, []);
   // Plein écran : l'appli derrière ne défile plus tant que la recherche est ouverte
@@ -120,6 +122,7 @@ export function GlobalSearch({ activities, guides, position, onOpenActivity, onO
 
 /** Fiche sommet : vos traces autour, vos sorties passées, conditions du jour, dénivelé depuis vos départs habituels. */
 export function SummitSheet({ peak, activities, onOpenActivity, onGoal, onBack }: { peak: Peak; activities: ActivityRecord[]; onOpenActivity: (id: string) => void; onGoal?: (peak: Peak, gainM: number | null) => void; onBack: () => void }) {
+  useBack(true, onBack);
   const visits = useMemo(() => summitVisits(peak, activities), [peak, activities]);
   const starts = useMemo(() => usualStarts(peak, visits), [peak, visits]);
   const geoportail = `https://www.geoportail.gouv.fr/carte?c=${peak.lon},${peak.lat}&z=15&permalink=yes`;

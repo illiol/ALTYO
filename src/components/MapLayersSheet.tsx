@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { BASE_LABEL, choicesAt, type BaseChoice, type MapBase } from '../lib/basemaps';
 import { OVERLAYS, overlayAvailable, type OverlayDef, type OverlayId, type OverlayPrefs } from '../lib/mapOverlays';
+import { useBack } from '../lib/backStack';
 import { loadEco, saveEco, type EcoPref } from '../lib/ecoMode';
 
 interface Props {
@@ -36,14 +37,7 @@ export const MapLayersSheet: React.FC<Props> = ({
   showEco = false
 }) => {
   const [eco, setEco] = useState<EcoPref>(loadEco);
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  useBack(open, onClose);
 
   if (!open) return null;
 

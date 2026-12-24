@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Lock } from 'lucide-react';
+import { useBack } from '../lib/backStack';
 
 const HOLD_MS = 1200;
 
@@ -7,6 +8,7 @@ const HOLD_MS = 1200;
 export function TouchLockOverlay({ children, onUnlock }: { children: ReactNode; onUnlock: () => void }) {
   const [holding, setHolding] = useState(false);
   const timer = useRef(0);
+  useBack(true, () => { /* écran verrouillé : Retour ne fait rien, seul l'appui long rouvre */ });
   const start = () => { setHolding(true); timer.current = window.setTimeout(() => { setHolding(false); onUnlock(); }, HOLD_MS); };
   const end = () => { window.clearTimeout(timer.current); setHolding(false); };
   return (

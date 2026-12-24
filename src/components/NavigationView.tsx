@@ -17,6 +17,7 @@ import { shareFromGuide } from '../lib/shareCard';
 import { POI_LABEL, type PoiType, type PointOfInterest } from '../lib/mapLayers';
 import { recordingBridge } from '../lib/recordingBridge';
 import type { SportId } from '../types/altyo';
+import { useBack } from '../lib/backStack';
 import { RoutePlannerPanel } from './RoutePlannerPanel';
 import { useRoutePlan } from '../hooks/useRoutePlan';
 import { nodePinClass } from '../lib/pathSnap';
@@ -207,6 +208,11 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
   useEffect(() => { if (!guide && following) stopFollowing(); }, [guide, following]);
   // Arrêter le guidage alors qu'on enregistre : l'utilisateur choisit (terminer la sortie ou continuer à l'enregistrer)
   const askStop = () => { if (rec.active) setConfirmStop(true); else stopFollowing(); };
+  // Bouton Retour : jamais d'arrêt sans confirmation, l'appui peut être involontaire
+  useBack(following, () => { if (rec.active) setConfirmStop(true); else if (window.confirm('Arrêter la navigation ?')) stopFollowing(); });
+  useBack(confirmStop, () => setConfirmStop(false));
+  useBack(markOpen, () => setMarkOpen(false));
+  useBack(following && !!shareText, () => setShareText(''));
   const startNav = () => {
     if (recordOn && !rec.active && guide) recordingBridge.send({ type: 'start', title: guide.name, sport: sportId as SportId });
     setFollowing(true); setFollow(true); setLayersOpen(false); setPlanning(false);

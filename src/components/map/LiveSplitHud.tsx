@@ -1,3 +1,4 @@
+import { useBack } from '../../lib/backStack';
 import { ZONE_COLOR as ZONES } from '../../domain/planCalendar';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Lock, Pause, Play, Square, Minimize2 } from 'lucide-react';
@@ -39,6 +40,7 @@ export function LiveSplitHud({ draft, tele, onPause, onResume, onStop, onClose }
   const [drag, setDrag] = useState<number | null>(null);
   const [locked, setLocked] = useState(false);
   const start = useRef({ y: 0, h: 0, moved: false });
+  useBack(true, onClose); // l'enregistrement continue
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
   const height = drag ?? RATIO[snap] * vh;
   const n = draft.points.length;

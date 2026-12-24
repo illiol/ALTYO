@@ -1,3 +1,4 @@
+import { useBack } from '../../lib/backStack';
 import { pluriel } from '../../lib/pluriel';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
@@ -36,7 +37,7 @@ export default function ShareCardModal({ source, pois, onClose }: { source: Shar
 
   const pixelRatio = useMemo(() => safePixelRatio(SHARE_W / (w || 1), w, (w * 16) / 9, glMaxSide()), [w]); // le plus haut format (9:16) fixe la limite
   useLayoutEffect(() => { setW(Math.floor(box.current?.clientWidth ?? 0)); }, []);
-  useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
+  useBack(true, onClose);
 
   const pinsOf = (): Pin[] => {
     const m = map.current?.getMap(), el = box.current;

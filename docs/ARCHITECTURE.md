@@ -31,7 +31,6 @@ src/
   sync/              synchro en ligne (cloudSync) et sa file d'attente (pendingQueue), Garmin personnel (garminPersonal),
                      secrets dans le coffre-fort du téléphone (secureStore)
   lib/               le reste : carte, fichiers GPX/FIT, services en ligne (cloudServices : Gemini, Strava, bulletin), utilitaires
-  wearables/         registre des fournisseurs de montres (Garmin, Strava, Health Connect…)
   hooks/             useRacePlan
   tests/             tests unitaires et de composants
 supabase/
@@ -89,7 +88,7 @@ L'IA ne fait que reformuler (prompts qui interdisent d'ajouter des chiffres).
 ## Points faibles
 
 1. **`App.tsx` fait encore 1 670 lignes** : état du compte, imports et synchro des montres (les écrans sont dans `src/features/`).
-2. ~~Copie morte `App.tsx` à la racine~~ : supprimée le 24 décembre 2026, avec les 8 fichiers inutilisés de `src/wearables/providers/`.
+2. ~~Copie morte `App.tsx` à la racine~~ : supprimée le 24 décembre 2026, avec tout le dossier inutilisé `src/wearables/`.
 3. **Lisibilité en extérieur** : 87 textes sous 12 px (`text-[10px]` ×12, `text-[11px]` ×75) — corrigé au lot 1.
 4. **Pas de météo, d'isotherme, de bulletin avalanche ni d'heure du coucher du soleil** dans les données : le prompt premium les demande pour « Aujourd'hui » et le coach (seul le texte des consignes mentionne le BERA).
 5. ~~Clé « Garmin personnel » en localStorage~~ : dans le coffre-fort natif depuis le lot 5 (migration automatique).

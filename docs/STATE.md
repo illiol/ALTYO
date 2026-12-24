@@ -62,7 +62,6 @@ Mis à jour le 24 décembre 2026 · version 4.42.0 · refonte UX sur la branche 
   - Montres : Garmin, Strava et Health Connect avec leur état réel, import de fichier pour les autres marques ;
   - Paramètres : sauvegarde, apparence, rappel, coach IA, compte, diagnostic. Objectifs a son propre onglet ;
   - onglets : même modèle partout, sur deux rangées si le texte du téléphone est agrandi (contrôle 32 de `tests-e2e/non-regression.cjs`).
-  Fichiers devenus inutiles, à supprimer avec l'accord du propriétaire : `src/wearables/` (3 fichiers).
 
 ## Reste à faire (prompt « ALTYO premium »)
 

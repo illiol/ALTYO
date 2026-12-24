@@ -27,13 +27,13 @@ const adjust = (sport: string, pace: number, grade: number) => (FOOT.has(sport) 
 
 export function buildActivitySummary(a: ActivityRecord, maxHr?: HrRef): ActivitySummary {
   const s = buildReplaySamples(a.points, a.durationSec, 1500);
-  const timed = a.points.some((p) => p.time);
+  const timed = a.points.some((p) => p.time), known = timed || a.durationSec > 0; // sans heures ni durée : ni allure, ni temps
   const W = 4; // fenêtre de lissage (échantillons) pour l'allure et la pente
   let eqKm = 0;
   const points: TrackPoint[] = s.map((p, i) => {
     const j = Math.max(0, i - W);
     const dKm = p.distKm - s[j].distKm;
-    const dt = (p.tMs - s[j].tMs) / 1000;
+    const dt = known ? (p.tMs - s[j].tMs) / 1000 : 0;
     const pace = dKm > 0.004 && dt > 0 ? dt / dKm : 0;
     const grade = dKm > 0.004 ? Math.max(-45, Math.min(45, ((p.ele - s[j].ele) / (dKm * 1000)) * 100)) : 0;
     if (i > 0) eqKm += (p.distKm - s[i - 1].distKm) * (FOOT.has(a.sport) ? gradeCostRatio(grade) : 1);
@@ -41,7 +41,7 @@ export function buildActivitySummary(a: ActivityRecord, maxHr?: HrRef): Activity
   });
   const climbs = detectClimbs(s, 'montee', 40, 15);
   const ascents: AscentSplit[] = climbs.map((c, i) => {
-    const dur = Math.round((s[c.endIdx].tMs - s[c.startIdx].tMs) / 1000);
+    const dur = known ? Math.round((s[c.endIdx].tMs - s[c.startIdx].tMs) / 1000) : 0;
     return { id: `asc-${i + 1}`, name: `Montée ${i + 1}`, elevationGainM: c.deltaM, durationSec: dur, avgPaceSecPerKm: c.distKm > 0 && dur > 0 ? Math.round(dur / c.distKm) : 0, avgVamMh: c.vamMh ?? null, startKm: s[c.startIdx].distKm, endKm: s[c.endIdx].distKm };
   });
   const climbSec = ascents.reduce((t, x) => t + x.durationSec, 0);

@@ -45,6 +45,7 @@ export function buildSessionFacts(a: ActivityRecord, all: ActivityRecord[], sess
     title: a.title, sport: a.sport, date: day, distanceKm: a.distanceKm, durationMin: Math.round(a.durationSec / 60),
     elevGainM: a.elevationGainM, load: a.trainingLoad, missing
   };
+  if (!a.durationSec) missing.push('durée');
   if (pace > 0 && a.distanceKm > 0) f.avgPace = fmtPace(pace); else missing.push('allure');
   if (a.avgHr) { f.avgHr = a.avgHr; if (a.maxHr) f.maxHr = a.maxHr; } else missing.push('fréquence cardiaque');
 
@@ -72,7 +73,7 @@ export function buildSessionFacts(a: ActivityRecord, all: ActivityRecord[], sess
   }
 
   const plan = sessions.find((s) => s.date === day && s.sport === a.sport && s.status !== 'rest');
-  if (plan && plan.targetDurationMin > 0) {
+  if (plan && plan.targetDurationMin > 0 && a.durationSec > 0) {
     f.planned = { title: plan.title, zone: plan.intensityZone, targetDurationMin: plan.targetDurationMin, status: plan.status, durationDeltaPct: Math.round(((a.durationSec / 60 - plan.targetDurationMin) / plan.targetDurationMin) * 100) };
   }
 

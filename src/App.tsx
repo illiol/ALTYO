@@ -87,6 +87,7 @@ import { mergeWorkspaces } from './lib/mergeWorkspace';
 import { LocalAccountImport } from './components/LocalAccountImport';
 import { AthletePanel } from './features/moi/AthletePanel';
 import { CoachPanel } from './features/coach/CoachPanel';
+import { InventedDurations } from './features/journal/InventedDurations';
 import { ActivitySheet } from './features/journal/ActivitySheet';
 import { StatsPanel } from './features/journal/StatsPanel';
 import { WeekCard } from './features/aujourdhui/WeekCard';
@@ -642,11 +643,13 @@ export function App() {
   };
 
   // Modification d'une séance (sport, phases de ski corrigées) : état local puis cloud (même clé track_hash : mise à jour)
-  const handleActivityUpdate = (updated: ActivityRecord) => {
-    setWorkspace((prev) => (prev ? { ...prev, activities: prev.activities.map((a) => (a.id === updated.id ? updated : a)) } : prev));
+  const handleActivitiesUpdate = (updated: ActivityRecord[]) => {
+    const byId = new Map(updated.map((a) => [a.id, a]));
+    setWorkspace((prev) => (prev ? { ...prev, activities: prev.activities.map((a) => byId.get(a.id) ?? a) } : prev));
     const profile = profileRef.current;
-    if (profile && canSyncCloud(profile)) pushActivitiesToCloud(profile, [updated]);
+    if (profile && canSyncCloud(profile)) pushActivitiesToCloud(profile, updated);
   };
+  const handleActivityUpdate = (updated: ActivityRecord) => handleActivitiesUpdate([updated]);
 
   const handleFetchHcRoute = async (act: ActivityRecord) => {
     try {
@@ -1377,6 +1380,7 @@ export function App() {
                   </div>
                 ) : !ficheOpen || !selectedActivity ? (
                   <>
+                    <InventedDurations activities={workspace.activities} onFix={handleActivitiesUpdate} />
                     <ActivityList
                       activities={workspace.activities}
                       onOpen={(id) => { setSelectedActivityId(id); setFicheOpen(true); }}

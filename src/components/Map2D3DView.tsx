@@ -233,6 +233,7 @@ export const Map2D3DView: React.FC<Props> = ({
     return buildReplaySamples(primaryTrack.points, primaryTrack.durationSec, 900);
   }, [primaryTrack]);
 
+  const timeKnown = !!primaryTrack && (primaryTrack.durationSec > 0 || primaryTrack.points.some((p) => p.time));
   const totalDurationMs = samples.length ? samples[samples.length - 1].tMs : 0;
   const hasPower = useMemo(() => samples.some((x) => x.power), [samples]);
   const availableMetrics = useMemo(() => metricsFor(primaryTrack?.sport ?? '', hasPower, !!ftpWatts), [primaryTrack?.sport, hasPower, ftpWatts]);
@@ -881,7 +882,7 @@ export const Map2D3DView: React.FC<Props> = ({
           <div>
             <h3 className="text-sm font-semibold">{activityTitle(primaryTrack)}</h3>
             <p className="text-sm text-slate-300">
-              {fullDate(primaryTrack.date)} · {kmText(primaryTrack.distanceKm) ?? 'sans distance'} · dénivelé positif +{Math.round(primaryTrack.elevationGainM)} m · {fmtDuration(primaryTrack.durationSec)}
+              {fullDate(primaryTrack.date)} · {kmText(primaryTrack.distanceKm) ?? 'sans distance'} · dénivelé positif +{Math.round(primaryTrack.elevationGainM)} m · {primaryTrack.durationSec ? fmtDuration(primaryTrack.durationSec) : 'durée indisponible'}
               {primaryTrack.avgSpeedKmh ? ` · moy ${primaryTrack.avgSpeedKmh} km/h` : ''}
               {primaryTrack.trainingLoad ? ` · charge ${primaryTrack.trainingLoad}` : ''}
             </p>
@@ -892,7 +893,7 @@ export const Map2D3DView: React.FC<Props> = ({
               <div><dt className="text-slate-300">Altitude</dt><dd className="font-semibold">{Math.round(activeSample.ele)} m</dd></div>
               <div><dt className="text-slate-300">Pente</dt><dd className="font-semibold">{activeSample.slopePct > 0 ? `+${activeSample.slopePct}` : activeSample.slopePct} %</dd></div>
               <div><dt className="text-slate-300">Distance parcourue</dt><dd className="font-semibold">{activeSample.distKm} km</dd></div>
-              <div><dt className="text-slate-300">Vitesse</dt><dd className="font-semibold">{activeSample.speedKmh} km/h</dd></div>
+              <div><dt className="text-slate-300">Vitesse</dt><dd className="font-semibold">{timeKnown ? `${activeSample.speedKmh} km/h` : 'indisponible'}</dd></div>
               <div><dt className="text-slate-300">Fréquence cardiaque</dt><dd className="font-semibold">{activeSample.hr ? `${activeSample.hr} battements/min` : 'indisponible'}</dd></div>
             </dl>
           )}
@@ -920,7 +921,7 @@ export const Map2D3DView: React.FC<Props> = ({
                     <button type="button" key={mult} onClick={() => setSpeedMultiplier(mult)} className={chip(speedMultiplier === mult)}>×{mult}</button>
                   ))}
                 </div>
-                <div className="text-xs font-mono text-slate-300">{formatElapsed(elapsedMs)} / {formatElapsed(totalDurationMs)}</div>
+                <div className="text-xs font-mono text-slate-300">{timeKnown ? `${formatElapsed(elapsedMs)} / ${formatElapsed(totalDurationMs)}` : 'Fichier sans heures'}</div>
               </div>
 
               <input type="range" aria-label="Position dans la sortie" min={0} max={totalDurationMs} step={250} value={elapsedMs} onChange={(e) => setElapsedMs(Number(e.target.value))} className="w-full accent-emerald-500" />

@@ -115,7 +115,7 @@ export function drawFrame(ctx: Ctx, m: ExportModel, progress: number) {
   if (head && p < 1) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(head.x, head.y, 11, 0, Math.PI * 2); ctx.fill(); }
 
   // chiffres (totaux de la séance : ils ne révèlent aucun lieu)
-  const cols = [[`${m.stats.distanceKm.toFixed(1)}`, 'km'], [`${Math.round(m.stats.gainM)}`, 'm D+'], [hms(m.stats.durationSec), 'durée']];
+  const cols = [[`${m.stats.distanceKm.toFixed(1)}`, 'km'], [`${Math.round(m.stats.gainM)}`, 'm D+'], [m.stats.durationSec ? hms(m.stats.durationSec) : '—', 'durée']];
   cols.forEach(([v, label], i) => {
     const x = 48 + i * 216;
     ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 64px sans-serif'; ctx.fillText(v, x, 920);

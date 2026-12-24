@@ -58,7 +58,7 @@ export function ActivitySheet({ activity: a, hrRef, gear, ctx, onBack, onReplay,
           </div>
         ))}
       </div>
-      <p className="text-sm text-slate-400">Vitesse moyenne {a.avgSpeedKmh ? `${a.avgSpeedKmh} km/h` : 'indisponible'} · Charge {a.trainingLoad}</p>
+      <p className="text-sm text-slate-400">Vitesse moyenne {a.avgSpeedKmh ? `${a.avgSpeedKmh} km/h` : 'indisponible'} · Charge {a.durationSec ? a.trainingLoad : 'indisponible'}</p>
       <SessionAnalysisPanel activity={a} ctx={ctx} onAsk={onAsk} />
       {a.hcRoutePending && (
         <button type="button" onClick={onFetchRoute} className="w-full px-4 py-2.5 min-h-[44px] rounded-xl bg-sky-500/20 text-sky-300 text-xs font-semibold">

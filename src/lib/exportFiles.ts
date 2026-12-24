@@ -55,8 +55,8 @@ export function activitiesToCsv(activities: ActivityRecord[], sportLabel: (s: Sp
   const rows = [...activities].sort((a, b) => b.date.localeCompare(a.date)).map((a) => [
     a.date.slice(0, 10),
     (a.startTime ?? (a.date.length > 10 ? a.date : '')).slice(11, 16),
-    sportLabel(a.sport), a.title, Math.round(a.durationSec / 60), dec(a.distanceKm, 2), Math.round(a.elevationGainM), Math.round(a.elevationLossM),
-    a.avgPaceMinPerKm ? dec(a.avgPaceMinPerKm, 2) : '', a.avgHr, a.maxHr, a.avgPower, Math.round(a.trainingLoad), a.source
+    sportLabel(a.sport), a.title, a.durationSec ? Math.round(a.durationSec / 60) : '', dec(a.distanceKm, 2), Math.round(a.elevationGainM), Math.round(a.elevationLossM),
+    a.avgPaceMinPerKm ? dec(a.avgPaceMinPerKm, 2) : '', a.avgHr, a.maxHr, a.avgPower, a.durationSec ? Math.round(a.trainingLoad) : '', a.source
   ].map(cell));
   return '\uFEFF' + [HEADER.join(';'), ...rows.map((r) => r.join(';'))].join(CRLF) + CRLF;
 }

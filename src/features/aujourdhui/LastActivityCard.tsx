@@ -69,8 +69,8 @@ export function LastActivityCard({ activity, hrRef, ctx, onHistory, onOpen, onRe
           <div className="grid grid-cols-4 gap-2 text-xs text-slate-400">
             <span><strong className="block font-display text-base text-slate-100">{kmText(activity.distanceKm) ?? '—'}</strong>distance</span>
             <span><strong className="block font-display text-base text-slate-100">+{Math.round(activity.elevationGainM || 0).toLocaleString('fr-FR')} m</strong>D+</span>
-            <span><strong className="block font-display text-base text-slate-100">{formatDuration(activity.durationSec)}</strong>durée</span>
-            <span><strong className="block font-display text-base text-slate-100">{activity.trainingLoad}</strong>Charge</span>
+            <span><strong className="block font-display text-base text-slate-100">{activity.durationSec ? formatDuration(activity.durationSec) : '—'}</strong>durée</span>
+            <span><strong className="block font-display text-base text-slate-100">{activity.durationSec ? activity.trainingLoad : '—'}</strong>Charge</span>
           </div>
           {zones && (
             <div className="space-y-1">

@@ -232,9 +232,9 @@ export function analyzeCompletedActivity(
     .sort((a, b) => a.date.localeCompare(b.date))[0];
 
   const isOverreaching = activity.trainingLoad > Math.max(95, avgRecentLoad * 1.35);
-  const isUnderTarget = matchingSession && activity.durationSec / 60 < matchingSession.targetDurationMin * 0.7;
+  const isUnderTarget = matchingSession && activity.durationSec > 0 && activity.durationSec / 60 < matchingSession.targetDurationMin * 0.7;
 
-  let coreSummary = `Séance ${activity.title} (${activity.distanceKm} km, +${activity.elevationGainM} m D+, charge ${activity.trainingLoad}) analysée.`;
+  let coreSummary = `Séance ${activity.title} (${activity.distanceKm} km, +${activity.elevationGainM} m D+, ${activity.durationSec ? `charge ${activity.trainingLoad}` : 'durée inconnue : pas de charge'}) analysée.`;
   let rationale = matchingSession
     ? `Comparaison avec la séance prévue « ${matchingSession.title} » (${matchingSession.targetDurationMin} min) effectuée.`
     : `Séance libre intégrée au calcul de charge hebdomadaire.`;

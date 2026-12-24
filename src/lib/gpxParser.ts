@@ -157,10 +157,7 @@ export function buildActivityFromPoints(
 
     if (splitDist >= 1.0 || i === points.length - 1) {
       const currTime = curr.time ? Date.parse(curr.time) : 0;
-      const durationSec =
-        splitStartTime && currTime > splitStartTime
-          ? Math.round((currTime - splitStartTime) / 1000)
-          : Math.round(splitDist * 330);
+      const durationSec = splitStartTime && currTime > splitStartTime ? Math.round((currTime - splitStartTime) / 1000) : 0; // 0 : inconnue
       const paceMinPerKm = splitDist > 0 ? durationSec / 60 / splitDist : 0;
       const elevDiffM = Math.round(curr.ele - splitStartEle);
       // Kilomètre-effort (ITRA/trail: +100m D+ équivaut à +1 km plat)
@@ -184,18 +181,16 @@ export function buildActivityFromPoints(
 
   const startTs = points[0].time ? Date.parse(points[0].time) : NaN;
   const endTs = points[points.length - 1].time ? Date.parse(points[points.length - 1].time) : NaN;
-  const durationSec =
-    !Number.isNaN(startTs) && !Number.isNaN(endTs) && endTs > startTs
-      ? Math.round((endTs - startTs) / 1000)
-      : splits.reduce((acc, s) => acc + s.durationSec, 0);
+  // Fichier sans heures (parcours exporté, tracé dessiné) : 0 = durée inconnue, affichée « indisponible ». Jamais d'allure supposée.
+  const durationSec = !Number.isNaN(startTs) && !Number.isNaN(endTs) && endTs > startTs ? Math.round((endTs - startTs) / 1000) : 0;
 
   const date = !Number.isNaN(startTs)
     ? new Date(startTs).toISOString().slice(0, 10)
     : new Date().toISOString().slice(0, 10);
 
   const avgSpeedKmh = durationSec > 0 ? (distanceKm / (durationSec / 3600)) : 0;
-  const avgPaceMinPerKm = distanceKm > 0 ? (durationSec / 60) / distanceKm : undefined;
-  const trainingLoad = Math.round((durationSec / 60) * 0.85 + elevationGainM * 0.04);
+  const avgPaceMinPerKm = durationSec > 0 && distanceKm > 0 ? (durationSec / 60) / distanceKm : undefined;
+  const trainingLoad = durationSec > 0 ? Math.round((durationSec / 60) * 0.85 + elevationGainM * 0.04) : 0;
 
   return {
     id: `act_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -220,9 +215,21 @@ export function buildActivityFromPoints(
     source,
     hash: computeTrackHash(points, date),
     points,
-    splits
+    splits: durationSec > 0 ? splits : [] // temps de passage : rien à montrer sans heures
   };
 }
+
+/**
+ * Durée posée par une ancienne version sur un fichier sans heures : 330 s par km, à chaque kilomètre. La trace n'a aucune heure
+ * et tous les kilomètres tombent sur cette valeur : une vraie sortie ne peut pas donner ça.
+ */
+export const hasInventedDuration = (a: ActivityRecord): boolean =>
+  a.durationSec > 0 && !a.startTime && a.points.length >= 2 && !a.points.some((p) => p.time) &&
+  a.splits.length > 0 && a.splits.every((s) => Math.abs(s.durationSec - s.distanceKm * 330) <= 3) &&
+  Math.abs(a.durationSec - a.splits.reduce((t, s) => t + s.durationSec, 0)) <= 1;
+
+/** La même sortie, durée inconnue : tout ce qui en découlait (allure, vitesse, charge, temps de passage) part avec elle. */
+export const withoutDuration = (a: ActivityRecord): ActivityRecord => ({ ...a, durationSec: 0, avgSpeedKmh: 0, avgPaceMinPerKm: undefined, trainingLoad: 0, splits: [] });
 
 
 /** Chiffres calculés par la montre (ou Strava) pour la séance : ils remplacent ceux recalculés depuis la trace. */

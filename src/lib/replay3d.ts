@@ -78,13 +78,16 @@ export function buildReplaySamples(
 
   const sampledPoints = decimateTrackPoints(points, maxRenderPoints);
   const hasTimestamps = sampledPoints.some((p) => Boolean(p.time));
+  // Ni heures ni durée : la lecture avance à vitesse constante (330 s par km, pour l'animation seule) et aucune vitesse n'est donnée
+  const unknown = !hasTimestamps && totalDurationSec <= 0;
+  const lengthKm = unknown ? sampledPoints.reduce((t, p, i) => (i ? t + haversineMeters(sampledPoints[i - 1].lat, sampledPoints[i - 1].lon, p.lat, p.lon) / 1000 : 0), 0) : 0;
   const parsedTimes = sampledPoints.map((p, idx) => {
     if (hasTimestamps && p.time) {
       const ms = Date.parse(p.time);
       if (!Number.isNaN(ms)) return ms;
     }
     const ratio = sampledPoints.length > 1 ? idx / (sampledPoints.length - 1) : 0;
-    return ratio * Math.max(60, totalDurationSec) * 1000;
+    return ratio * Math.max(60, unknown ? lengthKm * 330 : totalDurationSec) * 1000;
   });
 
   const t0 = parsedTimes[0];
@@ -100,7 +103,7 @@ export function buildReplaySamples(
       cumDistM += segM;
       if (dEle > 0.3) cumElevGain += dEle;
       const slopePct = segM > 2 ? Math.max(-45, Math.min(45, (dEle / segM) * 100)) : 0;
-      const speedKmh = (segM / dtSec) * 3.6;
+      const speedKmh = unknown ? 0 : (segM / dtSec) * 3.6;
       const bearingDeg =
         segM > 0.5
           ? computeBearingDeg(prev.lat, prev.lon, pt.lat, pt.lon)

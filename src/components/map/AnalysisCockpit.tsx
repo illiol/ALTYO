@@ -72,11 +72,11 @@ export function AnalysisCockpit({ activities, maxHr, pois = [], views }: { activ
         <div className={card}>
           <div className="text-slate-300">{s.dateLabel}</div>
           <div className="font-display text-xl font-bold">{fr(s.totalDistanceKm, 1)} km</div>
-          <div className="text-slate-300">+{Math.round(s.totalElevationGainM)} m · {formatDuration(s.totalDurationSec)}</div>
+          <div className="text-slate-300">+{Math.round(s.totalElevationGainM)} m · {s.totalDurationSec ? formatDuration(s.totalDurationSec) : 'durée indisponible'}</div>
         </div>
         <div className={card}>
           <div className="text-slate-300">Charge d’entraînement</div>
-          <div className="font-display text-xl font-bold">{Math.round(s.trainingLoadScore)}</div>
+          <div className="font-display text-xl font-bold">{s.totalDurationSec ? Math.round(s.trainingLoadScore) : '—'}</div>
           <div className="text-slate-300">Récupération : indisponible</div>
         </div>
         <div className={card}>
@@ -103,7 +103,7 @@ export function AnalysisCockpit({ activities, maxHr, pois = [], views }: { activ
                 <li key={a.id}>
                   <button type="button" onClick={() => { const p = s.points[indexAtKm(s.points, a.startKm)]; map.current?.setCursor(p.lng, p.lat); map.current?.easeTo({ center: [p.lng, p.lat], zoom: 14.5, duration: 600 }); }} className="w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl border border-slate-700 px-3 text-left">
                     <span className="font-semibold text-slate-100">{a.name}</span>
-                    <span className="text-slate-300">+{a.elevationGainM} m · {formatDuration(a.durationSec)} · {formatPace(a.avgPaceSecPerKm)}/km · {a.avgVamMh ? `${a.avgVamMh} m/h` : 'VAM —'}</span>
+                    <span className="text-slate-300">+{a.elevationGainM} m · {a.durationSec ? `${formatDuration(a.durationSec)} · ${formatPace(a.avgPaceSecPerKm)}/km` : 'temps indisponible'} · {a.avgVamMh ? `${a.avgVamMh} m/h` : 'VAM —'}</span>
                   </button>
                 </li>
               ))}

@@ -1,4 +1,4 @@
-import { clearPending, loadPending, markPending, pendingCount } from './pendingQueue';
+import { clearPending, loadPending, markPending, pendingCount, restorePending } from './pendingQueue';
 import { supabase, isCloudConfigured } from '../lib/supabase';
 import {
   ActivityRecord,
@@ -142,6 +142,7 @@ export async function pushSessionsToCloud(profile: AthleteProfile, sessions: Pla
  */
 export async function flushPendingToCloud(profile: AthleteProfile, ws: { activities: ActivityRecord[]; sessions: PlannedSession[] }): Promise<number> {
   if (!canSyncCloud(profile) || !supabase) return pendingCount(profile.id);
+  await restorePending(profile.id);
   const p = loadPending(profile.id);
   const acts = ws.activities.filter((a) => p.activities.includes(a.id));
   const sess = ws.sessions.filter((s) => p.sessions.includes(s.id));

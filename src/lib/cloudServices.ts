@@ -31,6 +31,10 @@ export async function openStravaAuthorization(purpose: 'connect' | 'login' = 'co
   await Browser.open({ url });
 }
 
+/** Dit quelles séances n'ont pas pu être lues : elles ne reviendront pas à la prochaine synchro, il faut leur fichier. */
+export const unreadableText = (names?: string[]) =>
+  names?.length ? ` ${names.length > 1 ? `${names.length} séances illisibles non importées` : '1 séance illisible non importée'} (${names.slice(0, 3).map((n) => `« ${n} »`).join(', ')}${names.length > 3 ? '…' : ''}) : importe leur fichier depuis Moi › Montres & Apps.` : '';
+
 /** Bouton Garmin : seulement si l'APK est compilé avec VITE_GARMIN_ENABLED=1 (secrets GARMIN_* posés côté Supabase). */
 export const garminEnabled = import.meta.env.VITE_GARMIN_ENABLED === '1';
 export const garminConnectedKey = (userId: string) => `altyo_garmin_connected_${userId}`;
@@ -58,7 +62,9 @@ interface GarminSyncResponse { activities: StravaActivity[]; ids: string[]; more
 export async function syncGarminInbox(
   userId: string,
   importBatch: (acts: ActivityRecord[]) => { imported: number; duplicates: number }
-): Promise<{ imported: number; duplicates: number; stopped?: string }> {
+): Promise<{ imported: number; duplicates: number; stopped?: string; unreadable?: string[] }> {
+  const bad: string[] = [];
+  const done = (r: { stopped?: string } = {}) => ({ imported, duplicates, ...r, ...(bad.length ? { unreadable: bad } : {}) });
   let ack: string[] = [];
   let imported = 0;
   let duplicates = 0;
@@ -66,10 +72,10 @@ export async function syncGarminInbox(
     for (let round = 0; round < 20; round++) { // garde-fou : 200 séances max par synchro
       const r = await invoke<GarminSyncResponse>('garmin-sync', { ack });
       ack = [];
-      if (!r.ids.length) return { imported, duplicates };
+      if (!r.ids.length) return done();
       const acts: ActivityRecord[] = [];
       for (const a of r.activities) {
-        try { acts.push(garminToActivity(a, userId)); } catch { /* trace inexploitable : confirmée quand même, sinon elle bloquerait la file */ }
+        try { acts.push(garminToActivity(a, userId)); } catch { bad.push(a.name || 'Sans titre'); } // confirmée quand même, sinon elle bloquerait la file ; l'appli le dit
       }
       const res = acts.length ? importBatch(acts) : { imported: 0, duplicates: 0 };
       imported += res.imported;
@@ -77,12 +83,12 @@ export async function syncGarminInbox(
       ack = r.ids;
       if (!r.more) {
         await invoke('garmin-sync', { ack });
-        return { imported, duplicates };
+        return done();
       }
     }
-    return { imported, duplicates, stopped: 'Import partiel (200 séances) : relance la synchronisation pour continuer.' };
+    return done({ stopped: 'Import partiel (200 séances) : relance la synchronisation pour continuer.' });
   } catch (e: any) {
-    return { imported, duplicates, stopped: `${e?.message ?? e} — relance la synchronisation plus tard, elle reprendra là où elle s’est arrêtée.` };
+    return done({ stopped: `${e?.message ?? e} — relance la synchronisation plus tard, elle reprendra là où elle s’est arrêtée.` });
   }
 }
 
@@ -224,24 +230,26 @@ interface StravaSyncResponse {
 export async function fetchNewStravaActivities(
   userId: string,
   onProgress?: (n: number) => void
-): Promise<{ activities: ActivityRecord[]; stopped?: string }> {
+): Promise<{ activities: ActivityRecord[]; stopped?: string; unreadable?: string[] }> {
   const all: ActivityRecord[] = [];
+  const bad: string[] = [];
+  const done = (stopped?: string) => ({ activities: all, ...(stopped ? { stopped } : {}), ...(bad.length ? { unreadable: bad } : {}) });
   const RESUME = 'relance la synchronisation plus tard, elle reprendra là où elle s’est arrêtée.';
   try {
     for (let round = 0; round < 20; round++) { // garde-fou : 200 activités max par synchro
       const r = await invoke<StravaSyncResponse>('strava-sync');
       for (const a of r.activities) {
-        try { all.push(stravaToActivity(a, userId)); } catch { /* trace inexploitable : ignorée */ }
+        try { all.push(stravaToActivity(a, userId)); } catch { bad.push(a.name || 'Sans titre'); }
       }
       onProgress?.(all.length);
-      if (r.rateLimited) return { activities: all, stopped: `Limite de requêtes Strava atteinte (environ 15 min d’attente) : ${RESUME}` };
-      if (r.unavailable) return { activities: all, stopped: `Strava ne répond pas correctement : ${RESUME}` };
-      if (!r.more) return { activities: all };
-      if (r.processed === 0) return { activities: all, stopped: `Synchronisation bloquée : ${RESUME}` };
+      if (r.rateLimited) return done(`Limite de requêtes Strava atteinte (environ 15 min d’attente) : ${RESUME}`);
+      if (r.unavailable) return done(`Strava ne répond pas correctement : ${RESUME}`);
+      if (!r.more) return done();
+      if (r.processed === 0) return done(`Synchronisation bloquée : ${RESUME}`);
     }
-    return { activities: all, stopped: 'Import partiel (200 activités) : relance la synchronisation pour continuer.' };
+    return done('Import partiel (200 activités) : relance la synchronisation pour continuer.');
   } catch (e: any) {
-    return { activities: all, stopped: `${e?.message ?? e} — ${RESUME}` };
+    return done(`${e?.message ?? e} — ${RESUME}`);
   }
 }
 

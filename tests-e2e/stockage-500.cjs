@@ -46,7 +46,7 @@ const readStored = () => new Promise((resolve) => {
 
   // 1) 500 activités via la restauration de sauvegarde, puis rechargement
   // Profil : dans l'en-tête depuis la refonte
-  await p.getByRole('button', { name: /^Moi/ }).first().click(); await p.getByRole('button', { name: 'Objectifs & Backup', exact: true }).click();
+  await p.getByRole('button', { name: /^Moi/ }).first().click(); await p.getByRole('button', { name: 'Objectifs & Sauvegarde', exact: true }).click();
   const t0 = Date.now();
   await p.locator('input[type=file][accept=".json"]').setInputFiles(file); await p.waitForTimeout(6000);
   await p.reload(); await p.waitForTimeout(4000);

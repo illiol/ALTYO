@@ -23,7 +23,7 @@ vi.mock('../lib/supabase', () => ({
   }
 }));
 
-const { syncGarminInbox, garminToActivity } = await import('../lib/cloudServices');
+const { syncGarminInbox, garminToActivity, unreadableText } = await import('../lib/cloudServices');
 const { mergeActivities } = await import('../lib/dedup');
 
 const session = (i: number) => ({
@@ -48,6 +48,15 @@ describe('Séances Garmin reçues (webhook → synchro)', () => {
     server.calls = 0;
     server.failOnCall = 0;
     server.inbox = Array.from({ length: 25 }, (_, i) => ({ id: `s${i}`, payload: session(i) }));
+  });
+
+  it('trace illisible : confirmée pour ne pas bloquer la file, mais signalée par son nom', async () => {
+    server.inbox = [{ id: 's0', payload: session(0) }, { id: 'vide', payload: { ...session(1), name: 'Tapis', points: [] } }];
+    const r = await syncGarminInbox('u1', importBatch);
+    expect(r).toMatchObject({ imported: 1, unreadable: ['Tapis'] });
+    expect(server.inbox).toHaveLength(0);
+    expect(unreadableText(r.unreadable)).toContain('1 séance illisible non importée (« Tapis »)');
+    expect(unreadableText(undefined)).toBe('');
   });
 
   it('25 séances : 3 lots, tout est enregistré puis la boîte est vidée', async () => {

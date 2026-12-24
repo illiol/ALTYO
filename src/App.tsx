@@ -168,6 +168,7 @@ import {
   openGarminAuthorization,
   openStravaAuthorization,
   syncGarminInbox,
+  unreadableText,
   stravaClientId,
   stravaConnectedKey,
   explainProposalWithGemini,
@@ -675,14 +676,15 @@ export function App() {
     if (!profile) return;
     try {
       setStravaStatus('Import des activités Strava…');
-      const { activities: acts, stopped } = await fetchNewStravaActivities(profile.id, (n) =>
+      const { activities: acts, stopped, unreadable } = await fetchNewStravaActivities(profile.id, (n) =>
         setStravaStatus(`Import Strava : ${n} activité(s)…`)
       );
       // Un seul import groupé : les objectifs et recommandations sont calculés une fois sur l'ensemble
       const { imported, duplicates } = acts.length ? importActivitiesRef.current(acts) : { imported: 0, duplicates: 0 };
       const summary = `${imported} nouvelle(s) activité(s)` + (duplicates ? `, ${duplicates} déjà présente(s)` : '');
       if (stopped && /non connecté/i.test(stopped)) localStorage.removeItem(stravaConnectedKey(profile.id));
-      setStravaStatus(stopped ? `Import Strava interrompu après ${summary}. ${stopped}` : `Strava synchronisé : ${summary}`);
+      setStravaStatus((stopped ? `Import Strava interrompu après ${summary}. ${stopped}` : `Strava synchronisé : ${summary}.`) + unreadableText(unreadable));
+      if (unreadable) setImportBanner(`Strava :${unreadableText(unreadable)}`);
     } catch (e: any) {
       setStravaStatus(`Échec import Strava : ${e?.message ?? e}`);
     }
@@ -693,13 +695,14 @@ export function App() {
     if (!profile) return;
     try {
       setGarminStatus('Réception des séances Garmin…');
-      const { imported, duplicates, stopped } = await syncGarminInbox(profile.id, (acts) => importActivitiesRef.current(acts));
+      const { imported, duplicates, stopped, unreadable } = await syncGarminInbox(profile.id, (acts) => importActivitiesRef.current(acts));
       const summary = `${imported} nouvelle(s) séance(s)` + (duplicates ? `, ${duplicates} déjà présente(s)` : '');
       if (stopped && /non connecté/i.test(stopped)) {
         localStorage.removeItem(garminConnectedKey(profile.id));
         setGarminConnected(false);
       }
-      setGarminStatus(stopped ? `Réception Garmin interrompue après ${summary}. ${stopped}` : `Garmin synchronisé : ${summary}`);
+      setGarminStatus((stopped ? `Réception Garmin interrompue après ${summary}. ${stopped}` : `Garmin synchronisé : ${summary}.`) + unreadableText(unreadable));
+      if (unreadable) setImportBanner(`Garmin :${unreadableText(unreadable)}`);
     } catch (e: any) {
       setGarminStatus(`Échec de la réception Garmin : ${e?.message ?? e}`);
     }
@@ -1478,7 +1481,8 @@ export function App() {
             {currentTemplate() ? (
               <TemplateHero template={currentTemplate()!} date={new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
                 firstName={workspace.profile.fullName.split(' ')[0]} session={workspace.sessions.find((x) => x.date === todayStr && x.status === 'planned')}
-                weeks={weekHours(workspace.activities, workspace.sessions, todayStr)} onStart={startRecording} />
+                weeks={weekHours(workspace.activities, workspace.sessions, todayStr)} onStart={startRecording}
+                caution={['douleur', 'surcharge', 'reprise', 'denivele', 'prudence'].includes(weekWord.phrase.situation)} />
             ) : (
             <div>
               <p className="text-xs uppercase tracking-wider text-slate-400">
@@ -2699,7 +2703,7 @@ export function App() {
                 [
                   { id: 'athlete', label: 'Mon Profil' },
                   { id: 'montres', label: 'Montres & Apps' },
-                  { id: 'donnees', label: 'Objectifs & Backup' },
+                  { id: 'donnees', label: 'Objectifs & Sauvegarde' },
                   { id: 'reglages', label: 'Paramètres' }
                 ] as const
               ).map((sub) => (
@@ -2806,8 +2810,8 @@ export function App() {
                   <label className="space-y-1">
                     <span className="text-slate-400">Accueil : phrase du jour</span>
                     <select value={workspace.homeVersion ?? 'neutre'} onChange={(e) => { const v = e.target.value === 'coach' ? 'coach' : 'neutre'; setWorkspace((prev) => (prev ? { ...prev, homeVersion: v } : prev)); }} className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800">
-                      <option value="neutre">Version B : sobre</option>
-                      <option value="coach">Version C : ton de mon coach</option>
+                      <option value="neutre">Sobre</option>
+                      <option value="coach">Avec le ton de mon coach</option>
                     </select>
                   </label>
                   </div>

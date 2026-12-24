@@ -5,11 +5,17 @@
 // La file ne garde que des identifiants : au moment de rejouer, c'est la version actuelle de chaque élément qui part.
 // Testé par src/tests/pendingQueue.test.ts.
 
+import { idbDelete, idbGet, idbPut } from '../data/storage';
+
 export interface Pending { activities: string[]; sessions: string[]; obsoleteHashes: string[] }
 const EMPTY: Pending = { activities: [], sessions: [], obsoleteHashes: [] };
 const key = (userId: string) => `altyo.syncQueue.v1.${userId}`;
+// Stockage local plein (environ 5 Mo) : la file vit en mémoire, avec une copie en IndexedDB (bien plus grand) reprise au prochain rejeu
+const memory = new Map<string, Pending>();
 
 export function loadPending(userId: string): Pending {
+  const m = memory.get(userId);
+  if (m) return { ...m };
   try {
     const v = JSON.parse(localStorage.getItem(key(userId)) || 'null');
     return v ? { activities: v.activities ?? [], sessions: v.sessions ?? [], obsoleteHashes: v.obsoleteHashes ?? [] } : { ...EMPTY };
@@ -20,7 +26,19 @@ function save(userId: string, p: Pending) {
   try {
     if (!p.activities.length && !p.sessions.length && !p.obsoleteHashes.length) localStorage.removeItem(key(userId));
     else localStorage.setItem(key(userId), JSON.stringify(p));
-  } catch { /* stockage plein : la file reste en mémoire pour cette session seulement */ }
+    memory.delete(userId);
+  } catch {
+    memory.set(userId, p);
+    idbPut(key(userId), p).catch((e) => console.warn('File d’envoi gardée en mémoire seulement', e));
+  }
+}
+
+/** Reprend la copie de secours laissée par une session où le stockage local était plein. Un élément renvoyé en double est sans effet (upsert). */
+export async function restorePending(userId: string): Promise<void> {
+  const saved = await idbGet<Pending>(key(userId)).catch(() => undefined);
+  if (!saved) return;
+  await idbDelete(key(userId));
+  markPending(userId, saved);
 }
 
 export function markPending(userId: string, add: Partial<Pending>) {

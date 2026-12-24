@@ -16,6 +16,8 @@ vi.mock('../lib/supabase', () => ({
     })
   }
 }));
+const idb = vi.hoisted(() => new Map<string, unknown>());
+vi.mock('../data/storage', () => ({ idbGet: async (k: string) => idb.get(k), idbPut: async (k: string, v: unknown) => { idb.set(k, structuredClone(v)); }, idbDelete: async (k: string) => { idb.delete(k); } }));
 const { pushActivitiesToCloud, pushSessionsToCloud, flushPendingToCloud } = await import('../sync/cloudSync');
 const { loadPending, pendingCount } = await import('../sync/pendingQueue');
 
@@ -25,7 +27,7 @@ const sess = (id: string): any => ({ id, userId: profile.id, date: '2026-12-10',
 const S1 = 'aaaaaaaa-0000-4000-8000-000000000001';
 
 describe('File d’attente de synchronisation', () => {
-  beforeEach(() => { localStorage.clear(); net.down = false; net.sent = []; });
+  beforeEach(() => { localStorage.clear(); idb.clear(); net.down = false; net.sent = []; });
 
   it('envoi réussi : rien ne reste dans la file', async () => {
     await pushActivitiesToCloud(profile, [act('a')]);
@@ -42,6 +44,21 @@ describe('File d’attente de synchronisation', () => {
     const left = await flushPendingToCloud(profile, { activities: [act('a', 'titre corrigé')], sessions: [sess(S1)] });
     expect(left).toBe(0);
     expect(net.sent.flat()).toEqual(['altyo_activities:h-a', `altyo_sessions:${S1}`]);
+  });
+
+  it('stockage du téléphone plein : la file reste en mémoire, est copiée à part, et repart après un redémarrage', async () => {
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('QuotaExceededError'); });
+    net.down = true;
+    await pushActivitiesToCloud(profile, [act('a')]);
+    expect(pendingCount(profile.id)).toBe(1); // avant : 0, la sortie n'était plus jamais renvoyée
+    await vi.waitFor(() => expect(idb.size).toBe(1));
+    full.mockRestore();
+    net.down = false;
+    vi.resetModules(); // redémarrage : la mémoire est vide, seule la copie reste
+    const again = await import('../sync/cloudSync');
+    expect(await again.flushPendingToCloud(profile, { activities: [act('a')], sessions: [] })).toBe(0);
+    expect(net.sent.flat()).toEqual(['altyo_activities:h-a']);
+    expect(idb.size).toBe(0);
   });
 
   it('élément supprimé entre-temps : sort de la file sans rien envoyer', async () => {

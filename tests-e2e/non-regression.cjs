@@ -51,7 +51,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   });
   await check(4, 'Navigation 4 onglets + Coach et Profil (en-tête) + 12 sous-vues sans erreur JS', async () => {
     const before = jsErrors.length;
-    const tabs = { 'Plan': ['Agenda', 'Programme', 'Séances types'], 'Activités': ['Historique', 'Progrès', 'Statistiques'], 'Carte': [], 'Coach': ['Coach IA', 'Bien-être'], 'Profil': ['Mon Profil', 'Montres & Apps', 'Objectifs & Backup', 'Paramètres'], 'Accueil': [] };
+    const tabs = { 'Plan': ['Agenda', 'Programme', 'Séances types'], 'Activités': ['Historique', 'Progrès', 'Statistiques'], 'Carte': [], 'Coach': ['Coach IA', 'Bien-être'], 'Profil': ['Mon Profil', 'Montres & Apps', 'Objectifs & Sauvegarde', 'Paramètres'], 'Accueil': [] };
     for (const [t, subs] of Object.entries(tabs)) { await tab(t); await p.waitForTimeout(300); for (const s of subs) { await sub(s); await p.waitForTimeout(250); } }
     assert(jsErrors.length === before, 'erreurs JS : ' + jsErrors.slice(before).join(' | '));
   });
@@ -116,7 +116,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     await tab('Coach'); await sub('Bien-être'); await p.getByRole('button', { name: /Enregistrer mon état du jour/ }).click(); await p.waitForTimeout(300);
   });
   await check(15, 'Objectifs : créer un objectif', async () => {
-    await tab('Profil'); await sub('Objectifs & Backup');
+    await tab('Profil'); await sub('Objectifs & Sauvegarde');
     const title = p.locator('input[type=text]').first(); await title.fill('Objectif test NR');
     await p.getByRole('button', { name: /Créer l’objectif/ }).click(); await p.waitForTimeout(300);
     assert((await text()).includes('Objectif test NR'), 'objectif non affiché');
@@ -255,7 +255,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   });
   await check('16b', 'Sauvegarde JSON (restauration)', async () => {
     assert(backupPath, 'pas de sauvegarde exportée');
-    await tab('Profil'); await sub('Objectifs & Backup');
+    await tab('Profil'); await sub('Objectifs & Sauvegarde');
     await p.locator('input[type=file][accept=".json"]').setInputFiles(backupPath); await p.waitForTimeout(600);
     assert((await text()).includes('Sauvegarde JSON restaurée'), 'message de restauration absent');
     await tab('Activités'); await sub('Historique'); await p.waitForTimeout(300);

@@ -50,10 +50,12 @@ interface Props {
   session?: { title: string; targetDurationMin: number; intensityZone: string };
   weeks: { start: string; hours: number }[];
   onStart: () => void;
+  /** Le conseil du jour est de lever le pied : le bouton ne pousse plus à faire la séance prévue. */
+  caution: boolean;
 }
 
 /** Tête de l'accueil dans les templates : la date, la séance du jour, et l'image du template. */
-export function TemplateHero({ template, date, firstName, session, weeks, onStart }: Props) {
+export function TemplateHero({ template, date, firstName, session, weeks, onStart, caution }: Props) {
   const full = template === 'sentier' || template === 'crepuscule' || template === 'courbes';
   return (
     <section aria-label="Aujourd’hui" className={`relative -mx-4 -mt-5 px-5 pt-5 pb-6 overflow-hidden sm:mx-0 sm:mt-0 sm:rounded-3xl flex flex-col ${full ? 'min-h-[400px]' : ''}`}
@@ -65,12 +67,12 @@ export function TemplateHero({ template, date, firstName, session, weeks, onStar
       <div className="relative">
         <p className="text-sm font-medium first-letter:capitalize" style={{ color: template === 'courbes' ? '#0E2119' : undefined }}>{date}</p>
         <h1 className="mt-1 text-4xl leading-none font-bold text-balance">{session ? session.title : `Bonjour ${firstName}`}</h1>
-        {session && <p className="mt-2 text-base font-medium">{session.targetDurationMin} min, zone {session.intensityZone.slice(1)}</p>}
+        {session && <p className="mt-2 text-base font-medium">{session.targetDurationMin} min, zone {session.intensityZone.slice(1)}{caution ? ', à adapter' : ''}</p>}
       </div>
       {template === 'maquette' && <Relief />}
       {template === 'crete' && <Ridge weeks={weeks} />}
       <button type="button" onClick={onStart} className={`relative self-start min-h-[52px] px-6 rounded-full bg-sky-500 text-slate-950 text-base font-bold ${full ? 'mt-auto' : 'mt-5'}`}>
-        {session ? 'Démarrer la séance' : 'Enregistrer une sortie'}
+        {session && !caution ? 'Démarrer la séance' : 'Enregistrer une sortie'}
       </button>
     </section>
   );

@@ -1,16 +1,12 @@
 import { pluriel } from './lib/pluriel';
-import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Bot,
-  Check,
-  CheckCircle2,
   ChevronRight,
   Cloud,
   CloudOff,
   Download,
   Play,
   Plus,
-  Sparkles,
   Upload,
   Search,
   User,
@@ -34,7 +30,6 @@ import { parseActivityUpload } from './lib/fitParser';
 import {
   applyProposalToSession,
   computeTrainingMetrics,
-  hrZoneSeconds,
   generateAdaptiveRecommendation,
   generateSessionLibrary
 } from './domain/coachingEngine';
@@ -42,41 +37,33 @@ import { formHistory, hrMax, hrRefOf, mergeReadings, readinessOf, type PhysioRea
 import { ReadinessCard } from './components/ReadinessCard';
 import { FormeEnClair } from './components/FormeEnClair';
 import { WeekStrip } from './components/WeekStrip';
-import { daysUntil, ObjectiveCard } from './components/ObjectiveCard';
 import { SegmentedTabs } from './components/SegmentedTabs';
-import { SportIconBadge } from './components/SportIconBadge';
-import { formatDuration, activityTitle, fullDate, kmText } from './lib/journal';
-import { ZONE_COLOR } from './domain/planCalendar';
 import { SettingsPanel } from './components/SettingsPanel';
 import { analysisState, factsHash } from './lib/analysisStore';
 import { buildSessionFacts } from './lib/sessionAnalysis';
-import { AutoAnalysis, LastAnalysisButton, type AnalysisContext } from './components/SessionAnalysisPanel';
+import { AutoAnalysis, type AnalysisContext } from './components/SessionAnalysisPanel';
 import pictogramme from './assets/brand/pictogramme.png';
 import motAltyo from './assets/brand/mot-altyo.png';
-import { PlanForecast } from './components/FormeCharts';
 import { GearAlerts } from './components/GearPanel';
 import type { GuideRoute } from './lib/guide';
 import { homePhrase, sessionAdvice, type HomeVersion } from './domain/homeSummary';
 import { needsRef } from './lib/performance';
-import { ActivityList, TrackThumb } from './components/ActivityJournal';
-import { PlanCalendar } from './components/PlanCalendar';
+import { ActivityList } from './components/ActivityJournal';
 import { PlanPreview } from './components/PlanPreview';
-import { PlanRecalibrate } from './components/PlanRecalibrate';
 import { QuickWellness } from './components/QuickWellness';
 import { ConditionsCard } from './components/ConditionsCard';
 import { GlobalSearch } from './components/GlobalSearch';
 import { lastPosition } from './lib/lastPosition';
 import { haptic } from './lib/haptic';
-import { localDay, rollingWeeks, trendPct } from './domain/weeklySummary';
+import { localDay } from './domain/weeklySummary';
 import { SessionDetail } from './components/SessionDetail';
-import { ValidateSession, type SessionFelt } from './components/ValidateSession';
-import { AdviceCard } from './components/AdviceCard';
+import { type SessionFelt } from './components/ValidateSession';
 import { adviceFacts, dailyAdvice } from './domain/coachAdvice';
 import { feedbackProposal } from './domain/feedbackAdjust';
 import { activitiesToCsv, planToIcs } from './lib/exportFiles';
 import { downloadBlob } from './lib/exportMedia';
 import { BodyProfileScreen } from './components/BodyProfileScreen';
-import { fmtDateFr, phaseLabel, splitAgenda } from './lib/agenda';
+import { splitAgenda } from './lib/agenda';
 import { ReminderPanel } from './components/ReminderPanel';
 import { backupText, backupStatus, markBackup, readBackupState, type BackupState } from './lib/backupReminder';
 import { readReminder, saveReminder, syncReminders, type ReminderSettings, type ReminderStatus } from './lib/dailyReminder';
@@ -102,6 +89,14 @@ import { AthletePanel } from './features/moi/AthletePanel';
 import { CoachPanel } from './features/coach/CoachPanel';
 import { ActivitySheet } from './features/journal/ActivitySheet';
 import { StatsPanel } from './features/journal/StatsPanel';
+import { WeekCard } from './features/aujourdhui/WeekCard';
+import { NextSessionCard } from './features/aujourdhui/NextSessionCard';
+import { DayAdvice } from './features/aujourdhui/DayAdvice';
+import { PendingAdvice } from './features/aujourdhui/PendingAdvice';
+import { LastActivityCard } from './features/aujourdhui/LastActivityCard';
+import { ActiveGoalsCard } from './features/aujourdhui/ActiveGoalsCard';
+import { AgendaPanel } from './features/plan/AgendaPanel';
+import { MapScreen, type CartesMode } from './features/carte/MapScreen';
 import { ProgramForm, useProgramForm } from './features/plan/ProgramForm';
 import { SessionLibrary } from './features/plan/SessionLibrary';
 import { WellnessForm, useWellnessForm } from './features/coach/WellnessForm';
@@ -115,12 +110,6 @@ import { BottomNav } from './components/BottomNav';
 import { TemplateHero } from './components/TemplateHero';
 import { currentTemplate } from './lib/theme';
 import { weekHours } from './domain/weekRidge';
-// Chargées à la demande : MapLibre et les vues cartographiques ne pèsent pas sur l'ouverture de l'appli
-const HistoryMapView = lazy(() => import('./components/HistoryMapView').then((m) => ({ default: m.HistoryMapView })));
-const NavigationView = lazy(() => import('./components/NavigationView').then((m) => ({ default: m.NavigationView })));
-const Map2D3DView = lazy(() => import('./components/Map2D3DView').then((m) => ({ default: m.Map2D3DView })));
-const ClayExploreView = lazy(() => import('./components/map/ClayExploreView').then((m) => ({ default: m.ClayExploreView })));
-const AnalysisCockpit = lazy(() => import('./components/map/AnalysisCockpit').then((m) => ({ default: m.AnalysisCockpit })));
 import { WearableConnectionsPanel } from './components/WearableConnectionsPanel';
 import { ProgressPanel } from './components/ProgressPanel';
 import { getSecret } from './sync/secureStore';
@@ -155,8 +144,6 @@ import {
   isHealthConnectPlatform
 } from './lib/healthConnect';
 
-/** Plage du curseur « distance par semaine » selon le sport (km). */
-
 interface UserWorkspace {
   profile: AthleteProfile;
   activities: ActivityRecord[];
@@ -172,26 +159,8 @@ interface UserWorkspace {
   homeVersion?: HomeVersion; // phrase d'accueil : 'neutre' (B) ou 'coach' (C), local, inclus dans la sauvegarde JSON
 }
 
-/** Profil de dénivelé simplifié (80 points max) pour la carte « Dernière activité » ; null sans trace. */
-function elevationSparkline(points: { ele: number }[]): { line: string; area: string } | null {
-  if (points.length < 2) return null;
-  const step = Math.max(1, Math.ceil(points.length / 80));
-  const eles = points.filter((_, i) => i % step === 0).map((p) => p.ele);
-  const min = Math.min(...eles);
-  const range = Math.max(1, Math.max(...eles) - min);
-  const xy = eles.map((e, i) => `${((i / (eles.length - 1)) * 320).toFixed(1)} ${(50 - ((e - min) / range) * 44).toFixed(1)}`);
-  const line = `M${xy.join(' L')}`;
-  return { line, area: `${line} L320 54 L0 54 Z` };
-}
 const AUTO_SYNC_EVERY_MS = 5 * 60_000;
 /** Squelette pendant le chargement du module carte (chargé à la demande) */
-type CartesMode = 'replay' | 'chaleur' | 'temps' | 'navigation' | 'maquette' | 'analyse';
-const MAP_GROUPS: { id: string; label: string; modes: [CartesMode, string][] }[] = [
-  { id: 'parcours', label: 'Parcours', modes: [['navigation', 'Guider'], ['maquette', 'Maquette 3D']] },
-  { id: 'sortie', label: 'Sortie', modes: [['analyse', 'Bilan'], ['replay', 'Replay 3D']] },
-  { id: 'historique', label: 'Mes traces', modes: [['chaleur', 'Chaleur'], ['temps', 'Temps']] }
-];
-const MAP_SKELETON = <div role="status" aria-label="Chargement de la carte" className="h-[60vh] rounded-2xl bg-slate-800/60 animate-pulse" />;
 
 function createEmptyWorkspace(profile: AthleteProfile): UserWorkspace {
   return {
@@ -469,7 +438,6 @@ export function App() {
 
   // Mot du coach Gemini : demandé par le sportif (jamais automatique), gardé pour la journée tant que le conseil des règles ne change pas
   // Conseil du jour « Pas aujourd'hui » : masqué jusqu'au lendemain (date + type de conseil)
-  const [adviceSkip, setAdviceSkip] = useState<string>(() => { try { return localStorage.getItem('altyo.adviceSkip') ?? ''; } catch { return ''; } });
   const COACH_DAY_KEY = 'altyo.coachDay.v1';
   const [coachDay, setCoachDay] = useState<{ date: string; rule: string; text?: string; error?: string; loading?: boolean } | null>(() => {
     try { return JSON.parse(localStorage.getItem(COACH_DAY_KEY) || 'null'); } catch { return null; }
@@ -830,6 +798,13 @@ export function App() {
     setTimeout(() => setImportBanner(''), 4000);
   };
 
+  const handleAddAdvised = (session: PlannedSession) => {
+    if (!workspace) return;
+    haptic();
+    setWorkspace((prev) => (prev ? { ...prev, sessions: [...prev.sessions, session].sort((a, b) => a.date.localeCompare(b.date)) } : prev));
+    if (canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, [session]);
+  };
+
   const handleSaveProfile = () => {
     if (!workspace) return;
     if (canSyncCloud(workspace.profile)) {
@@ -1080,31 +1055,22 @@ export function App() {
     );
   }
 
+  // Raccourcis partagés par les écrans
+  const openCoach = () => { setActiveTab('forme'); setFormeSubView('coach'); };
+  const openPlan = (view: typeof planSubView) => { setActiveTab('plan'); setPlanSubView(view); };
+  const openActivity = (id: string) => { setSelectedActivityId(id); setFicheOpen(true); setActiveTab('activites'); setActivitesSubView('historique'); };
+  const openReplay = (id: string) => { setReplayActivityId(id); setCartesMode('replay'); setActiveTab('carte'); };
+
   const pendingRecs = workspace.recommendations.filter((r) => r.status === 'pending');
   const startRecording = () => { haptic(); setActiveTab('activites'); setFicheOpen(false); setActivitesSubView('gps'); };
   const todayStr = localDay(); // date locale : en UTC, la journée changeait à 1 h du matin en hiver
-  const agenda = splitAgenda(workspace.sessions, todayStr);
   // la plus proche dans le temps (la liste n'est pas triée à la source)
   const nextSession =
-    agenda.upcoming.find((s) => s.status === 'planned') ||
+    splitAgenda(workspace.sessions, todayStr).upcoming.find((s) => s.status === 'planned') ||
     workspace.sessions.find((s) => s.status === 'planned') ||
     null;
   const selectedActivity =
     workspace.activities.find((a) => a.id === selectedActivityId) || workspace.activities[0] || null;
-
-  // Accueil : profil de dénivelé et zones de FC de la dernière activité
-  const lastAct = workspace.activities[0];
-  const lastElevation = lastAct ? elevationSparkline(lastAct.points) : null;
-  const lastZoneSec = lastAct ? hrZoneSeconds(lastAct, hrRefOf(workspace.profile, workspace.activities)) : null;
-  const lastZoneTotal = lastZoneSec ? Object.values(lastZoneSec).reduce((a, b) => a + b, 0) : 0;
-  const lastZones = lastZoneSec && lastZoneTotal
-    ? (['Z1', 'Z2', 'Z3', 'Z4', 'Z5'] as const).map((zone) => ({
-        zone,
-        min: Math.round(lastZoneSec[zone] / 60),
-        pct: (lastZoneSec[zone] / lastZoneTotal) * 100,
-        color: ZONE_COLOR[zone]
-      }))
-    : null;
 
   const { due: backupDue, daysSince: backupDays } = backupStatus(backupState, workspace.activities.length > 0);
   const refs = { vmaKmh: workspace.profile.vmaKmh, ftpWatts: workspace.profile.ftpWatts, thresholdPaceSecKm: workspace.profile.thresholdPaceSecKm };
@@ -1121,17 +1087,6 @@ export function App() {
     return <SessionDetail session={s} refs={{ ...refs, maxHr: workspace.profile.maxHr }} refLink={refLink} />;
   };
 
-  const mapGroup = MAP_GROUPS.find((g) => g.modes.some((m) => m[0] === cartesMode)) ?? MAP_GROUPS[2];
-  // Sous la carte, pour lui laisser la hauteur : la vue (guider, maquette…) et le « + »
-  const mapViews = (
-    <div className="flex gap-2 items-center">
-      <SegmentedTabs className="flex-1" label={mapGroup.label} value={cartesMode} onChange={setCartesMode} tabs={mapGroup.modes.map(([id, label]) => ({ id, label }))} />
-      <button type="button" onClick={() => setShowQuickAdd(true)} aria-haspopup="dialog" aria-label="Ajouter : enregistrer une sortie, importer un fichier ou ajouter une séance"
-        className="w-12 h-12 shrink-0 rounded-full border border-slate-600 bg-slate-900 text-slate-100 flex items-center justify-center">
-        <Plus className="w-5 h-5" aria-hidden="true" />
-      </button>
-    </div>
-  );
   const dayAdvice = dailyAdvice(adviceFacts({ today: todayStr, activities: workspace.activities, sessions: workspace.sessions, load: metrics, readiness }), todayStr);
   const weekWord = (() => {
     const target = workspace.profile.weeklyHoursTarget || 0;
@@ -1145,53 +1100,6 @@ export function App() {
     const rule = advice ? `${phrase.text} ${advice}` : phrase.text;
     return { target, version, phrase, pct, advice, rule, fromGemini: coachDay && coachDay.date === todayStr && coachDay.rule === rule ? coachDay : null };
   })();
-
-  const renderPlanned = (s: PlannedSession) => (
-        <div
-          key={s.id}
-          className="rounded-2xl bg-slate-900 border border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-        >
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-semibold text-emerald-400">{fmtDateFr(s.date)}{s.startTime ? ` à ${s.startTime}` : ''}</span>
-              <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300">
-                {getSportById(s.sport).label}
-              </span>
-              <span className="px-2 py-0.5 rounded bg-slate-800 text-amber-300">
-                {s.intensityZone}
-              </span>
-              <span className="text-slate-500">{phaseLabel(s.phase)}</span>
-            </div>
-            <h3 className="font-semibold text-sm">{s.title}</h3>
-            {sessionDetail(s)}
-            {s.exercises && s.exercises.length > 0 && (
-              <details className="pt-1">
-                <summary className="cursor-pointer text-xs text-emerald-300 min-h-[44px] flex items-center">Exercices ({s.exercises.length})</summary>
-                <ul className="text-xs text-slate-300 list-disc pl-4 space-y-0.5">{s.exercises.map((ex, i) => <li key={i}>{ex}</li>)}</ul>
-              </details>
-            )}
-          </div>
-
-          <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-            <div className="text-right text-xs">
-              <div className="font-semibold">{s.targetDurationMin} min</div>
-              <div className="text-slate-500">Charge {s.targetLoad}</div>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleToggleSessionStatus(s.id)}
-              className={`px-3.5 py-2 min-h-[44px] rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
-                s.status === 'completed'
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                  : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
-              }`}
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              {s.status === 'completed' ? 'Fait' : 'Valider'}
-            </button>
-          </div>
-        </div>
-  );
 
   const analysisCtx: AnalysisContext = {
     activities: workspace.activities,
@@ -1330,138 +1238,21 @@ export function App() {
             </div>
             )}
 
-            {/* Votre semaine : phrase selon la charge (version B neutre ou C ton du coach, au choix dans Profil) */}
-            {(() => {
-              const { target, version, phrase, pct, advice, fromGemini } = weekWord;
-              return (
-                <section aria-label="Ta semaine" className="rounded-3xl bg-slate-900 border border-slate-800 p-4 space-y-3">
-                  <p className="text-xs uppercase tracking-wider text-slate-400">{version === 'coach' ? 'Ton coach te dit' : 'Ta semaine'}</p>
-                  {fromGemini?.text ? (
-                    <p className="text-lg font-semibold leading-snug">{fromGemini.text}<span className="block mt-1 text-xs font-normal text-slate-500">Reformulé par le coach Gemini à partir des règles d’ALTYO</span></p>
-                  ) : (
-                    <>
-                      <p className="text-lg font-semibold leading-snug">{phrase.text}</p>
-                      {advice && <p className="text-sm text-sky-200 leading-snug">{advice}</p>}
-                    </>
-                  )}
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-xs text-slate-400">
-                      <span>7 derniers jours</span>
-                      <span>{metrics.weeklyHours.toLocaleString('fr-FR')} h{target > 0 ? ` sur ${target.toLocaleString('fr-FR')} h visées` : ''}</span>
-                    </div>
-                    {target > 0 && (
-                      <div className="h-2 rounded-full bg-slate-800 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Objectif d’heures de la semaine">
-                        <div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} />
-                      </div>
-                    )}
-                  </div>
-                  {(() => {
-                    // Période, tendance et objectif de chaque indicateur (7 derniers jours comparés aux 7 d'avant)
-                    const { cur, prev } = rollingWeeks(workspace.activities, todayStr);
-                    const stats: [string, string, number, number][] = [
-                      ['Séances', String(cur.sessions), cur.sessions, prev.sessions],
-                      ['Distance', `${(Math.round(cur.km * 10) / 10).toLocaleString('fr-FR')} km`, cur.km, prev.km],
-                      ['Dénivelé +', `${Math.round(cur.gainM).toLocaleString('fr-FR')} m`, cur.gainM, prev.gainM]
-                    ];
-                    const noBase = stats.every(([, , , pr]) => trendPct(1, pr) == null);
-                    return (
-                      <>
-                      <dl className="grid grid-cols-3 gap-2 text-xs">
-                        {stats.map(([label, value, c, pr]) => {
-                          const t = trendPct(c, pr);
-                          return (
-                            <div key={label}>
-                              <dt className="text-slate-400">{label}</dt>
-                              <dd className="text-xl font-bold tabular-nums">{value}</dd>
-                              {!noBase && <dd className={`tabular-nums ${t == null || t === 0 ? 'text-slate-400' : t > 0 ? 'text-altyo-ok' : 'text-amber-300'}`}>
-                                {t == null ? 'pas de semaine avant' : `${t > 0 ? '▲' : t < 0 ? '▼' : '='} ${Math.abs(t)} %`}
-                                <span className="sr-only"> par rapport aux 7 jours précédents</span>
-                              </dd>}
-                            </div>
-                          );
-                        })}
-                      </dl>
-                      <button type="button" onClick={() => { setActiveTab('forme'); setFormeSubView('coach'); }}
-                        className="min-h-[44px] px-4 rounded-full border border-slate-600 text-sm font-semibold text-slate-200 hover:bg-slate-800 inline-flex items-center gap-2">
-                        <Bot className="w-4 h-4 text-sky-400" aria-hidden="true" /> Demander au coach Gemini
-                        {pendingRecs.length > 0 && <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs">{pendingRecs.length} à valider</span>}
-                      </button>
-                      <p className="text-sm text-slate-500">{noBase ? 'Tendances : visibles dès que la semaine précédente compte une sortie.' : 'Tendances : comparées aux 7 jours précédents.'}</p>
-                      </>
-                    );
-                  })()}
-                </section>
-              );
-            })()}
+            <WeekCard word={weekWord} hours={metrics.weeklyHours} activities={workspace.activities} today={todayStr} pending={pendingRecs.length} onCoach={openCoach} />
 
-            {/* Ma prochaine séance : un seul bouton plein, « Créer mon programme » tant qu'il n'y a pas de programme, « Valider » ensuite */}
-            {(() => {
-              const program = workspace.programs[0];
-              const left = program?.goalDate ? daysUntil(program.goalDate, todayStr) : null;
-              const create = (
-                <button type="button" onClick={() => { setActiveTab('plan'); setPlanSubView('generateur'); }}
-                  className="min-h-[48px] px-5 rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4" aria-hidden="true" /> Créer mon programme
-                </button>
-              );
-              return (
-                <section aria-label="Ma prochaine séance" className="rounded-3xl bg-slate-900 border border-slate-800 p-4 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs uppercase tracking-wider text-slate-400">Ma prochaine séance</p>
-                    {left != null && left >= 0 && <span className="px-2.5 py-0.5 rounded-full bg-sky-500/[0.14] border border-sky-500 text-sky-400 text-xs font-semibold" aria-label={`Objectif dans ${left} jours`}>{left > 0 ? `J-${left}` : 'Jour J'}</span>}
-                  </div>
-                  {nextSession ? (
-                    <>
-                      <div>
-                        <h2 className="text-xl font-bold leading-tight">{nextSession.title}</h2>
-                        <p className="text-sm text-slate-400 mt-1">{nextSession.date === todayStr ? 'Aujourd’hui' : fmtDateFr(nextSession.date)} · {getSportById(nextSession.sport).label} · {nextSession.targetDurationMin} min · {nextSession.intensityZone}</p>
-                      </div>
-                      {sessionDetail(nextSession)}
-                    </>
-                  ) : (
-                    <>
-                      <h2 className="text-xl font-bold leading-tight">Aucune séance prévue</h2>
-                      <p className="text-sm text-slate-300">Crée un plan à ton niveau, ou importe une sortie GPS pour démarrer.</p>
-                    </>
-                  )}
-                  <div className="flex flex-wrap gap-2">
-                    {nextSession && <ValidateSession done={false} secondary={!program || !!currentTemplate()} onValidate={(fb, felt) => handleToggleSessionStatus(nextSession.id, fb, felt)} />}
-                    {!program && create}
-                    {!nextSession && needsRef(workspace.profile.primarySport) === 'vma' && !refs.vmaKmh && !refs.thresholdPaceSecKm && refPill('VMA')}
-                    {nextSession && <button type="button" onClick={() => { setActiveTab('plan'); setPlanSubView('calendrier'); }} className="min-h-[44px] px-4 rounded-xl border border-slate-600 hover:bg-slate-800 text-slate-200 text-sm font-semibold">Voir l’agenda</button>}
-                  </div>
-                </section>
-              );
-            })()}
+            <NextSessionCard
+              session={nextSession}
+              program={workspace.programs[0]}
+              today={todayStr}
+              detail={sessionDetail}
+              missingRef={needsRef(workspace.profile.primarySport) === 'vma' && !refs.vmaKmh && !refs.thresholdPaceSecKm && refPill('VMA')}
+              onValidate={handleToggleSessionStatus}
+              onAgenda={() => openPlan('calendrier')}
+              onCreate={() => openPlan('generateur')}
+            />
 
             {/* Conseil du jour (lot 3) : règles seules, hors ligne, jamais envoyé à l'IA (il peut citer une douleur) */}
-            {(() => {
-              const advice = dayAdvice;
-              const skipKey = `${todayStr}|${advice.kind}`;
-              if (adviceSkip === skipKey) {
-                return (
-                  <p className="text-sm text-slate-400">Conseil du jour masqué. <button type="button" onClick={() => { setAdviceSkip(''); try { localStorage.removeItem('altyo.adviceSkip'); } catch { /* */ } }} className="min-h-[44px] underline underline-offset-2 text-slate-200">Le réafficher</button></p>
-                );
-              }
-              const s = advice.session;
-              const planned = !!s && workspace.sessions.some((x) => x.date === todayStr && x.title === s.title);
-              return (
-                <AdviceCard advice={advice} planned={planned}
-                  onSkip={() => { setAdviceSkip(skipKey); try { localStorage.setItem('altyo.adviceSkip', skipKey); } catch { /* */ } }}
-                  onAdd={() => {
-                    if (!s) return;
-                    const created: PlannedSession = {
-                      id: crypto.randomUUID(), userId: workspace.profile.id, date: todayStr, sport: workspace.profile.primarySport, title: s.title,
-                      sessionType: s.sessionType, phase: s.zone === 'Z1' ? 'recuperation' : 'developpement', targetDurationMin: s.durationMin,
-                      intensityZone: s.zone, targetLoad: Math.round(s.durationMin * (s.zone === 'Z1' ? 0.6 : 0.85)),
-                      description: `Proposée par le conseil du jour : ${advice.conseil}`, status: 'planned'
-                    };
-                    haptic();
-                    setWorkspace((prev) => (prev ? { ...prev, sessions: [...prev.sessions, created].sort((a, b) => a.date.localeCompare(b.date)) } : prev));
-                    if (canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, [created]);
-                  }} />
-              );
-            })()}
+            <DayAdvice advice={dayAdvice} today={todayStr} sessions={workspace.sessions} userId={workspace.profile.id} sport={workspace.profile.primarySport} onAdd={handleAddAdvised} />
 
             {/* Conditions du jour : dernière position connue, sinon départ de la dernière sortie avec trace */}
             {(() => {
@@ -1470,7 +1261,7 @@ export function App() {
               return <ConditionsCard position={last ?? (withTrack ? { lat: withTrack.points[0].lat, lon: withTrack.points[0].lon } : null)} />;
             })()}
 
-            <WeekStrip sessions={workspace.sessions} activities={workspace.activities} onOpen={() => { setActiveTab('plan'); setPlanSubView('calendrier'); }} />
+            <WeekStrip sessions={workspace.sessions} activities={workspace.activities} onOpen={() => openPlan('calendrier')} />
 
             {/* Journal du jour en trois touches : disparaît dès qu'une saisie existe pour aujourd'hui */}
             {!workspace.wellness.some((w) => w.date === todayStr) && (
@@ -1489,163 +1280,20 @@ export function App() {
               <div className="px-1 pb-1"><FormeEnClair metrics={metrics} /></div>
             </details>
 
-            {/* Alerte Coach IA si recommandation en attente */}
-            {pendingRecs.length > 0 && (
-              <div className="rounded-2xl bg-slate-900 border border-amber-500/40 p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-amber-300 font-semibold text-sm">
-                    <Bot className="w-4 h-4" />
-                    <span>Proposition d’ajustement du Coach ({workspace.profile.coachStyle})</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveTab('forme');
-                      setFormeSubView('coach');
-                    }}
-                    className="text-xs text-slate-400 hover:text-white flex items-center gap-0.5"
-                  >
-                    Tout voir <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-                <p className="text-sm text-slate-200 leading-relaxed">{pendingRecs[0].summary}</p>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleApplyRecommendation(pendingRecs[0], true)}
-                    className="px-3.5 py-2 rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 text-xs font-semibold flex items-center gap-1"
-                  >
-                    <Check className="w-3.5 h-3.5" /> Appliquer ({pendingRecs[0].proposedAction.label})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleApplyRecommendation(pendingRecs[0], false)}
-                    className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs"
-                  >
-                    Ignorer
-                  </button>
-                </div>
-              </div>
-            )}
+            {pendingRecs[0] && <PendingAdvice rec={pendingRecs[0]} coachStyle={workspace.profile.coachStyle} onOpen={openCoach} onDecide={handleApplyRecommendation} />}
 
             {/* Dernière activité GPS + Objectifs actifs */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold">Dernière activité</h3>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveTab('activites');
-                      setFicheOpen(false);
-                      setActivitesSubView('historique');
-                    }}
-                    className="px-2 -mr-2 min-w-[48px] text-xs text-sky-400 hover:underline"
-                  >
-                    Historique complet
-                  </button>
-                </div>
-                {workspace.activities[0] ? (
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-sm">{activityTitle(workspace.activities[0])}</span>
-                      <span className="text-xs text-slate-400 whitespace-nowrap">{fullDate(workspace.activities[0].date)}</span>
-                    </div>
-                    {lastElevation && (
-                      <svg width="100%" height="54" viewBox="0 0 320 54" preserveAspectRatio="none" aria-hidden="true">
-                        <path d={lastElevation.area} fill="rgb(var(--sky-500) / 0.14)" />
-                        <path d={lastElevation.line} fill="none" stroke="rgb(var(--sky-500))" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-                      </svg>
-                    )}
-                    <div className="grid grid-cols-4 gap-2 text-xs text-slate-400">
-                      <span><strong className="block font-display text-base text-slate-100">{kmText(workspace.activities[0].distanceKm) ?? '—'}</strong>distance</span>
-                      <span><strong className="block font-display text-base text-slate-100">+{Math.round(workspace.activities[0].elevationGainM || 0).toLocaleString('fr-FR')} m</strong>D+</span>
-                      <span><strong className="block font-display text-base text-slate-100">{formatDuration(workspace.activities[0].durationSec)}</strong>durée</span>
-                      <span><strong className="block font-display text-base text-slate-100">{workspace.activities[0].trainingLoad}</strong>Charge</span>
-                    </div>
-                    {lastZones && (
-                      <div className="space-y-1">
-                        <div
-                          className="flex h-2 rounded-full overflow-hidden bg-slate-800"
-                          role="img"
-                          aria-label={`Temps par zone de FC : ${lastZones.map((z) => `${z.zone} ${z.min} min`).join(', ')}`}
-                        >
-                          {lastZones.map((z) => (
-                            <span key={z.zone} style={{ width: `${z.pct}%`, background: z.color }} />
-                          ))}
-                        </div>
-                        <p className="text-sm text-slate-400">
-                          {workspace.activities[0].avgHr ? `FC moy ${workspace.activities[0].avgHr} bpm · ` : ''}
-                          {lastZones.filter((z) => z.min > 0).map((z) => `${z.zone} ${z.min} min`).join(' · ')}
-                        </p>
-                      </div>
-                    )}
-                    <LastAnalysisButton
-                      activity={workspace.activities[0]}
-                      ctx={analysisCtx}
-                      onOpen={() => { setSelectedActivityId(workspace.activities[0].id); setFicheOpen(true); setActiveTab('activites'); setActivitesSubView('historique'); }}
-                    />
-                    {workspace.activities[0].points.length >= 2 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setReplayActivityId(workspace.activities[0].id);
-                          setActiveTab('carte');
-                          setCartesMode('replay');
-                        }}
-                        className="mt-1 w-full min-h-[48px] rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 text-sm font-semibold flex items-center justify-center gap-2"
-                      >
-                        <Play className="w-5 h-5" /> Lancer le Replay 3D
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    <p className="text-sm text-slate-400">Aucune activité pour l’instant : importe ta première sortie, ou enregistre-la avec le bouton rouge.</p>
-                    <button type="button" onClick={() => fileInputRef.current?.click()} className="min-h-[44px] px-4 rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold text-sm inline-flex items-center gap-1.5">
-                      <Upload className="w-4 h-4" aria-hidden="true" /> Importer une sortie (GPX, TCX, FIT)
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold">Objectifs actifs</h3>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveTab('profil');
-                      setProfilSubView('donnees');
-                    }}
-                    className="px-2 -mr-2 min-w-[48px] text-xs text-sky-400 hover:underline"
-                  >
-                    Gérer
-                  </button>
-                </div>
-                {workspace.goals.length === 0 ? (
-                  <p className="text-sm text-slate-500">Aucun objectif défini pour le moment.</p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {workspace.goals.slice(0, 3).map((g) => {
-                      const pct = Math.min(100, Math.round((g.currentValue / Math.max(1, g.targetValue)) * 100));
-                      return (
-                        <div key={g.id} className="space-y-1">
-                          <div className="flex justify-between text-xs">
-                            <span className="font-medium pr-2">{g.title}</span>
-                            <span className="tabular-nums text-slate-400 shrink-0">
-                              {g.currentValue} / {g.targetValue} {g.unit}
-                            </span>
-                          </div>
-                          <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
-                            <div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              <LastActivityCard
+                activity={workspace.activities[0]}
+                hrRef={hrRefOf(workspace.profile, workspace.activities)}
+                ctx={analysisCtx}
+                onHistory={() => { setActiveTab('activites'); setFicheOpen(false); setActivitesSubView('historique'); }}
+                onOpen={openActivity}
+                onReplay={openReplay}
+                onImport={() => fileInputRef.current?.click()}
+              />
+              <ActiveGoalsCard goals={workspace.goals} onManage={() => { setActiveTab('profil'); setProfilSubView('donnees'); }} />
             </div>
 
             <GearAlerts gear={workspace.gear ?? []} activities={workspace.activities} />
@@ -1659,65 +1307,17 @@ export function App() {
             <SegmentedTabs label="Plan" value={planSubView} onChange={setPlanSubView} tabs={[{ id: 'calendrier', label: 'Agenda' }, { id: 'generateur', label: 'Programme' }, { id: 'bibliotheque', label: 'Séances types' }] as const} />
 
             {planSubView === 'calendrier' && (
-              <div className="space-y-3">
-                {workspace.programs[0]?.goalDate && <ObjectiveCard program={workspace.programs[0]} today={todayStr} />}
-                <div className="flex items-center justify-between">
-                  <h2 className="text-base font-bold">Séances planifiées ({workspace.sessions.length})</h2>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={handleExportIcs}
-                      className="px-3 py-1.5 min-h-[44px] rounded-xl bg-slate-800 text-slate-200 text-xs font-semibold flex items-center gap-1"
-                    >
-                      <Download className="w-3.5 h-3.5" /> Agenda (.ics)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPlanSubView('generateur')}
-                      className="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center gap-1"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" /> Nouveau programme
-                    </button>
-                  </div>
-                </div>
-                <PlanRecalibrate sessions={workspace.sessions} today={todayStr} onApply={handleRecalibrate} />
-
-                {workspace.sessions.length === 0 ? (
-                  <div className="rounded-2xl bg-slate-900 border border-slate-800 p-6 text-center space-y-3">
-                    <p className="text-sm text-slate-400">
-                      Ton agenda d’entraînement est vierge. Génère un plan sur-mesure ou pioche dans les séances types.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setPlanSubView('generateur')}
-                      className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-semibold text-xs"
-                    >
-                      Créer mon programme
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-2.5">
-                    <PlanForecast history={history} sessions={workspace.sessions} goalDate={workspace.programs[0]?.goalDate} />
-                    <PlanCalendar
-                      sessions={workspace.sessions}
-                      today={todayStr}
-                      goalDate={workspace.programs[0]?.goalDate}
-                      sportLabel={(sp) => getSportById(sp).label}
-                      detail={sessionDetail}
-                      onToggle={handleToggleSessionStatus}
-                      onNewProgram={() => setPlanSubView('generateur')}
-                    />
-                    {agenda.past.length > 0 && (
-                      <details className="pt-1">
-                        <summary className="cursor-pointer text-xs text-slate-400 py-2 min-h-[44px] flex items-center">
-                          Séances passées ({agenda.past.length}{agenda.missed ? pluriel(`, dont ${agenda.missed} non validée(s)`) : ''})
-                        </summary>
-                        <div className="space-y-2.5 pt-2">{agenda.past.map(renderPlanned)}</div>
-                      </details>
-                    )}
-                  </div>
-                )}
-              </div>
+              <AgendaPanel
+                program={workspace.programs[0]}
+                sessions={workspace.sessions}
+                today={todayStr}
+                history={history}
+                detail={sessionDetail}
+                onExport={handleExportIcs}
+                onCreate={() => setPlanSubView('generateur')}
+                onRecalibrate={handleRecalibrate}
+                onToggle={handleToggleSessionStatus}
+              />
             )}
 
             {planSubView === 'generateur' && draftPlan && (
@@ -1775,7 +1375,7 @@ export function App() {
                     <ActivityList
                       activities={workspace.activities}
                       onOpen={(id) => { setSelectedActivityId(id); setFicheOpen(true); }}
-                      onReplay={(id) => { setReplayActivityId(id); setCartesMode('replay'); setActiveTab('carte'); }}
+                      onReplay={openReplay}
                     />
                     <button type="button" onClick={handleExportCsv} className="px-3 py-2 min-h-[44px] rounded-xl bg-slate-800 text-slate-200 text-xs font-semibold flex items-center gap-1.5">
                       <Download className="w-3.5 h-3.5" /> Exporter mes sorties (.csv)
@@ -1788,8 +1388,8 @@ export function App() {
                     gear={workspace.gear ?? []}
                     ctx={analysisCtx}
                     onBack={() => setFicheOpen(false)}
-                    onReplay={() => { setReplayActivityId(selectedActivity.id); setCartesMode('replay'); setActiveTab('carte'); }}
-                    onAsk={() => { setCoachFocusId(selectedActivity.id); setActiveTab('forme'); setFormeSubView('coach'); }}
+                    onReplay={() => openReplay(selectedActivity.id)}
+                    onAsk={() => { setCoachFocusId(selectedActivity.id); openCoach(); }}
                     onFetchRoute={() => handleFetchHcRoute(selectedActivity)}
                     onChange={handleActivityUpdate}
                   />
@@ -1819,82 +1419,18 @@ export function App() {
 
         {/* ==================== CARTE (onglet dédié) : Préparer (guider, maquette 3D), Relire (bilan, replay 3D), Historique (chaleur, temps) ==================== */}
         {activeTab === 'carte' && (
-          <div className="space-y-3">
-            <SegmentedTabs label="Carte" value={mapGroup.id} onChange={(id) => { const g = MAP_GROUPS.find((x) => x.id === id)!; if (g !== mapGroup) setCartesMode(g.modes[0][0]); }} tabs={MAP_GROUPS} />
-            <div className="relative">
-            {cartesMode === 'maquette' ? (
-              <Suspense fallback={MAP_SKELETON}>
-                <ClayExploreView views={mapViews} activities={workspace.activities} guides={workspace.guides ?? []} pois={workspace.pois ?? []} racePois={racePois} onChangePois={(p) => setWorkspace((prev) => (prev ? { ...prev, pois: p } : prev))} />
-              </Suspense>
-            ) : cartesMode === 'analyse' ? (
-              <Suspense fallback={MAP_SKELETON}>
-                <AnalysisCockpit views={mapViews} activities={workspace.activities} maxHr={hrRefOf(workspace.profile, workspace.activities)} pois={[...racePois, ...(workspace.pois ?? [])]} />
-              </Suspense>
-            ) : cartesMode === 'navigation' ? (
-              <Suspense fallback={MAP_SKELETON}>
-                <NavigationView views={mapViews}
-                  key={navGuideId ?? 'nav'}
-                  initialGuideId={navGuideId}
-                  activities={workspace.activities}
-                  guides={workspace.guides ?? []}
-                  pois={[...racePois, ...(workspace.pois ?? [])]}
-                  onAddPoi={(p) => setWorkspace((prev) => (prev ? { ...prev, pois: [...(prev.pois ?? []), p] } : prev))}
-                  onChangeGuides={(g) => setWorkspace((prev) => (prev ? { ...prev, guides: g } : prev))}
-                />
-              </Suspense>
-            ) : cartesMode === 'replay' ? (
-              <Suspense fallback={MAP_SKELETON}>
-                <Map2D3DView views={mapViews}
-                  activeTab="replay"
-                  activities={workspace.activities}
-                  selectedActivityId={replayActivityId}
-                  pois={workspace.pois ?? []}
-                  racePois={racePois}
-                  onAddPoi={(p) => setWorkspace((prev) => (prev ? { ...prev, pois: [...(prev.pois ?? []), p] } : prev))}
-                  onRemovePoi={(id) => setWorkspace((prev) => (prev ? { ...prev, pois: (prev.pois ?? []).filter((x) => x.id !== id) } : prev))}
-                  guides={workspace.guides ?? []}
-                  onChangeGuides={(g) => setWorkspace((prev) => (prev ? { ...prev, guides: g } : prev))}
-                  ftpWatts={workspace.profile.ftpWatts}
-                />
-              </Suspense>
-            ) : (
-              <Suspense fallback={MAP_SKELETON}>
-                <HistoryMapView views={mapViews} activities={workspace.activities} mode={cartesMode === 'temps' ? 'temps' : 'chaleur'} onOpenActivity={(id) => { setSelectedActivityId(id); setFicheOpen(true); setActiveTab('activites'); setActivitesSubView('historique'); }} />
-              </Suspense>
-            )}
-            </div>
-            {(cartesMode === 'temps' || cartesMode === 'chaleur') && (() => {
-              const noTrack = workspace.activities.filter((a) => a.points.length < 2).length;
-              return (
-                <section aria-label="Dernières sorties" className="space-y-3">
-                  {noTrack > 0 && (
-                    <p role="status" className="rounded-xl bg-slate-900 border border-amber-500/40 px-3 py-2.5 text-sm text-slate-200">
-                      {noTrack > 1 ? `${noTrack} séances importées` : '1 séance importée'} sans trace GPS : {noTrack > 1 ? 'elles comptent' : 'elle compte'} dans tes statistiques, pas sur la carte.
-                    </p>
-                  )}
-                  {workspace.activities.length > 0 && (
-                    <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4">
-                      {workspace.activities.slice(0, 8).map((a) => (
-                        <button key={a.id} type="button" onClick={() => { setSelectedActivityId(a.id); setFicheOpen(true); setActivitesSubView('historique'); setActiveTab('activites'); }}
-                          className="shrink-0 w-[190px] rounded-2xl bg-slate-900 border border-slate-800 p-3 text-left flex flex-col gap-2">
-                          <span className="flex items-center gap-2">
-                            <SportIconBadge sport={a.sport} className="w-11 h-11" />
-                            {a.points.length >= 2 && <TrackThumb points={a.points} w={100} h={44} className="flex-1 h-11 rounded-xl bg-slate-950" />}
-                          </span>
-                          <span className="text-sm font-semibold leading-snug">{activityTitle(a)}</span>
-                          <span className="text-xs text-slate-400 mt-auto">{fullDate(a.date)}</span>
-                          <span className="text-base font-bold leading-none tabular-nums">{kmText(a.distanceKm) ?? 'Sans distance'}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <button type="button" onClick={() => fileInputRef.current?.click()} className="w-full min-h-[48px] rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold flex items-center justify-center gap-2">
-                    <Upload className="w-4 h-4" aria-hidden="true" /> Importer un fichier GPX
-                  </button>
-                </section>
-              );
-            })()}
-          </div>
+          <MapScreen
+            mode={cartesMode}
+            onMode={setCartesMode}
+            workspace={workspace}
+            onChange={(patch) => setWorkspace((prev) => (prev ? { ...prev, ...patch(prev) } : prev))}
+            racePois={racePois}
+            guideId={navGuideId}
+            replayId={replayActivityId}
+            onOpenActivity={openActivity}
+            onAdd={() => setShowQuickAdd(true)}
+            onImport={() => fileInputRef.current?.click()}
+          />
         )}
 
         {/* ==================== 4. FORME & COACH (COACH IA / CHARGE / BIEN-ÊTRE) ==================== */}
@@ -2071,7 +1607,7 @@ export function App() {
           activities={workspace.activities}
           guides={workspace.guides ?? []}
           position={(() => { const last = lastPosition(); const t = workspace.activities.find((a) => a.points.length > 0); return last ?? (t ? { lat: t.points[0].lat, lon: t.points[0].lon } : null); })()}
-          onOpenActivity={(id) => { setShowSearch(false); setSelectedActivityId(id); setFicheOpen(true); setActiveTab('activites'); setActivitesSubView('historique'); }}
+          onOpenActivity={(id) => { setShowSearch(false); openActivity(id); }}
           onOpenGuide={(id) => { setShowSearch(false); setNavGuideId(id); setCartesMode('navigation'); setActiveTab('carte'); }}
           onSummitGoal={(peak, gainM) => {
             setShowSearch(false);

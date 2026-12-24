@@ -1,0 +1,141 @@
+import { CheckCircle2, Download, Sparkles } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { PlanForecast } from '../../components/FormeCharts';
+import { ObjectiveCard } from '../../components/ObjectiveCard';
+import { PlanCalendar } from '../../components/PlanCalendar';
+import { PlanRecalibrate } from '../../components/PlanRecalibrate';
+import type { SessionFelt } from '../../components/ValidateSession';
+import { getSportById } from '../../data/sportsCatalog';
+import type { FormHistory } from '../../domain/loadEngine';
+import { fmtDateFr, phaseLabel, splitAgenda } from '../../lib/agenda';
+import { pluriel } from '../../lib/pluriel';
+import type { PlannedSession, SessionFeedback, TrainingProgram } from '../../types/altyo';
+
+type Toggle = (id: string, feedback?: SessionFeedback, felt?: SessionFelt) => void;
+type Detail = (session: PlannedSession) => ReactNode;
+
+function PlannedCard({ s, detail, onToggle }: { s: PlannedSession; detail: Detail; onToggle: Toggle }) {
+  return (
+    <div
+      className="rounded-2xl bg-slate-900 border border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+    >
+      <div className="space-y-1">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-semibold text-emerald-400">{fmtDateFr(s.date)}{s.startTime ? ` à ${s.startTime}` : ''}</span>
+          <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+            {getSportById(s.sport).label}
+          </span>
+          <span className="px-2 py-0.5 rounded bg-slate-800 text-amber-300">
+            {s.intensityZone}
+          </span>
+          <span className="text-slate-500">{phaseLabel(s.phase)}</span>
+        </div>
+        <h3 className="font-semibold text-sm">{s.title}</h3>
+        {detail(s)}
+        {s.exercises && s.exercises.length > 0 && (
+          <details className="pt-1">
+            <summary className="cursor-pointer text-xs text-emerald-300 min-h-[44px] flex items-center">Exercices ({s.exercises.length})</summary>
+            <ul className="text-xs text-slate-300 list-disc pl-4 space-y-0.5">{s.exercises.map((ex, i) => <li key={i}>{ex}</li>)}</ul>
+          </details>
+        )}
+      </div>
+
+      <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+        <div className="text-right text-xs">
+          <div className="font-semibold">{s.targetDurationMin} min</div>
+          <div className="text-slate-500">Charge {s.targetLoad}</div>
+        </div>
+        <button
+          type="button"
+          onClick={() => onToggle(s.id)}
+          className={`px-3.5 py-2 min-h-[44px] rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
+            s.status === 'completed'
+              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+              : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
+          }`}
+        >
+          <CheckCircle2 className="w-4 h-4" />
+          {s.status === 'completed' ? 'Fait' : 'Valider'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+interface Props {
+  program?: TrainingProgram;
+  sessions: PlannedSession[];
+  today: string;
+  history: FormHistory | null;
+  detail: Detail;
+  onExport: () => void;
+  onCreate: () => void;
+  onRecalibrate: (sessions: PlannedSession[]) => void;
+  onToggle: Toggle;
+}
+
+/** Plan › Agenda : objectif, recalage, calendrier et séances passées. */
+export function AgendaPanel({ program, sessions, today, history, detail, onExport, onCreate, onRecalibrate, onToggle }: Props) {
+  const agenda = splitAgenda(sessions, today);
+  return (
+    <div className="space-y-3">
+      {program?.goalDate && <ObjectiveCard program={program} today={today} />}
+      <div className="flex items-center justify-between">
+        <h2 className="text-base font-bold">Séances planifiées ({sessions.length})</h2>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={onExport}
+            className="px-3 py-1.5 min-h-[44px] rounded-xl bg-slate-800 text-slate-200 text-xs font-semibold flex items-center gap-1"
+          >
+            <Download className="w-3.5 h-3.5" /> Agenda (.ics)
+          </button>
+          <button
+            type="button"
+            onClick={onCreate}
+            className="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center gap-1"
+          >
+            <Sparkles className="w-3.5 h-3.5" /> Nouveau programme
+          </button>
+        </div>
+      </div>
+      <PlanRecalibrate sessions={sessions} today={today} onApply={onRecalibrate} />
+
+      {sessions.length === 0 ? (
+        <div className="rounded-2xl bg-slate-900 border border-slate-800 p-6 text-center space-y-3">
+          <p className="text-sm text-slate-400">
+            Ton agenda d’entraînement est vierge. Génère un plan sur-mesure ou pioche dans les séances types.
+          </p>
+          <button
+            type="button"
+            onClick={onCreate}
+            className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-semibold text-xs"
+          >
+            Créer mon programme
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-2.5">
+          <PlanForecast history={history} sessions={sessions} goalDate={program?.goalDate} />
+          <PlanCalendar
+            sessions={sessions}
+            today={today}
+            goalDate={program?.goalDate}
+            sportLabel={(sp) => getSportById(sp).label}
+            detail={detail}
+            onToggle={onToggle}
+            onNewProgram={onCreate}
+          />
+          {agenda.past.length > 0 && (
+            <details className="pt-1">
+              <summary className="cursor-pointer text-xs text-slate-400 py-2 min-h-[44px] flex items-center">
+                Séances passées ({agenda.past.length}{agenda.missed ? pluriel(`, dont ${agenda.missed} non validée(s)`) : ''})
+              </summary>
+              <div className="space-y-2.5 pt-2">{agenda.past.map((s) => <PlannedCard key={s.id} s={s} detail={detail} onToggle={onToggle} />)}</div>
+            </details>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

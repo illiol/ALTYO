@@ -4,6 +4,7 @@ import { SPORTS_CATALOG } from '../data/sportsCatalog';
 import { paceMinPerKm } from '../lib/performance';
 import { NO_STRENGTH_SPORTS, pickStrengthDay, strengthTemplate } from './strengthSessions';
 import { slotMinutes } from './planSlots';
+import { toIso } from './planCalendar';
 import { HR_ZONES as ZONES, computeLoad, hrZoneSeconds, sumZones, type HrZone, type LoadSummary, type Readiness } from './loadEngine';
 import {
   ActivityRecord,
@@ -60,7 +61,7 @@ export function generateTrainingPlan(program: TrainingProgram, existingSessions:
     slots.forEach((slot, idx) => {
       const d = new Date(start);
       d.setDate(start.getDate() + w * 7 + (slot.day === null ? slot.offset : ((slot.day - 1 - ((start.getDay() + 6) % 7) + 7) % 7)));
-      const dateIso = d.toISOString().slice(0, 10);
+      const dateIso = toIso(d);
 
       // Conflit de charge : si une séance existe déjà ce jour-là sur un autre objectif, alléger
       const conflict = existingSessions.some((s) => s.date === dateIso && s.status === 'planned');
@@ -94,7 +95,7 @@ export function generateTrainingPlan(program: TrainingProgram, existingSessions:
 
     // Renforcement : une séance par semaine, sur le jour libre le plus éloigné des séances dures ; aucune en semaine d'affûtage
     if (program.strength && !isTaper && !NO_STRENGTH_SPORTS.includes(program.sport)) {
-      const days = Array.from({ length: 7 }, (_, k) => { const d = new Date(start); d.setDate(start.getDate() + w * 7 + k); return d.toISOString().slice(0, 10); });
+      const days = Array.from({ length: 7 }, (_, k) => { const d = new Date(start); d.setDate(start.getDate() + w * 7 + k); return toIso(d); });
       const week = generated.filter((s) => days.includes(s.date));
       const busy = new Set([...week.map((s) => s.date), ...existingSessions.filter((s) => s.status === 'planned').map((s) => s.date)]);
       const day = pickStrengthDay(days, week, busy);

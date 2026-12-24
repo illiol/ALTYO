@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { generateMultiWeekProgram } from '../domain/coachingEngine';
 import { validateSlots, describeSlots, slotMinutes, totalSlotHours } from '../domain/planSlots';
+import { toIso } from '../domain/planCalendar';
 import type { DaySlot } from '../types/altyo';
 
 const base = {
@@ -24,8 +25,20 @@ describe('Créneaux par jour', () => {
       expect(slot).toBeTruthy();
       expect(s.startTime).toBe(slot.start);
       expect(s.targetDurationMin).toBeLessThanOrEqual(slotMinutes(slot));
-      expect(s.date >= new Date().toISOString().slice(0, 10)).toBe(true);
+      expect(s.date >= toIso(new Date())).toBe(true);
     }
+  });
+
+  it.each(['2026-12-26T00:30:00+01:00', '2027-07-10T01:30:00+02:00', '2026-12-26T10:00:00+01:00'])('programme créé en France à %s : mêmes jours, rien la veille', (now) => {
+    const tz = process.env.TZ;
+    process.env.TZ = 'Europe/Paris';
+    vi.useFakeTimers({ now: new Date(now) });
+    try {
+      const { sessions } = generateMultiWeekProgram({ ...base, goalDate: '2027-09-18', strength: true, availability: slots });
+      const runs = sessions.filter((s) => s.sport === 'running');
+      expect(runs.every((s) => slots.some((x) => x.day === isoDay(s.date)))).toBe(true);
+      expect(sessions.every((s) => s.date >= now.slice(0, 10))).toBe(true);
+    } finally { vi.useRealTimers(); if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz; }
   });
 
   it('trois séances par semaine : les trois créneaux les plus longs ; la plus longue reçoit la sortie longue', () => {

@@ -116,7 +116,7 @@ import { ProgressPanel } from './components/ProgressPanel';
 import { getSecret } from './sync/secureStore';
 import { expiryWarning, garminPersonalExpStore, garminPersonalKeyStore, garminPersonalLastStore, garminSinceDay, knownStarts, syncGarminPersonal } from './sync/garminPersonal';
 import { GpsRecorderPanel } from './components/GpsRecorderPanel';
-import { supabase } from './lib/supabase';
+import { isCloudConfigured, supabase } from './lib/supabase';
 import {
   deleteCloudAccount,
   disconnectGarmin,
@@ -1469,12 +1469,6 @@ export function App() {
         {/* ==================== 5. PROFIL (ATHLÈTE / MONTRES / OBJECTIFS & SAUVEGARDE) ==================== */}
         {activeTab === 'profil' && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-xs">
-              <span className={backupDue ? 'text-amber-300' : 'text-slate-400'}>{backupText(backupDays)}</span>
-              <button type="button" onClick={handleExportBackupJson} className="px-3 py-1.5 rounded-lg border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold">
-                Exporter une sauvegarde
-              </button>
-            </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800 w-full sm:w-auto">
               {(
                 [
@@ -1509,28 +1503,48 @@ export function App() {
                 onHomeVersion={(homeVersion) => setWorkspace((prev) => (prev ? { ...prev, homeVersion } : prev))}
                 onGear={(gear) => setWorkspace((prev) => (prev ? { ...prev, gear } : prev))}
                 synced={canSyncCloud(workspace.profile) ? !profilePending : null}
-                onPrivacy={() => setShowPrivacyModal(true)}
-                onLogout={handleLogout}
-                onDelete={() => setShowDeleteModal(true)}
               />
             )}
 
-            {profilSubView === 'reglages' && <SettingsPanel profile={workspace.profile} />}
+            {profilSubView === 'reglages' && (
+              <SettingsPanel
+                profile={workspace.profile}
+                onPrivacy={() => setShowPrivacyModal(true)}
+                onLogout={handleLogout}
+                onDelete={() => setShowDeleteModal(true)}
+                reminder={
+                  <ReminderPanel
+                    settings={reminder}
+                    status={reminderStatus}
+                    native={Capacitor.isNativePlatform()}
+                    onChange={(s) => { saveReminder(s); setReminder(s); }}
+                  />
+                }
+              />
+            )}
             {profilSubView === 'montres' && (
               <WearableConnectionsPanel
                 userId={workspace.profile.id}
                 primarySport={workspace.profile.primarySport}
-                onActivitiesImported={handleWearableActivitiesImported}
-                onConnectStrava={stravaClientId ? handleConnectStrava : undefined}
-                onSyncStrava={stravaClientId && canSyncCloud(workspace.profile) ? syncStrava : undefined}
-                onConnectHealthConnect={isHealthConnectPlatform() ? handleConnectHealthConnect : undefined}
-                healthConnectStatus={hcStatus}
-                stravaStatus={stravaStatus}
-                onConnectGarmin={garminEnabled ? (garminConnected ? handleDisconnectGarmin : handleConnectGarmin) : undefined}
-                onSyncGarmin={garminEnabled && garminConnected && canSyncCloud(workspace.profile) ? syncGarmin : undefined}
-                garminConnected={garminConnected}
-                garminStatus={garminStatus}
                 activities={workspace.activities}
+                onActivitiesImported={handleWearableActivitiesImported}
+                strava={{
+                  connected: !!localStorage.getItem(stravaConnectedKey(workspace.profile.id)),
+                  status: stravaStatus,
+                  onConnect: stravaClientId && isCloudConfigured ? handleConnectStrava : undefined,
+                  onSync: stravaClientId && canSyncCloud(workspace.profile) ? syncStrava : undefined
+                }}
+                garmin={{
+                  connected: garminConnected,
+                  status: garminStatus,
+                  onToggle: garminEnabled ? (garminConnected ? handleDisconnectGarmin : handleConnectGarmin) : undefined,
+                  onSync: garminEnabled && garminConnected && canSyncCloud(workspace.profile) ? syncGarmin : undefined
+                }}
+                healthConnect={{
+                  connected: !!localStorage.getItem(hcEnabledKey(workspace.profile.id)),
+                  status: hcStatus,
+                  onConnect: isHealthConnectPlatform() ? handleConnectHealthConnect : undefined
+                }}
                 isDemo={workspace.profile.isDemo}
               />
             )}
@@ -1538,27 +1552,19 @@ export function App() {
             {profilSubView === 'donnees' && (
               <div className="space-y-4">
                 {canSyncCloud(workspace.profile) && <LocalAccountImport onImport={handleImportLocalAccount} />}
-                <GoalsPanel
-                  form={goalForm}
-                  goals={workspace.goals}
-                  userId={workspace.profile.id}
-                  onGoals={(change) => setWorkspace((prev) => (prev ? { ...prev, goals: change(prev.goals) } : prev))}
-                  onAddSession={(s) => setWorkspace((prev) => (prev ? { ...prev, sessions: [...prev.sessions, s].sort((a, b) => a.date.localeCompare(b.date)) } : prev))}
-                />
-
                 <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-xs">
-                  <h3 className="text-sm font-semibold">Sauvegarde & transfert complet (JSON)</h3>
+                  <h3 className="text-sm font-semibold">Sauvegarde</h3>
                   <p className="text-slate-400">
-                    Exporte l’intégralité de tes séances, plans et objectifs en un clic ou restaure une sauvegarde sur un autre téléphone.
+                    Un fichier avec toutes tes séances, tes plans et tes objectifs, à restaurer ici ou sur un autre téléphone.
                   </p>
-                  <p className="text-slate-500">{backupText(backupStatus(backupState, true).daysSince)}</p>
+                  <p className={backupDue ? 'text-amber-300' : 'text-slate-400'}>{backupText(backupDays)}</p>
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={handleExportBackupJson}
                       className="px-4 py-2 rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold flex items-center gap-1.5"
                     >
-                      <Download className="w-3.5 h-3.5" /> Exporter ma sauvegarde (.json)
+                      <Download className="w-3.5 h-3.5" /> Exporter ma sauvegarde
                     </button>
                     <input
                       ref={backupInputRef}
@@ -1570,18 +1576,19 @@ export function App() {
                     <button
                       type="button"
                       onClick={() => backupInputRef.current?.click()}
-                      className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium flex items-center gap-1.5"
+                      className="px-4 py-2 rounded-xl border border-slate-700 hover:bg-slate-800 text-slate-200 font-medium flex items-center gap-1.5"
                     >
-                      <Upload className="w-3.5 h-3.5" /> Restaurer un fichier .json
+                      <Upload className="w-3.5 h-3.5" /> Restaurer une sauvegarde
                     </button>
                   </div>
                 </div>
 
-                <ReminderPanel
-                  settings={reminder}
-                  status={reminderStatus}
-                  native={Capacitor.isNativePlatform()}
-                  onChange={(s) => { saveReminder(s); setReminder(s); }}
+                <GoalsPanel
+                  form={goalForm}
+                  goals={workspace.goals}
+                  userId={workspace.profile.id}
+                  onGoals={(change) => setWorkspace((prev) => (prev ? { ...prev, goals: change(prev.goals) } : prev))}
+                  onAddSession={(s) => setWorkspace((prev) => (prev ? { ...prev, sessions: [...prev.sessions, s].sort((a, b) => a.date.localeCompare(b.date)) } : prev))}
                 />
               </div>
             )}

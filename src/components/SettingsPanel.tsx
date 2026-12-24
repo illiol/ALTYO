@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Check } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Check, LogOut, Shield, Trash2 } from 'lucide-react';
 import { TEMPLATES, THEME_LABEL, getTheme, setTheme, type ThemeChoice } from '../lib/theme';
 import { TEMPLATE_IMAGE } from './TemplateHero';
 import { clearAnalyses, setAutoAnalysis, useAutoAnalysis } from '../lib/analysisStore';
@@ -34,7 +34,7 @@ function Diagnostic({ profile, card }: { profile: AthleteProfile; card: string }
     supabase.auth.getSession().then(({ data }) => setSession(data.session ? 'active' : 'absente')).catch(() => setSession('absente'));
   }, [online]);
   const rows: [string, string, boolean][] = [
-    ['Serveur en ligne', isCloudConfigured ? `configuré (${supabaseHost})` : 'non configuré : version compilée sans VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY', isCloudConfigured],
+    ['Serveur en ligne', isCloudConfigured ? `configuré (${supabaseHost})` : 'absent de cette version d’ALTYO : comptes en ligne et coach IA indisponibles', isCloudConfigured],
     ['Compte', profile.isDemo ? 'démo' : online ? 'en ligne' : 'local, sur ce téléphone uniquement : connexion Google et coach IA indisponibles', online],
     ...(online ? [['Session', session === 'absente' ? 'absente : reconnecte-toi' : session, session !== 'absente'] as [string, string, boolean]] : [])
   ];
@@ -44,8 +44,8 @@ function Diagnostic({ profile, card }: { profile: AthleteProfile; card: string }
     catch (e: any) { setTest({ error: e?.message ?? String(e) }); }
   };
   return (
-    <section aria-label="Diagnostic" className={card}>
-      <h2 className="text-base font-bold">Diagnostic</h2>
+    <details className={card}>
+      <summary className="cursor-pointer text-base font-bold">Diagnostic</summary>
       <dl className="space-y-2">
         {rows.map(([k, v, ok]) => (
           <div key={k} className="flex gap-2">
@@ -61,11 +61,20 @@ function Diagnostic({ profile, card }: { profile: AthleteProfile; card: string }
       {test.ok && <p role="status" className="text-emerald-300">{test.ok}</p>}
       {test.error && <p role="alert" className="text-rose-300">{test.error}</p>}
       <p className="text-slate-400">Le test envoie une seule question minimale à Gemini, sans aucune donnée personnelle.</p>
-    </section>
+    </details>
   );
 }
 
-export function SettingsPanel({ profile }: { profile: AthleteProfile }) {
+interface Props {
+  profile: AthleteProfile;
+  reminder: ReactNode;
+  onPrivacy: () => void;
+  onLogout: () => void;
+  onDelete: () => void;
+}
+
+/** Moi › Paramètres : apparence, rappel, coach IA, compte et diagnostic. */
+export function SettingsPanel({ profile, reminder, onPrivacy, onLogout, onDelete }: Props) {
   const [theme, setT] = useState<ThemeChoice>(getTheme());
   const auto = useAutoAnalysis();
   const { messages } = useChat();
@@ -74,7 +83,13 @@ export function SettingsPanel({ profile }: { profile: AthleteProfile }) {
     <div className="space-y-4">
       <section aria-label="Apparence" className={card}>
         <h2 className="text-base font-bold">Apparence</h2>
-        <div role="radiogroup" aria-label="Thème" className="space-y-3">
+        <details>
+          <summary className="cursor-pointer min-h-[48px] flex items-center gap-3">
+            <span aria-hidden="true" className="w-9 h-9 rounded-lg border border-slate-700 shrink-0" style={{ background: SWATCH[theme] }} />
+            <span className="flex-1 text-sm font-semibold">{THEME_LABEL[theme]}</span>
+            <span className="text-sky-300 font-semibold">Changer</span>
+          </summary>
+        <div role="radiogroup" aria-label="Thème" className="space-y-3 pt-3">
           <h3 className="text-sm font-semibold">Templates</h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {TEMPLATES.map((t) => (
@@ -97,8 +112,11 @@ export function SettingsPanel({ profile }: { profile: AthleteProfile }) {
           ))}
           </div>
         </div>
-        <p className="text-slate-400">Le thème est enregistré sur cet appareil. Un template change aussi l’image de tête, les titres et la barre du bas. Plein soleil se règle aussi en un geste depuis la carte.</p>
+        <p className="text-slate-400 pt-3">Le thème est enregistré sur cet appareil. Un template change aussi l’image de tête, les titres et la barre du bas. Plein soleil se règle aussi en un geste depuis la carte.</p>
+        </details>
       </section>
+
+      {reminder}
 
       <section aria-label="Coach IA" className={card}>
         <h2 className="text-base font-bold">Coach IA</h2>
@@ -115,7 +133,20 @@ export function SettingsPanel({ profile }: { profile: AthleteProfile }) {
         <p className="text-slate-400">Ces données restent sur cet appareil ; tes activités et ton plan ne sont pas touchés.</p>
       </section>
 
+      <section aria-label="Compte" className={card}>
+        <h2 className="text-base font-bold">Compte</h2>
+        <p className="text-slate-300">{profile.isDemo ? 'Mode Démo : rien n’est enregistré.' : <>{canSyncCloud(profile) ? 'Compte en ligne' : 'Compte local, sur ce téléphone uniquement'} : <span className="break-all">{profile.email}</span></>}</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={onLogout} className="min-h-[44px] px-4 rounded-xl border border-slate-700 text-slate-200 font-semibold flex items-center gap-2"><LogOut className="w-4 h-4" aria-hidden="true" /> Changer de compte / Déconnexion</button>
+          <button type="button" onClick={onPrivacy} className="min-h-[44px] px-4 rounded-xl border border-slate-700 text-slate-200 flex items-center gap-2"><Shield className="w-4 h-4" aria-hidden="true" /> Politique de confidentialité</button>
+        </div>
+      </section>
+
       <Diagnostic profile={profile} card={card} />
+
+      {!profile.isDemo && (
+        <button type="button" onClick={onDelete} className="min-h-[44px] px-4 text-xs text-rose-400 underline flex items-center gap-2"><Trash2 className="w-4 h-4" aria-hidden="true" /> Supprimer mon compte et mes données</button>
+      )}
     </div>
   );
 }

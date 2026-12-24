@@ -28,7 +28,7 @@ export const ConsentScreen: React.FC<Props> = ({ fullName, onAccept, onRefuse })
         <p className="text-slate-400">
           Ces données restent sur ton téléphone, et sur le serveur ALTYO seulement si tu utilises un compte en ligne. Elles
           ne sont ni vendues ni utilisées pour de la publicité. Tu peux les exporter ou tout supprimer à tout moment depuis
-          Profil › Mon Profil.
+          Moi › Paramètres.
         </p>
         <button type="button" onClick={() => setShowPolicy((v) => !v)} className="text-emerald-400 underline">
           {showPolicy ? 'Masquer la politique de confidentialité' : 'Lire la politique de confidentialité complète'}

@@ -126,18 +126,20 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     assert(/^altyo-backup-.*\.json$/.test(dl.suggestedFilename()), 'nom de fichier incorrect : ' + dl.suggestedFilename());
     backupPath = await dl.path();
   });
-  await check(19, 'Panneau 13 connecteurs + guide d’export', async () => {
+  await check(19, 'Montres & Apps : état réel des connexions, aide d’export par marque', async () => {
     await sub('Montres & Apps');
-    const t = await text(); for (const s of ['Strava', 'Garmin', 'Polar', 'Health Connect']) assert(t.includes(s), `${s} absent`);
+    const t = await text(); for (const s of ['Strava', 'Garmin', 'Health Connect']) assert(t.includes(s), `${s} absent`);
+    assert(!/^Connecté$/m.test(t), 'une connexion est annoncée sans avoir été faite');
+    await p.getByLabel('D’où vient-il ?').selectOption({ label: 'Polar' }); assert((await text()).includes('Dans Polar Flow'), 'aide Polar absente');
   });
   await check('19b', 'Guide « montre → Strava » (réception automatique)', async () => {
     await p.getByText('Recevoir automatiquement les séances de ta montre').click();
     assert((await text()).includes('applications ou comptes partenaires'), 'guide non déplié');
   });
-  await check('19c', 'Carte Strava sans clé : message clair + « Importer un fichier »', async () => {
+  await check('19c', 'Carte Strava sans clé : message clair + import de fichier', async () => {
     const t = await text();
     assert(t.includes('Connexion Strava indisponible'), 'message absent');
-    assert(await p.getByRole('button', { name: 'Importer un fichier', exact: true }).count() === 1, 'libellé absent');
+    assert(await p.getByRole('button', { name: 'Choisir des fichiers', exact: true }).count() === 1, 'bouton d’import absent');
   });
   await check(17, 'Carte 2D/3D : tuiles demandées (rendu non bloqué)', async () => {
     tileHosts.clear(); await tab('Activités'); await sub('Historique');
@@ -166,7 +168,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
 
   // ---------- Compte local (persistance, imports) ----------
   await check(2, 'Compte local hors-ligne : création', async () => {
-    await tab('Profil'); await sub('Mon Profil');
+    await tab('Profil'); await sub('Paramètres');
     await p.getByRole('button', { name: /Déconnexion|Se déconnecter/ }).first().click(); await p.waitForTimeout(500);
     await p.getByRole('button', { name: 'Créer un compte', exact: true }).click();
     await p.locator('input[type=text]').first().fill('Testeur NR');
@@ -176,13 +178,13 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     assert((await text()).includes('Tes données, ton accord'), 'écran de consentement absent');
     await p.locator('input[type=checkbox]').check(); await p.getByRole('button', { name: 'Accepter et continuer' }).click(); await p.waitForTimeout(800);
     assert(!(await text()).includes('Mode Démo'), 'toujours en mode démo');
-    // Premier lancement : questions facultatives (âge, poids, taille), à passer
+    // Premier lancement : questions facultatives (âge, heures par semaine), à passer
     assert((await text()).includes('Faisons connaissance'), 'écran « Faisons connaissance » absent');
     await p.getByRole('button', { name: 'Passer', exact: true }).click(); await p.waitForTimeout(400);
     assert(await p.locator('nav').count() > 0, 'appli non ouverte après « Passer »');
   });
   await check('2b', 'RGPD : refus → retour connexion ; mauvais mot de passe refusé ; accord demandé une seule fois', async () => {
-    await tab('Profil'); await sub('Mon Profil');
+    await tab('Profil'); await sub('Paramètres');
     await p.getByRole('button', { name: /Déconnexion|Se déconnecter/ }).first().click(); await p.waitForTimeout(500);
     await p.locator('input[type=email]').fill('nr@test.local'); await p.locator('input[type=password]').fill('0000');
     await p.locator('form button[type=submit]').click(); await p.waitForTimeout(800);
@@ -262,7 +264,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     assert(!(await text()).includes('Manuelle NR'), 'activités locales non remplacées par la sauvegarde');
   });
   await check(22, 'RGPD : suppression du compte et de toutes ses données', async () => {
-    await tab('Profil'); await sub('Mon Profil');
+    await tab('Profil'); await sub('Paramètres');
     await p.getByRole('button', { name: /Supprimer mon compte et mes données/ }).click(); await p.waitForTimeout(300);
     const go = p.getByRole('button', { name: 'Supprimer définitivement' });
     assert(await go.isDisabled(), 'suppression possible sans confirmation');

@@ -140,7 +140,7 @@ export function expiryWarning(expIso: string | null, now = new Date()): string |
   if (Number.isNaN(t)) return null;
   const days = Math.ceil((t - now.getTime()) / 86400000);
   const day = new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-  if (days < 0) return `Ta clé Garmin a expiré vers le ${day}. Crées-en une nouvelle dans Profil › Montres & Apps.`;
+  if (days < 0) return `Ta clé Garmin a expiré vers le ${day}. Crées-en une nouvelle dans Moi › Montres & Apps.`;
   if (days <= 7) return `Ta clé Garmin expire vers le ${day} : pense à en créer une nouvelle.`;
   return null;
 }

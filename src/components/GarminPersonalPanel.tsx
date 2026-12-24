@@ -31,13 +31,15 @@ const read = (k: string) => { try { return localStorage.getItem(k); } catch { re
 type Period = 'all' | '12m' | 'date';
 
 /** Assistant « Récupérer mon historique Garmin » (clé API personnelle) : la clé reste sur ce téléphone, jamais envoyée à ALTYO. */
-export function GarminPersonalPanel({ userId, primarySport, activities, onActivitiesImported }: {
+export function GarminPersonalPanel({ userId, primarySport, activities, onActivitiesImported, onKey }: {
   userId: string; primarySport: SportId; activities: ActivityRecord[];
   onActivitiesImported: (a: ActivityRecord[], opts?: { history?: boolean }) => { imported: number; duplicates: number };
+  onKey?: (has: boolean) => void; // état affiché par la carte Garmin
 }) {
   const keyStore = garminPersonalKeyStore(userId), lastStore = garminPersonalLastStore(userId), expStore = garminPersonalExpStore(userId);
   const [hasKey, setHasKey] = useState(false);
   useEffect(() => { getSecret(keyStore).then((k) => setHasKey(!!k)); }, [keyStore]); // coffre-fort du téléphone (lot 5)
+  useEffect(() => { onKey?.(hasKey); }, [hasKey, onKey]);
   const [exp, setExp] = useState<string | null>(() => read(expStore));
   const [step, setStep] = useState(0); // 0 = carte d'entrée, 1 à 5 = assistant
   const [checks, setChecks] = useState<boolean[]>(CHECKS.map(() => false));

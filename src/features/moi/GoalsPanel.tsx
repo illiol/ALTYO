@@ -57,20 +57,26 @@ export function GoalsPanel({ form, goals, userId, onGoals, onAddSession }: Props
         className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-xs"
       >
         <h2 className="text-sm font-bold flex items-center gap-2">
-          <Target className="w-4 h-4 text-emerald-400" /> Ajouter un objectif (mise à jour auto à chaque sortie)
+          <Target className="w-4 h-4 text-emerald-400" /> Ajouter un objectif
         </h2>
+        <p className="text-slate-400">Il avance tout seul à chaque sortie.</p>
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          <input
-            type="text"
-            placeholder="Ex: Cumuler 150 km ce mois"
-            value={newGoalTitle}
-            onChange={(e) => setNewGoalTitle(e.target.value)}
-            className="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
-          />
+          <label className="block space-y-1 sm:col-span-2">
+            <span className="text-slate-400">Nom</span>
+            <input
+              type="text"
+              placeholder="Cumuler 150 km ce mois"
+              value={newGoalTitle}
+              onChange={(e) => setNewGoalTitle(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
+            />
+          </label>
+          <label className="block space-y-1">
+          <span className="text-slate-400">Sport</span>
           <select
             value={newGoalSport}
             onChange={(e) => setNewGoalSport(e.target.value as SportId)}
-            className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
+            className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
           >
             {Object.values(SPORTS_CATALOG).map((sp) => (
               <option key={sp.id} value={sp.id}>
@@ -78,14 +84,19 @@ export function GoalsPanel({ form, goals, userId, onGoals, onAddSession }: Props
               </option>
             ))}
           </select>
+          </label>
+          <fieldset>
+          <legend className="text-slate-400 mb-1">À atteindre</legend>
           <div className="flex gap-2">
             <input
               type="number"
+              aria-label="Valeur à atteindre"
               value={newGoalTarget}
               onChange={(e) => setNewGoalTarget(Number(e.target.value))}
               className="w-24 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
             />
             <select
+              aria-label="Unité"
               value={newGoalUnit}
               onChange={(e) => setNewGoalUnit(e.target.value)}
               className="flex-1 px-2 py-2 rounded-xl bg-slate-950 border border-slate-800"
@@ -96,6 +107,7 @@ export function GoalsPanel({ form, goals, userId, onGoals, onAddSession }: Props
               <option value="séances">séances</option>
             </select>
           </div>
+          </fieldset>
         </div>
         <label className="block space-y-1">
           <span className="text-slate-400">Échéance</span>
@@ -132,7 +144,7 @@ export function GoalsPanel({ form, goals, userId, onGoals, onAddSession }: Props
                     </span>
                     <div className="flex items-center gap-2">
                       <span className="tabular-nums text-slate-400">
-                        {g.currentValue} / {g.targetValue} {g.unit} ({pct}%)
+                        {g.currentValue.toLocaleString('fr-FR')} / {g.targetValue.toLocaleString('fr-FR')} {g.unit} ({pct}{' '}%)
                       </span>
                       <button
                         type="button"

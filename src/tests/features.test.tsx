@@ -32,7 +32,7 @@ it('profil : les repères se tapent chiffre par chiffre ; une valeur impossible 
   const Host = () => {
     const [p, setP] = useState({ id: 'fictif', fullName: 'Fictif', email: 'x@test.local', primarySport: 'trail', coachStyle: 'direct', isDemo: false } as AthleteProfile);
     saved = p; const no = () => {};
-    return <AthletePanel profile={p} homeVersion="neutre" gear={[]} activities={[]} onProfile={(x) => setP((q) => ({ ...q, ...x }))} onHomeVersion={no} onGear={no} synced={null} onPrivacy={no} onLogout={no} onDelete={no} />;
+    return <AthletePanel profile={p} homeVersion="neutre" gear={[]} activities={[]} onProfile={(x) => setP((q) => ({ ...q, ...x }))} onHomeVersion={no} onGear={no} synced={null} />;
   };
   act(() => root.render(<Host />));
   const field = (label: string) => document.getElementById([...el.querySelectorAll('label')].find((l) => l.textContent!.startsWith(label))!.htmlFor) as HTMLInputElement;

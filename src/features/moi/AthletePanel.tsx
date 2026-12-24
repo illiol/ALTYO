@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { LogOut, Shield, Trash2 } from 'lucide-react';
 import { GearPanel } from '../../components/GearPanel';
 import { ProfileSummary } from '../../components/ProfileSummary';
 import { SPORTS_CATALOG } from '../../data/sportsCatalog';
@@ -18,13 +17,10 @@ interface Props {
   onHomeVersion: (version: HomeVersion) => void;
   onGear: (gear: GearItem[]) => void;
   synced: boolean | null; // null : compte local, rien à envoyer
-  onPrivacy: () => void;
-  onLogout: () => void;
-  onDelete: () => void;
 }
 
-/** Moi › Profil : identité, sport, repères physiologiques, compte et matériel. */
-export function AthletePanel({ profile, homeVersion, gear, activities, onProfile, onHomeVersion, onGear, synced, onPrivacy, onLogout, onDelete }: Props) {
+/** Moi › Profil : identité, sport, repères physiologiques et matériel. */
+export function AthletePanel({ profile, homeVersion, gear, activities, onProfile, onHomeVersion, onGear, synced }: Props) {
   const ref = (field: RefField, hint?: ReactNode) => (
     <RefInput field={field} hint={hint} value={field === 'weeklyHoursTarget' && !profile.weeklyHoursSet ? undefined : profile[field]} onChange={(v) => onProfile(refPatch(field, v))} />
   );
@@ -98,33 +94,6 @@ export function AthletePanel({ profile, homeVersion, gear, activities, onProfile
         {ref('ftpWatts')}
         </div>
       </fieldset>
-
-      <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={onPrivacy}
-          className="text-slate-400 hover:text-white flex items-center gap-1.5"
-        >
-          <Shield className="w-4 h-4 text-emerald-400" /> Politique de confidentialité & RGPD
-        </button>
-
-        <button
-          type="button"
-          onClick={onLogout}
-          className="px-4 py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 font-semibold flex items-center gap-1.5"
-        >
-          <LogOut className="w-4 h-4" /> Changer de compte / Déconnexion
-        </button>
-        {!profile.isDemo && (
-          <button
-            type="button"
-            onClick={onDelete}
-            className="px-4 py-2 rounded-xl text-rose-400 underline flex items-center gap-1.5"
-          >
-            <Trash2 className="w-4 h-4" /> Supprimer mon compte et mes données
-          </button>
-        )}
-      </div>
     </div>
     <GearPanel
       gear={gear}

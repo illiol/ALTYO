@@ -1,204 +1,63 @@
-import { pluriel } from '../lib/pluriel';
-import React, { useRef, useState } from 'react';
-import {
-  Watch,
-  CheckCircle2,
-  Upload,
-  Smartphone,
-  History,
-  Trash2,
-  ExternalLink,
-  Sparkles,
-  FileCheck2
-} from 'lucide-react';
-import { ActivityRecord, SportId, SyncLogEntry } from '../types/altyo';
+import React, { useRef, useState, type ReactNode } from 'react';
+import { Check, History, Trash2, Upload } from 'lucide-react';
+import type { ActivityRecord, SportId, SyncLogEntry } from '../types/altyo';
 import { parseActivityUpload } from '../lib/fitParser';
 import { importActivityArchive } from '../lib/archiveImport';
+import { pluriel } from '../lib/pluriel';
 import { GarminPersonalPanel } from './GarminPersonalPanel';
-import { stravaClientId } from '../lib/cloudServices';
-import { isCloudConfigured } from '../lib/supabase';
-import { WEARABLE_PROVIDERS } from '../wearables/providers_registry';
-import { WearableProvider } from '../wearables/unified_types';
 
 interface Props {
-  userId?: string;
-  primarySport?: SportId;
-  onImportFiles?: (files: FileList | null) => void;
+  userId: string;
+  primarySport: SportId;
+  isDemo: boolean;
+  /** Séances déjà présentes (pour ne pas les retélécharger) */
+  activities: ActivityRecord[];
   /** history : séances d'un export complet (n'avancent pas les objectifs en cours) */
-  onActivitiesImported?: (activities: ActivityRecord[], opts?: { history?: boolean }) => { imported: number; duplicates: number };
-  /** Connexion + import Strava (compte en ligne uniquement) */
-  onConnectStrava?: () => void;
-  onSyncStrava?: () => void;
-  onConnectHealthConnect?: () => void;
-  healthConnectStatus?: string;
-  stravaStatus?: string;
-  /** Garmin (OAuth2 PKCE) : connecte ou, si déjà connecté, déconnecte */
-  onConnectGarmin?: () => void;
-  onSyncGarmin?: () => void;
-  garminConnected?: boolean;
-  garminStatus?: string;
-  /** Séances déjà présentes (pour ne pas retélécharger) et mode démo (clé personnelle Garmin désactivée) */
-  activities?: ActivityRecord[];
-  isDemo?: boolean;
+  onActivitiesImported: (activities: ActivityRecord[], opts?: { history?: boolean }) => { imported: number; duplicates: number };
+  /** Une action absente veut dire : impossible dans cette version ou sur cet appareil. */
+  strava: { connected: boolean; status?: string; onConnect?: () => void; onSync?: () => void };
+  garmin: { connected: boolean; status?: string; onToggle?: () => void; onSync?: () => void };
+  healthConnect: { connected: boolean; status?: string; onConnect?: () => void };
 }
 
-interface WatchBrandConfig {
-  id: WearableProvider;
-  name: string;
-  subtitle: string;
-  exportGuide: string;
-  oauthUrl?: string;
-  clientId?: string;
-  mode: 'direct_import' | 'health_connect' | 'oauth_or_import';
-}
-
-const WATCH_BRANDS: WatchBrandConfig[] = [
-  {
-    id: 'strava',
-    name: WEARABLE_PROVIDERS.strava.displayName,
-    subtitle: 'OAuth2 + Webhooks temps réel ou import GPX / TCX en 1 clic',
-    exportGuide: 'Sur Strava → Ouvre l’activité → Menu ⋮ → Exporter GPX → Importe le fichier ci-dessous (ou connecte OAuth).',
-    oauthUrl: WEARABLE_PROVIDERS.strava.authUrl,
-    clientId: import.meta.env.VITE_STRAVA_CLIENT_ID,
-    mode: 'oauth_or_import'
-  },
-  {
-    id: 'garmin',
-    name: WEARABLE_PROVIDERS.garmin.displayName,
-    subtitle: 'Fenix, Forerunner, Epix — Synchronisation GPX / TCX ou Health API',
-    exportGuide: 'Une sortie : dans Garmin Connect → Ouvre ta sortie → Menu ⋮ → Exporter le fichier d’origine (.fit ou .zip) ou Exporter en GPX / TCX → Sélectionne le fichier. Tout l’historique : demande l’export complet de ton compte Garmin (« Exporter tes données »), puis sélectionne ici le .zip reçu.',
-    oauthUrl: WEARABLE_PROVIDERS.garmin.authUrl,
-    clientId: import.meta.env.VITE_GARMIN_CLIENT_ID,
-    mode: 'oauth_or_import'
-  },
-  {
-    id: 'polar',
-    name: WEARABLE_PROVIDERS.polar.displayName,
-    subtitle: 'Vantage, Grit X, Pacer — AccessLink OAuth2 & GPX/TCX',
-    exportGuide: 'Dans Polar Flow → Clique sur ta séance → Exporter la séance (GPX / TCX) → Importe-la ici.',
-    oauthUrl: WEARABLE_PROVIDERS.polar.authUrl,
-    clientId: import.meta.env.VITE_POLAR_CLIENT_ID,
-    mode: 'oauth_or_import'
-  },
-  {
-    id: 'coros',
-    name: WEARABLE_PROVIDERS.coros.displayName,
-    subtitle: 'Pace, Apex, Vertix — API Open COROS & export GPX / TCX',
-    exportGuide: 'Dans l’application COROS → Page de l’activité → Partager / Exporter → Choisir .GPX ou .TCX.',
-    oauthUrl: WEARABLE_PROVIDERS.coros.authUrl,
-    clientId: import.meta.env.VITE_COROS_CLIENT_ID,
-    mode: 'oauth_or_import'
-  },
-  {
-    id: 'suunto',
-    name: WEARABLE_PROVIDERS.suunto.displayName,
-    subtitle: 'Vertical, Race, 9 Peak — Suunto Cloud API & GPX',
-    exportGuide: 'Dans Suunto App → Ouvre l’entraînement → Menu ⋮ → Exporter au format GPX.',
-    oauthUrl: WEARABLE_PROVIDERS.suunto.authUrl,
-    clientId: import.meta.env.VITE_SUUNTO_CLIENT_ID,
-    mode: 'oauth_or_import'
-  },
-  {
-    id: 'wahoo',
-    name: WEARABLE_PROVIDERS.wahoo.displayName,
-    subtitle: 'ELEMNT RIVAL, ROAM, BOLT — Wahoo Cloud API & GPX / TCX',
-    exportGuide: 'Dans Wahoo ELEMNT → Historique → Partager le fichier GPX / TCX vers ton téléphone.',
-    oauthUrl: WEARABLE_PROVIDERS.wahoo.authUrl,
-    clientId: import.meta.env.VITE_WAHOO_CLIENT_ID,
-    mode: 'oauth_or_import'
-  },
-  {
-    id: 'fitbit_google_health',
-    name: WEARABLE_PROVIDERS.fitbit_google_health.displayName,
-    subtitle: 'Fitbit Charge/Sense & Google Pixel Watch — OAuth2 & TCX',
-    exportGuide: 'Sur Fitbit.com → Journal des activités → Exporter en TCX → Importe dans ALTYO.',
-    oauthUrl: WEARABLE_PROVIDERS.fitbit_google_health.authUrl,
-    clientId: import.meta.env.VITE_FITBIT_CLIENT_ID,
-    mode: 'oauth_or_import'
-  },
-  {
-    id: 'withings',
-    name: WEARABLE_PROVIDERS.withings.displayName,
-    subtitle: 'ScanWatch, Steel HR — Withings Health Mate API',
-    exportGuide: 'Connecte Withings via OAuth2 ou exporte tes activités via Health Connect.',
-    oauthUrl: WEARABLE_PROVIDERS.withings.authUrl,
-    clientId: import.meta.env.VITE_WITHINGS_CLIENT_ID,
-    mode: 'oauth_or_import'
-  },
-  {
-    id: 'oura',
-    name: WEARABLE_PROVIDERS.oura.displayName,
-    subtitle: 'Bague Oura Gen 3 / Ring 4 — Sommeil, HRV & Readiness v2',
-    exportGuide: 'Connecte ton compte Oura Cloud API v2 pour importer sommeil, HRV et préparation.',
-    oauthUrl: WEARABLE_PROVIDERS.oura.authUrl,
-    clientId: import.meta.env.VITE_OURA_CLIENT_ID,
-    mode: 'oauth_or_import'
-  },
-  {
-    id: 'whoop',
-    name: WEARABLE_PROVIDERS.whoop.displayName,
-    subtitle: 'WHOOP 4.0 — Strain, Recovery, HRV & Séances',
-    exportGuide: 'Connecte ton compte WHOOP Developer API v1 pour synchroniser récupération et charge.',
-    oauthUrl: WEARABLE_PROVIDERS.whoop.authUrl,
-    clientId: import.meta.env.VITE_WHOOP_CLIENT_ID,
-    mode: 'oauth_or_import'
-  },
-  {
-    id: 'ultrahuman',
-    name: WEARABLE_PROVIDERS.ultrahuman.displayName,
-    subtitle: 'Ring AIR — Métabolisme, HRV & Récupération',
-    exportGuide: 'Connecte ta bague Ultrahuman via OAuth2 Partner API.',
-    oauthUrl: WEARABLE_PROVIDERS.ultrahuman.authUrl,
-    clientId: import.meta.env.VITE_ULTRAHUMAN_CLIENT_ID,
-    mode: 'oauth_or_import'
-  },
-  {
-    id: 'health_connect',
-    name: WEARABLE_PROVIDERS.health_connect.displayName,
-    subtitle: 'Samsung Galaxy Watch, Amazfit/Zepp, Xiaomi/Mi Fitness, Huawei, Pixel Watch',
-    exportGuide: 'Active Health Connect dans Android pour synchroniser automatiquement Samsung Health, Zepp, Mi Fitness, Huawei et Google Fit.',
-    mode: 'health_connect'
-  },
-  {
-    id: 'apple_healthkit',
-    name: WEARABLE_PROVIDERS.apple_healthkit.displayName,
-    subtitle: 'Apple Watch — Passerelle iOS HealthKit',
-    exportGuide: 'Autorise la lecture des entraînements et fréquences cardiaques dans Apple Santé (iOS).',
-    mode: 'health_connect'
-  }
+// D'où vient le fichier : règle l'origine affichée et l'aide. « autre » garde l'origine lue dans le fichier.
+const BRANDS: { id: ActivityRecord['source'] | 'autre'; label: string; guide: string }[] = [
+  { id: 'autre', label: 'Je ne sais pas, ou une autre marque', guide: 'Dans l’appli de ta montre, ouvre la séance, cherche « Partager » ou « Exporter », et choisis GPX, TCX ou FIT.' },
+  { id: 'garmin', label: 'Garmin', guide: 'Une sortie : dans Garmin Connect → Ouvre ta sortie → Menu ⋮ → Exporter le fichier d’origine (.fit ou .zip) ou Exporter en GPX / TCX → Sélectionne le fichier. Tout l’historique : demande l’export complet de ton compte Garmin (« Exporter tes données »), puis sélectionne ici le .zip reçu.' },
+  { id: 'strava', label: 'Strava', guide: 'Sur Strava → Ouvre l’activité → Menu ⋮ → Exporter GPX → Importe le fichier ci-dessous.' },
+  { id: 'polar', label: 'Polar', guide: 'Dans Polar Flow → Clique sur ta séance → Exporter la séance (GPX / TCX) → Importe-la ici.' },
+  { id: 'coros', label: 'COROS', guide: 'Dans l’application COROS → Page de l’activité → Partager / Exporter → Choisir .GPX ou .TCX.' },
+  { id: 'suunto', label: 'Suunto', guide: 'Dans Suunto App → Ouvre l’entraînement → Menu ⋮ → Exporter au format GPX.' },
+  { id: 'wahoo', label: 'Wahoo', guide: 'Dans Wahoo ELEMNT → Historique → Partager le fichier GPX / TCX vers ton téléphone.' },
+  { id: 'fitbit', label: 'Fitbit ou Google Pixel Watch', guide: 'Sur Fitbit.com → Journal des activités → Exporter en TCX → Importe dans ALTYO.' }
 ];
 
-export const WearableConnectionsPanel: React.FC<Props> = ({
-  userId = 'local_user',
-  primarySport = 'trail',
-  onImportFiles,
-  onActivitiesImported,
-  onConnectStrava,
-  onSyncStrava,
-  onConnectHealthConnect,
-  healthConnectStatus,
-  stravaStatus,
-  onConnectGarmin,
-  onSyncGarmin,
-  garminConnected,
-  garminStatus,
-  activities,
-  isDemo
-}) => {
+function Card({ name, connected, unavailable, children }: { name: string; connected: boolean; unavailable?: string; children?: ReactNode }) {
+  return (
+    <section aria-label={name} className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-sm">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-base font-semibold">{name}</h3>
+        <span className={`shrink-0 inline-flex items-center gap-1 text-xs font-semibold ${connected ? 'text-emerald-300' : 'text-slate-400'}`}>
+          {connected && <Check className="w-4 h-4" aria-hidden="true" />}{connected ? 'Connecté' : unavailable ? 'Indisponible' : 'Non connecté'}
+        </span>
+      </div>
+      {unavailable && !connected && <p className="text-slate-400">{unavailable}</p>}
+      {children}
+    </section>
+  );
+}
+
+const btn = 'min-h-[44px] px-4 rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 text-xs font-semibold';
+const Status = ({ text }: { text?: string }) => (text ? <p role="status" className="text-sky-300">{text}</p> : null);
+
+/** Moi › Montres & Apps : les trois connexions qui marchent, l'état réel de chacune, et l'import de fichiers pour toutes les autres marques. */
+export const WearableConnectionsPanel: React.FC<Props> = ({ userId, primarySport, isDemo, activities, onActivitiesImported, strava, garmin, healthConnect }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [selectedBrand, setSelectedBrand] = useState<WearableProvider>('strava');
-  const [connectedIds, setConnectedIds] = useState<Record<string, boolean>>(() => {
-    try {
-      const raw = localStorage.getItem('altyo_v45_connected_watches');
-      return raw ? JSON.parse(raw) : { garmin: true, strava: true, health_connect: true };
-    } catch {
-      return { garmin: true, strava: true, health_connect: true };
-    }
-  });
+  const [brandId, setBrandId] = useState<(typeof BRANDS)[number]['id']>('autre');
+  const [garminKey, setGarminKey] = useState(false);
   const [logs, setLogs] = useState<SyncLogEntry[]>([]);
   const [archiveStatus, setArchiveStatus] = useState('');
-
-  const activeBrand = WATCH_BRANDS.find((b) => b.id === selectedBrand) || WATCH_BRANDS[0];
+  const brand = BRANDS.find((b) => b.id === brandId)!;
 
   const addLog = (provider: string, details: string, importedCount = 0, duplicatesSkipped = 0) => {
     setLogs((prev) => [
@@ -215,32 +74,7 @@ export const WearableConnectionsPanel: React.FC<Props> = ({
     ]);
   };
 
-  const handleActivateBrand = (brand: WatchBrandConfig) => {
-    setSelectedBrand(brand.id);
-    const next = { ...connectedIds, [brand.id]: true };
-    setConnectedIds(next);
-    localStorage.setItem('altyo_v45_connected_watches', JSON.stringify(next));
-
-    // L'ancien lien OAuth générique ne pouvait pas aboutir (adresse de retour https://localhost) :
-    // seul Strava a un circuit complet (strava-oauth + strava-sync), via le bouton « Connecter ».
-    addLog(
-      brand.name,
-      brand.mode === 'health_connect'
-        ? 'Synchronisation Health Connect / HealthKit pas encore intégrée : importe tes fichiers GPX / TCX en attendant.'
-        : 'Source activée en mode import direct GPX / TCX (aucune clé OAuth requise).'
-    );
-  };
-
-  // Source affichée = marque de la carte utilisée pour l'import
-  const tagSource = (act: ActivityRecord) => {
-    act.source = (activeBrand.id === 'fitbit_google_health'
-      ? 'fitbit'
-      : activeBrand.id === 'apple_healthkit'
-      ? 'apple_health'
-      : ['garmin', 'strava', 'polar', 'coros', 'suunto', 'wahoo', 'health_connect'].includes(activeBrand.id)
-      ? activeBrand.id
-      : act.source) as ActivityRecord['source'];
-  };
+  const tagSource = (act: ActivityRecord) => { if (brand.id !== 'autre') act.source = brand.id; };
 
   // Export complet d'un compte (.zip) : lu en flux, séance par séance, puis importé en une fois
   const importArchive = async (zip: File) => {
@@ -250,7 +84,7 @@ export const WearableConnectionsPanel: React.FC<Props> = ({
         setArchiveStatus(pluriel(`Lecture de l’export : ${p.filesRead} fichier(s) lu(s), ${p.activities.length} séance(s) trouvée(s)…`))
       );
       r.activities.forEach(tagSource);
-      const res = onActivitiesImported ? onActivitiesImported(r.activities, { history: true }) : { imported: 0, duplicates: 0 };
+      const res = onActivitiesImported(r.activities, { history: true });
       const msg = pluriel(
         `Export importé : ${res.imported} séance(s) ajoutée(s)` +
         (res.duplicates ? `, ${res.duplicates} déjà présente(s)` : '') +
@@ -258,7 +92,7 @@ export const WearableConnectionsPanel: React.FC<Props> = ({
         (r.failed ? `, ${r.failed} fichier(s) illisible(s)` : '') +
         '.');
       setArchiveStatus(msg);
-      addLog(activeBrand.name, msg, res.imported, res.duplicates);
+      addLog(brand.label, msg, res.imported, res.duplicates);
     } catch (err: any) {
       setArchiveStatus(`Échec de l’import de l’export : ${err?.message ?? err}`);
     }
@@ -268,89 +102,48 @@ export const WearableConnectionsPanel: React.FC<Props> = ({
     const picked = Array.from(e.target.files ?? []);
     e.target.value = '';
     for (const zip of picked.filter((f) => /\.zip$/i.test(f.name))) await importArchive(zip);
-    const dt = new DataTransfer();
-    picked.filter((f) => !/\.zip$/i.test(f.name)).forEach((f) => dt.items.add(f));
-    const files = dt.files;
+    const files = picked.filter((f) => !/\.zip$/i.test(f.name));
     if (files.length === 0) return;
 
-    if (onImportFiles) {
-      onImportFiles(files);
+    const parsedList: ActivityRecord[] = [];
+    const failed: string[] = [];
+    for (const file of files) {
+      const act = await parseActivityUpload(file, userId, primarySport);
+      if (act) { tagSource(act); parsedList.push(act); } else failed.push(file.name);
     }
-
-    if (onActivitiesImported) {
-      const parsedList: ActivityRecord[] = [];
-      for (const file of Array.from(files)) {
-        const act = await parseActivityUpload(file, userId, primarySport);
-        if (act) {
-          tagSource(act);
-          parsedList.push(act);
-        }
-      }
-      const res = onActivitiesImported(parsedList);
-      addLog(
-        activeBrand.name,
-        pluriel(`${res.imported} activité(s) importée(s)${res.duplicates > 0 ? `, ${res.duplicates} doublon(s) ignoré(s)` : ''}.`),
-        res.imported,
-        res.duplicates
-      );
-    } else {
-      addLog(
-        activeBrand.name,
-        pluriel(`${files.length} fichier(s) GPX/TCX/FIT transmis au moteur d’analyse ALTYO.`),
-        files.length
-      );
-    }
+    const res = parsedList.length ? onActivitiesImported(parsedList) : { imported: 0, duplicates: 0 };
+    const text = pluriel(`${res.imported} activité(s) importée(s)${res.duplicates > 0 ? `, ${res.duplicates} doublon(s) ignoré(s)` : ''}.`) + (failed.length ? ` Illisible ou sans GPS : ${failed.join(', ')}.` : '');
+    setArchiveStatus(text);
+    addLog(brand.label, text, res.imported, res.duplicates);
   };
 
   return (
     <div className="space-y-4">
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".gpx,.tcx,.xml,.fit,.zip"
-        multiple
-        onChange={handleFilePicked}
-        className="hidden"
-      />
+      <input ref={fileInputRef} type="file" accept=".gpx,.tcx,.xml,.fit,.zip" multiple onChange={handleFilePicked} className="hidden" />
 
-      <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Watch className="w-5 h-5 text-emerald-400" />
-            <h3 className="font-semibold text-base">Montres, Capteurs & Strava (13 connecteurs)</h3>
+      <Card name="Garmin" connected={garmin.connected || garminKey}>
+        {(garmin.onToggle || garmin.onSync) && (
+          <div className="flex flex-wrap gap-2">
+            {garmin.onSync && <button type="button" onClick={garmin.onSync} className={btn}>Synchroniser</button>}
+            {garmin.onToggle && <button type="button" onClick={garmin.onToggle} className={btn}>{garmin.connected ? 'Déconnecter' : 'Connecter'}</button>}
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-            <Sparkles className="w-3.5 h-3.5" /> OAuth2 + Health Connect + GPX/TCX
-          </span>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="text-sm font-semibold text-slate-100 flex items-center gap-2">
-              <FileCheck2 className="w-4 h-4 text-emerald-400" />
-              <span>Importer depuis {activeBrand.name}</span>
-            </div>
-            <p className="text-sm text-slate-300">{activeBrand.exportGuide}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="shrink-0 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-500/10"
-          >
-            <Upload className="w-4 h-4" />
-            Choisir fichier .GPX / .TCX / .FIT / .ZIP
-          </button>
-        </div>
-        {archiveStatus && (
-          <p className="text-sm text-sky-300" role="status">
-            {archiveStatus}
-          </p>
         )}
+        <Status text={garmin.status} />
+        {isDemo
+          ? <p className="text-slate-400">La récupération de l’historique Garmin demande un compte : elle est coupée en mode Démo.</p>
+          : <GarminPersonalPanel userId={userId} primarySport={primarySport} activities={activities} onActivitiesImported={onActivitiesImported} onKey={setGarminKey} />}
+      </Card>
 
-        <details className="rounded-2xl bg-slate-950 border border-sky-500/30 p-4 text-xs text-slate-300">
-          <summary className="cursor-pointer text-sm font-semibold text-sky-300">
-            Recevoir automatiquement les séances de ta montre (sans fichier)
-          </summary>
+      <Card name="Strava" connected={strava.connected} unavailable={strava.onConnect ? undefined : 'Connexion Strava indisponible dans cette version d’ALTYO. Tu peux importer tes fichiers ci-dessous.'}>
+        {strava.onConnect && (
+          <div className="flex flex-wrap gap-2">
+            {strava.onSync && <button type="button" onClick={strava.onSync} className={btn}>Synchroniser</button>}
+            <button type="button" onClick={strava.onConnect} className={btn}>{strava.connected ? 'Reconnecter' : 'Connecter'}</button>
+          </div>
+        )}
+        <Status text={strava.status} />
+        <details className="text-slate-300">
+          <summary className="cursor-pointer py-3 font-semibold text-sky-300">Recevoir automatiquement les séances de ta montre</summary>
           <ol className="mt-3 space-y-2 list-decimal list-inside">
             <li>
               Dans l’application de ta montre (Garmin Connect, COROS, Polar Flow, Suunto, Wahoo, Huawei Health, Zepp,
@@ -358,166 +151,47 @@ export const WearableConnectionsPanel: React.FC<Props> = ({
               <strong>Strava</strong>. Chaque séance enregistrée part alors seule vers Strava.
             </li>
             <li>
-              Ici, sur la carte <strong>Strava</strong>, touche <strong>Connecter</strong> une seule fois. ALTYO récupère
+              Ici, sous <strong>Strava</strong>, touche <strong>Connecter</strong> une seule fois. ALTYO récupère
               ensuite les nouvelles séances avec leur trace GPS à chaque ouverture de l’appli.
             </li>
             <li>
               Sur Android, si ton appli montre enregistre ses séances dans <strong>Health Connect</strong>, connecte aussi
-              la carte Health Connect : les séances en double sont fusionnées automatiquement.
+              Health Connect ici : les séances en double sont fusionnées automatiquement.
             </li>
           </ol>
-          <p className="mt-2 text-slate-400">
-            L’emplacement exact du réglage dépend de la marque et de la version de son appli.
-          </p>
+          <p className="mt-2 text-slate-400">L’emplacement exact du réglage dépend de la marque et de la version de son appli.</p>
         </details>
+      </Card>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {WATCH_BRANDS.map((brand) => {
-            const isActive = Boolean(connectedIds[brand.id]);
-            const isSelected = selectedBrand === brand.id;
-            const hasOAuth = brand.id === 'strava' && Boolean(onConnectStrava);
+      <Card name="Health Connect" connected={healthConnect.connected} unavailable={healthConnect.onConnect ? undefined : 'Disponible dans l’application Android seulement.'}>
+        <p className="text-slate-400">Pour les montres qui y écrivent leurs séances : Samsung, Pixel Watch, Amazfit, Xiaomi, Huawei…</p>
+        {healthConnect.onConnect && <button type="button" onClick={healthConnect.onConnect} className={btn}>{healthConnect.connected ? 'Synchroniser' : 'Connecter'}</button>}
+        <Status text={healthConnect.status} />
+      </Card>
 
-            return (
-              <div
-                key={brand.id}
-                onClick={() => setSelectedBrand(brand.id)}
-                className={`p-3.5 rounded-xl border transition cursor-pointer space-y-2 ${
-                  isSelected
-                    ? 'bg-slate-950 border-emerald-500/60'
-                    : 'bg-slate-950/70 border-slate-800 hover:border-slate-700'
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="font-medium text-sm flex items-center gap-2">
-                    {brand.mode === 'health_connect' ? (
-                      <Smartphone className="w-4 h-4 text-sky-400 shrink-0" />
-                    ) : (
-                      <CheckCircle2 className={`w-4 h-4 shrink-0 ${isActive ? 'text-emerald-400' : 'text-slate-500'}`} />
-                    )}
-                    <span>{brand.name}</span>
-                  </div>
+      <section aria-label="Importer un fichier" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-sm">
+        <h3 className="text-base font-semibold">Importer un fichier</h3>
+        <label className="block space-y-1">
+          <span className="text-slate-400">D’où vient-il ?</span>
+          <select value={brandId} onChange={(e) => setBrandId(e.target.value as typeof brandId)} className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800">
+            {BRANDS.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+          </select>
+        </label>
+        <p className="text-slate-300">{brand.guide}</p>
+        <button type="button" onClick={() => fileInputRef.current?.click()} className="w-full min-h-[48px] px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-semibold flex items-center justify-center gap-2">
+          <Upload className="w-4 h-4" aria-hidden="true" /> Choisir des fichiers
+        </button>
+        <p className="text-slate-400">GPX, TCX, FIT, ou l’export complet de ton compte (.zip).</p>
+        <Status text={archiveStatus} />
+        <p className="text-slate-400">Oura, WHOOP, Ultrahuman et Withings : ALTYO ne lit pas encore leurs données directement. Si leur appli écrit ta FC de repos ou ta HRV dans Health Connect, ALTYO les reçoit par là.</p>
+      </section>
 
-                  <div className="flex flex-wrap items-center justify-end gap-1.5 [&>button]:whitespace-nowrap">
-                    {hasOAuth && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onConnectStrava!();
-                        }}
-                        className="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 hover:bg-sky-500/30 text-xs font-medium flex items-center gap-1"
-                      >
-                        Connecter <ExternalLink className="w-3 h-3" />
-                      </button>
-                    )}
-                    {brand.id === 'garmin' && onConnectGarmin && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onConnectGarmin();
-                        }}
-                        className="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 hover:bg-sky-500/30 text-xs font-medium flex items-center gap-1"
-                      >
-                        {garminConnected ? 'Déconnecter' : <>Connecter <ExternalLink className="w-3 h-3" /></>}
-                      </button>
-                    )}
-                    {brand.id === 'garmin' && onSyncGarmin && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSyncGarmin();
-                        }}
-                        className="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 hover:bg-sky-500/30 text-xs font-medium"
-                      >
-                        Synchroniser
-                      </button>
-                    )}
-                    {brand.id === 'health_connect' && onConnectHealthConnect && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onConnectHealthConnect();
-                        }}
-                        className="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 hover:bg-sky-500/30 text-xs font-medium"
-                      >
-                        Connecter
-                      </button>
-                    )}
-                    {hasOAuth && onSyncStrava && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSyncStrava();
-                        }}
-                        className="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 hover:bg-sky-500/30 text-xs font-medium"
-                      >
-                        Synchroniser
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleActivateBrand(brand);
-                        if (brand.mode !== 'health_connect') {
-                          fileInputRef.current?.click();
-                        }
-                      }}
-                      className="px-2.5 py-1 rounded-lg border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 text-xs font-semibold transition"
-                    >
-                      {brand.mode === 'health_connect' ? 'Activer' : brand.id === 'strava' ? 'Importer un fichier' : 'Importer'}
-                    </button>
-                  </div>
-                </div>
-                <p className="text-sm text-slate-400">{brand.subtitle}</p>
-                {brand.id === 'strava' && (!stravaClientId || !isCloudConfigured) && (
-                  <p className="text-sm text-amber-300" role="status">
-                    Connexion Strava indisponible : APK compilé sans clé Strava (voir fiche de mise en service).
-                  </p>
-                )}
-                {brand.id === 'strava' && stravaStatus && (
-                  <p className="text-sm text-sky-300" role="status">{stravaStatus}</p>
-                )}
-                {brand.id === 'garmin' && userId && primarySport && onActivitiesImported && !isDemo && (
-                  <GarminPersonalPanel userId={userId} primarySport={primarySport} activities={activities ?? []} onActivitiesImported={onActivitiesImported} />
-                )}
-                {brand.id === 'garmin' && garminStatus && (
-                  <p className="text-sm text-sky-300" role="status">{garminStatus}</p>
-                )}
-                {brand.id === 'health_connect' && healthConnectStatus && (
-                  <p className="text-sm text-sky-300" role="status">{healthConnectStatus}</p>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm font-semibold">
-            <History className="w-4 h-4 text-emerald-400" />
-            <span>Journal des imports & synchronisations</span>
+      {logs.length > 0 && (
+        <section aria-label="Imports de cette session" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <h3 className="flex items-center gap-2 text-sm font-semibold"><History className="w-4 h-4 text-emerald-400" aria-hidden="true" /> Imports de cette session</h3>
+            <button type="button" onClick={() => setLogs([])} className="text-xs text-slate-400 hover:text-slate-200 flex items-center gap-1"><Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> Vider</button>
           </div>
-          {logs.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setLogs([])}
-              className="text-xs text-slate-400 hover:text-slate-200 flex items-center gap-1"
-            >
-              <Trash2 className="w-3.5 h-3.5" /> Vider
-            </button>
-          )}
-        </div>
-        {logs.length === 0 ? (
-          <p className="text-sm text-slate-400">
-            Prêt : sélectionne ta montre ou Strava ci-dessus pour synchroniser tes activités via OAuth2, Health Connect ou fichier <strong>.GPX / .TCX</strong>.
-          </p>
-        ) : (
           <div className="space-y-1.5 text-xs">
             {logs.map((l) => (
               <div key={l.id} className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex justify-between gap-2">
@@ -530,8 +204,8 @@ export const WearableConnectionsPanel: React.FC<Props> = ({
               </div>
             ))}
           </div>
-        )}
-      </div>
+        </section>
+      )}
     </div>
   );
 };

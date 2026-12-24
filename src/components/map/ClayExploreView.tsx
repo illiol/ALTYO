@@ -4,6 +4,7 @@ import type { GuideRoute } from '../../lib/guide';
 import type { MapLayerVariant } from '../../types/altyoMap';
 import { decimateTrackPoints } from '../../lib/replay3d';
 import { useEcoGuard } from '../../lib/ecoMode';
+import { lastPosition } from '../../lib/lastPosition';
 import { AltyoMapCanvas, CLAY_COLOR, type AltyoMapHandle } from './AltyoMapCanvas';
 import { POI_LABEL, type PointOfInterest, type PoiType } from '../../lib/mapLayers';
 import { POI_MAX, mergePois, poisFromGpx } from '../../lib/poiImport';
@@ -15,6 +16,7 @@ const VARIANTS: { id: MapLayerVariant; label: string }[] = [
   { id: 'CLAY_3D', label: 'Maquette' }, { id: 'SATELLITE', label: 'Satellite' }, { id: 'IGN_SCAN25', label: 'Plan IGN' }, { id: 'TOPO_DARK', label: 'Sombre' }
 ];
 const chip = (on: boolean) => `px-3 min-h-[44px] rounded-xl border text-xs font-semibold ${on ? 'bg-sky-500/[0.14] text-sky-400 border-sky-500' : 'border-slate-600 text-slate-200 bg-slate-950/80'}`;
+const mapChip = (on: boolean) => `px-3 min-h-[44px] rounded-xl border text-xs font-semibold bg-[var(--bg-map-btn)] text-white ${on ? 'border-sky-500 ring-1 ring-sky-500' : 'border-white/20'}`; // posé sur la carte claire : fond opaque
 const fr1 = (n: number) => n.toFixed(1).replace('.', ',');
 
 /** Vue d'exploration : le relief en maquette de plâtre (ombrage de 3 directions, courbes de niveau gravées), avec un parcours ou une sortie posés dessus. */
@@ -26,6 +28,7 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
   const [exaggeration, setExaggeration] = useState(1.5);
   const [contours, setContours] = useState(true);
   const [notice, setNotice] = useState('');
+  const [here] = useState<[number, number] | undefined>(() => { const p = lastPosition(); return p ? [p.lon, p.lat] : undefined; }); // sans parcours : là où tu étais, sinon les Alpes
   const map = useRef<AltyoMapHandle>(null);
   useEcoGuard(() => map.current?.getMap() ?? null, terrain3d, (why) => { setTerrain3d(false); setNotice(why); });
   const [adding, setAdding] = useState(false);
@@ -68,11 +71,11 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
   return (
     <div className="space-y-3">
       <div className="relative rounded-2xl overflow-hidden border border-slate-800 bg-[#E9E3D5]">
-        <AltyoMapCanvas ref={map} mode="EXPLORE_CLAY" variant={variant} route={sel?.route ?? []} fitKey={key} terrain3d={terrain3d} exaggeration={exaggeration} contours={contours} pois={shown} onMapClick={adding ? (lng, lat) => setPending({ lng, lat }) : undefined}
+        <AltyoMapCanvas ref={map} mode="EXPLORE_CLAY" variant={variant} route={sel?.route ?? []} center={here} fitKey={key} terrain3d={terrain3d} exaggeration={exaggeration} contours={contours} pois={shown} onMapClick={adding ? (lng, lat) => setPending({ lng, lat }) : undefined}
           routeColor={variant === 'CLAY_3D' || variant === 'IGN_SCAN25' ? CLAY_COLOR : undefined} onTerrainFallback={setNotice} className="relative h-[60vh] min-h-[360px]" ariaLabel="Carte en relief" />
         <div className="absolute top-2 left-2 right-2 flex flex-wrap gap-1.5 z-10" role="group" aria-label="Fond de la carte">
-          {VARIANTS.map((v) => <button key={v.id} type="button" aria-pressed={variant === v.id} onClick={() => setVariant(v.id)} className={chip(variant === v.id)}>{v.label}</button>)}
-          <button type="button" aria-pressed={terrain3d} onClick={() => { setNotice(''); setTerrain3d((v) => !v); }} className={chip(terrain3d)}>{terrain3d ? 'Relief 3D' : 'À plat'}</button>
+          {VARIANTS.map((v) => <button key={v.id} type="button" aria-pressed={variant === v.id} onClick={() => setVariant(v.id)} className={mapChip(variant === v.id)}>{v.label}</button>)}
+          <button type="button" aria-pressed={terrain3d} onClick={() => { setNotice(''); setTerrain3d((v) => !v); }} className={mapChip(terrain3d)}>{terrain3d ? 'Relief 3D' : 'À plat'}</button>
         </div>
         {notice && <p role="status" className="absolute left-2 right-2 bottom-14 rounded-lg bg-amber-500/90 text-slate-950 text-xs font-medium px-3 py-2">{notice}</p>}
       </div>

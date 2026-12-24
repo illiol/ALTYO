@@ -57,6 +57,8 @@ vi.mock('maplibre-gl', () => {
     setPaintProperty(id: string, k: string, v: any) {
       (this.paint[id] ||= {})[k] = v;
     }
+    isEasing() { return false; }
+    getTerrain() { return null; }
     setTerrain(t: any) {
       this.terrain = t;
     }

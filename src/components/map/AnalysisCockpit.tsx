@@ -53,7 +53,7 @@ export function AnalysisCockpit({ activities, maxHr, pois = [], views }: { activ
         <AltyoMapCanvas ref={map} mode="ANALYSIS_COCKPIT" variant={variant} route={route} fitKey={s.id} terrain3d={variant !== 'IGN_SCAN25'} exaggeration={1.4} onTerrainFallback={setNotice} className="relative h-[40vh] min-h-[260px] bg-slate-950" ariaLabel="Carte de la sortie analysée" />
         <div className="absolute top-2 left-14 flex gap-1.5" role="group" aria-label="Fond de la carte">
           {([['SATELLITE', 'Satellite'], ['CLAY_3D', 'Relief'], ['IGN_SCAN25', 'Plan']] as const).map(([v, l]) => (
-            <button key={v} type="button" aria-pressed={variant === v} onClick={() => { setNotice(''); setVariant(v); }} className={`px-3 min-h-[44px] rounded-xl border text-xs font-semibold ${variant === v ? 'bg-sky-500/[0.14] text-sky-400 border-sky-500' : 'border-slate-600 text-slate-200 bg-slate-950/80'}`}>{l}</button>
+            <button key={v} type="button" aria-pressed={variant === v} onClick={() => { setNotice(''); setVariant(v); }} className={`px-3 min-h-[44px] rounded-xl border text-xs font-semibold bg-[var(--bg-map-btn)] text-white ${variant === v ? 'border-sky-500 ring-1 ring-sky-500' : 'border-white/20'}`}>{l}</button>
           ))}
         </div>
         {notice && <p role="status" className="absolute left-2 right-2 bottom-14 rounded-lg bg-amber-500/90 text-slate-950 text-xs font-medium px-3 py-2">{notice}</p>}

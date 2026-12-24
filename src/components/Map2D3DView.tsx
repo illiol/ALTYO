@@ -20,6 +20,7 @@ import { detectClimbs, kmMarks, summitIndex } from '../lib/trackInsights';
 import { TrackInsightsPanel } from './TrackInsightsPanel';
 import { GuideNavPanel } from './GuideNavPanel';
 import { RoutePlannerPanel } from './RoutePlannerPanel';
+import { enableTerrain } from '../lib/mapProtocol';
 import { MapControlsOverlay } from './MapControlsOverlay';
 import { MapStatusBar } from './MapStatusBar';
 import { useEcoGuard } from '../lib/ecoMode';
@@ -159,6 +160,7 @@ export const Map2D3DView: React.FC<Props> = ({
   const [primaryId, setPrimaryId] = useState<string>(selectedActivityId || gpsActivities[0]?.id || '');
   const [compareId, setCompareId] = useState<string>('');
   const [viewMode, setViewMode] = useState<'3d' | '2d'>('3d');
+  const viewModeRef = useRef(viewMode); viewModeRef.current = viewMode;
   const [ecoNotice, setEcoNotice] = useState('');
   useEffect(() => { if (viewMode === '3d') setEcoNotice(''); }, [viewMode]);
   useEcoGuard(() => mapInstanceRef.current, viewMode === '3d', (why) => { setViewMode('2d'); setEcoNotice(why); });
@@ -395,7 +397,7 @@ export const Map2D3DView: React.FC<Props> = ({
     map.on('load', () => {
       if (!map.getSource('terrainDem')) {
         map.addSource('terrainDem', dem);
-        if (viewMode === '3d') map.setTerrain({ source: 'terrainDem', exaggeration: EXAGGERATION });
+        if (viewMode === '3d') enableTerrain(map, () => (viewModeRef.current === '3d' ? { source: 'terrainDem', exaggeration: EXAGGERATION } : null));
       }
       mapLoadedRef.current = true;
       for (const o of OVERLAYS) {
@@ -469,7 +471,7 @@ export const Map2D3DView: React.FC<Props> = ({
     const map = mapInstanceRef.current;
     if (!map || !mapLoadedRef.current) return;
     if (viewMode === '3d') {
-      map.setTerrain({ source: 'terrainDem', exaggeration: EXAGGERATION });
+      enableTerrain(map, () => (viewModeRef.current === '3d' ? { source: 'terrainDem', exaggeration: EXAGGERATION } : null));
       map.easeTo({ pitch: PITCH, bearing: BEARING, duration: 250 });
     } else {
       map.setTerrain(null);

@@ -3,7 +3,7 @@ import maplibregl from 'maplibre-gl';
 import type { AltyoMapMode, MapLayerVariant } from '../../types/altyoMap';
 import { TILE_LAYERS, inFrance } from '../../lib/basemaps';
 import { OVERLAYS } from '../../lib/mapOverlays';
-import { ensureTileProtocol, tileSrc } from '../../lib/mapProtocol';
+import { enableTerrain, ensureTileProtocol, tileSrc } from '../../lib/mapProtocol';
 import { POI_COLOR, POI_LABEL, type PoiType } from '../../lib/mapLayers';
 
 type LngLat = [number, number];
@@ -87,8 +87,8 @@ export const AltyoMapCanvas = forwardRef<AltyoMapHandle, Props>(function AltyoMa
   const applyTerrain = () => {
     const map = mapRef.current;
     if (!map || !map.getSource('altyo-dem')) return;
-    const p = latest.current;
-    if (p.terrain3d && demErrors.current < 3) map.setTerrain({ source: 'altyo-dem', exaggeration: p.exaggeration ?? 1.4 });
+    const wanted = () => (latest.current.terrain3d && demErrors.current < 3 ? { source: 'altyo-dem', exaggeration: latest.current.exaggeration ?? 1.4 } : null);
+    if (wanted()) enableTerrain(map, wanted);
     else map.setTerrain(null);
   };
   const flat = (message: string) => {

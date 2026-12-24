@@ -128,7 +128,7 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
             ))}
           </div>
         </div>
-        {!current && <p className="text-sm text-slate-400">Importez ou enregistrez une activité pour voir vos records.</p>}
+        {!current && <p className="text-sm text-slate-400">Importe ou enregistre une activité pour voir tes records.</p>}
         {current && (
           <>
             <p className="text-sm text-slate-400">
@@ -213,7 +213,7 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
               {sel === 0 && ' · semaine en cours'}
             </>
           ) : (
-            <span className="text-slate-500">Touchez une barre pour voir le détail de la semaine. Réalisé = activités enregistrées dans la semaine.</span>
+            <span className="text-slate-500">Touche une barre pour voir le détail de la semaine. Réalisé = activités enregistrées dans la semaine.</span>
           )}
         </p>
       </section>

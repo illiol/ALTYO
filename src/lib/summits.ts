@@ -34,7 +34,7 @@ export async function loadPeaks(lat: number, lon: number, fetchFn: typeof fetch 
   } catch { /* cache illisible : nouvelle requête */ }
   const q = `[out:json][timeout:25];node(around:25000,${round1(lat)},${round1(lon)})["natural"="peak"]["name"];out body 1500;`;
   const res = await fetchFn(OVERPASS_URL, { method: 'POST', body: new URLSearchParams({ data: q }) });
-  if (res.status === 429 || res.status === 504) throw new Error('Le serveur OpenStreetMap est surchargé. Réessayez dans une minute.');
+  if (res.status === 429 || res.status === 504) throw new Error('Le serveur OpenStreetMap est surchargé. Réessaie dans une minute.');
   if (!res.ok) throw new Error(`Le serveur OpenStreetMap a répondu ${res.status}.`);
   const peaks = parsePeaks(await res.json());
   try { localStorage.setItem(CACHE_KEY, JSON.stringify({ key, at: now, peaks })); } catch { /* non conservé */ }

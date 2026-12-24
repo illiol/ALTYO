@@ -114,7 +114,7 @@ export const SPORTS_CATALOG: Record<SportId, SportDefinition> = {
       { type: 'Intervalles montée', title: 'Intervalles en montée', zone: 'Z4', defaultMin: 90, description: '5 x 8 min de montée soutenue (Z4), récupération 3 min en descente ou à plat.' },
       { type: 'Résistance musculaire', title: 'Résistance musculaire spécifique', zone: 'Z3', defaultMin: 60, description: 'Montée en peaux avec cadence de pas courte, puis séries de squats et fentes.', exercises: ['Squats 4x12', 'Fentes marchées 3x10', 'Gainage 3x45 s'] },
       { type: 'Descente', title: 'Technique de descente', zone: 'Z2', defaultMin: 75, description: 'Répétition de descentes en terrain varié : virages, gestion de la neige et de la fatigue des cuisses.' },
-      { type: 'Sortie longue', title: 'Sortie longue en montagne', zone: 'Z2', defaultMin: 240, description: 'Grande journée en peaux à allure régulière (1 200 à 1 800 m de D+), transitions courtes, ravitaillement toutes les 45 min. Consultez la météo et le bulletin d’avalanche avant de partir.' }
+      { type: 'Sortie longue', title: 'Sortie longue en montagne', zone: 'Z2', defaultMin: 240, description: 'Grande journée en peaux à allure régulière (1 200 à 1 800 m de D+), transitions courtes, ravitaillement toutes les 45 min. Consulte la météo et le bulletin d’avalanche avant de partir.' }
     ]
   },
   ski_nordic: {

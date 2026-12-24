@@ -26,7 +26,7 @@ Deno.serve(async (req) => {
     try {
       accessToken = await getStravaAccessToken(admin, conn);
     } catch (e) {
-      if (String(e).includes('STRAVA_TOKEN_EXPIRED')) return json({ error: 'Accès Strava expiré : reconnectez Strava' }, 401);
+      if (String(e).includes('STRAVA_TOKEN_EXPIRED')) return json({ error: 'Accès Strava expiré : reconnecte Strava' }, 401);
       throw e;
     }
 
@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
       ? Math.floor(Date.parse(conn.last_sync_at) / 1000)
       : Math.floor(Date.now() / 1000) - FIRST_SYNC_DAYS * 86400;
     const listRes = await strava(`/athlete/activities?after=${afterSec}&per_page=30`);
-    if (listRes.status === 429) return json({ error: 'Limite Strava atteinte, réessayez dans 15 minutes' }, 429);
+    if (listRes.status === 429) return json({ error: 'Limite Strava atteinte, réessaie dans 15 minutes' }, 429);
     if (!listRes.ok) return json({ error: `Strava a répondu ${listRes.status}` }, 502);
     const list: any[] = await listRes.json();
 

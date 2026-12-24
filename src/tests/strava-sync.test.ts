@@ -14,7 +14,7 @@ const ALL: StravaSummary[] = Array.from({ length: 100 }, (_, i) => ({
 }));
 
 async function stravaSyncFunction() {
-  if (++strava.requests > strava.limit) return { error: { message: 'Limite Strava atteinte, réessayez dans 15 minutes' } };
+  if (++strava.requests > strava.limit) return { error: { message: 'Limite Strava atteinte, réessaie dans 15 minutes' } };
   const list = ALL.filter((a) => Date.parse(a.start_date) > strava.cursor).slice(0, 30);
   const r = await processStravaBatch(
     list,

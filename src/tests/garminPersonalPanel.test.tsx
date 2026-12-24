@@ -61,7 +61,7 @@ describe('Assistant historique Garmin (clé personnelle)', () => {
   });
 
   it('clé refusée : message clair, rien n’est enregistré, pas d’étape suivante', async () => {
-    h.test.mockRejectedValue(new Error('Garmin a refusé la clé (expirée ou supprimée). Créez-en une nouvelle sur Garmin Connect.'));
+    h.test.mockRejectedValue(new Error('Garmin a refusé la clé (expirée ou supprimée). Crées-en une nouvelle sur Garmin Connect.'));
     await mount();
     await click('Ouvrir l’assistant'); await click('Commencer'); await click('Suivant');
     await type(KEY);

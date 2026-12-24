@@ -52,8 +52,8 @@ export function RoutePlannerPanel({ points, activities, defaultSport, onUndo, on
         <button type="button" onClick={onClose} aria-label="Fermer le planificateur" className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-slate-600 text-slate-200"><X className="w-4 h-4" /></button>
       </div>
 
-      {points.length === 0 && <p className="text-slate-300">Touchez la carte pour poser le point de départ, puis chaque étape. Le tracé relie vos points en ligne droite : posez-les assez près pour suivre le sentier.</p>}
-      {points.length === 1 && <p className="text-slate-300">Départ posé. Touchez la carte pour ajouter la prochaine étape.</p>}
+      {points.length === 0 && <p className="text-slate-300">Touche la carte pour poser le point de départ, puis chaque étape. Le tracé relie tes points en ligne droite : pose-les assez près pour suivre le sentier.</p>}
+      {points.length === 1 && <p className="text-slate-300">Départ posé. Touche la carte pour ajouter la prochaine étape.</p>}
 
       {points.length >= 2 && (
         <div className="grid grid-cols-3 gap-2" aria-live="polite">
@@ -63,8 +63,8 @@ export function RoutePlannerPanel({ points, activities, defaultSport, onUndo, on
         </div>
       )}
       {points.length >= 2 && !loading && !complete && <p role="status" className="text-amber-300">Altitudes indisponibles (réseau ?) : le dénivelé n’est pas calculé et le GPX sera sans altitude.</p>}
-      {points.length >= 2 && !loading && complete && !dur && <p className="text-slate-300">Durée indisponible : aucune sortie « {sport.label} » dans votre historique pour estimer votre allure.</p>}
-      {points.length >= 2 && dur && <p className="text-slate-400">Estimation d’après vos 5 dernières sorties de {sport.label.toLowerCase()}{sport.effort ? ' (distance + 1 km par 100 m de D+)' : ''}. Altitudes du fond de carte : ordre de grandeur, pas un relevé GPS.</p>}
+      {points.length >= 2 && !loading && complete && !dur && <p className="text-slate-300">Durée indisponible : aucune sortie « {sport.label} » dans ton historique pour estimer ton allure.</p>}
+      {points.length >= 2 && dur && <p className="text-slate-400">Estimation d’après tes 5 dernières sorties de {sport.label.toLowerCase()}{sport.effort ? ' (distance + 1 km par 100 m de D+)' : ''}. Altitudes du fond de carte : ordre de grandeur, pas un relevé GPS.</p>}
 
       <label className="block text-slate-300">Sport pour l’estimation
         <select value={sportId} onChange={(e) => setSportId(e.target.value)} className="mt-1 w-full min-h-[44px] rounded-xl bg-slate-950 border border-slate-700 px-3 text-slate-100">

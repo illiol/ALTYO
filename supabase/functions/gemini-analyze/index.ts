@@ -7,7 +7,7 @@ import { parseAnalysis, unsupportedNumbers } from '../_shared/analysis.ts';
 const clip = (v: unknown, max = 200) => String(v ?? '').slice(0, max);
 
 const buildPrompt = (facts: unknown, style: string, correction?: string) => `Tu es le coach sportif de l'application ALTYO (style : ${style || 'bienveillant'}).
-Tu rédiges le rapport d'analyse d'UNE séance, en français, à partir des seuls FAITS ci-dessous (JSON calculé par l'appli).
+Tu rédiges le rapport d'analyse d'UNE séance, en français, en tutoyant le sportif, à partir des seuls FAITS ci-dessous (JSON calculé par l'appli).
 
 Règles impératives :
 - N'utilise que les données des FAITS. Un champ absent est « indisponible » : ne le devine pas et ne l'invente pas (ni météo, ni terrain, ni ressenti).
@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
   try {
     const apiKey = Deno.env.get('GEMINI_API_KEY');
     if (!apiKey) return json({ error: 'Secret GEMINI_API_KEY non configuré dans Supabase' }, 500);
-    if (!(await getUser(req))) return json({ error: 'Connectez-vous avec un compte en ligne pour obtenir l’analyse du coach' }, 401);
+    if (!(await getUser(req))) return json({ error: 'Connecte-toi avec un compte en ligne pour obtenir l’analyse du coach' }, 401);
 
     const { facts, coachStyle } = await req.json();
     if (!facts || typeof facts !== 'object' || JSON.stringify(facts).length > 6000) return json({ error: 'Faits de séance absents ou trop volumineux' }, 400);
@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
       if (bad.length) { correction = `ces chiffres ne figurent pas dans les FAITS : ${bad.join(', ')}.`; continue; }
       return json({ analysis: parsed });
     }
-    return json({ error: 'L’analyse n’a pas passé le contrôle de qualité (chiffres ou format). Réessayez plus tard.' }, 422);
+    return json({ error: 'L’analyse n’a pas passé le contrôle de qualité (chiffres ou format). Réessaie plus tard.' }, 422);
   } catch (err) {
     return json({ error: String(err) }, 500);
   }

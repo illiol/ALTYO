@@ -27,7 +27,7 @@ describe('garde-fou +10 %', () => {
   it('alerte au-delà, avec le plafond conseillé', () => {
     const m = startGuard(40, 30, 'km')!;
     expect(m).toContain('33 %');
-    expect(m).toContain('visez 33 km');
-    expect(startGuard(8, 5, 'h')).toContain('visez 5.5 h');
+    expect(m).toContain('vise 33 km');
+    expect(startGuard(8, 5, 'h')).toContain('vise 5.5 h');
   });
 });

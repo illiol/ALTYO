@@ -97,9 +97,9 @@ export function GearPanel({ gear, activities, onChange }: { gear: GearItem[]; ac
         <span className="text-xs font-normal text-slate-400">{gear.length} objet(s)</span>
       </summary>
       <p className="text-slate-400">
-        Kilométrage et heures par objet, calculés à partir de vos séances. Fixez vous-même un seuil d’usure : sans seuil, ALTYO n’émet aucune alerte.
-        Les fabricants donnent des repères très variables (souvent 600 à 800 km pour des chaussures de route) : fiez-vous à l’état réel de l’objet.
-        La liste reste sur cet appareil (et dans votre sauvegarde JSON).
+        Kilométrage et heures par objet, calculés à partir de tes séances. Fixe toi-même un seuil d’usure : sans seuil, ALTYO n’émet aucune alerte.
+        Les fabricants donnent des repères très variables (souvent 600 à 800 km pour des chaussures de route) : fie-toi à l’état réel de l’objet.
+        La liste reste sur cet appareil (et dans ta sauvegarde JSON).
       </p>
       {usage.length > 0 && <ul className="space-y-2">{usage.map((u) => <Row key={u.gear.id} u={u} onChange={(g) => onChange(gear.map((x) => (x.id === g.id ? g : x)))} onDelete={() => onChange(gear.filter((x) => x.id !== u.gear.id))} />)}</ul>}
       <form onSubmit={add} className="space-y-2 border-t border-slate-800 pt-2">

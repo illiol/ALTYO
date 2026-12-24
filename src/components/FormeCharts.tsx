@@ -60,13 +60,13 @@ export function FormeCurve({ history }: { history: FormHistory | null }) {
       <h3 className="text-sm font-semibold">
         Évolution de ma forme (8 semaines)
         <HelpTip label="l’évolution de ma forme">
-          Deux courbes jour par jour. La forme de fond (bleu) monte lentement quand vous vous entraînez régulièrement. La fatigue récente (orange) réagit en quelques jours : elle dépasse la forme après une grosse semaine, puis retombe sous elle quand vous vous reposez.
+          Deux courbes jour par jour. La forme de fond (bleu) monte lentement quand tu t’entraînes régulièrement. La fatigue récente (orange) réagit en quelques jours : elle dépasse la forme après une grosse semaine, puis retombe sous elle quand tu te reposes.
         </HelpTip>
       </h3>
       <FormeChart past={pts} label={`Forme de fond ${now.ctl} et fatigue récente ${now.atl} aujourd’hui, sur ${pts.length} jours`} />
       {enough ? (
         <p className="text-sm text-slate-300">
-          {pct >= 5 ? `Votre forme de fond a progressé de ${pct} % en 4 semaines.` : pct <= -5 ? `Votre forme de fond a baissé de ${Math.abs(pct)} % en 4 semaines.` : 'Votre forme de fond est stable depuis 4 semaines.'}
+          {pct >= 5 ? `Ta forme de fond a progressé de ${pct} % en 4 semaines.` : pct <= -5 ? `Ta forme de fond a baissé de ${Math.abs(pct)} % en 4 semaines.` : 'Ta forme de fond est stable depuis 4 semaines.'}
         </p>
       ) : (
         <p className="text-sm text-amber-300">Historique de {history.historyDays} jours : il faut environ 8 semaines pour juger une tendance. La courbe se précise avec le temps.</p>
@@ -90,7 +90,7 @@ export function PlanForecast({ history, sessions, goalDate }: { history: FormHis
       <h3 className="text-sm font-semibold">
         Serai-je frais le jour J ?
         <HelpTip label="la prévision du jour J">
-          On prolonge vos courbes jusqu’à la date de l’objectif en supposant que vous faites toutes les séances prévues telles qu’elles sont planifiées. La charge de chaque séance est estimée d’après sa durée et sa zone visées : c’est une estimation, pas une mesure. Si vous sautez des séances, vous serez plus frais ; si vous en ajoutez, moins.
+          On prolonge tes courbes jusqu’à la date de l’objectif en supposant que tu fais toutes les séances prévues telles qu’elles sont planifiées. La charge de chaque séance est estimée d’après sa durée et sa zone visées : c’est une estimation, pas une mesure. Si tu sautes des séances, tu seras plus frais ; si tu en ajoutes, moins.
         </HelpTip>
       </h3>
       <FormeChart
@@ -101,7 +101,7 @@ export function PlanForecast({ history, sessions, goalDate }: { history: FormHis
       {v ? (
         <p className="text-sm text-slate-300">
           Le {fmtDateFr(goalDate)} (dans {future.length} jour{future.length > 1 ? 's' : ''}), fraîcheur estimée <strong className={TONE_TEXT[v.tone]}>{frSigned(end.tsb)} : {v.label.toLowerCase()}</strong>.{' '}
-          {v.tone === 'warn' || v.tone === 'bad' ? 'Vous arriveriez fatigué : l’affûtage prévu ne suffit peut-être pas.' : 'Vous arriveriez reposé.'}
+          {v.tone === 'warn' || v.tone === 'bad' ? 'Tu arriverais fatigué : l’affûtage prévu ne suffit peut-être pas.' : 'Tu arriverais reposé.'}
         </p>
       ) : (
         <p className="text-sm text-amber-300">Trop tôt pour estimer : {history.historyDays} jour(s) d’historique, il en faut environ 28 pour que la fraîcheur soit fiable.</p>

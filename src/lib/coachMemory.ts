@@ -27,7 +27,7 @@ const checkText = (t: string): string | undefined =>
 
 export function addMemory(items: CoachMemoryItem[], kind: MemoryKind, text: string, now = new Date()): MemoryResult {
   const t = clean(text);
-  const error = checkText(t) ?? (items.length >= MEMORY_MAX_ITEMS ? `Mémoire pleine (${MEMORY_MAX_ITEMS} éléments) : supprimez-en un d’abord.` : undefined);
+  const error = checkText(t) ?? (items.length >= MEMORY_MAX_ITEMS ? `Mémoire pleine (${MEMORY_MAX_ITEMS} éléments) : supprimes-en un d’abord.` : undefined);
   if (error) return { items, error };
   const day = now.toISOString().slice(0, 10);
   return { items: [...items, { id: `mem_${now.getTime()}_${items.length}`, kind, text: t, active: true, createdAt: day, updatedAt: day }] };

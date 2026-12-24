@@ -45,7 +45,7 @@ describe('Conseil explicable : jeux synthétiques', () => {
     const { a } = advise(regular(), [sess(0, { title: 'Footing', targetDurationMin: 50 })]);
     expect(a.kind).toBe('seance');
     expect(a.conseil).toContain('« Footing » (50 min, Z2)');
-    expect(a.pourquoi[0]).toMatch(/Charge des 7 derniers jours [+−]\d+ % par rapport à votre moyenne des 28 jours \(rapport \d,\d\d\)/);
+    expect(a.pourquoi[0]).toMatch(/Charge des 7 derniers jours [+−]\d+ % par rapport à ta moyenne des 28 jours \(rapport \d,\d\d\)/);
   });
   it('surcharge : repos ou très facile, chiffres à l’appui, séance de récupération proposée', () => {
     // 5 semaines faciles puis 6 jours de suite longs et durs
@@ -53,7 +53,7 @@ describe('Conseil explicable : jeux synthétiques', () => {
     const { f, a } = advise(acts);
     expect(f.acwr!).toBeGreaterThan(1.5);
     expect(a.kind).toBe('surcharge');
-    expect(a.pourquoi.join(' ')).toMatch(/\+\d+ % par rapport à votre moyenne des 28 jours/);
+    expect(a.pourquoi.join(' ')).toMatch(/\+\d+ % par rapport à ta moyenne des 28 jours/);
     expect(a.session).toMatchObject({ zone: 'Z1', durationMin: 40 });
   });
   it('reprise après arrêt : séances courtes et faciles, durée de la coupure citée', () => {
@@ -84,7 +84,7 @@ describe('Conseil explicable : jeux synthétiques', () => {
     const acts = [...regular(8, 42), act(1, { hr: 130, gain: 900 }), act(3, { hr: 130, gain: 900 }), act(5, { hr: 130, gain: 900 })];
     const { a } = advise(acts);
     expect(a.kind).toBe('denivele');
-    expect(a.pourquoi[0]).toMatch(/2\s700 m, \+\d+ % par rapport à votre moyenne des 3 semaines précédentes \(1\s000 m\)/);
+    expect(a.pourquoi[0]).toMatch(/2\s700 m, \+\d+ % par rapport à ta moyenne des 3 semaines précédentes \(1\s000 m\)/);
   });
   it('trop peu d’historique : ne juge pas la forme', () => {
     const { a } = advise([act(1, { hr: 130 })]);
@@ -93,7 +93,7 @@ describe('Conseil explicable : jeux synthétiques', () => {
   });
   it('sortie en montagne : rappel des conditions datées et du renoncement', () => {
     const { a } = advise(regular(), [sess(0, { sport: 'trail', title: 'Sommet du Morgon' })]);
-    expect(a.conditions).toMatch(/bulletin avalanche datés.*Dans le doute, renoncez/);
+    expect(a.conditions).toMatch(/bulletin avalanche datés.*Dans le doute, renonce/);
   });
 });
 

@@ -36,7 +36,7 @@ function Diagnostic({ profile, card }: { profile: AthleteProfile; card: string }
   const rows: [string, string, boolean][] = [
     ['Serveur en ligne', isCloudConfigured ? `configuré (${supabaseHost})` : 'non configuré : version compilée sans VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY', isCloudConfigured],
     ['Compte', profile.isDemo ? 'démo' : online ? 'en ligne' : 'local, sur ce téléphone uniquement : connexion Google et coach IA indisponibles', online],
-    ...(online ? [['Session', session === 'absente' ? 'absente : reconnectez-vous' : session, session !== 'absente'] as [string, string, boolean]] : [])
+    ...(online ? [['Session', session === 'absente' ? 'absente : reconnecte-toi' : session, session !== 'absente'] as [string, string, boolean]] : [])
   ];
   const run = async () => {
     setTest({ busy: true });
@@ -112,7 +112,7 @@ export function SettingsPanel({ profile }: { profile: AthleteProfile }) {
           <button type="button" onClick={() => { if (window.confirm('Effacer les analyses de séances gardées sur cet appareil ? Elles pourront être régénérées.')) clearAnalyses(); }}
             className="min-h-[44px] px-4 rounded-xl border border-slate-700 text-slate-200">Effacer les analyses gardées</button>
         </div>
-        <p className="text-slate-400">Ces données restent sur cet appareil ; vos activités et votre plan ne sont pas touchés.</p>
+        <p className="text-slate-400">Ces données restent sur cet appareil ; tes activités et ton plan ne sont pas touchés.</p>
       </section>
 
       <Diagnostic profile={profile} card={card} />

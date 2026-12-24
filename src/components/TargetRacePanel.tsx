@@ -132,7 +132,7 @@ export function TargetRacePanel({ goals, userId, onAddGoal, onUpdateGoal, onAddS
     <div className="space-y-3">
       <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2 text-xs">
         <h3 className="text-sm font-semibold">Course cible (GPX)</h3>
-        <p className="text-slate-400">Importez le tracé de votre course : ALTYO en tire le profil, les montées et descentes, et les besoins d’entraînement à valider.</p>
+        <p className="text-slate-400">Importe le tracé de ta course : ALTYO en tire le profil, les montées et descentes, et les besoins d’entraînement à valider.</p>
         <div className="flex flex-wrap items-center gap-2">
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Date de la course" className="rounded-lg bg-slate-800 border border-slate-700 px-2 py-1" />
           <select value={sport} onChange={(e) => setSport(e.target.value as SportId)} aria-label="Sport de la course" className="rounded-lg bg-slate-800 border border-slate-700 px-2 py-1">

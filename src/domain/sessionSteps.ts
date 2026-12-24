@@ -13,7 +13,7 @@ export interface Step { label: string; min: number; zone: Zone; detail?: string;
 const HR_PCT: Record<Zone, [number, number]> = { Z1: [0.5, 0.6], Z2: [0.6, 0.7], Z3: [0.7, 0.8], Z4: [0.8, 0.9], Z5: [0.9, 1] };
 const FEEL: Record<Zone, string> = {
   Z1: 'très facile, conversation aisée',
-  Z2: 'facile, vous parlez en phrases',
+  Z2: 'facile, tu parles en phrases',
   Z3: 'soutenu, phrases courtes',
   Z4: 'difficile, quelques mots',
   Z5: 'très difficile, impossible de parler'
@@ -50,9 +50,11 @@ export function repDistance(sport: SportId, zone: Zone, effortMin: number, refs:
 type Src = Pick<PlannedSession, 'sport' | 'title' | 'sessionType' | 'intensityZone' | 'targetDurationMin' | 'exercises' | 'description'>;
 
 /** Séance tirée d'un modèle du catalogue : son texte a des chiffres fixes, le déroulé est recalculé sur la durée réelle. */
+/** Séances enregistrées avant le passage au tutoiement : même modèle, ancien texte. */
+export const currentText = (d: string) => d.replace('Consultez la météo et le bulletin', 'Consulte la météo et le bulletin');
 export function templateOf(s: Pick<PlannedSession, 'sport' | 'sessionType' | 'description'>) {
   const tpl = SPORTS_CATALOG[s.sport]?.sessionTypes.find((t) => t.type === s.sessionType);
-  return tpl && s.description.startsWith(tpl.description) ? tpl : null;
+  return tpl && currentText(s.description).startsWith(tpl.description) ? tpl : null;
 }
 
 const toMin = (v: string, unit: string) => (/^s|^sec|"/i.test(unit) ? Number(v.replace(',', '.')) / 60 : Number(v.replace(',', '.')));
@@ -83,7 +85,7 @@ export function sessionSteps(s: Src, refs: Refs & { maxHr?: number }): Step[] | 
     const wu = D >= 40 ? 10 : 5, cd = 5;
     if (/progressi/i.test(s.title + ' ' + s.sessionType)) {
       const fin = Math.max(5, Math.round(((D - wu) * 0.2) / 5) * 5);
-      return [step('Mise en route', wu, 'Z1'), step('Endurance', D - wu - fin, 'Z2'), step('Fin progressive', fin, 'Z3', 'Accélérez un peu, sans finir à bout')];
+      return [step('Mise en route', wu, 'Z1'), step('Endurance', D - wu - fin, 'Z2'), step('Fin progressive', fin, 'Z3', 'Accélère un peu, sans finir à bout')];
     }
     return [step('Mise en route', wu, 'Z1'), step('Endurance', D - wu - cd, 'Z2', 'Régulier, en aisance respiratoire'), step('Retour au calme', cd, 'Z1')];
   }

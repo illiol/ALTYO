@@ -44,7 +44,7 @@ export function matchRoutes(a: ReplaySample[], b: ReplaySample[]): string | null
 export type GhostCheck = { ok: true; samples: ReplaySample[] } | { ok: false; reason: string };
 
 export function evaluateGhost(primary: ActivityRecord, primarySamples: ReplaySample[], other: ActivityRecord): GhostCheck {
-  if (primary.id === other.id) return { ok: false, reason: 'Choisissez une autre sortie pour la comparaison.' };
+  if (primary.id === other.id) return { ok: false, reason: 'Choisis une autre sortie pour la comparaison.' };
   if (!hasRealTime(primary.points) || !hasRealTime(other.points)) return { ok: false, reason: 'Fantôme indisponible : l’une des sorties n’a pas d’heures GPS sur chaque point.' };
   const samples = buildReplaySamples(other.points, other.durationSec, 900);
   const why = matchRoutes(primarySamples, samples);

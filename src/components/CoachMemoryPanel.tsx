@@ -22,13 +22,13 @@ export function CoachMemoryPanel({ items, onChange }: { items: CoachMemoryItem[]
         <span className="text-xs font-normal text-slate-400">{activeCount} active(s) sur {items.length}</span>
       </summary>
       <p className="text-slate-400">
-        Préférences, contraintes, blessures ou consignes que le coach IA doit connaître. Vous gardez la main : chaque élément se modifie, se désactive ou se supprime.
-        Elle reste sur cet appareil (et dans votre sauvegarde JSON) et ne modifie jamais votre plan.
+        Préférences, contraintes, blessures ou consignes que le coach IA doit connaître. Tu gardes la main : chaque élément se modifie, se désactive ou se supprime.
+        Elle reste sur cet appareil (et dans ta sauvegarde JSON) et ne modifie jamais ton plan.
       </p>
       <p className="text-amber-300">
         {activeCount === 0
-          ? 'Aucun élément actif : rien n’est ajouté à vos demandes au Coach Gemini.'
-          : `${activeCount} élément(s) actif(s) seront envoyés au Coach Gemini à chaque demande (blessures et douleurs comprises). Désactivez ce que vous ne voulez pas partager.`}
+          ? 'Aucun élément actif : rien n’est ajouté à tes demandes au Coach Gemini.'
+          : `${activeCount} élément(s) actif(s) seront envoyés au Coach Gemini à chaque demande (blessures et douleurs comprises). Désactive ce que tu ne veux pas partager.`}
       </p>
       <ul className="space-y-2">
         {items.map((m) => (

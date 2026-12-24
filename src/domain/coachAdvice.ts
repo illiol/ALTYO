@@ -81,18 +81,18 @@ export function adviceFacts(i: {
 /** Le conseil du jour. Ordre de priorité : ce qui rend les chiffres faux, puis la sécurité, puis la charge. */
 export function dailyAdvice(f: AdviceFacts, todayStr: string): Advice {
   const loadWhy: string[] = [];
-  if (f.acwr != null) loadWhy.push(`Charge des 7 derniers jours ${pct(f.acwr)} par rapport à votre moyenne des 28 jours (rapport ${fr(f.acwr, 2)}).`);
+  if (f.acwr != null) loadWhy.push(`Charge des 7 derniers jours ${pct(f.acwr)} par rapport à ta moyenne des 28 jours (rapport ${fr(f.acwr, 2)}).`);
   if (f.tsb != null) loadWhy.push(`Fraîcheur (forme de fond moins fatigue récente) : ${f.tsb > 0 ? '+' : ''}${fr(f.tsb)}.`);
   if (f.loadBasis === 'estimee') loadWhy.push('Aucune séance avec fréquence cardiaque : charge estimée à partir de la durée et du dénivelé.');
-  const mountain = f.mountain ? 'Sortie en montagne : avant de partir, consultez la météo et le bulletin avalanche datés (carte « Conditions du jour »). Dans le doute, renoncez.' : undefined;
+  const mountain = f.mountain ? 'Sortie en montagne : avant de partir, consulte la météo et le bulletin avalanche datés (carte « Conditions du jour »). Dans le doute, renonce.' : undefined;
   const easy = (min: number, title = 'Sortie très facile'): AdviceSession => ({ title, zone: 'Z1', durationMin: min, sessionType: 'recuperation' });
 
   if (f.validatedAfterLastActivity > 0 && (!f.lastActivityDate || days(f.lastActivityDate, todayStr) > 2)) {
     return {
       kind: 'sync',
-      conseil: 'Synchronisez votre montre avant de suivre les conseils de charge.',
+      conseil: 'Synchronise ta montre avant de suivre les conseils de charge.',
       pourquoi: [`${f.validatedAfterLastActivity} séance${f.validatedAfterLastActivity > 1 ? 's' : ''} validée${f.validatedAfterLastActivity > 1 ? 's' : ''} sans sortie importée depuis ${f.lastActivityDate ? `le ${f.lastActivityDate}` : 'le début'} : la charge récente est sous-estimée.`],
-      alternative: 'Sans la montre : importez le fichier .FIT ou .GPX de la sortie depuis Journal.',
+      alternative: 'Sans la montre : importe le fichier .FIT ou .GPX de la sortie depuis Journal.',
       conditions: mountain
     };
   }
@@ -101,7 +101,7 @@ export function dailyAdvice(f: AdviceFacts, todayStr: string): Advice {
       kind: 'douleur',
       conseil: 'Pas d’intensité aujourd’hui : repos, ou activité douce qui ne réveille pas la douleur.',
       pourquoi: [`Douleur signalée après « ${f.pain.title} » le ${f.pain.date}.`],
-      alternative: 'Si la douleur persiste ou augmente, demandez l’avis d’un professionnel de santé avant de reprendre l’intensité.',
+      alternative: 'Si la douleur persiste ou augmente, demande l’avis d’un professionnel de santé avant de reprendre l’intensité.',
       conditions: mountain
     };
   }
@@ -118,8 +118,8 @@ export function dailyAdvice(f: AdviceFacts, todayStr: string): Advice {
   if (f.breakDays >= 14) {
     return {
       kind: 'reprise',
-      conseil: 'Reprenez progressivement : des séances courtes et faciles cette semaine.',
-      pourquoi: [`${f.breakDays} jours sans séance avant la reprise : votre forme de fond a baissé.`, ...loadWhy],
+      conseil: 'Reprends progressivement : des séances courtes et faciles cette semaine.',
+      pourquoi: [`${f.breakDays} jours sans séance avant la reprise : ta forme de fond a baissé.`, ...loadWhy],
       alternative: 'Fatigue : 30 minutes suffisent. Mauvais temps : la même chose en intérieur.',
       conditions: mountain,
       session: { title: 'Reprise en endurance', zone: 'Z2', durationMin: 45, sessionType: 'endurance' }
@@ -129,7 +129,7 @@ export function dailyAdvice(f: AdviceFacts, todayStr: string): Advice {
     return {
       kind: 'denivele',
       conseil: 'Pas de nouvelle hausse de dénivelé cette semaine.',
-      pourquoi: [`Dénivelé positif des 7 derniers jours : ${fr(Math.round(f.gainWeek))} m, ${pct(f.gainWeek / f.gainPrev3Avg)} par rapport à votre moyenne des 3 semaines précédentes (${fr(Math.round(f.gainPrev3Avg))} m).`, 'Au-delà de +30 % par semaine, tendons et quadriceps encaissent mal la descente.', ...loadWhy],
+      pourquoi: [`Dénivelé positif des 7 derniers jours : ${fr(Math.round(f.gainWeek))} m, ${pct(f.gainWeek / f.gainPrev3Avg)} par rapport à ta moyenne des 3 semaines précédentes (${fr(Math.round(f.gainPrev3Avg))} m).`, 'Au-delà de +30 % par semaine, tendons et quadriceps encaissent mal la descente.', ...loadWhy],
       alternative: 'Pour garder le volume sans dénivelé : sortie sur le plat ou à vélo.',
       conditions: mountain
     };
@@ -137,17 +137,17 @@ export function dailyAdvice(f: AdviceFacts, todayStr: string): Advice {
   if (f.readiness === 'prudence' || (f.acwr != null && f.acwr > 1.3)) {
     return {
       kind: 'prudence',
-      conseil: f.today ? `Faites « ${f.today.title} » en restant en zone 2, sans intensité.` : 'Si vous sortez, restez en zone 2, sans intensité.',
-      pourquoi: [...loadWhy, ...(f.acwr != null && f.acwr > 1.3 ? ['Au-delà de 1,3, la charge monte plus vite que votre forme de fond.'] : []), ...f.readinessWhy],
-      alternative: 'Fatigue : raccourcissez de moitié. Manque de temps : 30 minutes faciles valent mieux qu’une séance intense écourtée.',
+      conseil: f.today ? `Fais « ${f.today.title} » en restant en zone 2, sans intensité.` : 'Si tu sors, reste en zone 2, sans intensité.',
+      pourquoi: [...loadWhy, ...(f.acwr != null && f.acwr > 1.3 ? ['Au-delà de 1,3, la charge monte plus vite que ta forme de fond.'] : []), ...f.readinessWhy],
+      alternative: 'Fatigue : raccourcis de moitié. Manque de temps : 30 minutes faciles valent mieux qu’une séance intense écourtée.',
       conditions: mountain
     };
   }
   if (f.historyDays < 14 || (f.acwr == null && f.tsb == null)) {
     return {
       kind: 'peu',
-      conseil: f.today ? `Faites « ${f.today.title} » en restant à l’écoute de vos sensations.` : 'Sortez à allure confortable, sans forcer.',
-      pourquoi: [`${f.historyDays} jour${f.historyDays > 1 ? 's' : ''} d’historique : il en faut 14 pour juger votre charge.`, ...(f.loadBasis === 'estimee' ? [loadWhy[loadWhy.length - 1]] : [])],
+      conseil: f.today ? `Fais « ${f.today.title} » en restant à l’écoute de tes sensations.` : 'Sors à allure confortable, sans forcer.',
+      pourquoi: [`${f.historyDays} jour${f.historyDays > 1 ? 's' : ''} d’historique : il en faut 14 pour juger ta charge.`, ...(f.loadBasis === 'estimee' ? [loadWhy[loadWhy.length - 1]] : [])],
       alternative: 'Fatigue ou manque de temps : 30 minutes faciles comptent aussi.',
       conditions: mountain
     };
@@ -155,7 +155,7 @@ export function dailyAdvice(f: AdviceFacts, todayStr: string): Advice {
   if (f.today) {
     return {
       kind: 'seance',
-      conseil: `Faites la séance prévue : « ${f.today.title} » (${f.today.targetDurationMin} min, ${f.today.intensityZone}).`,
+      conseil: `Fais la séance prévue : « ${f.today.title} » (${f.today.targetDurationMin} min, ${f.today.intensityZone}).`,
       pourquoi: [...loadWhy, 'Charge et récupération dans la zone normale.'],
       alternative: 'Fatigue ou manque de temps : version courte de 30 minutes en zone 2. Mauvais temps : la même séance en intérieur.',
       conditions: mountain
@@ -164,7 +164,7 @@ export function dailyAdvice(f: AdviceFacts, todayStr: string): Advice {
   if (f.tsb != null && f.tsb > 5) {
     return {
       kind: 'frais',
-      conseil: 'Vous êtes frais : une séance de qualité est possible aujourd’hui.',
+      conseil: 'Tu es frais : une séance de qualité est possible aujourd’hui.',
       pourquoi: loadWhy,
       alternative: 'Sans envie d’intensité : une sortie longue et facile.',
       session: { title: 'Séance au seuil', zone: 'Z3', durationMin: 60, sessionType: 'seuil' }

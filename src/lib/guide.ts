@@ -98,7 +98,7 @@ export function buildGuide(xml: string, now = new Date()): GuideRoute {
 }
 
 export function addGuide(list: GuideRoute[], g: GuideRoute): { list: GuideRoute[]; error?: string } {
-  if (list.length >= GUIDE_MAX) return { list, error: `${GUIDE_MAX} parcours au maximum : supprimez-en un d’abord.` };
+  if (list.length >= GUIDE_MAX) return { list, error: `${GUIDE_MAX} parcours au maximum : supprimes-en un d’abord.` };
   return { list: [...list, g] };
 }
 

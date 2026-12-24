@@ -7,7 +7,7 @@ import type { Fix } from './gpsRecorder';
 export interface NavFix extends RouteFix { lat: number; lon: number; accuracy: number | null; heading: number | null; off: boolean; alt?: number | null; time?: number }
 
 const HEADING_MIN_M = 8;      // cap calculé seulement après un vrai déplacement : à l'arrêt le GPS « tourne » sur place
-const BUZZ_EVERY_MS = 10000;  // tant que vous êtes hors tracé, la vibration se répète
+const BUZZ_EVERY_MS = 10000;  // tant que tu es hors tracé, la vibration se répète
 
 /**
  * Suit la position sur un parcours : avancement, écart au tracé, cap de marche, vibration hors tracé.

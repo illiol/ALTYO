@@ -709,7 +709,7 @@ export function App() {
       setHcStatus(
         `Health Connect synchronisé : ${imported} nouvelle(s) séance(s)` +
           (duplicates ? `, ${duplicates} déjà présente(s)` : '') +
-          (pending ? `. ${pending} trace(s) GPS à autoriser : ouvrez l’activité dans le Journal.` : '')
+          (pending ? `. ${pending} trace(s) GPS à autoriser : ouvre l’activité dans le Journal.` : '')
       );
     } catch (e: any) {
       setHcStatus(`Échec Health Connect : ${e?.message ?? e}`);
@@ -821,12 +821,12 @@ export function App() {
           if (id) localStorage.setItem(garminConnectedKey(id), '1');
           setGarminConnected(true);
           // Pas d'historique en niveau Starter : seules les séances terminées après la connexion arrivent
-          setGarminStatus('Garmin connecté. Vos prochaines séances (avec GPS) arriveront ici après leur synchronisation dans Garmin Connect. L’historique s’importe par fichier (.zip d’export, .fit, GPX/TCX).');
+          setGarminStatus('Garmin connecté. Tes prochaines séances (avec GPS) arriveront ici après leur synchronisation dans Garmin Connect. L’historique s’importe par fichier (.zip d’export, .fit, GPX/TCX).');
         } else {
           setGarminStatus(
             result === 'denied' ? 'Connexion Garmin refusée.' :
-            result === 'expired' ? 'Connexion Garmin expirée (10 min) : recommencez.' :
-            'Échec de la connexion Garmin : recommencez, ou vérifiez la configuration (fiche de mise en service).'
+            result === 'expired' ? 'Connexion Garmin expirée (10 min) : recommence.' :
+            'Échec de la connexion Garmin : recommence, ou vérifie la configuration (fiche de mise en service).'
           );
         }
       }),
@@ -935,7 +935,7 @@ export function App() {
       const km = Math.round(race.distanceKm);
       setProgGoalKm(String(km));
       setProgGoalDp(race.gainM !== null ? String(Math.round(race.gainM)) : '');
-      setProgGpxMsg(race.gainM !== null ? `Tracé « ${race.name} » : ${km} km, ${Math.round(race.gainM)} m D+.` : `Tracé « ${race.name} » : ${km} km. Ce fichier n’a pas d’altitudes : D+ indisponible, saisissez-le si vous le connaissez.`);
+      setProgGpxMsg(race.gainM !== null ? `Tracé « ${race.name} » : ${km} km, ${Math.round(race.gainM)} m D+.` : `Tracé « ${race.name} » : ${km} km. Ce fichier n’a pas d’altitudes : D+ indisponible, saisis-le si tu le connais.`);
     } catch (e: any) {
       setProgGpxMsg(e?.message ?? 'Import impossible.');
     }
@@ -1203,7 +1203,7 @@ export function App() {
   if (currentUser && !workspace) {
     return (
       <div role="status" className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-400 text-sm">
-        Chargement de vos données…
+        Chargement de tes données…
       </div>
     );
   }
@@ -1215,7 +1215,7 @@ export function App() {
   // Déjà connecté, données en cours de lecture : squelette au lieu d'un éclair de l'écran de connexion
   if (currentUser && (!workspace || !metrics)) {
     return (
-      <div role="status" aria-label="Chargement de vos données" className="min-h-screen bg-slate-950 p-4 space-y-4 max-w-5xl mx-auto">
+      <div role="status" aria-label="Chargement de tes données" className="min-h-screen bg-slate-950 p-4 space-y-4 max-w-5xl mx-auto">
         <div className="h-12 w-40 rounded-xl bg-slate-800/60 animate-pulse" />
         <div className="h-48 rounded-3xl bg-slate-800/60 animate-pulse" />
         <div className="h-14 rounded-2xl bg-slate-800/60 animate-pulse" />
@@ -1272,7 +1272,7 @@ export function App() {
     const refLink = missing ? (
       <p className="text-sm text-emerald-300">
         <button type="button" onClick={() => { setActiveTab('plan'); setPlanSubView('bibliotheque'); }} className="underline underline-offset-2 hover:text-emerald-200 min-h-[32px]">
-          Calculez votre {ref === 'vma' ? 'VMA' : 'FTP'}
+          Calcule ton {ref === 'vma' ? 'VMA' : 'FTP'}
         </button>{' '}pour avoir {ref === 'vma' ? 'l’allure' : 'la puissance'} de chaque bloc.
       </p>
     ) : null;
@@ -1467,8 +1467,8 @@ export function App() {
               const rule = advice ? `${phrase.text} ${advice}` : phrase.text;
               const fromGemini = coachDay && coachDay.date === todayStr && coachDay.rule === rule ? coachDay : null;
               return (
-                <section aria-label="Votre semaine" className="rounded-3xl bg-slate-900 border border-slate-800 p-5 space-y-3">
-                  <p className="text-xs uppercase tracking-wider text-slate-400">{version === 'coach' ? 'Votre coach vous dit' : 'Votre semaine'}</p>
+                <section aria-label="Ta semaine" className="rounded-3xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+                  <p className="text-xs uppercase tracking-wider text-slate-400">{version === 'coach' ? 'Ton coach te dit' : 'Ta semaine'}</p>
                   {fromGemini?.text ? (
                     <p className="text-lg font-semibold leading-snug">{fromGemini.text}<span className="block mt-1 text-xs font-normal text-slate-500">Reformulé par le coach Gemini à partir des règles d’ALTYO</span></p>
                   ) : (
@@ -1602,7 +1602,7 @@ export function App() {
                 ) : (
                   <>
                     <h2 className="text-xl font-bold leading-tight">Aucune séance prévue</h2>
-                    <p className="text-sm text-slate-300">Générez un plan personnalisé ou importez une sortie GPS pour démarrer.</p>
+                    <p className="text-sm text-slate-300">Génère un plan personnalisé ou importe une sortie GPS pour démarrer.</p>
                   </>
                 )}
                 <div className="flex flex-wrap gap-2 pt-1">
@@ -1764,7 +1764,7 @@ export function App() {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <p className="text-sm text-slate-400">Aucune activité pour l’instant : importez votre première sortie, ou enregistrez-la avec le bouton rouge.</p>
+                    <p className="text-sm text-slate-400">Aucune activité pour l’instant : importe ta première sortie, ou enregistre-la avec le bouton rouge.</p>
                     <button type="button" onClick={() => fileInputRef.current?.click()} className="min-h-[44px] px-4 rounded-xl bg-emerald-500 text-slate-950 font-semibold text-sm inline-flex items-center gap-1.5">
                       <Upload className="w-4 h-4" aria-hidden="true" /> Importer une sortie (GPX, TCX, FIT)
                     </button>
@@ -1869,7 +1869,7 @@ export function App() {
                 {workspace.sessions.length === 0 ? (
                   <div className="rounded-2xl bg-slate-900 border border-slate-800 p-6 text-center space-y-3">
                     <p className="text-sm text-slate-400">
-                      Votre agenda d’entraînement est vierge. Générez un plan sur-mesure ou piochez dans les séances types.
+                      Ton agenda d’entraînement est vierge. Génère un plan sur-mesure ou pioche dans les séances types.
                     </p>
                     <button
                       type="button"
@@ -2023,7 +2023,7 @@ export function App() {
                     <div className="space-y-1 text-xs">
                       {level ? (
                         <p role="status" className="text-slate-300">
-                          Votre niveau réel ({getSportById(progSport).label}, 4 dernières semaines) : {String(level.kmPerWeek).replace('.', ',')} km, {level.gainPerWeek} m D+, {String(level.hoursPerWeek).replace('.', ',')} h par semaine.{' '}
+                          Ton niveau réel ({getSportById(progSport).label}, 4 dernières semaines) : {String(level.kmPerWeek).replace('.', ',')} km, {level.gainPerWeek} m D+, {String(level.hoursPerWeek).replace('.', ',')} h par semaine.{' '}
                           <button type="button" onClick={useLevel} className="underline text-emerald-300 min-h-[44px]">Partir de ce niveau</button>
                         </p>
                       ) : (
@@ -2035,7 +2035,7 @@ export function App() {
                 })()}
 
                 <div className="space-y-3 text-xs">
-                  <div className="text-slate-300 font-medium">Ce que vous préparez</div>
+                  <div className="text-slate-300 font-medium">Ce que tu prépares</div>
                   <div className="grid grid-cols-2 gap-3">
                     <label className="space-y-1">
                       <span className="text-slate-400">Distance (km)</span>
@@ -2077,7 +2077,7 @@ export function App() {
                 <fieldset className="space-y-2 text-xs">
                   <legend className="text-slate-300 font-medium">Mes créneaux d’entraînement</legend>
                   <p className="text-slate-400">
-                    Cochez les jours où vous pouvez vous entraîner et donnez l’heure de début et de fin. Les séances sont placées sur ces créneaux,
+                    Coche les jours où tu peux t’entraîner et donne l’heure de début et de fin. Les séances sont placées sur ces créneaux,
                     les plus longues sur les créneaux les plus longs. Sans créneau, le générateur choisit les jours.
                   </p>
                   {DAY_NAMES.map((name, i) => {
@@ -2206,7 +2206,7 @@ export function App() {
                 {workspace.activities.length === 0 ? (
                   <div className="rounded-2xl bg-slate-900 border border-slate-800 p-6 text-center space-y-3">
                     <p className="text-sm text-slate-400">
-                      Aucune activité enregistrée. Importez votre première sortie (fichier GPX, TCX ou FIT de votre montre ou de Strava) ou enregistrez-la avec le bouton rouge « Enregistrer ».
+                      Aucune activité enregistrée. Importe ta première sortie (fichier GPX, TCX ou FIT de ta montre ou de Strava) ou enregistre-la avec le bouton rouge « Enregistrer ».
                     </p>
                     <button
                       type="button"
@@ -2363,12 +2363,12 @@ export function App() {
                   <h3 className="text-sm font-semibold">
                     Répartition des intensités cardio
                     <HelpTip label="les zones de fréquence cardiaque">
-                      Les zones sont des tranches de votre fréquence cardiaque maximale : Z1 moins de 60 % (récupération), Z2 de 60 à 70 % (endurance, on peut parler), Z3 de 70 à 80 % (soutenu), Z4 de 80 à 90 % (seuil, difficile), Z5 à partir de 90 % (très dur, court). Beaucoup de Z1 et Z2 avec un peu de Z4 et Z5 est la répartition classique d’une bonne préparation.
+                      Les zones sont des tranches de ta fréquence cardiaque maximale : Z1 moins de 60 % (récupération), Z2 de 60 à 70 % (endurance, on peut parler), Z3 de 70 à 80 % (soutenu), Z4 de 80 à 90 % (seuil, difficile), Z5 à partir de 90 % (très dur, court). Beaucoup de Z1 et Z2 avec un peu de Z4 et Z5 est la répartition classique d’une bonne préparation.
                     </HelpTip>
                   </h3>
                   {!metrics.zoneDistribution && (
                     <p className="text-sm text-slate-400">
-                      Aucune donnée de fréquence cardiaque sur les 7 derniers jours (ou FC max inconnue : renseignez-la dans Profil).
+                      Aucune donnée de fréquence cardiaque sur les 7 derniers jours (ou FC max inconnue : renseigne-la dans Profil).
                     </p>
                   )}
                   <div className="space-y-2 text-xs">
@@ -2558,7 +2558,7 @@ export function App() {
 
                 {workspace.recommendations.length === 0 ? (
                   <div className="rounded-2xl bg-slate-900 border border-slate-800 p-6 text-center text-xs text-slate-400">
-                    Importez ou saisissez une séance pour déclencher l’analyse adaptative du Coach ALTYO.
+                    Importe ou saisis une séance pour déclencher l’analyse adaptative du Coach ALTYO.
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -2825,7 +2825,7 @@ export function App() {
                   <label className="space-y-1">
                     <span className="text-slate-400">Année de naissance</span>
                     <input inputMode="numeric" value={workspace.profile.birthYear ?? ''} placeholder="1985" onChange={(e) => { const n = Number(e.target.value); setWorkspace((prev) => (prev ? { ...prev, profile: { ...prev.profile, birthYear: Number.isInteger(n) && n > 1900 && n < new Date().getFullYear() - 9 ? n : undefined } } : prev)); }} className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800" />
-                    {estimatedMaxHr(workspace.profile.birthYear) && <span className="text-xs text-slate-500">FC max indicative (220 − âge) : {estimatedMaxHr(workspace.profile.birthYear)} bpm. Saisissez votre valeur mesurée si vous la connaissez.</span>}
+                    {estimatedMaxHr(workspace.profile.birthYear) && <span className="text-xs text-slate-500">FC max indicative (220 − âge) : {estimatedMaxHr(workspace.profile.birthYear)} bpm. Saisis ta valeur mesurée si tu la connais.</span>}
                   </label>
                   <label className="space-y-1">
                     <span className="text-slate-400">Genre</span>
@@ -3119,7 +3119,7 @@ export function App() {
                 <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-xs">
                   <h3 className="text-sm font-semibold">Sauvegarde & transfert complet (JSON)</h3>
                   <p className="text-slate-400">
-                    Exportez l’intégralité de vos séances, plans et objectifs en un clic ou restaurez une sauvegarde sur un autre téléphone.
+                    Exporte l’intégralité de tes séances, plans et objectifs en un clic ou restaure une sauvegarde sur un autre téléphone.
                   </p>
                   <p className="text-slate-500">{backupText(backupStatus(backupState, true).daysSince)}</p>
                   <div className="flex flex-wrap gap-2">
@@ -3189,7 +3189,7 @@ export function App() {
             setProgTitle(`Objectif sommet : ${peak.name}`);
             setProgGoalKm('');
             setProgGoalDp(gainM ? String(gainM) : '');
-            setProgGpxMsg(gainM ? `Dénivelé repris de vos sorties vers ${peak.name} (médiane depuis votre départ le plus fréquent) : ${gainM} m. À corriger si votre itinéraire diffère.` : `Aucune de vos sorties ne mène à ${peak.name} : indiquez le dénivelé de l’itinéraire prévu.`);
+            setProgGpxMsg(gainM ? `Dénivelé repris de tes sorties vers ${peak.name} (médiane depuis ton départ le plus fréquent) : ${gainM} m. À corriger si ton itinéraire diffère.` : `Aucune de tes sorties ne mène à ${peak.name} : indique le dénivelé de l’itinéraire prévu.`);
             setActiveTab('plan'); setPlanSubView('generateur');
           }}
           onClose={() => setShowSearch(false)}
@@ -3350,17 +3350,17 @@ export function App() {
             <p>Seront effacés définitivement, sans retour possible :</p>
             <ul className="list-disc pl-5 space-y-1">
               <li>sur ce téléphone : profil, séances, traces GPS, plans, objectifs, bien-être, enregistrement en cours ;</li>
-              {canSyncCloud(workspace.profile) && <li>sur le serveur ALTYO : votre compte en ligne et toutes ses données ; l’accès Strava est révoqué ;</li>}
+              {canSyncCloud(workspace.profile) && <li>sur le serveur ALTYO : ton compte en ligne et toutes ses données ; l’accès Strava est révoqué ;</li>}
             </ul>
             <p className="text-slate-400">
-              Pensez à{' '}
+              Pense à{' '}
               <button type="button" onClick={() => { setShowDeleteModal(false); setActiveTab('profil'); setProfilSubView('donnees'); }} className="underline underline-offset-2 text-slate-200">
                 exporter une sauvegarde JSON
-              </button>{' '}avant. Les données que vos montres ont écrites dans
+              </button>{' '}avant. Les données que tes montres ont écrites dans
               Santé Connect ne sont pas touchées ; l’autorisation se retire dans Santé Connect › Autorisations des applis › ALTYO.
             </p>
             <label className="block">
-              Tapez <strong>SUPPRIMER</strong> pour confirmer
+              Tape <strong>SUPPRIMER</strong> pour confirmer
               <input
                 type="text"
                 value={deleteConfirm}
@@ -3401,8 +3401,8 @@ export function App() {
               </button>
             </div>
             <p>
-              Vos données GPS, physiologiques et de planification restent strictement isolées par compte utilisateur.
-              En mode hors-ligne, tout est stocké localement sur votre appareil et exportable à tout moment au format JSON.
+              Tes données GPS, physiologiques et de planification restent strictement isolées par compte utilisateur.
+              En mode hors-ligne, tout est stocké localement sur ton appareil et exportable à tout moment au format JSON.
             </p>
             <p>
               Aucune donnée de santé ou de localisation n’est revendue ni partagée avec des tiers publicitaires.

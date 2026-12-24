@@ -27,7 +27,7 @@ export interface EcoInputs { pref: EcoPref; fps: number | null; battery: { level
 /** Raison de passer à plat, ou null. `grace` : l'utilisateur vient de remettre le 3D, seul le mode « économe » choisi l'emporte. */
 export function ecoDecision(i: EcoInputs): string | null {
   if (i.pref === 'off') return null;
-  if (i.pref === 'on') return 'Mode économe activé : carte à plat. Changez-le dans « Couches ».';
+  if (i.pref === 'on') return 'Mode économe activé : carte à plat. Change-le dans « Couches ».';
   if (i.grace) return null;
   if (i.battery && !i.battery.charging && i.battery.level <= BATTERY_LOW) return `Batterie faible (${Math.round(i.battery.level * 100)} %) : relief 3D coupé pour économiser.`;
   if (i.memoryGb !== null && i.memoryGb <= MEMORY_LOW_GB) return 'Appareil à mémoire limitée : relief 3D coupé.';

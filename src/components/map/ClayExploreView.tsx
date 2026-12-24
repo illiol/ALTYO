@@ -49,7 +49,7 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
 
   const addPoint = () => {
     if (!pending || !pName.trim()) return;
-    if (pois.length >= POI_MAX) return setPoiMsg(`Limite de ${POI_MAX} points atteinte : supprimez-en pour en ajouter.`);
+    if (pois.length >= POI_MAX) return setPoiMsg(`Limite de ${POI_MAX} points atteinte : supprimes-en pour en ajouter.`);
     onChangePois([...pois, { id: `poi_${Date.now()}`, name: pName.trim().slice(0, 60), type: pType, lat: pending.lat, lon: pending.lng, source: 'Saisie ALTYO', date: new Date().toISOString().slice(0, 10) }]);
     setPending(null); setPName(''); setAdding(false); setPoiMsg('Point ajouté.');
   };
@@ -78,7 +78,7 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
 
       <section aria-label="Parcours affiché" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-xs">
         {guides.length + gps.length === 0 ? (
-          <p className="text-slate-300">Aucun parcours ni sortie à poser sur la maquette. Importez un fichier ou tracez un parcours dans « Navigation ».</p>
+          <p className="text-slate-300">Aucun parcours ni sortie à poser sur la maquette. Importe un fichier ou trace un parcours dans « Navigation ».</p>
         ) : (
           <label className="block text-slate-300">Parcours ou sortie
             <select value={key} onChange={(e) => setKey(e.target.value)} className="mt-1 w-full min-h-[44px] rounded-xl bg-slate-950 border border-slate-700 px-3 text-slate-100">
@@ -99,12 +99,12 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
         <h3 className="text-sm font-semibold">Points remarquables ({pois.length}/{POI_MAX})</h3>
         <p className="text-slate-300">Refuges, ravitaillements, points d’eau, cols… Ils s’affichent sur la carte, sur l’image de partage et dans le guidage (alerte à l’approche). Ils restent sur ce téléphone.</p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" aria-pressed={adding} onClick={() => { setAdding((v) => !v); setPending(null); setPoiMsg(''); }} className={chip(adding)}>{adding ? 'Touchez la carte…' : 'Ajouter sur la carte'}</button>
+          <button type="button" aria-pressed={adding} onClick={() => { setAdding((v) => !v); setPending(null); setPoiMsg(''); }} className={chip(adding)}>{adding ? 'Touche la carte…' : 'Ajouter sur la carte'}</button>
           <label className="px-3 min-h-[44px] rounded-xl border border-slate-600 text-slate-200 font-semibold flex items-center cursor-pointer">Importer un GPX
             <input type="file" accept=".gpx,application/gpx+xml,text/xml" className="sr-only" onChange={(e) => { importPoints(e.target.files?.[0]); e.target.value = ''; }} />
           </label>
         </div>
-        {adding && !pending && <p className="text-slate-300">Touchez l’endroit exact sur la carte (zoomez d’abord pour plus de précision).</p>}
+        {adding && !pending && <p className="text-slate-300">Touche l’endroit exact sur la carte (zoome d’abord pour plus de précision).</p>}
         {adding && pending && (
           <div className="flex flex-wrap items-center gap-2">
             <select value={pType} onChange={(e) => setPType(e.target.value as PoiType)} aria-label="Type de point" className="min-h-[44px] rounded-xl bg-slate-950 border border-slate-700 px-2">
@@ -125,7 +125,7 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
             ))}
           </ul>
         )}
-        {racePois.length > 0 && <p className="text-slate-400">{racePois.length} point(s) viennent des GPX de vos courses cibles (non modifiables ici).</p>}
+        {racePois.length > 0 && <p className="text-slate-400">{racePois.length} point(s) viennent des GPX de tes courses cibles (non modifiables ici).</p>}
       </section>
     </div>
   );

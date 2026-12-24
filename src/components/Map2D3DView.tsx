@@ -79,7 +79,7 @@ const METRICS: { id: ColorMetric3D; label: string; legend: { color: string; text
   },
   {
     id: 'pace', label: 'Allure',
-    legend: [{ color: '#0072FF', text: 'plus rapide que votre moyenne (+10 %)' }, { color: '#00D2FF', text: 'proche de votre moyenne' }, { color: '#FF9500', text: 'plus lent (−10 %)' }, { color: '#64748b', text: 'à l’arrêt' }]
+    legend: [{ color: '#0072FF', text: 'plus rapide que ta moyenne (+10 %)' }, { color: '#00D2FF', text: 'proche de ta moyenne' }, { color: '#FF9500', text: 'plus lent (−10 %)' }, { color: '#64748b', text: 'à l’arrêt' }]
   },
   {
     id: 'vam', label: 'Vitesse ascensionnelle',
@@ -347,7 +347,7 @@ export const Map2D3DView: React.FC<Props> = ({
       const src = e?.sourceId;
       if (src === 'terrainDem') setTileError('Relief 3D indisponible (réseau) : la carte reste affichée à plat.');
       else if (src === 'baseRaster' || (!raster && (!src || src === 'openmaptiles'))) {
-        setTileError(`Fond « ${BASE_LABEL[resolvedBase]} » indisponible (réseau ou serveur). Essayez l’autre fond.`);
+        setTileError(`Fond « ${BASE_LABEL[resolvedBase]} » indisponible (réseau ou serveur). Essaie l’autre fond.`);
       }
     });
 
@@ -710,10 +710,10 @@ export const Map2D3DView: React.FC<Props> = ({
 
   const tabDescription =
     activeTab === 'prepare'
-      ? 'Touchez la carte pour poser les points du parcours, puis enregistrez-le pour le retrouver en Navigation.'
+      ? 'Touche la carte pour poser les points du parcours, puis enregistre-le pour le retrouver en Navigation.'
       : activeTab === 'navigate'
-      ? 'Choisissez ou importez un parcours enregistré, puis lancez le guidage pour suivre votre trace.'
-      : 'Choisissez une sortie pour lire ses informations, rejouer la trace et toucher le profil d’altitude.';
+      ? 'Choisis ou importe un parcours enregistré, puis lance le guidage pour suivre ta trace.'
+      : 'Choisis une sortie pour lire ses informations, rejouer la trace et toucher le profil d’altitude.';
 
   return (
     <div className="space-y-3">
@@ -761,7 +761,7 @@ export const Map2D3DView: React.FC<Props> = ({
 
         {activeTab === 'replay' && gpsActivities.length === 0 && !guide && (
           <p className="absolute left-3 right-24 bottom-3 z-10 rounded-lg bg-slate-950/90 border border-slate-700 text-sm text-slate-300 p-2">
-            Aucune trace GPS pour l’instant. Importez une sortie (GPX, TCX ou FIT) ou préparez un parcours dans l’onglet Préparer.
+            Aucune trace GPS pour l’instant. Importe une sortie (GPX, TCX ou FIT) ou prépare un parcours dans l’onglet Préparer.
           </p>
         )}
         {activeTab === 'replay' && totalDurationMs > 0 && (
@@ -774,7 +774,7 @@ export const Map2D3DView: React.FC<Props> = ({
             {playing ? <Pause className="w-5 h-5" /> : <><Play className="w-5 h-5" />{elapsedMs === 0 && <span>Rejouer</span>}</>}
           </button>
         )}
-        {ecoNotice && <div role="status" className="absolute bottom-12 left-2 right-14 z-10 rounded-lg bg-slate-950/90 border border-amber-400/60 text-amber-200 text-xs font-medium px-3 py-2 flex items-center gap-2"><span className="flex-1">{ecoNotice}{/économe/.test(ecoNotice) ? '' : ' Touchez « 3D » pour le rétablir.'}</span><button type="button" onClick={() => setEcoNotice('')} aria-label="Fermer le message" className="min-h-[44px] min-w-[44px]">✕</button></div>}
+        {ecoNotice && <div role="status" className="absolute bottom-12 left-2 right-14 z-10 rounded-lg bg-slate-950/90 border border-amber-400/60 text-amber-200 text-xs font-medium px-3 py-2 flex items-center gap-2"><span className="flex-1">{ecoNotice}{/économe/.test(ecoNotice) ? '' : ' Touche « 3D » pour le rétablir.'}</span><button type="button" onClick={() => setEcoNotice('')} aria-label="Fermer le message" className="min-h-[44px] min-w-[44px]">✕</button></div>}
         <MapStatusBar chips={statusLine} className="absolute bottom-2 left-2 right-14 z-10 pointer-events-none" />
         {tileError && (
           <div role="alert" className="absolute bottom-12 left-2 right-14 z-10 rounded-lg bg-amber-500/90 text-slate-950 text-xs font-medium px-3 py-2">
@@ -800,7 +800,7 @@ export const Map2D3DView: React.FC<Props> = ({
               if (r.error) return r.error;
               onChangeGuides(r.list);
               setGuideId(g.id);
-              setGuideMsg(`« ${g.name} » enregistré (${g.distanceKm} km${g.gainM != null ? `, +${Math.round(g.gainM)} m D+` : ''}). Retrouvez-le dans Navigation.`);
+              setGuideMsg(`« ${g.name} » enregistré (${g.distanceKm} km${g.gainM != null ? `, +${Math.round(g.gainM)} m D+` : ''}). Retrouve-le dans Navigation.`);
               setPlanning(false);
               setPlanPts([]);
             } catch (e: any) { return e?.message ?? 'Tracé illisible.'; }
@@ -842,7 +842,7 @@ export const Map2D3DView: React.FC<Props> = ({
             </select>
           ) : (
             <p className="text-sm text-slate-300">
-              Aucun parcours enregistré pour le moment. Tracez-en un dans l’onglet <strong className="text-slate-200">Préparer</strong> ou importez un fichier GPX/KML/TCX.
+              Aucun parcours enregistré pour le moment. Traces-en un dans l’onglet <strong className="text-slate-200">Préparer</strong> ou importe un fichier GPX/KML/TCX.
             </p>
           )}
 
@@ -922,7 +922,7 @@ export const Map2D3DView: React.FC<Props> = ({
               {elevationChart && (
                 <div className="space-y-1">
                   <div className="flex justify-between text-xs text-slate-300">
-                    <span>Profil d’altitude (touchez le graphique pour déplacer le curseur)</span>
+                    <span>Profil d’altitude (touche le graphique pour déplacer le curseur)</span>
                     <span>de {elevationChart.minE} à {elevationChart.maxE} m</span>
                   </div>
                   {elevationChart.metricMissing && <p className="text-sm text-slate-400">Fréquence cardiaque indisponible pour cette trace.</p>}

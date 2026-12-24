@@ -29,11 +29,11 @@ export const BodyProfileScreen: React.FC<Props> = ({ firstName, onDone }) => {
           <h1 className="text-lg font-bold">Faisons connaissance{firstName ? `, ${firstName}` : ''}</h1>
         </div>
         <p className="text-slate-400">
-          Quatre questions pour adapter vos repères. Tout est facultatif, vous pouvez passer et compléter plus tard dans Profil › Mon Profil.
+          Quatre questions pour adapter tes repères. Tout est facultatif, tu peux passer et compléter plus tard dans Profil › Mon Profil.
           Ces informations restent sur ce téléphone : elles ne sont envoyées ni au serveur ni à l’IA.
         </p>
         <label className="block space-y-1">
-          <span className="text-slate-300">Année de naissance <span className="text-slate-500">(pour estimer votre fréquence cardiaque maximale)</span></span>
+          <span className="text-slate-300">Année de naissance <span className="text-slate-500">(pour estimer ta fréquence cardiaque maximale)</span></span>
           <input inputMode="numeric" value={v.birthYear} onChange={set('birthYear')} placeholder="1985" className={field} />
         </label>
         <div className="grid grid-cols-2 gap-3">

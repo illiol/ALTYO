@@ -32,7 +32,7 @@ function saveLocalEntry(email: string, entry: LocalProfileEntry) {
 const toHex = (b: ArrayBuffer | Uint8Array) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
 
 async function pbkdf2(pin: string, saltHex: string): Promise<string> {
-  if (!crypto?.subtle) throw new Error('Chiffrement indisponible : ouvrez ALTYO en https ou dans l’application.');
+  if (!crypto?.subtle) throw new Error('Chiffrement indisponible : ouvre ALTYO en https ou dans l’application.');
   const salt = new Uint8Array(saltHex.match(/../g)!.map((h) => parseInt(h, 16)));
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
   return toHex(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 100_000, hash: 'SHA-256' }, key, 256));

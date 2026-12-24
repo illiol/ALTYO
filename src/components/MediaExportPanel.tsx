@@ -50,7 +50,7 @@ export function MediaExportPanel({ activity }: { activity: ActivityRecord }) {
   return (
     <details className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-xs [&>*:not(summary)]:mt-3">
       <summary className="cursor-pointer text-sm font-semibold flex items-center">Partager en 9:16 (image ou vidéo)</summary>
-      <p className="text-slate-400">Trace animée avec distance, D+ et durée, sans fond de carte. Le fichier est créé sur votre téléphone : rien n’est envoyé.</p>
+      <p className="text-slate-400">Trace animée avec distance, D+ et durée, sans fond de carte. Le fichier est créé sur ton téléphone : rien n’est envoyé.</p>
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-1"><input type="checkbox" checked={mask} onChange={(e) => setMask(e.target.checked)} /> Masquer le départ et l’arrivée</label>
         {mask && (
@@ -66,7 +66,7 @@ export function MediaExportPanel({ activity }: { activity: ActivityRecord }) {
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" disabled={busy || !ok} onClick={exportImage} className="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-semibold disabled:opacity-40">Image 9:16 (PNG)</button>
         <button type="button" disabled={busy || !ok} onClick={exportVideo} className="px-3 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 disabled:opacity-40">Vidéo 9:16 (≈ 13 s)</button>
-        {busy && progress > 0 && <span className="text-slate-400">Enregistrement {Math.round(progress * 100)} % : gardez l’écran allumé.</span>}
+        {busy && progress > 0 && <span className="text-slate-400">Enregistrement {Math.round(progress * 100)} % : garde l’écran allumé.</span>}
       </div>
       {msg && <p className="text-slate-300" role="status">{msg}</p>}
     </details>

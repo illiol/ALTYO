@@ -53,8 +53,8 @@ describe('Erreurs des fonctions serveur en clair', () => {
   it('fonction non déployée, session expirée, réseau, message du serveur', async () => {
     const { functionErrorMessage } = await import('../lib/cloudServices');
     expect(functionErrorMessage('gemini-chat', 404, undefined, 'FunctionsHttpError', 'x')).toBe('Fonction serveur « gemini-chat » introuvable : elle n’est pas déployée (supabase functions deploy gemini-chat).');
-    expect(functionErrorMessage('gemini-chat', 401, undefined, 'FunctionsHttpError', 'x')).toBe('Session expirée : reconnectez-vous.');
-    expect(functionErrorMessage('gemini-chat', undefined, undefined, 'FunctionsFetchError', 'Failed to send')).toBe('Serveur injoignable : vérifiez la connexion internet.');
+    expect(functionErrorMessage('gemini-chat', 401, undefined, 'FunctionsHttpError', 'x')).toBe('Session expirée : reconnecte-toi.');
+    expect(functionErrorMessage('gemini-chat', undefined, undefined, 'FunctionsFetchError', 'Failed to send')).toBe('Serveur injoignable : vérifie la connexion internet.');
     expect(functionErrorMessage('gemini-chat', 429, 'Quota Gemini atteint', 'FunctionsHttpError', 'x')).toBe('Quota Gemini atteint');
   });
 });

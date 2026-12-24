@@ -24,7 +24,7 @@ export function OfflineMapsPanel({ zones, checks, onChange }: { zones: Zone[]; c
     <details className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-xs">
       <summary className="cursor-pointer text-sm font-semibold flex items-center gap-1.5"><CloudOff className="w-4 h-4 text-sky-400" aria-hidden="true" /> Cartes hors ligne ({zones.length} · {mo(total)} Mo)</summary>
       <div className="space-y-2 pt-3">
-        {zones.length === 0 && <p className="text-slate-300">Aucune carte enregistrée. Ouvrez la fiche d’un parcours, rubrique « Hors ligne », pour en enregistrer une.</p>}
+        {zones.length === 0 && <p className="text-slate-300">Aucune carte enregistrée. Ouvre la fiche d’un parcours, rubrique « Hors ligne », pour en enregistrer une.</p>}
         {zones.map((z) => (
           <div key={z.id} className="flex items-center gap-2 rounded-xl border border-slate-700 p-2">
             <p className="flex-1 text-slate-300"><span className="block font-semibold text-slate-100">{z.guideName}</span><ZoneBadge z={z} check={checks[z.id]} /> · {z.layer} · {mo(z.bytes)} Mo · {z.date}</p>

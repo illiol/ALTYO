@@ -33,11 +33,11 @@ export function pickFlashModel(models: { name?: string; supportedGenerationMetho
 
 /** Message en français, actionnable, à partir de la réponse d'erreur de l'API Gemini. */
 export function geminiErrorMessage(status: number, apiMessage = ''): string {
-  if (status === 429) return 'Quota Gemini atteint (limite par minute ou par jour de l’offre gratuite). Réessayez dans quelques minutes.';
-  if (status === 400 && /api key/i.test(apiMessage)) return 'Clé Gemini invalide : vérifiez le secret GEMINI_API_KEY dans Supabase.';
+  if (status === 429) return 'Quota Gemini atteint (limite par minute ou par jour de l’offre gratuite). Réessaie dans quelques minutes.';
+  if (status === 400 && /api key/i.test(apiMessage)) return 'Clé Gemini invalide : vérifie le secret GEMINI_API_KEY dans Supabase.';
   if (status === 401 || status === 403) return 'Clé Gemini refusée : l’API « Generative Language » n’est pas activée pour cette clé, ou la clé est restreinte.';
-  if (status === 404) return 'Aucun modèle Gemini disponible : vérifiez le secret GEMINI_MODEL dans Supabase, ou supprimez-le.';
-  if (status >= 500) return `Gemini est momentanément indisponible (${status}${apiMessage ? ` : ${apiMessage}` : ''}). Réessayez plus tard.`;
+  if (status === 404) return 'Aucun modèle Gemini disponible : vérifie le secret GEMINI_MODEL dans Supabase, ou supprime-le.';
+  if (status >= 500) return `Gemini est momentanément indisponible (${status}${apiMessage ? ` : ${apiMessage}` : ''}). Réessaie plus tard.`;
   return `Erreur Gemini (${status})${apiMessage ? ` : ${apiMessage}` : ''}`;
 }
 

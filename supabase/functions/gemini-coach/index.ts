@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
     if (!apiKey) return json({ error: 'Secret GEMINI_API_KEY non configuré dans Supabase' }, 500);
 
     // Sans ce contrôle, n'importe qui possédant la clé anon (lisible dans l'APK) consommerait votre quota
-    if (!(await getUser(req))) return json({ error: 'Connectez-vous avec un compte en ligne pour utiliser le Coach Gemini' }, 401);
+    if (!(await getUser(req))) return json({ error: 'Connecte-toi avec un compte en ligne pour utiliser le Coach Gemini' }, 401);
 
     const { activity, difficulty, upcomingSessions, coachStyle, athleteMaxHr, week, memory, proposal, daily, ping } = await req.json();
     // « Tester le coach IA » (Paramètres) : vérifie clé, modèle et quota avec un appel minimal
@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
       : '';
 
     const prompt = daily ? dailyPrompt(daily, coachStyle, memoryBlock) : proposal ? proposalPrompt(proposal, coachStyle, memoryBlock) : `Tu es le coach sportif de l'application ALTYO (style : ${clip(coachStyle, 30) || 'bienveillant'}).
-Réponds en français, en 5 puces maximum, concrètement et avec prudence.
+Réponds en français, en tutoyant le sportif, en 5 puces maximum, concrètement et avec prudence.
 ${memoryBlock}
 Dernière activité :
 - Titre : ${clip(a.title)} — Sport : ${clip(a.sport, 40)}

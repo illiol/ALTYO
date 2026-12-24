@@ -21,7 +21,7 @@ const mount = async (acts: any[], onGoal: any) => {
 };
 
 describe('Objectif « sommet »', () => {
-  it('le dénivelé proposé vient de vos sorties vers ce sommet', async () => {
+  it('le dénivelé proposé vient de tes sorties vers ce sommet', async () => {
     const onGoal = vi.fn();
     await mount([track('a', 44.45), track('b', 44.4502)], onGoal);
     expect(onGoal).toHaveBeenCalledWith(peak, 1500);

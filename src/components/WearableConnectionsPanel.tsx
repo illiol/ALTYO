@@ -56,7 +56,7 @@ const WATCH_BRANDS: WatchBrandConfig[] = [
     id: 'strava',
     name: WEARABLE_PROVIDERS.strava.displayName,
     subtitle: 'OAuth2 + Webhooks temps réel ou import GPX / TCX en 1 clic',
-    exportGuide: 'Sur Strava → Ouvrez l’activité → Menu ⋮ → Exporter GPX → Importez le fichier ci-dessous (ou connectez OAuth).',
+    exportGuide: 'Sur Strava → Ouvre l’activité → Menu ⋮ → Exporter GPX → Importe le fichier ci-dessous (ou connecte OAuth).',
     oauthUrl: WEARABLE_PROVIDERS.strava.authUrl,
     clientId: import.meta.env.VITE_STRAVA_CLIENT_ID,
     mode: 'oauth_or_import'
@@ -65,7 +65,7 @@ const WATCH_BRANDS: WatchBrandConfig[] = [
     id: 'garmin',
     name: WEARABLE_PROVIDERS.garmin.displayName,
     subtitle: 'Fenix, Forerunner, Epix — Synchronisation GPX / TCX ou Health API',
-    exportGuide: 'Une sortie : dans Garmin Connect → Ouvrez votre sortie → Menu ⋮ → Exporter le fichier d’origine (.fit ou .zip) ou Exporter en GPX / TCX → Sélectionnez le fichier. Tout l’historique : demandez l’export complet de votre compte Garmin (« Exporter vos données »), puis sélectionnez ici le .zip reçu.',
+    exportGuide: 'Une sortie : dans Garmin Connect → Ouvre ta sortie → Menu ⋮ → Exporter le fichier d’origine (.fit ou .zip) ou Exporter en GPX / TCX → Sélectionne le fichier. Tout l’historique : demande l’export complet de ton compte Garmin (« Exporter tes données »), puis sélectionne ici le .zip reçu.',
     oauthUrl: WEARABLE_PROVIDERS.garmin.authUrl,
     clientId: import.meta.env.VITE_GARMIN_CLIENT_ID,
     mode: 'oauth_or_import'
@@ -74,7 +74,7 @@ const WATCH_BRANDS: WatchBrandConfig[] = [
     id: 'polar',
     name: WEARABLE_PROVIDERS.polar.displayName,
     subtitle: 'Vantage, Grit X, Pacer — AccessLink OAuth2 & GPX/TCX',
-    exportGuide: 'Dans Polar Flow → Cliquez sur votre séance → Exporter la séance (GPX / TCX) → Importez-la ici.',
+    exportGuide: 'Dans Polar Flow → Clique sur ta séance → Exporter la séance (GPX / TCX) → Importe-la ici.',
     oauthUrl: WEARABLE_PROVIDERS.polar.authUrl,
     clientId: import.meta.env.VITE_POLAR_CLIENT_ID,
     mode: 'oauth_or_import'
@@ -92,7 +92,7 @@ const WATCH_BRANDS: WatchBrandConfig[] = [
     id: 'suunto',
     name: WEARABLE_PROVIDERS.suunto.displayName,
     subtitle: 'Vertical, Race, 9 Peak — Suunto Cloud API & GPX',
-    exportGuide: 'Dans Suunto App → Ouvrez l’entraînement → Menu ⋮ → Exporter au format GPX.',
+    exportGuide: 'Dans Suunto App → Ouvre l’entraînement → Menu ⋮ → Exporter au format GPX.',
     oauthUrl: WEARABLE_PROVIDERS.suunto.authUrl,
     clientId: import.meta.env.VITE_SUUNTO_CLIENT_ID,
     mode: 'oauth_or_import'
@@ -101,7 +101,7 @@ const WATCH_BRANDS: WatchBrandConfig[] = [
     id: 'wahoo',
     name: WEARABLE_PROVIDERS.wahoo.displayName,
     subtitle: 'ELEMNT RIVAL, ROAM, BOLT — Wahoo Cloud API & GPX / TCX',
-    exportGuide: 'Dans Wahoo ELEMNT → Historique → Partager le fichier GPX / TCX vers votre téléphone.',
+    exportGuide: 'Dans Wahoo ELEMNT → Historique → Partager le fichier GPX / TCX vers ton téléphone.',
     oauthUrl: WEARABLE_PROVIDERS.wahoo.authUrl,
     clientId: import.meta.env.VITE_WAHOO_CLIENT_ID,
     mode: 'oauth_or_import'
@@ -110,7 +110,7 @@ const WATCH_BRANDS: WatchBrandConfig[] = [
     id: 'fitbit_google_health',
     name: WEARABLE_PROVIDERS.fitbit_google_health.displayName,
     subtitle: 'Fitbit Charge/Sense & Google Pixel Watch — OAuth2 & TCX',
-    exportGuide: 'Sur Fitbit.com → Journal des activités → Exporter en TCX → Importez dans ALTYO.',
+    exportGuide: 'Sur Fitbit.com → Journal des activités → Exporter en TCX → Importe dans ALTYO.',
     oauthUrl: WEARABLE_PROVIDERS.fitbit_google_health.authUrl,
     clientId: import.meta.env.VITE_FITBIT_CLIENT_ID,
     mode: 'oauth_or_import'
@@ -119,7 +119,7 @@ const WATCH_BRANDS: WatchBrandConfig[] = [
     id: 'withings',
     name: WEARABLE_PROVIDERS.withings.displayName,
     subtitle: 'ScanWatch, Steel HR — Withings Health Mate API',
-    exportGuide: 'Connectez Withings via OAuth2 ou exportez vos activités via Health Connect.',
+    exportGuide: 'Connecte Withings via OAuth2 ou exporte tes activités via Health Connect.',
     oauthUrl: WEARABLE_PROVIDERS.withings.authUrl,
     clientId: import.meta.env.VITE_WITHINGS_CLIENT_ID,
     mode: 'oauth_or_import'
@@ -128,7 +128,7 @@ const WATCH_BRANDS: WatchBrandConfig[] = [
     id: 'oura',
     name: WEARABLE_PROVIDERS.oura.displayName,
     subtitle: 'Bague Oura Gen 3 / Ring 4 — Sommeil, HRV & Readiness v2',
-    exportGuide: 'Connectez votre compte Oura Cloud API v2 pour importer sommeil, HRV et préparation.',
+    exportGuide: 'Connecte ton compte Oura Cloud API v2 pour importer sommeil, HRV et préparation.',
     oauthUrl: WEARABLE_PROVIDERS.oura.authUrl,
     clientId: import.meta.env.VITE_OURA_CLIENT_ID,
     mode: 'oauth_or_import'
@@ -137,7 +137,7 @@ const WATCH_BRANDS: WatchBrandConfig[] = [
     id: 'whoop',
     name: WEARABLE_PROVIDERS.whoop.displayName,
     subtitle: 'WHOOP 4.0 — Strain, Recovery, HRV & Séances',
-    exportGuide: 'Connectez votre compte WHOOP Developer API v1 pour synchroniser récupération et charge.',
+    exportGuide: 'Connecte ton compte WHOOP Developer API v1 pour synchroniser récupération et charge.',
     oauthUrl: WEARABLE_PROVIDERS.whoop.authUrl,
     clientId: import.meta.env.VITE_WHOOP_CLIENT_ID,
     mode: 'oauth_or_import'
@@ -146,7 +146,7 @@ const WATCH_BRANDS: WatchBrandConfig[] = [
     id: 'ultrahuman',
     name: WEARABLE_PROVIDERS.ultrahuman.displayName,
     subtitle: 'Ring AIR — Métabolisme, HRV & Récupération',
-    exportGuide: 'Connectez votre bague Ultrahuman via OAuth2 Partner API.',
+    exportGuide: 'Connecte ta bague Ultrahuman via OAuth2 Partner API.',
     oauthUrl: WEARABLE_PROVIDERS.ultrahuman.authUrl,
     clientId: import.meta.env.VITE_ULTRAHUMAN_CLIENT_ID,
     mode: 'oauth_or_import'
@@ -155,14 +155,14 @@ const WATCH_BRANDS: WatchBrandConfig[] = [
     id: 'health_connect',
     name: WEARABLE_PROVIDERS.health_connect.displayName,
     subtitle: 'Samsung Galaxy Watch, Amazfit/Zepp, Xiaomi/Mi Fitness, Huawei, Pixel Watch',
-    exportGuide: 'Activez Health Connect dans Android pour synchroniser automatiquement Samsung Health, Zepp, Mi Fitness, Huawei et Google Fit.',
+    exportGuide: 'Active Health Connect dans Android pour synchroniser automatiquement Samsung Health, Zepp, Mi Fitness, Huawei et Google Fit.',
     mode: 'health_connect'
   },
   {
     id: 'apple_healthkit',
     name: WEARABLE_PROVIDERS.apple_healthkit.displayName,
     subtitle: 'Apple Watch — Passerelle iOS HealthKit',
-    exportGuide: 'Autorisez la lecture des entraînements et fréquences cardiaques dans Apple Santé (iOS).',
+    exportGuide: 'Autorise la lecture des entraînements et fréquences cardiaques dans Apple Santé (iOS).',
     mode: 'health_connect'
   }
 ];
@@ -225,7 +225,7 @@ export const WearableConnectionsPanel: React.FC<Props> = ({
     addLog(
       brand.name,
       brand.mode === 'health_connect'
-        ? 'Synchronisation Health Connect / HealthKit pas encore intégrée : importez vos fichiers GPX / TCX en attendant.'
+        ? 'Synchronisation Health Connect / HealthKit pas encore intégrée : importe tes fichiers GPX / TCX en attendant.'
         : 'Source activée en mode import direct GPX / TCX (aucune clé OAuth requise).'
     );
   };
@@ -348,20 +348,20 @@ export const WearableConnectionsPanel: React.FC<Props> = ({
 
         <details className="rounded-2xl bg-slate-950 border border-sky-500/30 p-4 text-xs text-slate-300">
           <summary className="cursor-pointer text-sm font-semibold text-sky-300">
-            Recevoir automatiquement les séances de votre montre (sans fichier)
+            Recevoir automatiquement les séances de ta montre (sans fichier)
           </summary>
           <ol className="mt-3 space-y-2 list-decimal list-inside">
             <li>
-              Dans l’application de votre montre (Garmin Connect, COROS, Polar Flow, Suunto, Wahoo, Huawei Health, Zepp,
-              Samsung Health…), ouvrez les réglages des <strong>applications ou comptes partenaires</strong> et connectez{' '}
+              Dans l’application de ta montre (Garmin Connect, COROS, Polar Flow, Suunto, Wahoo, Huawei Health, Zepp,
+              Samsung Health…), ouvre les réglages des <strong>applications ou comptes partenaires</strong> et connecte{' '}
               <strong>Strava</strong>. Chaque séance enregistrée part alors seule vers Strava.
             </li>
             <li>
-              Ici, sur la carte <strong>Strava</strong>, touchez <strong>Connecter</strong> une seule fois. ALTYO récupère
+              Ici, sur la carte <strong>Strava</strong>, touche <strong>Connecter</strong> une seule fois. ALTYO récupère
               ensuite les nouvelles séances avec leur trace GPS à chaque ouverture de l’appli.
             </li>
             <li>
-              Sur Android, si votre appli montre enregistre ses séances dans <strong>Health Connect</strong>, connectez aussi
+              Sur Android, si ton appli montre enregistre ses séances dans <strong>Health Connect</strong>, connecte aussi
               la carte Health Connect : les séances en double sont fusionnées automatiquement.
             </li>
           </ol>
@@ -514,7 +514,7 @@ export const WearableConnectionsPanel: React.FC<Props> = ({
         </div>
         {logs.length === 0 ? (
           <p className="text-sm text-slate-400">
-            Prêt : sélectionnez votre montre ou Strava ci-dessus pour synchroniser vos activités via OAuth2, Health Connect ou fichier <strong>.GPX / .TCX</strong>.
+            Prêt : sélectionne ta montre ou Strava ci-dessus pour synchroniser tes activités via OAuth2, Health Connect ou fichier <strong>.GPX / .TCX</strong>.
           </p>
         ) : (
           <div className="space-y-1.5 text-xs">

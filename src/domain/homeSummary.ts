@@ -35,62 +35,62 @@ const h1 = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 
 const NEUTRE: Record<HomeSituation, ((f: HomeFacts) => string)[]> = {
   peu: [
-    () => 'Encore quelques sorties et je pourrai vous dire où vous en êtes.',
-    () => 'Pas assez d’historique pour juger votre forme : continuez, elle apparaîtra d’elle-même.'
+    () => 'Encore quelques sorties et je pourrai te dire où tu en es.',
+    () => 'Pas assez d’historique pour juger ta forme : continue, elle apparaîtra d’elle-même.'
   ],
   surcharge: [
-    () => 'Grosse période : une séance facile ou du repos aujourd’hui vous fera plus progresser qu’une séance de plus.',
-    () => 'Votre corps accumule : privilégiez la récupération avant de relancer.'
+    () => 'Grosse période : une séance facile ou du repos aujourd’hui te fera plus progresser qu’une séance de plus.',
+    () => 'Ton corps accumule : privilégie la récupération avant de relancer.'
   ],
   objectif: [
     (f) => `Objectif de la semaine atteint : ${h1(f.weekHours)} h pour ${h1(f.targetHours)} h visées. Bravo.`,
     (f) => `${h1(f.weekHours)} h cette semaine, objectif dépassé ou atteint : le reste est du bonus.`
   ],
   prudence: [
-    () => 'La charge monte vite : gardez des séances faciles pour que le corps suive.',
-    () => 'Semaine chargée : écoutez les sensations avant d’ajouter de l’intensité.'
+    () => 'La charge monte vite : garde des séances faciles pour que le corps suive.',
+    () => 'Semaine chargée : écoute les sensations avant d’ajouter de l’intensité.'
   ],
   frais: [
-    () => 'Vous êtes frais : belle journée pour une séance de qualité.',
+    () => 'Tu es frais : belle journée pour une séance de qualité.',
     () => 'Bon niveau de fraîcheur : le moment d’en profiter.'
   ],
   basse: [
     () => 'Semaine tranquille : le bon moment pour une sortie plaisir ou pour reprendre du volume.',
-    () => 'Charge légère en ce moment : vous pouvez ajouter une séance sans risque particulier.'
+    () => 'Charge légère en ce moment : tu peux ajouter une séance sans risque particulier.'
   ],
   regulier: [
-    () => 'Rythme régulier : c’est comme ça qu’on progresse. Continuez.',
-    () => 'Charge bien dosée : rien à changer, gardez le cap.'
+    () => 'Rythme régulier : c’est comme ça qu’on progresse. Continue.',
+    () => 'Charge bien dosée : rien à changer, garde le cap.'
   ]
 };
 
 const COACH: Record<Tone, Record<HomeSituation, (f: HomeFacts) => string>> = {
   doux: {
-    peu: () => 'On fait connaissance : quelques sorties de plus et je vous dirai comment vous allez. Pas de pression.',
-    surcharge: () => 'Vous avez beaucoup donné. Aujourd’hui, offrez-vous du repos ou une sortie très tranquille : c’est utile aussi.',
-    objectif: (f) => `Bravo, ${h1(f.weekHours)} h cette semaine : l’objectif est atteint. Profitez-en, vous l’avez mérité.`,
-    prudence: () => 'Belle semaine, mais ça chauffe un peu. Restez à l’écoute de votre corps et gardez du facile.',
-    frais: () => 'Vous avez de bonnes jambes aujourd’hui. Faites-vous plaisir sur une belle séance.',
+    peu: () => 'On fait connaissance : quelques sorties de plus et je te dirai comment tu vas. Pas de pression.',
+    surcharge: () => 'Tu as beaucoup donné. Aujourd’hui, offre-toi du repos ou une sortie très tranquille : c’est utile aussi.',
+    objectif: (f) => `Bravo, ${h1(f.weekHours)} h cette semaine : l’objectif est atteint. Profites-en, tu l’as mérité.`,
+    prudence: () => 'Belle semaine, mais ça chauffe un peu. Reste à l’écoute de ton corps et garde du facile.',
+    frais: () => 'Tu as de bonnes jambes aujourd’hui. Fais-toi plaisir sur une belle séance.',
     basse: () => 'Semaine calme, c’est bien aussi. Une sortie plaisir ce week-end ?',
-    regulier: () => 'Vous êtes sur un très bon rythme. Je suis content de votre régularité, continuez comme ça.'
+    regulier: () => 'Tu es sur un très bon rythme. Je suis content de ta régularité, continue comme ça.'
   },
   direct: {
-    peu: () => 'Pas assez de données. Sortez, enregistrez, et on y verra clair.',
+    peu: () => 'Pas assez de données. Sors, enregistre, et on y verra clair.',
     surcharge: () => 'Trop de charge. Repos ou séance facile aujourd’hui, sans discuter.',
-    objectif: (f) => `${h1(f.weekHours)} h sur ${h1(f.targetHours)} h visées : objectif tenu. Ne rajoutez rien pour rien.`,
+    objectif: (f) => `${h1(f.weekHours)} h sur ${h1(f.targetHours)} h visées : objectif tenu. N’ajoute rien pour rien.`,
     prudence: () => 'La charge monte trop vite. Séances faciles, on lève le pied sur l’intensité.',
-    frais: () => 'Vous êtes frais : c’est le jour de la séance dure. Allez la chercher.',
+    frais: () => 'Tu es frais : c’est le jour de la séance dure. Va la chercher.',
     basse: () => 'Charge trop basse. Il faut remettre du volume cette semaine.',
     regulier: () => 'Charge correcte. Pas de relâchement : on tient le plan.'
   },
   analytique: {
-    peu: (f) => `Historique de ${f.historyDays} jour(s) : trop court pour calculer l’évolution de votre charge (il en faut au moins 14).`,
-    surcharge: (f) => (f.acwr != null && f.acwr > 1.5 ? `Montée de charge à ${f.acwr} (seuil d’alerte 1,5) : récupération conseillée avant la prochaine séance dure.` : 'Votre ressenti du jour demande de la récupération avant la prochaine séance dure.'),
+    peu: (f) => `Historique de ${f.historyDays} jour(s) : trop court pour calculer l’évolution de ta charge (il en faut au moins 14).`,
+    surcharge: (f) => (f.acwr != null && f.acwr > 1.5 ? `Montée de charge à ${f.acwr} (seuil d’alerte 1,5) : récupération conseillée avant la prochaine séance dure.` : 'Ton ressenti du jour demande de la récupération avant la prochaine séance dure.'),
     objectif: (f) => `Volume de la semaine : ${h1(f.weekHours)} h pour un objectif de ${h1(f.targetHours)} h, soit ${Math.round((f.weekHours / f.targetHours) * 100)} %.`,
-    prudence: (f) => (f.acwr != null && f.acwr > 1.3 ? `Montée de charge à ${f.acwr} : au-dessus de la zone habituelle (1,3), donc surveillez la fatigue.` : 'Votre ressenti du jour appelle à la prudence : surveillez la fatigue.'),
-    frais: (f) => `Fraîcheur positive${f.tsb != null ? ` (+${Math.round(f.tsb)})` : ''} : la fatigue récente est inférieure à votre forme de fond.`,
+    prudence: (f) => (f.acwr != null && f.acwr > 1.3 ? `Montée de charge à ${f.acwr} : au-dessus de la zone habituelle (1,3), donc surveille la fatigue.` : 'Ton ressenti du jour appelle à la prudence : surveille la fatigue.'),
+    frais: (f) => `Fraîcheur positive${f.tsb != null ? ` (+${Math.round(f.tsb)})` : ''} : la fatigue récente est inférieure à ta forme de fond.`,
     basse: (f) => `Montée de charge à ${f.acwr} : sous 0,8, la semaine est plus légère que d’habitude.`,
-    regulier: (f) => (f.acwr != null ? `Montée de charge à ${f.acwr} : dans la zone régulière (0,8 à 1,3).` : 'Aucune alerte sur votre charge récente.')
+    regulier: (f) => (f.acwr != null ? `Montée de charge à ${f.acwr} : dans la zone régulière (0,8 à 1,3).` : 'Aucune alerte sur ta charge récente.')
   }
 };
 
@@ -115,8 +115,8 @@ export function sessionAdvice(situation: HomeSituation, s?: TodaySession | null)
   if (!s) return null;
   const intense = s.intensityZone === 'Z4' || s.intensityZone === 'Z5';
   const plan = `« ${s.title} » (${s.targetDurationMin} min, ${s.intensityZone})`;
-  if (situation === 'surcharge' && s.intensityZone !== 'Z1') return `Prévu aujourd’hui : ${plan}. Remplacez-la par une sortie très facile en Z1 ou par du repos.`;
-  if (situation === 'prudence' && intense) return `Prévu aujourd’hui : ${plan}. Réduisez le volume d’environ 20 % et arrêtez-vous si les sensations ne suivent pas.`;
+  if (situation === 'surcharge' && s.intensityZone !== 'Z1') return `Prévu aujourd’hui : ${plan}. Remplace-la par une sortie très facile en Z1 ou par du repos.`;
+  if (situation === 'prudence' && intense) return `Prévu aujourd’hui : ${plan}. Réduis le volume d’environ 20 % et arrête-toi si les sensations ne suivent pas.`;
   if (situation === 'frais' && intense) return `Prévu aujourd’hui : ${plan}. Bon jour pour la faire en entier.`;
   return `Prévu aujourd’hui : ${plan}.`;
 }

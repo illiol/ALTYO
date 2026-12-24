@@ -131,7 +131,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     const t = await text(); for (const s of ['Strava', 'Garmin', 'Polar', 'Health Connect']) assert(t.includes(s), `${s} absent`);
   });
   await check('19b', 'Guide « montre → Strava » (réception automatique)', async () => {
-    await p.getByText('Recevoir automatiquement les séances de votre montre').click();
+    await p.getByText('Recevoir automatiquement les séances de ta montre').click();
     assert((await text()).includes('applications ou comptes partenaires'), 'guide non déplié');
   });
   await check('19c', 'Carte Strava sans clé : message clair + « Importer un fichier »', async () => {
@@ -173,7 +173,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     await p.locator('input[type=email]').fill('nr@test.local');
     await p.locator('input[type=password]').fill('1234');
     await p.locator('form button[type=submit]').click(); await p.waitForTimeout(800);
-    assert((await text()).includes('Vos données, votre accord'), 'écran de consentement absent');
+    assert((await text()).includes('Tes données, ton accord'), 'écran de consentement absent');
     await p.locator('input[type=checkbox]').check(); await p.getByRole('button', { name: 'Accepter et continuer' }).click(); await p.waitForTimeout(800);
     assert(!(await text()).includes('Mode Démo'), 'toujours en mode démo');
     // Premier lancement : questions facultatives (âge, poids, taille), à passer
@@ -188,13 +188,13 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     await p.locator('form button[type=submit]').click(); await p.waitForTimeout(800);
     assert((await text()).includes('Mot de passe incorrect'), 'mauvais mot de passe accepté');
     await p.locator('input[type=password]').fill('1234'); await p.locator('form button[type=submit]').click(); await p.waitForTimeout(800);
-    assert(!(await text()).includes('Vos données, votre accord'), 'accord redemandé alors qu’il est déjà donné');
+    assert(!(await text()).includes('Tes données, ton accord'), 'accord redemandé alors qu’il est déjà donné');
     assert(await p.locator('nav').count() > 0, 'appli non ouverte après connexion');
     const stored = await p.evaluate(() => localStorage.getItem('altyo_v4_local_profiles'));
     assert(!stored.includes('"1234"'), 'mot de passe stocké en clair');
     await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('altyo_consent_')).forEach((k) => localStorage.removeItem(k)));
     await p.reload(); await p.waitForTimeout(1000);
-    assert((await text()).includes('Vos données, votre accord'), 'pas d’écran d’accord sans consentement enregistré');
+    assert((await text()).includes('Tes données, ton accord'), 'pas d’écran d’accord sans consentement enregistré');
     assert(await p.getByRole('button', { name: 'Accepter et continuer' }).isDisabled(), 'accord possible sans cocher');
     await p.getByRole('button', { name: 'Refuser', exact: true }).click(); await p.waitForTimeout(600);
     assert((await text()).includes('Créer un compte'), 'refus : pas de retour à l’écran de connexion');

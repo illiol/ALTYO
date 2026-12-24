@@ -18,7 +18,7 @@ export function PlanPreview({ title, sessions, sportLabel, onChange, onConfirm, 
       <div>
         <h2 className="text-base font-bold">Aperçu : {title}</h2>
         <p className="text-slate-400">
-          {sessions.length} séance(s) sur {weeks.length} semaine(s), {fmtHours(totalMin)} au total. Rien n’est enregistré tant que vous n’avez pas validé.
+          {sessions.length} séance(s) sur {weeks.length} semaine(s), {fmtHours(totalMin)} au total. Rien n’est enregistré tant que tu n’as pas validé.
         </p>
       </div>
       {alerts.length > 0 && (
@@ -45,7 +45,7 @@ export function PlanPreview({ title, sessions, sportLabel, onChange, onConfirm, 
           ))}
         </div>
       ))}
-      {sessions.length === 0 && <p className="text-amber-300">Plus aucune séance : annulez pour modifier les réglages.</p>}
+      {sessions.length === 0 && <p className="text-amber-300">Plus aucune séance : annule pour modifier les réglages.</p>}
       <div className="flex gap-2 justify-end pt-1">
         <button type="button" onClick={onCancel} className={`${btn} bg-slate-800 text-slate-300`}>Modifier les réglages</button>
         <button type="button" disabled={!sessions.length} onClick={onConfirm} className={`${btn} bg-emerald-500 text-slate-950 disabled:opacity-50`}>Valider le plan</button>

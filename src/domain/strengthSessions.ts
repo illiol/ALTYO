@@ -23,7 +23,7 @@ export function strengthTemplate(sport: SportId, phase: 'developpement' | 'alleg
   if (focus === 'terrain') {
     title = 'Renforcement jambes et gainage';
     exercises = [warm, `Squat bulgare : ${s} x 8 par jambe`, `Montées sur banc avec charge : ${s} x 10 par jambe`, `Soulevé de terre roumain : ${s} x 8`, `Mollets sur marche, descente lente de 3 s : ${s} x 12`];
-    if (goalGainM && goalGainM >= DOWNHILL_GAIN_M) exercises.push(`Descente de marche très lente (excentrique), pour les descentes de votre objectif : ${s} x 6 par jambe`);
+    if (goalGainM && goalGainM >= DOWNHILL_GAIN_M) exercises.push(`Descente de marche très lente (excentrique), pour les descentes de ton objectif : ${s} x 6 par jambe`);
     exercises.push(`Gainage planche : ${s} x 40 s`, `Gainage latéral : ${s} x 30 s par côté`, `Équilibre sur une jambe, yeux fermés : ${s} x 30 s par jambe`);
   } else if (focus === 'velo') {
     title = 'Renforcement jambes, bassin et dos';
@@ -40,7 +40,7 @@ export function strengthTemplate(sport: SportId, phase: 'developpement' | 'alleg
     durationMin: light ? 30 : 40,
     description: light
       ? 'Semaine allégée : mêmes exercices, 2 séries, charge réduite d’environ 20 % et 2 répétitions en réserve.'
-      : 'Charge modérée : arrêtez chaque série avec 2 répétitions en réserve. Placée loin de la sortie longue et des séances intenses.',
+      : 'Charge modérée : arrête chaque série avec 2 répétitions en réserve. Placée loin de la sortie longue et des séances intenses.',
     exercises
   };
 }

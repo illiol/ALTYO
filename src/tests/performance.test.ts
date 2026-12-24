@@ -29,7 +29,7 @@ describe('Repères par zone', () => {
   it('course : allures calculées depuis la VMA, ordre cohérent', () => {
     const z2 = zoneTarget('running', 'Z2', { vmaKmh: 15 })!;
     expect(z2).toContain('5:33 à 6:40 /km');
-    expect(z2).toContain('60 à 72 % de votre VMA de 15 km/h');
+    expect(z2).toContain('60 à 72 % de ta VMA de 15 km/h');
     expect(zoneTarget('running', 'Z5', { vmaKmh: 15 })).toContain('3:49 à 4:13 /km');
   });
   it('seuil mesuré : sert pour la zone 4', () => {

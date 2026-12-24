@@ -47,7 +47,7 @@ export function feedbackProposal(
     userId: ctx.userId,
     createdAt: (ctx.now ?? new Date()).toISOString(),
     style: ctx.style,
-    summary: `Votre avis : ${FEEDBACK_LABEL[fb].toLowerCase()}. ${action.label} ?`,
+    summary: `Ton avis : ${FEEDBACK_LABEL[fb].toLowerCase()}. ${action.label} ?`,
     rationale: `${why} La durée de la prochaine séance du même genre est ajustée ; le nombre de répétitions suit la nouvelle durée.`,
     situation: `Avis donné sur « ${done.title} » (${done.date}) : ${FEEDBACK_LABEL[fb]}.`,
     consequences: describeConsequences(next, action),

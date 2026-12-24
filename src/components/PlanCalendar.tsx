@@ -240,7 +240,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
                 )
               )}
             </div>
-            <p className="text-sm text-slate-500">Touchez un jour pour voir son détail en haut.</p>
+            <p className="text-sm text-slate-500">Touche un jour pour voir son détail en haut.</p>
           </div>
         )}
 
@@ -263,7 +263,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
                 <span className="text-xs text-right text-slate-300">{m.count ? fmtHours(m.plannedMin) : '—'}</span>
               </button>
             ))}
-            <p className="pt-2 text-sm text-slate-500">« — » : rien de planifié ce mois-là. Touchez un mois pour ouvrir sa grille.</p>
+            <p className="pt-2 text-sm text-slate-500">« — » : rien de planifié ce mois-là. Touche un mois pour ouvrir sa grille.</p>
           </div>
         )}
       </section>

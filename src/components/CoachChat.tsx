@@ -30,7 +30,7 @@ export function CoachChat({ inputs, coachStyle, canAI, focusTitle, onClearFocus 
 
       {messages.length === 0 && (
         <div className="space-y-2">
-          <p className="text-sm text-slate-400">Posez une question sur vos séances, votre fatigue ou votre planning. Le coach s’appuie sur vos données réelles.</p>
+          <p className="text-sm text-slate-400">Pose une question sur tes séances, ta fatigue ou ton planning. Le coach s’appuie sur tes données réelles.</p>
           <div className="flex flex-wrap gap-2">{SUGGESTIONS.map((q) => <button key={q} type="button" disabled={!canAI || pending} onClick={() => send(q)} className="px-3 min-h-[44px] rounded-full border border-slate-700 text-xs text-slate-200 disabled:opacity-50">{q}</button>)}</div>
         </div>
       )}
@@ -39,7 +39,7 @@ export function CoachChat({ inputs, coachStyle, canAI, focusTitle, onClearFocus 
         {messages.map((m) => (
           <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div className={`max-w-[88%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap leading-relaxed ${m.role === 'user' ? 'bg-sky-500/20 border border-sky-500/30' : 'bg-slate-950 border border-slate-800'}`}>
-              <span className="sr-only">{m.role === 'user' ? 'Vous : ' : 'Coach : '}</span>{m.text}
+              <span className="sr-only">{m.role === 'user' ? 'Toi : ' : 'Coach : '}</span>{m.text}
             </div>
           </div>
         ))}
@@ -56,12 +56,12 @@ export function CoachChat({ inputs, coachStyle, canAI, focusTitle, onClearFocus 
       )}
 
       <form onSubmit={(e) => { e.preventDefault(); send(draft); }} className="flex gap-2 items-end">
-        <label htmlFor="coach-chat-input" className="sr-only">Votre message au coach</label>
+        <label htmlFor="coach-chat-input" className="sr-only">Ton message au coach</label>
         <textarea id="coach-chat-input" value={draft} onChange={(e) => setDraft(e.target.value)} rows={2} maxLength={1000} disabled={!canAI}
           placeholder="Ex. : mollet douloureux depuis 2 jours, pas dispo jeudi…" className="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm disabled:opacity-50" />
         <button type="submit" disabled={!canAI || pending || !draft.trim()} className="min-h-[44px] px-4 rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold disabled:opacity-50">Envoyer</button>
       </form>
-      <p className="text-sm text-slate-500">Conseils indicatifs générés par IA : en cas de douleur, consultez un professionnel de santé. Le coach ne modifie jamais votre plan : seules les recommandations que vous acceptez ci-dessous s’appliquent.</p>
+      <p className="text-sm text-slate-500">Conseils indicatifs générés par IA : en cas de douleur, consulte un professionnel de santé. Le coach ne modifie jamais ton plan : seules les recommandations que tu acceptes ci-dessous s’appliquent.</p>
     </section>
   );
 }

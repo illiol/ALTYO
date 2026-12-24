@@ -27,7 +27,7 @@ describe('Recaler mon plan (écran)', () => {
     const onApply = await mount([s('m', '2026-12-13'), s('y', '2026-12-16')]);
     expect(el.textContent).toContain('1 séance(s) prévue(s)');
     await click('Recaler mon plan');
-    expect(el.textContent).toContain('Rien ne change avant votre accord');
+    expect(el.textContent).toContain('Rien ne change avant ton accord');
     expect(onApply).not.toHaveBeenCalled();
     await click('Appliquer');
     expect(onApply).toHaveBeenCalledTimes(1);

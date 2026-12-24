@@ -15,7 +15,7 @@ export const isNativeGps = () => Capacitor.isNativePlatform();
 export async function watchLocation(
   onFix: (f: Fix) => void,
   onError: (message: string, needsSettings?: boolean) => void,
-  notice: { title: string; message: string } = { title: 'ALTYO enregistre votre sortie', message: 'Arrêtez l’enregistrement dans l’appli pour couper le GPS.' }
+  notice: { title: string; message: string } = { title: 'ALTYO enregistre ta sortie', message: 'Arrête l’enregistrement dans l’appli pour couper le GPS.' }
 ): Promise<() => void> {
   const rawOnFix = onFix;
   onFix = (f) => { rememberPosition(f.lat, f.lon); rawOnFix(f); };
@@ -29,7 +29,7 @@ export async function watchLocation(
         distanceFilter: 5
       },
       (loc, err) => {
-        if (err) return onError(err.code === 'NOT_AUTHORIZED' ? 'Localisation refusée : autorisez-la dans les réglages.' : err.message, err.code === 'NOT_AUTHORIZED');
+        if (err) return onError(err.code === 'NOT_AUTHORIZED' ? 'Localisation refusée : autorise-la dans les réglages.' : err.message, err.code === 'NOT_AUTHORIZED');
         if (loc) onFix({ lat: loc.latitude, lon: loc.longitude, alt: loc.altitude, accuracy: loc.accuracy, time: loc.time ?? Date.now() });
       }
     );

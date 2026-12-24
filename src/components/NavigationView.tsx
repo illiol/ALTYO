@@ -175,7 +175,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
     } else posRef.current.setLngLat([f.lon, f.lat]);
     if (followRef.current) map.easeTo({ center: [f.lon, f.lat], ...(headUpRef.current && f.heading !== null ? { bearing: f.heading } : {}), duration: 500 });
   };
-  const { fix, error: navError, idx } = useGuideNavigation(following ? guide : null, { title: 'ALTYO vous guide', message: 'Arrêtez la navigation dans l’appli pour couper le GPS.' }, onFix);
+  const { fix, error: navError, idx } = useGuideNavigation(following ? guide : null, { title: 'ALTYO te guide', message: 'Arrête la navigation dans l’appli pour couper le GPS.' }, onFix);
 
   const [locating, setLocating] = useState(false);
   const [locAcc, setLocAcc] = useState<number | null | undefined>(undefined); // précision de la dernière localisation « Moi » (effacée après 20 s)
@@ -259,7 +259,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
     });
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: false, showCompass: false }), 'bottom-right');
-    map.on('error', (e: any) => { if (e?.sourceId === 'baseRaster' || (!raster && !e?.sourceId)) setTileError(`Fond « ${BASE_LABEL[base]} » indisponible (réseau ou serveur). Essayez un autre fond${rasterOf(base) ? ' ou enregistrez la zone pour le hors ligne' : ''}.`); });
+    map.on('error', (e: any) => { if (e?.sourceId === 'baseRaster' || (!raster && !e?.sourceId)) setTileError(`Fond « ${BASE_LABEL[base]} » indisponible (réseau ou serveur). Essaie un autre fond${rasterOf(base) ? ' ou enregistre la zone pour le hors ligne' : ''}.`); });
     map.on('click', (e) => { if (planningRef.current) setPlanPts((p) => [...p, [e.lngLat.lng, e.lngLat.lat]]); });
     map.on('dragstart', (e: any) => { if (e?.originalEvent) setFollow(false); }); // je déplace la carte : elle cesse de me suivre
     map.on('rotate', () => setMapBearing(map.getBearing()));
@@ -367,7 +367,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
     if (!zoneLayers || dl) return;
     setDlMsg('');
     const free = await storageFreeBytes();
-    if (free !== null && free < z.estMo * 1.1 * 1048576) { setDlMsg(`Espace insuffisant : il faut environ ${Math.max(1, z.estMo)} Mo et il en reste ${Math.round(free / 1048576)}. Libérez de la place (ou supprimez une carte plus bas).`); return; }
+    if (free !== null && free < z.estMo * 1.1 * 1048576) { setDlMsg(`Espace insuffisant : il faut environ ${Math.max(1, z.estMo)} Mo et il en reste ${Math.round(free / 1048576)}. Libère de la place (ou supprime une carte plus bas).`); return; }
     const urls = z.plan.tiles.flatMap((t) => zoneLayers.templates.map((tpl) => tileUrl(tpl, t)));
     const { id } = z;
     const ctl = new AbortController();
@@ -379,12 +379,12 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
       if (r.cancelled && r.ok === 0) { await forgetZone(id); setDlMsg('Téléchargement annulé : rien n’a été enregistré.'); }
       else if (r.cancelled) {
         keep(r);
-        setDlMsg(`En pause : ${r.ok} tuiles sur ${urls.length} gardées. Touchez « Compléter » pour reprendre où vous vous êtes arrêté.`);
+        setDlMsg(`En pause : ${r.ok} tuiles sur ${urls.length} gardées. Touche « Compléter » pour reprendre où tu t’es arrêté.`);
       }
-      else if (r.ok === 0) { await forgetZone(id); setDlMsg('Aucune tuile reçue : vérifiez le réseau et réessayez.'); }
+      else if (r.ok === 0) { await forgetZone(id); setDlMsg('Aucune tuile reçue : vérifie le réseau et réessaie.'); }
       else {
         keep(r);
-        setDlMsg(`${r.ok} tuiles enregistrées${r.failed ? `, ${r.failed} manquantes : touchez « Compléter » pour ne télécharger que celles-ci` : ''}${z.plan.zmax < zoneLayers.zmax ? `. Zone limitée au zoom ${z.plan.zmax} pour rester sous ${MAX_TILES} tuiles.` : '.'}`);
+        setDlMsg(`${r.ok} tuiles enregistrées${r.failed ? `, ${r.failed} manquantes : touche « Compléter » pour ne télécharger que celles-ci` : ''}${z.plan.zmax < zoneLayers.zmax ? `. Zone limitée au zoom ${z.plan.zmax} pour rester sous ${MAX_TILES} tuiles.` : '.'}`);
       }
     } catch { setDlMsg('Enregistrement impossible (stockage plein ou refusé).'); }
     finally { setDl(null); dlAbort.current = null; refreshZones(); }
@@ -435,7 +435,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
 
   return (
     <div className="space-y-3">
-      {!following && <p className="text-sm text-slate-300">Choisissez un parcours, voyez sa fiche, puis laissez-vous guider. Importez un fichier ou tracez le vôtre.</p>}
+      {!following && <p className="text-sm text-slate-300">Choisis un parcours, regarde sa fiche, puis laisse-toi guider. Importe un fichier ou trace le tien.</p>}
 
       <div className={following ? 'fixed inset-0 z-[100] bg-slate-950' : 'relative rounded-2xl overflow-hidden border border-slate-800 bg-slate-900'}>
         <div ref={containerRef} className={following ? 'absolute inset-0' : 'w-full h-[52vh] min-h-[300px]'} role="application" aria-label="Carte de navigation" />
@@ -448,7 +448,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
           {following && guide && (
             <div className="pointer-events-auto bg-slate-950/90 backdrop-blur border-b border-slate-700 pt-[max(env(safe-area-inset-top),8px)] px-3 pb-2 space-y-2" aria-label="Navigation en cours">
               {navError && <p role="alert" className="text-amber-300 text-xs">{navError}</p>}
-              {!fix && !navError && <p role="status" className="text-slate-300 text-sm py-3">Recherche de votre position… Sortez à l’air libre si le signal tarde.</p>}
+              {!fix && !navError && <p role="status" className="text-slate-300 text-sm py-3">Recherche de ta position… Sors à l’air libre si le signal tarde.</p>}
               {fix && slotCtx && (
                 <>
                   <div className="grid grid-cols-3 gap-2 text-center">
@@ -474,7 +474,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
           {following && fix?.off && (
             <div role="alert" className="pointer-events-auto mx-2 rounded-2xl bg-rose-600 text-white border-2 border-white p-3 flex items-center gap-3 shadow-xl">
                 <ArrowUp className="w-10 h-10 shrink-0" style={{ transform: `rotate(${toRoute - mapBearing}deg)` }} aria-hidden="true" />
-                <div className="text-base font-bold leading-tight"><OctagonAlert className="inline w-5 h-5 mr-1 -mt-0.5" aria-hidden="true" />Hors tracé : {fix.offRouteM} m<div className="text-sm font-semibold">Rejoignez le parcours vers le {cardinal(toRoute)}</div></div>
+                <div className="text-base font-bold leading-tight"><OctagonAlert className="inline w-5 h-5 mr-1 -mt-0.5" aria-hidden="true" />Hors tracé : {fix.offRouteM} m<div className="text-sm font-semibold">Rejoins le parcours vers le {cardinal(toRoute)}</div></div>
             </div>
           )}
           {following && nearPoi && !fix?.off && (
@@ -500,7 +500,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
           </div>
         </div>
 
-        {planning && <p className="absolute top-2 left-14 right-28 z-10 rounded-lg bg-slate-950/90 border border-emerald-400/50 text-sm text-emerald-200 p-2">Touchez la carte pour poser un point.</p>}
+        {planning && <p className="absolute top-2 left-14 right-28 z-10 rounded-lg bg-slate-950/90 border border-emerald-400/50 text-sm text-emerald-200 p-2">Touche la carte pour poser un point.</p>}
         {!following && <MapStatusBar chips={chips} className="absolute bottom-2 left-2 right-16 z-10 pointer-events-none" />}
         {!following && tileError && <div role="alert" className="absolute left-2 right-16 bottom-12 z-10 rounded-lg bg-amber-500/90 text-slate-950 text-xs font-medium px-3 py-2">{tileError}</div>}
 
@@ -509,7 +509,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
             <div className="absolute bottom-0 inset-x-0 z-10 bg-slate-950/90 backdrop-blur border-t border-slate-700 px-3 pt-2 pb-[max(env(safe-area-inset-bottom),10px)] space-y-2">
               {profile && fix && <p className="text-sm font-semibold text-slate-100" aria-live="polite">{climb ? climbText(climb, alongKm) : 'Pas de côte significative jusqu’à l’arrivée'}</p>}
               {ahead ? <ElevationProfile profile={ahead.p} cursorKm={ahead.cursor} height={64} slopeColors label="Profil des 5 prochains kilomètres" /> : profile && <ElevationProfile profile={profile} height={56} slopeColors />}
-              <label className="flex items-center gap-2 text-xs text-slate-300 min-h-[32px]"><input type="checkbox" checked={awake} onChange={(e) => setAwake(e.target.checked)} className="w-4 h-4 accent-[#00D2FF]" /> Garder l’écran allumé (décochez pour économiser la batterie)</label>
+              <label className="flex items-center gap-2 text-xs text-slate-300 min-h-[32px]"><input type="checkbox" checked={awake} onChange={(e) => setAwake(e.target.checked)} className="w-4 h-4 accent-[#00D2FF]" /> Garder l’écran allumé (décoche pour économiser la batterie)</label>
               {rec.active && (
                 <div className="flex items-center gap-2 text-sm" role="status">
                   <span className={`w-2.5 h-2.5 rounded-full ${rec.status === 'recording' ? 'bg-rose-500 animate-pulse' : 'bg-amber-400'}`} aria-hidden="true" />
@@ -546,7 +546,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
             {shareText && (
               <div role="dialog" aria-label="Partager ma position" className="absolute inset-x-2 bottom-52 z-30 rounded-2xl bg-slate-900 border border-slate-600 p-4 space-y-3 text-xs shadow-2xl">
                 <pre className="whitespace-pre-wrap break-words text-slate-200 font-sans">{shareText}</pre>
-                <p className="text-slate-300">Ce message part seulement si vous choisissez un envoi ci-dessous.</p>
+                <p className="text-slate-300">Ce message part seulement si tu choisis un envoi ci-dessous.</p>
                 <div className="grid grid-cols-3 gap-2">
                   <a href={smsHref(shareText)} className={`${chip(false)} flex items-center justify-center gap-1`}><MessageSquare className="w-4 h-4" aria-hidden="true" /> SMS</a>
                   {canShareNative() ? <button type="button" onClick={() => navigator.share({ text: shareText }).catch(() => undefined)} className={`${chip(false)} flex items-center justify-center gap-1`}><Share2 className="w-4 h-4" aria-hidden="true" /> Partager</button> : <span />}
@@ -562,7 +562,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
                   <div className="grid grid-cols-3 gap-4 text-center px-4">
                     {slots.map((id, i) => { const v = slotValue(id, slotCtx); return <div key={i}><div className="text-xs text-slate-300">{SLOT_LABEL[id]}</div><div className="font-display text-4xl font-bold leading-none">{v.value}{v.unit && <span className="text-sm text-slate-300"> {v.unit}</span>}</div></div>; })}
                   </div>
-                ) : <p className="text-slate-300">Recherche de votre position…</p>}
+                ) : <p className="text-slate-300">Recherche de ta position…</p>}
                 {fix?.off && <p role="alert" className="mx-4 rounded-xl bg-rose-600 px-4 py-3 text-lg font-bold text-center">Hors tracé : {fix.offRouteM} m — vers le {cardinal(toRoute)}</p>}
               </TouchLockOverlay>
             )}
@@ -596,9 +596,9 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
           <label className="block text-slate-300">Sport pour l’estimation de durée
             <select value={sportId} onChange={(e) => setSportId(e.target.value)} className="mt-1 w-full min-h-[44px] rounded-xl bg-slate-950 border border-slate-700 px-3 text-slate-100">{PLAN_SPORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>
           </label>
-          {!dur && <p className="text-slate-400">Durée indisponible : {gainM == null && sport.effort ? 'le parcours n’a pas de dénivelé' : `aucune sortie « ${sport.label} » dans votre historique pour estimer votre allure`}.</p>}
+          {!dur && <p className="text-slate-400">Durée indisponible : {gainM == null && sport.effort ? 'le parcours n’a pas de dénivelé' : `aucune sortie « ${sport.label} » dans ton historique pour estimer ton allure`}.</p>}
           <ShareCardButton source={shareSource} pois={pois} />
-          {dur && <p className="text-slate-400">Estimation d’après vos 5 dernières sorties de {sport.label.toLowerCase()}.</p>}
+          {dur && <p className="text-slate-400">Estimation d’après tes 5 dernières sorties de {sport.label.toLowerCase()}.</p>}
 
           <div className="border-t border-slate-800 pt-3 space-y-2" aria-label="Hors ligne">
             <h4 className="font-semibold text-slate-200 flex items-center gap-1.5"><CloudOff className="w-4 h-4 text-sky-400" aria-hidden="true" /> Hors ligne</h4>
@@ -617,7 +617,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
               ) : (
                 <button type="button" onClick={saveZone} className={`${chip(false)} w-full flex items-center justify-center gap-1.5`}><Download className="w-4 h-4" aria-hidden="true" /> {partialHere ? `Compléter « ${zoneLayers.label} » (${Math.round((1 - zoneCoverage(partialHere)) * 100)} % manquants)` : `Enregistrer « ${zoneLayers.label} » pour ce parcours (≈ ${Math.max(1, estMo)} Mo)`}</button>
               )
-            ) : <p className="text-slate-400">{france ? 'Ce fond ne peut pas être enregistré : choisissez Plan, Photo, État-major ou Photos 1950-65 (IGN) dans « Couches ».' : 'Cartes hors ligne : fonds IGN, donc France seulement.'}</p>}
+            ) : <p className="text-slate-400">{france ? 'Ce fond ne peut pas être enregistré : choisis Plan, Photo, État-major ou Photos 1950-65 (IGN) dans « Couches ».' : 'Cartes hors ligne : fonds IGN, donc France seulement.'}</p>}
             {dlMsg && <p role="status" className="text-slate-300">{dlMsg}</p>}
             <p className="text-slate-400">Un couloir d’environ 1 km autour du tracé, téléchargé une fois sur le réseau puis relu sans réseau. Tuiles IGN – Géoplateforme, rien n’est partagé.</p>
           </div>
@@ -640,7 +640,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
           onClose={() => { setPlanning(false); setPlanPts([]); }}
           onSave={(gpx) => {
             try {
-              if (!add(buildGuide(gpx))) return guides.length >= GUIDE_MAX ? `${GUIDE_MAX} parcours au maximum : supprimez-en un d’abord.` : undefined;
+              if (!add(buildGuide(gpx))) return guides.length >= GUIDE_MAX ? `${GUIDE_MAX} parcours au maximum : supprimes-en un d’abord.` : undefined;
               setPlanning(false);
               setPlanPts([]);
             } catch (e: any) { return e?.message ?? 'Tracé illisible.'; }
@@ -651,7 +651,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
       {!following && (
         <section aria-label="Mes parcours" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-xs">
           <h3 className="text-sm font-semibold flex items-center gap-1.5"><Compass className="w-4 h-4 text-pink-400" aria-hidden="true" /> Mes parcours ({guides.length}/{GUIDE_MAX})</h3>
-          {guides.length === 0 && <p className="text-slate-300">Aucun parcours. Importez un fichier (GPX, KML, TCX ou GeoJSON), tracez-en un avec « Planifier », ou refaites une de vos sorties.</p>}
+          {guides.length === 0 && <p className="text-slate-300">Aucun parcours. Importe un fichier (GPX, KML, TCX ou GeoJSON), traces-en un avec « Planifier », ou refais une de tes sorties.</p>}
           <ul className="space-y-1.5">
             {guides.map((g) => (
               <li key={g.id} className="flex items-stretch gap-2">
@@ -683,10 +683,10 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
       {!following && (
         <section className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-xs space-y-2" aria-label="Enregistrer la zone visible">
           <h3 className="text-sm font-semibold flex items-center gap-1.5"><Download className="w-4 h-4 text-sky-400" aria-hidden="true" /> Enregistrer la zone visible</h3>
-          {!zoneLayers || !france ? <p className="text-slate-300">{france ? 'Ce fond ne peut pas être enregistré : choisissez Plan, Photo, État-major ou Photos 1950-65 (IGN) dans « Couches ».' : 'Cartes hors ligne : fonds IGN, donc France seulement.'}</p>
+          {!zoneLayers || !france ? <p className="text-slate-300">{france ? 'Ce fond ne peut pas être enregistré : choisis Plan, Photo, État-major ou Photos 1950-65 (IGN) dans « Couches ».' : 'Cartes hors ligne : fonds IGN, donc France seulement.'}</p>
             : dl ? <button type="button" onClick={() => dlAbort.current?.abort()} className={`${chip(false)} w-full`}>Mettre en pause ({dl.done}/{dl.total}) · ce qui est reçu est gardé</button>
             : freeOk ? <button type="button" onClick={saveFreeZone} className={`${chip(false)} w-full flex items-center justify-center gap-1.5`}><Download className="w-4 h-4" aria-hidden="true" /> Enregistrer « {zoneLayers.label} » ici · environ {Math.max(1, freeMo)} Mo</button>
-            : <p className="text-slate-300">{freePlan?.tooBig || (freePlan && freePlan.zmax < FREE_ZUSEFUL) ? 'Zone trop grande pour un détail utile à pied : zoomez sur la zone voulue.' : 'Déplacez la carte sur la zone à enregistrer.'}</p>}
+            : <p className="text-slate-300">{freePlan?.tooBig || (freePlan && freePlan.zmax < FREE_ZUSEFUL) ? 'Zone trop grande pour un détail utile à pied : zoome sur la zone voulue.' : 'Déplace la carte sur la zone à enregistrer.'}</p>}
           {dlMsg && !dl && <p role="status" className="text-slate-300">{dlMsg}</p>}
           <p className="text-slate-300">Sans parcours : ce que montre l’écran, du zoom 11 au zoom 16 au plus (3 000 tuiles maximum). Fonds IGN seulement pour l’instant : les fonds monde (plan vectoriel, photo) ne sont pas pris en charge hors ligne.</p>
         </section>

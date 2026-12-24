@@ -110,7 +110,7 @@ export async function fetchOsmTrails(
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
     const res = await fetchFn(OVERPASS_URL, { method: 'POST', body: new URLSearchParams({ data: q }), signal: ctl.signal });
-    if (res.status === 429 || res.status === 504) throw new Error('Le serveur OpenStreetMap est surchargé. Réessayez dans une minute.');
+    if (res.status === 429 || res.status === 504) throw new Error('Le serveur OpenStreetMap est surchargé. Réessaie dans une minute.');
     if (!res.ok) throw new Error(`Le serveur OpenStreetMap a répondu ${res.status}.`);
     const json = await res.json();
     return (json.elements ?? [])

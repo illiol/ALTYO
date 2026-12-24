@@ -46,18 +46,18 @@ export interface Refs { vmaKmh?: number; ftpWatts?: number; thresholdPaceSecKm?:
 /** Repère indicatif pour une séance : allure (course) ou puissance (vélo). null si la référence manque : rien n'est inventé. */
 export function zoneTarget(sport: SportId, zone: Zone, refs: Refs): string | null {
   if (sport === 'running' || sport === 'trail') {
-    const flat = sport === 'trail' ? ' sur le plat (en côte, guidez-vous à l’effort)' : '';
+    const flat = sport === 'trail' ? ' sur le plat (en côte, guide-toi à l’effort)' : '';
     if (zone === 'Z4' && refs.thresholdPaceSecKm) {
-      return `Allure cible : ${paceFmt(refs.thresholdPaceSecKm * 0.98)} à ${paceFmt(refs.thresholdPaceSecKm * 1.04)} /km, autour de votre allure de seuil${flat}.`;
+      return `Allure cible : ${paceFmt(refs.thresholdPaceSecKm * 0.98)} à ${paceFmt(refs.thresholdPaceSecKm * 1.04)} /km, autour de ton allure de seuil${flat}.`;
     }
     if (!refs.vmaKmh) return null;
     const [lo, hi] = RUN_PCT_VMA[zone];
-    return `Allure cible : ${paceFmt(3600 / (refs.vmaKmh * hi))} à ${paceFmt(3600 / (refs.vmaKmh * lo))} /km (${Math.round(lo * 100)} à ${Math.round(hi * 100)} % de votre VMA de ${refs.vmaKmh} km/h)${flat}.`;
+    return `Allure cible : ${paceFmt(3600 / (refs.vmaKmh * hi))} à ${paceFmt(3600 / (refs.vmaKmh * lo))} /km (${Math.round(lo * 100)} à ${Math.round(hi * 100)} % de ta VMA de ${refs.vmaKmh} km/h)${flat}.`;
   }
   if (sport === 'road_cycling' || sport === 'gravel' || sport === 'mtb') {
     if (!refs.ftpWatts) return null;
     const [lo, hi] = BIKE_PCT_FTP[zone];
-    return `Puissance cible : ${Math.round(refs.ftpWatts * lo)} à ${Math.round(refs.ftpWatts * hi)} W (${Math.round(lo * 100)} à ${Math.round(hi * 100)} % de votre FTP de ${refs.ftpWatts} W).`;
+    return `Puissance cible : ${Math.round(refs.ftpWatts * lo)} à ${Math.round(refs.ftpWatts * hi)} W (${Math.round(lo * 100)} à ${Math.round(hi * 100)} % de ta FTP de ${refs.ftpWatts} W).`;
   }
   return null;
 }

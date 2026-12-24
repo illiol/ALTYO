@@ -27,7 +27,7 @@ export function AnalysisCockpit({ activities, maxHr, pois = [] }: { activities: 
   const profile = useMemo(() => (s ? profileOf(s.points) : []), [s]);
   const share = useMemo(() => (act ? shareFromActivity(act) : null), [act]);
 
-  if (!s) return <p className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-sm text-slate-300">Aucune sortie avec une trace GPS à analyser. Enregistrez ou importez une sortie.</p>;
+  if (!s) return <p className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-sm text-slate-300">Aucune sortie avec une trace GPS à analyser. Enregistre ou importe une sortie.</p>;
 
   // Glissé sur le graphique : le curseur de la carte et la ligne de mesures bougent sans repasser par React
   const scrub = (km: number) => {
@@ -59,7 +59,7 @@ export function AnalysisCockpit({ activities, maxHr, pois = [] }: { activities: 
 
       <div className={card}>
         <ElevationProfile profile={profile} height={96} onScrub={scrub} label="Profil d’altitude de la sortie" />
-        <div ref={readout} className="mt-1 min-h-[18px] text-xs font-mono text-slate-300" aria-live="off">Glissez le doigt sur le graphique pour suivre le tracé.</div>
+        <div ref={readout} className="mt-1 min-h-[18px] text-xs font-mono text-slate-300" aria-live="off">Glisse le doigt sur le graphique pour suivre le tracé.</div>
       </div>
 
       <ShareCardButton source={share} pois={pois} />

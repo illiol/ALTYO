@@ -11,7 +11,7 @@ export interface OverlayDef { id: OverlayId; label: string; hint: string; france
 export const OVERLAYS: OverlayDef[] = [
   {
     id: 'pentes', label: 'Pentes de montagne', franceOnly: true, url: IGN_PNG('GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN'), attribution: '© IGN – Géoplateforme',
-    hint: 'Terrain de plus de 30° d’inclinaison, du jaune au violet quand il se raidit. Un repère de relief, pas un bulletin d’avalanche : consultez le BERA et jugez sur place.'
+    hint: 'Terrain de plus de 30° d’inclinaison, du jaune au violet quand il se raidit. Un repère de relief, pas un bulletin d’avalanche : consulte le BERA et juge sur place.'
   },
   { id: 'courbes', label: 'Courbes de niveau', franceOnly: true, url: IGN_PNG('ELEVATION.CONTOUR.LINE'), attribution: '© IGN – Géoplateforme', hint: 'Lignes d’altitude égale : plus elles sont serrées, plus le terrain est raide.' },
   { id: 'ombrage', label: 'Ombrage du relief', franceOnly: false, hint: 'Donne du volume au plan. Sans effet sur la photo, qui a déjà ses ombres.' }

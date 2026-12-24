@@ -6,7 +6,7 @@ import { unsupportedInText } from '../_shared/analysis.ts';
 
 const clip = (v: unknown, max: number) => String(v ?? '').slice(0, max);
 
-const system = (context: unknown, style: string) => `Tu es le coach sportif de l'application ALTYO (style : ${style || 'bienveillant'}). Tu discutes en français avec le sportif.
+const system = (context: unknown, style: string) => `Tu es le coach sportif de l'application ALTYO (style : ${style || 'bienveillant'}). Tu discutes en français avec le sportif, en le tutoyant.
 
 Règles impératives :
 - Appuie-toi uniquement sur le CONTEXTE ci-dessous (JSON calculé par l'appli) et sur ce que le sportif écrit. Une donnée absente est « indisponible » : ne la devine pas et n'invente rien (ni météo, ni terrain, ni ressenti).
@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
   try {
     const apiKey = Deno.env.get('GEMINI_API_KEY');
     if (!apiKey) return json({ error: 'Secret GEMINI_API_KEY non configuré dans Supabase' }, 500);
-    if (!(await getUser(req))) return json({ error: 'Connectez-vous avec un compte en ligne pour discuter avec le coach' }, 401);
+    if (!(await getUser(req))) return json({ error: 'Connecte-toi avec un compte en ligne pour discuter avec le coach' }, 401);
 
     const { context, messages, coachStyle } = await req.json();
     if (!context || typeof context !== 'object' || JSON.stringify(context).length > 12000) return json({ error: 'Contexte absent ou trop volumineux' }, 400);
@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
       if (bad.length) { correction = `Ta réponse citait des chiffres absents du contexte (${bad.join(', ')}). Reformule sans ces chiffres.`; continue; }
       return json({ reply: out.text });
     }
-    return json({ error: 'La réponse n’a pas passé le contrôle de qualité. Reformulez votre question ou réessayez.' }, 422);
+    return json({ error: 'La réponse n’a pas passé le contrôle de qualité. Reformule ta question ou réessaie.' }, 422);
   } catch (err) {
     return json({ error: String(err) }, 500);
   }

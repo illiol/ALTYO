@@ -53,7 +53,7 @@ export const AuthGate: React.FC<Props> = ({ onAuthenticated, onEnterDemo }) => {
       setLoading(true);
       if (provider === 'strava') await openStravaAuthorization('login');
       else await openProviderSignIn(provider);
-      setInfo(`Terminez la connexion dans la page ${name} qui vient de s’ouvrir.`);
+      setInfo(`Termine la connexion dans la page ${name} qui vient de s’ouvrir.`);
     } catch (e: any) {
       setError(`Connexion ${name} impossible : ${e?.message ?? e}`);
     } finally {
@@ -68,7 +68,7 @@ export const AuthGate: React.FC<Props> = ({ onAuthenticated, onEnterDemo }) => {
 
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !password.trim()) {
-      setError('Veuillez saisir une adresse email et un mot de passe.');
+      setError('Saisis une adresse email et un mot de passe.');
       return;
     }
 
@@ -83,7 +83,7 @@ export const AuthGate: React.FC<Props> = ({ onAuthenticated, onEnterDemo }) => {
           });
           if (signUpErr) throw signUpErr;
           if (!data.session) {
-            setInfo('Compte créé. Vérifiez votre boîte mail pour confirmer votre adresse puis connectez-vous.');
+            setInfo('Compte créé. Vérifie ta boîte mail pour confirmer ton adresse puis connecte-toi.');
             setLoading(false);
             return;
           }
@@ -120,7 +120,7 @@ export const AuthGate: React.FC<Props> = ({ onAuthenticated, onEnterDemo }) => {
         const localMap = loadLocalProfiles();
         if (mode === 'signup') {
           if (localMap[cleanEmail]) {
-            setError('Un profil local existe déjà avec cet email. Passez en mode Connexion.');
+            setError('Un profil local existe déjà avec cet email. Passe en mode Connexion.');
             setLoading(false);
             return;
           }
@@ -139,7 +139,7 @@ export const AuthGate: React.FC<Props> = ({ onAuthenticated, onEnterDemo }) => {
         } else {
           const found = localMap[cleanEmail];
           if (!found) {
-            setError('Aucun profil local trouvé pour cet email. Créez un compte ou testez le Mode Démo.');
+            setError('Aucun profil local trouvé pour cet email. Crée un compte ou teste le Mode Démo.');
             setLoading(false);
             return;
           }

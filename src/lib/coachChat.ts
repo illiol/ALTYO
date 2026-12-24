@@ -62,7 +62,7 @@ export async function retryChat(ctx: Record<string, unknown>, coachStyle: string
   pending = true; lastError = ''; emit();
   try {
     const reply = await ask(ctx, msgs.slice(-MAX_SENT).map(({ role, text }) => ({ role, text })), coachStyle);
-    if (!reply?.trim()) throw new Error('Réponse vide du coach. Réessayez.');
+    if (!reply?.trim()) throw new Error('Réponse vide du coach. Réessaie.');
     write([...read(), { id: `c${Date.now()}`, role: 'coach', text: reply.trim(), at: new Date().toISOString() }]);
   } catch (e: any) {
     lastError = e?.message ?? String(e);

@@ -207,12 +207,12 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
 
       {!isNativeGps() && (
         <p className="text-sm text-amber-300">
-          Version navigateur : l’enregistrement s’arrête si l’écran se verrouille. Utilisez l’appli Android pour enregistrer en poche.
+          Version navigateur : l’enregistrement s’arrête si l’écran se verrouille. Utilise l’appli Android pour enregistrer en poche.
         </p>
       )}
       {restored && (
         <p className="text-sm text-sky-300" role="status">
-          Enregistrement interrompu récupéré ({draft?.points.length} points). Reprenez-le, terminez-le ou supprimez-le.
+          Enregistrement interrompu récupéré ({draft?.points.length} points). Reprends-le, termine-le ou supprime-le.
         </p>
       )}
       {error && (

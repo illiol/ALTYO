@@ -33,9 +33,9 @@ export const defaultHttp: Http = async (r) => {
 
 const bad = (status: number) =>
   status === 401 || status === 403
-    ? new Error('Garmin a refusé la clé (expirée ou supprimée). Créez-en une nouvelle sur Garmin Connect.')
+    ? new Error('Garmin a refusé la clé (expirée ou supprimée). Crées-en une nouvelle sur Garmin Connect.')
     : status === 429
-      ? new Error('Garmin demande de patienter (trop de requêtes). Relancez dans quelques minutes : ce qui est déjà importé est conservé.')
+      ? new Error('Garmin demande de patienter (trop de requêtes). Relance dans quelques minutes : ce qui est déjà importé est conservé.')
       : new Error(`Garmin a répondu avec l’erreur ${status}.`);
 
 /** Jeton d'accès (24 h, non renouvelable) à partir de la clé. La réponse est du texte brut ou du JSON : les deux sont lus. */
@@ -139,7 +139,7 @@ export function expiryWarning(expIso: string | null, now = new Date()): string |
   if (Number.isNaN(t)) return null;
   const days = Math.ceil((t - now.getTime()) / 86400000);
   const day = new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-  if (days < 0) return `Votre clé Garmin a expiré vers le ${day}. Créez-en une nouvelle dans Profil › Montres & Apps.`;
-  if (days <= 7) return `Votre clé Garmin expire vers le ${day} : pensez à en créer une nouvelle.`;
+  if (days < 0) return `Ta clé Garmin a expiré vers le ${day}. Crées-en une nouvelle dans Profil › Montres & Apps.`;
+  if (days <= 7) return `Ta clé Garmin expire vers le ${day} : pense à en créer une nouvelle.`;
   return null;
 }

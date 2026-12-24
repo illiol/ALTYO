@@ -34,7 +34,7 @@ export function locateOnce(): Promise<{ lat: number; lon: number; accuracy: numb
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) return reject(new Error('Ce navigateur ne fournit pas la localisation.'));
     navigator.geolocation.getCurrentPosition(
       (p) => { rememberPosition(p.coords.latitude, p.coords.longitude, Date.now() + 10_001); resolve({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy }); },
-      (e) => reject(new Error(e.code === e.PERMISSION_DENIED ? 'Localisation refusée : autorisez-la dans les réglages.' : 'Position introuvable : sortez à l’air libre et réessayez.')),
+      (e) => reject(new Error(e.code === e.PERMISSION_DENIED ? 'Localisation refusée : autorise-la dans les réglages.' : 'Position introuvable : sors à l’air libre et réessaie.')),
       { enableHighAccuracy: true, timeout: 15_000, maximumAge: 30_000 }
     );
   });

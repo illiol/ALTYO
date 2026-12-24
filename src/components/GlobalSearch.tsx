@@ -59,16 +59,16 @@ export function GlobalSearch({ activities, guides, position, onOpenActivity, onO
 
         {!ok && position && (
           <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2">
-            <p className="text-sm text-slate-300">Pour chercher aussi les sommets autour de vous, ALTYO charge une fois la liste des sommets d’OpenStreetMap dans un rayon de 25 km. Votre position, arrondie à environ 10 km, est envoyée au serveur OpenStreetMap ; la liste reste ensuite 30 jours sur le téléphone.</p>
+            <p className="text-sm text-slate-300">Pour chercher aussi les sommets autour de toi, ALTYO charge une fois la liste des sommets d’OpenStreetMap dans un rayon de 25 km. Ta position, arrondie à environ 10 km, est envoyée au serveur OpenStreetMap ; la liste reste ensuite 30 jours sur le téléphone.</p>
             <button type="button" onClick={() => { try { localStorage.setItem(PEAKS_OK, '1'); } catch { /* accord pour cette ouverture */ } setOk(true); }} className="min-h-[44px] px-4 rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold">Charger les sommets</button>
           </div>
         )}
         {peaksState === 'loading' && <div role="status" aria-label="Chargement des sommets" className="h-12 rounded-xl bg-slate-800/60 animate-pulse" />}
         {peaksState === 'error' && <p role="alert" className="text-sm text-amber-300">Sommets indisponibles : {peaksError}</p>}
-        {!position && <p className="text-sm text-slate-400">Position inconnue : seuls vos itinéraires et vos sorties sont cherchés. Enregistrez une sortie pour chercher aussi les sommets autour de vous.</p>}
+        {!position && <p className="text-sm text-slate-400">Position inconnue : seuls tes itinéraires et tes sorties sont cherchés. Enregistre une sortie pour chercher aussi les sommets autour de toi.</p>}
 
         {q.trim().length < 2 ? (
-          <p className="text-sm text-slate-400">Tapez au moins deux lettres{peaksState === 'ok' ? ` (${peaks.length} sommets chargés autour de vous)` : ''}.</p>
+          <p className="text-sm text-slate-400">Tape au moins deux lettres{peaksState === 'ok' ? ` (${peaks.length} sommets chargés autour de toi)` : ''}.</p>
         ) : none ? (
           <p className="text-sm text-slate-400">Aucun résultat pour « {q} ».</p>
         ) : (
@@ -144,9 +144,9 @@ export function SummitSheet({ peak, activities, onOpenActivity, onGoal, onBack }
           </a>
         </section>
 
-        <section aria-label="Vos sorties passées" className="rounded-3xl bg-slate-900 border border-slate-800 p-4 space-y-2">
-          <h2 className="text-xs uppercase tracking-wider text-slate-400">Vos sorties passées par le sommet</h2>
-          {visits.length === 0 ? <p className="text-sm text-slate-400">Aucune de vos traces ne passe à moins de 150 m de ce sommet.</p> : visits.map((v) => (
+        <section aria-label="Tes sorties passées" className="rounded-3xl bg-slate-900 border border-slate-800 p-4 space-y-2">
+          <h2 className="text-xs uppercase tracking-wider text-slate-400">Tes sorties passées par le sommet</h2>
+          {visits.length === 0 ? <p className="text-sm text-slate-400">Aucune de tes traces ne passe à moins de 150 m de ce sommet.</p> : visits.map((v) => (
             <button key={v.activity.id} type="button" onClick={() => onOpenActivity(v.activity.id)} className="w-full min-h-[48px] flex items-center justify-between gap-2 text-left text-sm hover:text-sky-300">
               <span className="font-semibold">{v.activity.title}</span>
               <span className="text-slate-400 tabular-nums">{fmtDate(v.activity.date)} · +{Math.round(v.activity.elevationGainM || 0)} m</span>
@@ -155,8 +155,8 @@ export function SummitSheet({ peak, activities, onOpenActivity, onGoal, onBack }
         </section>
 
         {starts.length > 0 && (
-          <section aria-label="Dénivelé depuis vos départs habituels" className="rounded-3xl bg-slate-900 border border-slate-800 p-4 space-y-2">
-            <h2 className="text-xs uppercase tracking-wider text-slate-400">Depuis vos départs habituels</h2>
+          <section aria-label="Dénivelé depuis tes départs habituels" className="rounded-3xl bg-slate-900 border border-slate-800 p-4 space-y-2">
+            <h2 className="text-xs uppercase tracking-wider text-slate-400">Depuis tes départs habituels</h2>
             {starts.map((s) => (
               <div key={s.label} className="text-sm">
                 <p className="font-semibold">{s.label} · {s.count} sortie{s.count > 1 ? 's' : ''}</p>
@@ -188,7 +188,7 @@ function MiniMap({ peak, visits }: { peak: Peak; visits: ActivityRecord[] }) {
           points={a.points.filter((_, i) => i % 3 === 0).map((p) => `${x(p.lon).toFixed(1)},${y(p.lat).toFixed(1)}`).join(' ')} />
       ))}
       <polygon points={`${W / 2},${H / 2 - 9} ${W / 2 - 8},${H / 2 + 6} ${W / 2 + 8},${H / 2 + 6}`} fill="rgb(var(--amber-400))" stroke="rgb(var(--slate-950))" strokeWidth={1.5} />
-      <text x={8} y={H - 8} fontSize={12} fill="rgb(var(--slate-400))">6 km × 3,75 km · vos traces</text>
+      <text x={8} y={H - 8} fontSize={12} fill="rgb(var(--slate-400))">6 km × 3,75 km · tes traces</text>
     </svg>
   );
 }

@@ -52,7 +52,7 @@ export async function runAnalysis(id: string, facts: SessionFacts, coachStyle: s
   emit();
   try {
     const analysis = await analyze(facts, coachStyle);
-    if (!isSessionAnalysis(analysis)) throw new Error('Réponse du coach illisible. Réessayez.');
+    if (!isSessionAnalysis(analysis)) throw new Error('Réponse du coach illisible. Réessaie.');
     write({ ...read(), [id]: { hash: factsHash(facts), createdAt: new Date().toISOString(), analysis } });
     runs.delete(id);
   } catch (e: any) {

@@ -258,8 +258,8 @@ export function raceNeeds(r: TargetRace): { needs: RaceNeed[]; missing: string[]
       needs.push({ id: 'excentrique', label: 'Renforcement excentrique (descentes)', reason: parts.join(' ; ') });
     }
   }
-  if (r.technical) needs.push({ id: 'proprioception', label: 'Proprioception (terrain technique)', reason: 'Terrain technique indiqué par vous.' });
-  else missing.push('Technicité du terrain : non fournie par le GPX. Cochez « terrain technique » si vous la connaissez.');
+  if (r.technical) needs.push({ id: 'proprioception', label: 'Proprioception (terrain technique)', reason: 'Terrain technique indiqué par toi.' });
+  else missing.push('Technicité du terrain : non fournie par le GPX. Coche « terrain technique » si tu la connais.');
   if (!r.keyPoints.length) missing.push('Points clés (cols, ravitaillements, barrières horaires) : aucun point nommé dans le GPX.');
   return { needs, missing };
 }

@@ -65,7 +65,7 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
       center: viewRef.current?.center ?? [6.5, 45], zoom: viewRef.current?.zoom ?? 5
     });
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), 'top-right');
-    map.on('error', (e: any) => { if (e?.sourceId === 'baseRaster' || (!raster && !e?.sourceId)) setTileError(`Fond « ${BASE_LABEL[baseLayer]} » indisponible (réseau ou serveur). Essayez l’autre fond.`); });
+    map.on('error', (e: any) => { if (e?.sourceId === 'baseRaster' || (!raster && !e?.sourceId)) setTileError(`Fond « ${BASE_LABEL[baseLayer]} » indisponible (réseau ou serveur). Essaie l’autre fond.`); });
     map.on('load', () => {
       map.addSource('heat', { type: 'geojson', data: EMPTY });
       // liseré blanc sous les traces : lisible sur un fond clair (topo, plan) comme sombre (satellite)
@@ -169,7 +169,7 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
   };
 
   if (!activities.some((a) => a.points.length >= 2)) {
-    return <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-sm text-slate-300">Aucune sortie avec trace GPS pour l’instant. Enregistrez-en une avec le bouton rouge « Enregistrer », ou importez un fichier GPX, TCX ou FIT depuis le Journal : la carte de vos traces apparaîtra ici.</div>;
+    return <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-sm text-slate-300">Aucune sortie avec trace GPS pour l’instant. Enregistres-en une avec le bouton rouge « Enregistrer », ou importe un fichier GPX, TCX ou FIT depuis le Journal : la carte de tes traces apparaîtra ici.</div>;
   }
   const sel = 'px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-800';
   return (
@@ -204,7 +204,7 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
                 <span key={t} className="flex items-center gap-1"><span className="inline-block w-4 h-1.5 rounded" style={{ background: c }} />{t}</span>
               ))}
             </p>
-            {heat.capped && <p className="text-amber-300">Seules les 800 sorties les plus récentes sont affichées. Filtrez par année pour voir les autres.</p>}
+            {heat.capped && <p className="text-amber-300">Seules les 800 sorties les plus récentes sont affichées. Filtre par année pour voir les autres.</p>}
           </div>
         ) : (
           <div className="space-y-2">
@@ -215,7 +215,7 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
             <p className="text-slate-300" role="status">{summaryAt(timeline, Math.round(cursor)).label} · {summary.count} sortie(s) · {summary.km} km · +{summary.gainM} m cumulés. En rouge : les {RECENT_DAYS} derniers jours ; en bleu : les plus anciennes.</p>
           </div>
         )}
-        {hasData && <p className="text-slate-400">Touchez une trace pour voir son profil.</p>}
+        {hasData && <p className="text-slate-400">Touche une trace pour voir son profil.</p>}
         {tileError && <p className="text-amber-300">{tileError}</p>}
       </div>
       {picked && (
@@ -230,7 +230,7 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
             {pickedProfile.length > 1
               ? <ElevationProfile profile={pickedProfile} height={88} onScrub={scrub} label="Profil d’altitude de la trace" />
               : <p className="text-slate-400">Pas d’altitude dans cette trace.</p>}
-            {pickedProfile.length > 1 && <p className="text-slate-400">Glissez le doigt sur le profil : le repère rouge suit sur la carte.</p>}
+            {pickedProfile.length > 1 && <p className="text-slate-400">Glisse le doigt sur le profil : le repère rouge suit sur la carte.</p>}
             {onOpenActivity && (
               <button type="button" onClick={() => onOpenActivity(picked.id)} className="min-h-[44px] px-4 rounded-xl bg-sky-500 text-slate-950 font-semibold">Ouvrir la fiche de la sortie</button>
             )}

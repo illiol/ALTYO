@@ -67,9 +67,9 @@ export function SessionAnalysisPanel({ activity, ctx, onAsk }: { activity: Activ
           <p className="leading-relaxed text-slate-100">{a.resume}</p>
           {a.pointsForts.length > 0 && (<><H>Points forts</H><ul className="list-disc pl-4 space-y-1">{a.pointsForts.map((t) => <Line key={t} text={t} />)}</ul></>)}
           {a.axes.length > 0 && (<><H>À améliorer</H><ul className="list-disc pl-4 space-y-1">{a.axes.map((t) => <Line key={t} text={t} />)}</ul></>)}
-          {a.recommandations.length > 0 && (<><H>Recommandations</H><ul className="list-disc pl-4 space-y-1">{a.recommandations.map((t) => <Line key={t} text={t} />)}</ul><p className="text-slate-500 pt-1">Suggestions : votre plan ne change que si vous le validez.</p></>)}
+          {a.recommandations.length > 0 && (<><H>Recommandations</H><ul className="list-disc pl-4 space-y-1">{a.recommandations.map((t) => <Line key={t} text={t} />)}</ul><p className="text-slate-500 pt-1">Suggestions : ton plan ne change que si tu le valides.</p></>)}
           {a.comparaison && (<><H>Comparaison</H><p className="leading-relaxed">{a.comparaison}</p></>)}
-          <p className="text-slate-500 pt-3">Conseils indicatifs générés par IA à partir des seuls faits ci-dessus ; en cas de douleur, consultez un professionnel de santé.</p>
+          <p className="text-slate-500 pt-3">Conseils indicatifs générés par IA à partir des seuls faits ci-dessus ; en cas de douleur, consulte un professionnel de santé.</p>
           <div className="flex flex-wrap gap-2 pt-2">
             <button type="button" onClick={onAsk} className="min-h-[44px] px-4 rounded-xl border border-emerald-500/50 text-emerald-300 font-semibold">Poser une question au coach</button>
             <button type="button" onClick={run} className="min-h-[44px] px-3 rounded-xl border border-slate-700 text-slate-300 flex items-center gap-1.5"><RefreshCw className="w-3.5 h-3.5" aria-hidden="true" /> Régénérer</button>

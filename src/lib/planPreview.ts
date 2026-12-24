@@ -40,7 +40,7 @@ export function planAlerts(sessions: PlannedSession[]): PlanAlert[] {
   const hard = [...sessions].filter((s) => HARD.has(s.intensityZone) && s.sport !== 'strength').sort((a, b) => a.date.localeCompare(b.date));
   for (let i = 1; i < hard.length; i++) {
     if (dayDiff(hard[i - 1].date, hard[i].date) <= 1) {
-      out.push({ week: weekStart(hard[i].date), kind: 'dures', text: `« ${hard[i - 1].title} » et « ${hard[i].title} » se suivent à moins de 2 jours, toutes deux en ${hard[i - 1].intensityZone}/${hard[i].intensityZone} : laissez au moins un jour facile entre deux séances dures.` });
+      out.push({ week: weekStart(hard[i].date), kind: 'dures', text: `« ${hard[i - 1].title} » et « ${hard[i].title} » se suivent à moins de 2 jours, toutes deux en ${hard[i - 1].intensityZone}/${hard[i].intensityZone} : laisse au moins un jour facile entre deux séances dures.` });
     }
   }
   return out;

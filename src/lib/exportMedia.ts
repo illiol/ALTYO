@@ -45,7 +45,7 @@ export function buildExportModel(a: ActivityRecord, opts: { maskRadiusM: number 
   if (a.points.length < 2) return { error: 'Cette séance n’a pas de trace GPS : rien à dessiner.' };
   const first = a.points[0], last = a.points[a.points.length - 1];
   const segs = maskTrack(decimateTrackPoints(a.points, 3000), opts.maskRadiusM, first, last);
-  if (!segs.length) return { error: 'Trace trop courte pour masquer le départ et l’arrivée : choisissez un rayon plus petit ou désactivez le masquage.' };
+  if (!segs.length) return { error: 'Trace trop courte pour masquer le départ et l’arrivée : choisis un rayon plus petit ou désactive le masquage.' };
 
   // projection plane (équirectangulaire), cadrée sur les seuls points conservés
   const flat = segs.flat();
@@ -163,7 +163,7 @@ export function recordVideo(m: ExportModel, seconds = 12, onProgress?: (p: numbe
   canvas.width = W; canvas.height = H;
   const picked = typeof MediaRecorder === 'undefined' ? null : pickVideoMime((t) => MediaRecorder.isTypeSupported(t));
   if (!picked || typeof canvas.captureStream !== 'function') {
-    return Promise.reject(new Error('Cet appareil ne permet pas d’enregistrer une vidéo ici : utilisez l’image 9:16.'));
+    return Promise.reject(new Error('Cet appareil ne permet pas d’enregistrer une vidéo ici : utilise l’image 9:16.'));
   }
   const ctx = canvas.getContext('2d');
   if (!ctx) return Promise.reject(new Error('Dessin impossible sur cet appareil.'));

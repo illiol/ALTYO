@@ -91,7 +91,7 @@ export function SkiPhasesPanel({ activity, onChange }: { activity: ActivityRecor
         </table>
       </div>
       <p className="text-slate-500">
-        Détection automatique à partir de la trace (réglages initiaux, à vérifier) : corrigez les phases qui ne correspondent pas à votre sortie.
+        Détection automatique à partir de la trace (réglages initiaux, à vérifier) : corrige les phases qui ne correspondent pas à ta sortie.
       </p>
     </div>
   );

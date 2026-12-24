@@ -15,7 +15,7 @@ describe('Ma forme en clair', () => {
   it('verdict en mots, chiffres nommés en français, valeurs signées', async () => {
     await mount(M({}));
     expect(el.textContent).toContain('Fatigué');
-    expect(el.textContent).toContain('Évitez d’enchaîner deux séances dures');
+    expect(el.textContent).toContain('Évite d’enchaîner deux séances dures');
     expect(el.textContent).toContain('Forme de fond');
     expect(el.textContent).toContain('-14');
     expect(el.textContent).toContain('Zone idéale');
@@ -40,7 +40,7 @@ describe('Ma forme en clair', () => {
     await mount(M({ historyDays: 10, tsb: -50 }));
     expect(el.textContent).toContain('Trop tôt pour juger');
     expect(el.textContent).toContain('10 jour(s) d’historique');
-    expect(el.textContent).not.toMatch(/Très fatigué|privilégiez/);
+    expect(el.textContent).not.toMatch(/Très fatigué|privilégie/);
     expect(el.textContent).toContain('-50');
   });
 });

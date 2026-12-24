@@ -17,17 +17,17 @@ export const ConsentScreen: React.FC<Props> = ({ fullName, onAccept, onRefuse })
       <div className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-xl space-y-4 text-sm">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-6 h-6 text-emerald-400" />
-          <h1 className="text-lg font-bold">Vos données, votre accord</h1>
+          <h1 className="text-lg font-bold">Tes données, ton accord</h1>
         </div>
-        <p className="text-slate-300">Bonjour {fullName}. Pour suivre votre entraînement, ALTYO utilise :</p>
+        <p className="text-slate-300">Bonjour {fullName}. Pour suivre ton entraînement, ALTYO utilise :</p>
         <ul className="list-disc pl-5 space-y-1 text-slate-300">
-          <li>vos traces GPS (lieux de vos sorties) ;</li>
+          <li>tes traces GPS (lieux de tes sorties) ;</li>
           <li>des données de santé : fréquence cardiaque, calories, état de forme et sommeil ;</li>
-          <li>votre profil sportif et vos séances.</li>
+          <li>ton profil sportif et tes séances.</li>
         </ul>
         <p className="text-slate-400">
-          Ces données restent sur votre téléphone, et sur le serveur ALTYO seulement si vous utilisez un compte en ligne. Elles
-          ne sont ni vendues ni utilisées pour de la publicité. Vous pouvez les exporter ou tout supprimer à tout moment depuis
+          Ces données restent sur ton téléphone, et sur le serveur ALTYO seulement si tu utilises un compte en ligne. Elles
+          ne sont ni vendues ni utilisées pour de la publicité. Tu peux les exporter ou tout supprimer à tout moment depuis
           Profil › Mon Profil.
         </p>
         <button type="button" onClick={() => setShowPolicy((v) => !v)} className="text-emerald-400 underline">
@@ -56,7 +56,7 @@ export const ConsentScreen: React.FC<Props> = ({ fullName, onAccept, onRefuse })
             Accepter et continuer
           </button>
         </div>
-        <p className="text-sm text-slate-500">Sans votre accord, ALTYO ne peut pas fonctionner ; le Mode Démo reste disponible.</p>
+        <p className="text-sm text-slate-500">Sans ton accord, ALTYO ne peut pas fonctionner ; le Mode Démo reste disponible.</p>
       </div>
     </div>
   );

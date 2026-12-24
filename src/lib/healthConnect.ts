@@ -129,10 +129,10 @@ export const hcEnabledKey = (userId: string) => `altyo_hc_enabled_${userId}`;
 export async function connectHealthConnect(userId: string): Promise<string | null> {
   const { status } = await HealthConnect.availability();
   if (status === 'not_supported') return 'Health Connect nécessite Android 9 ou plus récent.';
-  if (status === 'not_installed') return 'Health Connect n’est pas installé : installez « Health Connect » depuis le Play Store (déjà intégré à Android 14 et plus).';
-  if (status === 'update_required') return 'Mettez à jour Health Connect depuis le Play Store, puis réessayez.';
+  if (status === 'not_installed') return 'Health Connect n’est pas installé : installe « Health Connect » depuis le Play Store (déjà intégré à Android 14 et plus).';
+  if (status === 'update_required') return 'Mets à jour Health Connect depuis le Play Store, puis réessaie.';
   const { all } = await HealthConnect.requestAccess();
-  if (!all) return 'Autorisations Health Connect refusées : ALTYO ne peut pas lire vos séances.';
+  if (!all) return 'Autorisations Health Connect refusées : ALTYO ne peut pas lire tes séances.';
   localStorage.setItem(hcEnabledKey(userId), '1');
   return null;
 }

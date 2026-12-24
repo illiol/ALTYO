@@ -92,7 +92,7 @@ export function TrackInsightsPanel({ samples, activity, onSeek }: Props) {
               );
             })}
           </ul>
-          <p className="text-slate-500">Barre plus longue = plus rapide que votre moyenne de la sortie ({fmtPace(mean)} /km) ; la plus lente est à {fmtPace(slowest)} /km. Touchez un km pour le voir sur la carte.</p>
+          <p className="text-slate-500">Barre plus longue = plus rapide que ta moyenne de la sortie ({fmtPace(mean)} /km) ; la plus lente est à {fmtPace(slowest)} /km. Touche un km pour le voir sur la carte.</p>
         </Section>
       )}
 
@@ -103,7 +103,7 @@ export function TrackInsightsPanel({ samples, activity, onSeek }: Props) {
 
       {sun && (
         <Section title="Soleil ce jour-là">
-          <p className="flex items-center gap-1.5 text-slate-300"><Sun className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" /> Lever {hhmm(sun.sunrise)} · coucher {hhmm(sun.sunset)} <span className="text-slate-500">(heure de votre téléphone)</span></p>
+          <p className="flex items-center gap-1.5 text-slate-300"><Sun className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" /> Lever {hhmm(sun.sunrise)} · coucher {hhmm(sun.sunset)} <span className="text-slate-500">(heure de ton téléphone)</span></p>
         </Section>
       )}
     </div>

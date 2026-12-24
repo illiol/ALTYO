@@ -1,6 +1,6 @@
 import React from 'react';
 import type { PlannedSession } from '../types/altyo';
-import { sessionSteps, templateOf } from '../domain/sessionSteps';
+import { currentText, sessionSteps, templateOf } from '../domain/sessionSteps';
 import { sessionTips } from '../domain/sessionTips';
 import type { Refs } from '../lib/performance';
 
@@ -11,7 +11,7 @@ const ZONE_COLOR: Record<PlannedSession['intensityZone'], string> = {
 /** Texte du modèle sans ses chiffres fixes : seules les notes ajoutées au plan (jalon, ajustement) restent quand le déroulé est calculé. */
 export function extraNote(s: Pick<PlannedSession, 'sport' | 'sessionType' | 'description'>): string {
   const tpl = templateOf(s);
-  return tpl ? s.description.slice(tpl.description.length).trim() : s.description;
+  return tpl ? currentText(s.description).slice(tpl.description.length).trim() : s.description;
 }
 
 /** Déroulé de la séance (échauffement, corps, retour au calme) avec la cible de chaque bloc ; sinon la description d'origine. */

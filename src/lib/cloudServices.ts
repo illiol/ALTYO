@@ -80,9 +80,9 @@ export async function syncGarminInbox(
         return { imported, duplicates };
       }
     }
-    return { imported, duplicates, stopped: 'Import partiel (200 séances) : relancez la synchronisation pour continuer.' };
+    return { imported, duplicates, stopped: 'Import partiel (200 séances) : relance la synchronisation pour continuer.' };
   } catch (e: any) {
-    return { imported, duplicates, stopped: `${e?.message ?? e} — relancez la synchronisation plus tard, elle reprendra là où elle s’est arrêtée.` };
+    return { imported, duplicates, stopped: `${e?.message ?? e} — relance la synchronisation plus tard, elle reprendra là où elle s’est arrêtée.` };
   }
 }
 
@@ -140,7 +140,7 @@ export function listenSignInCallback(onResult: (user: { id: string; email?: stri
       if (state.startsWith('strava_login.')) {
         const expected = localStorage.getItem(STRAVA_LOGIN_STATE_KEY);
         localStorage.removeItem(STRAVA_LOGIN_STATE_KEY);
-        if (state !== expected) return onResult(null, 'Retour Strava inattendu : recommencez la connexion');
+        if (state !== expected) return onResult(null, 'Retour Strava inattendu : recommence la connexion');
         const { token_hash } = await invoke<{ token_hash: string }>('strava-login', { code });
         const { data, error } = await supabase.auth.verifyOtp({ token_hash, type: 'magiclink' });
         if (data?.user) localStorage.setItem(stravaConnectedKey(data.user.id), '1'); // synchro Strava automatique
@@ -171,8 +171,8 @@ async function invoke<T>(name: string, body?: unknown): Promise<T> {
 export function functionErrorMessage(name: string, status: number | undefined, detail: string | undefined, errorName: string, raw: string): string {
   if (detail) return detail;
   if (status === 404) return `Fonction serveur « ${name} » introuvable : elle n’est pas déployée (supabase functions deploy ${name}).`;
-  if (status === 401) return 'Session expirée : reconnectez-vous.';
-  if (errorName === 'FunctionsFetchError') return 'Serveur injoignable : vérifiez la connexion internet.';
+  if (status === 401) return 'Session expirée : reconnecte-toi.';
+  if (errorName === 'FunctionsFetchError') return 'Serveur injoignable : vérifie la connexion internet.';
   return raw;
 }
 
@@ -226,7 +226,7 @@ export async function fetchNewStravaActivities(
   onProgress?: (n: number) => void
 ): Promise<{ activities: ActivityRecord[]; stopped?: string }> {
   const all: ActivityRecord[] = [];
-  const RESUME = 'relancez la synchronisation plus tard, elle reprendra là où elle s’est arrêtée.';
+  const RESUME = 'relance la synchronisation plus tard, elle reprendra là où elle s’est arrêtée.';
   try {
     for (let round = 0; round < 20; round++) { // garde-fou : 200 activités max par synchro
       const r = await invoke<StravaSyncResponse>('strava-sync');
@@ -239,7 +239,7 @@ export async function fetchNewStravaActivities(
       if (!r.more) return { activities: all };
       if (r.processed === 0) return { activities: all, stopped: `Synchronisation bloquée : ${RESUME}` };
     }
-    return { activities: all, stopped: 'Import partiel (200 activités) : relancez la synchronisation pour continuer.' };
+    return { activities: all, stopped: 'Import partiel (200 activités) : relance la synchronisation pour continuer.' };
   } catch (e: any) {
     return { activities: all, stopped: `${e?.message ?? e} — ${RESUME}` };
   }

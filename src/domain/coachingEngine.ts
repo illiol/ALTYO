@@ -70,7 +70,7 @@ export function generateTrainingPlan(program: TrainingProgram, existingSessions:
 
       const jalon = program.jalons && !isTaper && !isDeload
         ? (w === totalWeeks - 2 && totalWeeks >= 4 && idx === longest ? { title: 'Jalon : répétition générale', note: ' Répétition générale : même équipement, même ravitaillement et même allure que le jour J.' }
-          : w === Math.floor(totalWeeks / 2) && totalWeeks >= 6 && idx === 0 ? { title: 'Jalon : test de forme', note: ' Test de forme : 20 min à allure soutenue régulière ; notez l’allure et la FC pour mesurer vos progrès.' } : null)
+          : w === Math.floor(totalWeeks / 2) && totalWeeks >= 6 && idx === 0 ? { title: 'Jalon : test de forme', note: ' Test de forme : 20 min à allure soutenue régulière ; note l’allure et la FC pour mesurer tes progrès.' } : null)
         : null;
       generated.push({
         id: crypto.randomUUID(), // UUID : clé primaire de altyo_sessions côté Supabase

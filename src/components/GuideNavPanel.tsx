@@ -20,7 +20,7 @@ export function GuideNavPanel({ guide, speedKmh, onPosition, onStop }: Props) {
   const [center, setCenter] = useState(true);
   const centerRef = useRef(center);
   centerRef.current = center;
-  const { fix, error } = useGuideNavigation(guide, { title: 'ALTYO vous guide', message: 'Arrêtez le guidage dans l’appli pour couper le GPS.' }, (f) => onPosition(f.lat, f.lon, centerRef.current));
+  const { fix, error } = useGuideNavigation(guide, { title: 'ALTYO te guide', message: 'Arrête le guidage dans l’appli pour couper le GPS.' }, (f) => onPosition(f.lat, f.lon, centerRef.current));
 
   const off = !!fix?.off;
   const eta = fix ? etaOf(fix.remainingM, speedKmh) : undefined;
@@ -32,12 +32,12 @@ export function GuideNavPanel({ guide, speedKmh, onPosition, onStop }: Props) {
         <button type="button" onClick={onStop} className="min-h-[44px] px-4 rounded-xl border border-slate-600 text-slate-200 font-semibold">Arrêter</button>
       </div>
       {error && <p role="alert" className="text-amber-300">{error}</p>}
-      {!fix && !error && <p role="status" className="text-slate-300">Recherche de votre position… Sortez à l’air libre si le signal tarde.</p>}
+      {!fix && !error && <p role="status" className="text-slate-300">Recherche de ta position… Sors à l’air libre si le signal tarde.</p>}
       {fix && (
         <>
           {off && (
             <p role="alert" className="flex items-start gap-2 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 p-3 font-semibold text-sm">
-              <OctagonAlert className="w-5 h-5 shrink-0" aria-hidden="true" /> Vous êtes à {fix.offRouteM} m du parcours. Revenez vers la ligne rose.
+              <OctagonAlert className="w-5 h-5 shrink-0" aria-hidden="true" /> Tu es à {fix.offRouteM} m du parcours. Reviens vers la ligne rose.
             </p>
           )}
           {arrived && <p role="status" className="rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 p-3 font-semibold text-sm">Arrivée atteinte.</p>}
@@ -51,14 +51,14 @@ export function GuideNavPanel({ guide, speedKmh, onPosition, onStop }: Props) {
           </div>
           <p className="text-slate-300">
             {Math.round(fix.progress * 100)} % du parcours · précision du GPS {fix.accuracy ? `±${Math.round(fix.accuracy)} m` : 'indisponible'}
-            {!eta && ' · heure d’arrivée indisponible (pas assez de sorties de ce sport pour estimer votre allure)'}
+            {!eta && ' · heure d’arrivée indisponible (pas assez de sorties de ce sport pour estimer ton allure)'}
           </p>
         </>
       )}
       <label className="flex items-center gap-2 min-h-[44px] text-slate-300">
         <input type="checkbox" checked={center} onChange={(e) => setCenter(e.target.checked)} className="w-4 h-4 accent-[#00D2FF]" /> Garder la carte centrée sur moi
       </label>
-      <p className="text-slate-400">Aide à l’orientation, pas un guidage garanti : en montagne, fiez-vous aussi à la carte et au terrain. Votre position reste sur le téléphone.</p>
+      <p className="text-slate-400">Aide à l’orientation, pas un guidage garanti : en montagne, fie-toi aussi à la carte et au terrain. Ta position reste sur le téléphone.</p>
     </section>
   );
 }

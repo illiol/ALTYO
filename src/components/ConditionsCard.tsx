@@ -33,7 +33,7 @@ export function BeraBlock({ position }: { position: { lat: number; lon: number }
       {b.riskJ2 && <p className="text-sm text-slate-300">Le lendemain : risque {b.riskJ2} – {RISK_LABEL[b.riskJ2]}.</p>}
       {b.slopes.length > 0 && <p className="text-sm text-slate-300">Pentes les plus exposées : {b.slopes.length === 8 ? 'toutes orientations' : b.slopes.join(', ')}.</p>}
       {b.summary && <p className="text-sm text-slate-300">{b.summary}</p>}
-      <p className="text-sm text-slate-400">Source : Météo-France, bulletin du {when(b.bulletinDate)}, valable jusqu’au {when(b.validUntil)}. Un risque faible n’est jamais une absence de risque : en cas de doute, renoncez ou choisissez un itinéraire moins exposé.</p>
+      <p className="text-sm text-slate-400">Source : Météo-France, bulletin du {when(b.bulletinDate)}, valable jusqu’au {when(b.validUntil)}. Un risque faible n’est jamais une absence de risque : en cas de doute, renonce ou choisis un itinéraire moins exposé.</p>
     </div>
   );
 }
@@ -45,7 +45,7 @@ const hhmm = (t: number) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-d
  * position arrondie (≈ 10 km) à Open-Meteo ; ensuite elles se chargent seules. Jamais de « sans danger » : on renvoie
  * au bulletin avalanche officiel.
  */
-export function ConditionsCard({ position, where = 'de votre dernière position' }: { position: { lat: number; lon: number } | null; where?: string }) {
+export function ConditionsCard({ position, where = 'de ta dernière position' }: { position: { lat: number; lon: number } | null; where?: string }) {
   const [ok, setOk] = useState(() => { try { return localStorage.getItem(CONSENT_KEY) === '1'; } catch { return false; } });
   const [data, setData] = useState<Conditions | null>(null);
   const [error, setError] = useState('');
@@ -56,7 +56,7 @@ export function ConditionsCard({ position, where = 'de votre dernière position'
     setError('');
     loadConditions(position.lat, position.lon)
       .then((d) => alive && setData(d))
-      .catch((e) => alive && setError(`Conditions indisponibles (${e?.message ?? e}). Vérifiez la connexion.`));
+      .catch((e) => alive && setError(`Conditions indisponibles (${e?.message ?? e}). Vérifie la connexion.`));
     return () => { alive = false; };
   }, [ok, position?.lat, position?.lon]);
 
@@ -66,10 +66,10 @@ export function ConditionsCard({ position, where = 'de votre dernière position'
     <section aria-label="Conditions du jour" className="rounded-3xl bg-slate-900 border border-slate-800 p-5 space-y-3">
       <h2 className="text-xs uppercase tracking-wider text-slate-400">Conditions du jour</h2>
       {!position ? (
-        <p className="text-sm text-slate-300">Position inconnue : enregistrez une sortie ou utilisez « Me localiser » sur la carte pour voir la météo de votre secteur.</p>
+        <p className="text-sm text-slate-300">Position inconnue : enregistre une sortie ou utilise « Me localiser » sur la carte pour voir la météo de ton secteur.</p>
       ) : !ok ? (
         <div className="space-y-2">
-          <p className="text-sm text-slate-300">Météo, isotherme 0 °C et heures du soleil autour {where}. Votre position, arrondie à environ 10 km, est envoyée à Open-Meteo.</p>
+          <p className="text-sm text-slate-300">Météo, isotherme 0 °C et heures du soleil autour {where}. Ta position, arrondie à environ 10 km, est envoyée à Open-Meteo.</p>
           <button type="button" onClick={accept} className="min-h-[44px] px-4 rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold">Afficher les conditions</button>
         </div>
       ) : error ? (
@@ -90,7 +90,7 @@ export function ConditionsCard({ position, where = 'de votre dernière position'
           </dl>
           <p className="text-sm text-slate-400">Source : Open-Meteo, prévision chargée à {hhmm(data.fetchedAt)}, autour {where}.</p>
           {isCloudConfigured && position ? <BeraBlock position={position} /> : (
-            <p className="text-sm text-slate-400">En montagne enneigée, consultez le{' '}
+            <p className="text-sm text-slate-400">En montagne enneigée, consulte le{' '}
               <a href="https://meteofrance.com/meteo-montagne" target="_blank" rel="noreferrer" className="underline text-slate-300">bulletin avalanche de Météo-France</a> avant de partir.</p>
           )}
         </>

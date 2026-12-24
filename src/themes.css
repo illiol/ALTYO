@@ -2,16 +2,16 @@
    Thème par défaut : « tech » (OLED sombre + Cyan glacier #00D4FF). */
 :root,
 :root[data-theme="tech"] {
-  --slate-50: 244 247 250;
-  --slate-100: 232 238 245;
+  --slate-50: 248 250 252;  /* #F8FAFC - texte principal */
+  --slate-100: 248 250 252;
   --slate-200: 211 221 232;
   --slate-300: 176 191 206;
-  --slate-400: 138 156 176;
-  --slate-500: 124 143 164; /* éclairci pour le contraste AA (4,5:1) des textes secondaires sur les cartes et surfaces */
+  --slate-400: 148 163 184; /* #94A3B8 - texte secondaire */
+  --slate-500: 139 156 178; /* éclairci pour le contraste AA (4,5:1) des textes secondaires sur les cartes et surfaces */
   --slate-600: 76 96 118;
   --slate-700: 44 62 88;
-  --slate-800: 27 38 56;
-  --slate-900: 19 25 34;   /* #131922 - cartes */
+  --slate-800: 38 48 61;   /* #26303D - bordures */
+  --slate-900: 21 27 35;   /* #151B23 - cartes */
   --slate-950: 11 15 20;   /* #0B0F14 - fond OLED */
 
   /* Accent principal : Cyan glacier #00D4FF */
@@ -21,11 +21,11 @@
   --sky-300: 102 229 255;
   --sky-400: 51 221 255;
   --sky-500: 0 212 255;
-  --sky-600: 0 163 224;
-  --sky-700: 0 114 255;
-  --sky-800: 0 76 153;
-  --sky-900: 0 58 117;
-  --sky-950: 0 38 77;
+  --sky-600: 0 184 222;
+  --sky-700: 0 145 176;
+  --sky-800: 0 98 120;
+  --sky-900: 0 70 86;
+  --sky-950: 0 44 54;
 
   /* Aligné sur l'accent primaire pour la cohérence des boutons actifs */
   --emerald-50: 229 251 255;
@@ -34,31 +34,43 @@
   --emerald-300: 102 229 255;
   --emerald-400: 51 221 255;
   --emerald-500: 0 212 255;
-  --emerald-600: 0 163 224;
-  --emerald-700: 0 114 255;
-  --emerald-800: 0 76 153;
-  --emerald-900: 0 58 117;
-  --emerald-950: 0 38 77;
+  --emerald-600: 0 184 222;
+  --emerald-700: 0 145 176;
+  --emerald-800: 0 98 120;
+  --emerald-900: 0 70 86;
+  --emerald-950: 0 44 54;
 
   /* Vigilance / ambre */
   --amber-50: 255 246 229;
   --amber-100: 255 235 204;
-  --amber-200: 255 214 153;
-  --amber-300: 255 194 102;
-  --amber-400: 255 168 38;
-  --amber-500: 255 149 0;
-  --amber-600: 224 123 0;
+  --amber-200: 253 230 138;
+  --amber-300: 248 180 72;
+  --amber-400: 245 158 11;
+  --amber-500: 245 158 11;  /* #F59E0B - alerte, zone Z4 */
+  --amber-600: 217 119 6;
   --amber-700: 184 95 0;
   --amber-800: 143 72 0;
   --amber-900: 107 54 0;
   --amber-950: 61 30 0;
 
   /* Tokens sémantiques (charge & récupération) */
+  /* Tokens de la refonte UX : les surfaces suivent la palette du thème actif */
+  --bg-app: rgb(var(--slate-950));
+  --bg-card: rgb(var(--slate-900));
+  --bg-input: rgb(var(--slate-950));
+  --border: rgb(var(--slate-800));
+  --accent-cyan: rgb(var(--sky-500));
+  --bg-map-btn: rgb(11 15 20 / 0.85);
+
   --altyo-accent: 0 212 255;
   --altyo-ok: 16 185 129;
   --altyo-warn: 245 158 11;
   --altyo-danger: 244 63 94;
 }
+
+/* Champs et zones de dépôt du thème par défaut */
+:root:not([data-theme]),
+:root[data-theme="tech"] { --bg-input: #11161D; }
 
 /* Plein soleil : blanc pur, texte quasi noir, bordures franches (lisible en extérieur, écran à pleine luminosité) */
 :root[data-theme="soleil"] {

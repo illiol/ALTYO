@@ -4,11 +4,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Thème Sommet : titres en Space Grotesk */
-h1, h2, h3 {
-  font-family: 'Space Grotesk', Inter, system-ui, sans-serif;
-}
-
 :root {
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -28,8 +23,9 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Chiffres tabulaires pour éviter les sauts de largeur sur les métriques temps réel */
+/* Chiffres alignés sur toutes les métriques. Pas sur « body » : dans Inter, l'option élargit aussi les traits d'union des phrases. */
 .font-display,
+.font-mono,
 .tabular-nums,
 dd,
 table td {
@@ -44,18 +40,31 @@ table td {
   padding-bottom: max(0.5rem, var(--safe-bottom));
 }
 
-/* Écran tactile : zones de toucher >= 48 px (norme outdoor/gants fins) */
+/* Écran tactile : zones de toucher >= 48 px (norme outdoor/gants fins). « #root » passe devant les hauteurs min-h-[44px] des composants ;
+   les hauteurs plus grandes (min-h-[52px]…) restent. */
 @media (pointer: coarse) {
-  main button:not(.maplibregl-ctrl *):not(.maplibregl-marker),
-  main select,
-  main summary {
+  #root button:not(.maplibregl-ctrl *, .maplibregl-marker, .seg-tab, [class*="min-h-[5"], [class*="min-h-[6"]),
+  #root select,
+  #root summary,
+  #root input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]) {
     min-height: 48px;
   }
+  #root label:has(> input[type="checkbox"]) { min-height: 48px; }
+  #root .maplibregl-ctrl-group button { width: 48px; height: 48px; }
   main .text-xs {
     font-size: 0.8125rem;
     line-height: 1.15rem;
   }
 }
+
+/* Rayons : cartes 16 px, boutons et champs 12 px, pilules 999 px (les autres thèmes gardent leurs propres rayons) */
+:root:is([data-theme="tech"], [data-theme="soleil"]) .rounded-3xl { border-radius: 1rem; }
+:root:is([data-theme="tech"], [data-theme="soleil"]) :is(button, a, select, input, textarea).rounded-lg { border-radius: 0.75rem; }
+main :is(input, select, textarea).bg-slate-950 { background-color: var(--bg-input); }
+
+/* Onglets segmentés (SegmentedTabs) */
+.seg-tab { position: relative; height: 30px; }
+.seg-tab::after { content: ''; position: absolute; inset: -10px -1px; }
 
 /* Thèmes clairs : en-tête sombre (le logo ALTYO est blanc) et titres lisibles */
 :root[data-theme="soleil"] { color-scheme: light; }
@@ -76,7 +85,7 @@ table td {
 :root[data-theme="soleil"] .border-slate-800 { border-color: rgb(var(--slate-700)); }
 
 /* Polices de titres propres à certains thèmes (Mélèze, État-major) */
-h1, h2, h3 { font-family: var(--altyo-display, 'Space Grotesk', Inter, system-ui, sans-serif); }
+h1, h2, h3 { font-family: var(--altyo-display, Inter, system-ui, sans-serif); }
 
 /* Mouvement réduit (réglage d'accessibilité du téléphone) : animations et transitions quasi instantanées */
 @media (prefers-reduced-motion: reduce) {

@@ -7,14 +7,10 @@ import {
   ChevronRight,
   Cloud,
   CloudOff,
-  ArrowLeft,
   Download,
-  LogOut,
   Play,
   Plus,
-  Shield,
   Sparkles,
-  Trash2,
   Upload,
   Search,
   User,
@@ -24,7 +20,6 @@ import {
   ActivityRecord,
   AthleteProfile,
   CoachRecommendation,
-  CoachStyle,
   GoalItem,
   NavTab,
   PlannedSession,
@@ -33,7 +28,7 @@ import {
   TrainingProgram,
   WellnessEntry
 } from './types/altyo';
-import { SPORTS_CATALOG, getSportById } from './data/sportsCatalog';
+import { getSportById } from './data/sportsCatalog';
 import { buildDemoWorkspace } from './data/demoAccount';
 import { parseActivityUpload } from './lib/fitParser';
 import {
@@ -44,35 +39,24 @@ import {
   generateSessionLibrary
 } from './domain/coachingEngine';
 import { formHistory, hrMax, hrRefOf, mergeReadings, readinessOf, type PhysioReading } from './domain/loadEngine';
-import { LoadDetails, ReadinessCard, fmtMetric } from './components/ReadinessCard';
+import { ReadinessCard } from './components/ReadinessCard';
 import { FormeEnClair } from './components/FormeEnClair';
 import { WeekStrip } from './components/WeekStrip';
-import { TrackHero } from './components/TrackHero';
 import { daysUntil, ObjectiveCard } from './components/ObjectiveCard';
 import { SegmentedTabs } from './components/SegmentedTabs';
 import { SportIconBadge } from './components/SportIconBadge';
-import { activityTitle, fullDate, kmText } from './lib/journal';
+import { formatDuration, activityTitle, fullDate, kmText } from './lib/journal';
 import { ZONE_COLOR } from './domain/planCalendar';
-import { PeriodCompareCard } from './components/PeriodCompareCard';
-import { CoachChat } from './components/CoachChat';
-import { ProfileSummary } from './components/ProfileSummary';
 import { SettingsPanel } from './components/SettingsPanel';
 import { analysisState, factsHash } from './lib/analysisStore';
 import { buildSessionFacts } from './lib/sessionAnalysis';
-import { AutoAnalysis, LastAnalysisButton, SessionAnalysisPanel, type AnalysisContext } from './components/SessionAnalysisPanel';
+import { AutoAnalysis, LastAnalysisButton, type AnalysisContext } from './components/SessionAnalysisPanel';
 import pictogramme from './assets/brand/pictogramme.png';
 import motAltyo from './assets/brand/mot-altyo.png';
-import { FormeCurve, PlanForecast } from './components/FormeCharts';
-import { HelpTip } from './components/HelpTip';
-import { GLOSSARY } from './domain/formeVerdict';
-import { ActivitySportSelect, SkiPhasesPanel } from './components/SkiPhasesPanel';
-import { MultisportPanel } from './components/MultisportPanel';
-import { CoachMemoryPanel } from './components/CoachMemoryPanel';
-import { GearAlerts, GearPanel, GearSelect } from './components/GearPanel';
-import { MediaExportPanel } from './components/MediaExportPanel';
+import { PlanForecast } from './components/FormeCharts';
+import { GearAlerts } from './components/GearPanel';
 import type { GuideRoute } from './lib/guide';
 import { homePhrase, sessionAdvice, type HomeVersion } from './domain/homeSummary';
-import { estimatedMaxHr } from './lib/bodyProfile';
 import { needsRef } from './lib/performance';
 import { ActivityList, TrackThumb } from './components/ActivityJournal';
 import { PlanCalendar } from './components/PlanCalendar';
@@ -114,6 +98,10 @@ import { mergeActivities, MergeResult } from './lib/dedup';
 import { loadWorkspace, saveWorkspace } from './data/storage';
 import { mergeWorkspaces } from './lib/mergeWorkspace';
 import { LocalAccountImport } from './components/LocalAccountImport';
+import { AthletePanel } from './features/moi/AthletePanel';
+import { CoachPanel } from './features/coach/CoachPanel';
+import { ActivitySheet } from './features/journal/ActivitySheet';
+import { StatsPanel } from './features/journal/StatsPanel';
 import { ProgramForm, useProgramForm } from './features/plan/ProgramForm';
 import { SessionLibrary } from './features/plan/SessionLibrary';
 import { WellnessForm, useWellnessForm } from './features/coach/WellnessForm';
@@ -215,13 +203,6 @@ function createEmptyWorkspace(profile: AthleteProfile): UserWorkspace {
     recommendations: [],
     wellness: [] // aucun ressenti inventé : le journal reste vide jusqu'à la première saisie
   };
-}
-
-function formatDuration(sec: number): string {
-  const h = Math.floor(sec / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  if (h > 0) return `${h}h${String(m).padStart(2, '0')}`;
-  return `${m} min`;
 }
 
 export function App() {
@@ -847,6 +828,16 @@ export function App() {
     setShowManualModal(false);
     setImportBanner('Séance manuelle ajoutée et analysée par le coach.');
     setTimeout(() => setImportBanner(''), 4000);
+  };
+
+  const handleSaveProfile = () => {
+    if (!workspace) return;
+    if (canSyncCloud(workspace.profile)) {
+      setCloudStatus('syncing');
+      syncProfileToCloud(workspace.profile).finally(() => setCloudStatus('synced'));
+    }
+    setImportBanner('Profil athlète sauvegardé.');
+    setTimeout(() => setImportBanner(''), 3000);
   };
 
   const handleConfirmDraft = () => {
@@ -1788,97 +1779,19 @@ export function App() {
                       <Download className="w-3.5 h-3.5" /> Exporter mes sorties (.csv)
                     </button>
                   </>
-                ) : (() => {
-                  const a = selectedActivity;
-                  const zones = hrZoneSeconds(a, hrRefOf(workspace.profile, workspace.activities));
-                  const items = [
-                    a.avgHr && `FC moy ${a.avgHr} bpm`,
-                    a.maxHr && `FC max ${a.maxHr} bpm`,
-                    a.avgCadence && `Cadence ${a.avgCadence}`,
-                    a.avgPower && `Puissance ${a.avgPower} W`,
-                    a.calories && `${a.calories} kcal`,
-                    a.trainingEffect && `Effet d’entraînement ${a.trainingEffect.toFixed(1)}${a.anaerobicTrainingEffect ? ` / anaérobie ${a.anaerobicTrainingEffect.toFixed(1)}` : ''}`
-                  ].filter(Boolean);
-                  const sec = 'rounded-2xl bg-slate-900 border border-slate-800 p-4 text-xs';
-                  const sum = 'cursor-pointer text-sm font-semibold min-h-[44px] flex items-center';
-                  return (
-                    <div className="space-y-3">
-                      <button type="button" onClick={() => setFicheOpen(false)} className="px-3 py-2 min-h-[44px] rounded-xl bg-slate-900 border border-slate-800 text-xs flex items-center gap-1.5">
-                        <ArrowLeft className="w-3.5 h-3.5" /> Historique
-                      </button>
-                      {a.points.length >= 2 ? (
-                        <TrackHero points={a.points} onReplay={() => { setReplayActivityId(a.id); setCartesMode('replay'); setActiveTab('carte'); }} />
-                      ) : (
-                        <p className="text-sm text-slate-500">Pas de trace GPS : carte et replay indisponibles pour cette sortie.</p>
-                      )}
-                      <div>
-                        <div className="text-xs text-slate-400">{fullDate(a.date)} · {getSportById(a.sport).label}</div>
-                        <h2 className="text-base font-bold">{activityTitle(a)}</h2>
-                      </div>
-                      <div className="grid grid-cols-3 gap-2">
-                        {[['Distance', a.distanceKm ? `${String(a.distanceKm).replace('.', ',')} km` : 'indisponible'], ['Durée', a.durationSec ? formatDuration(a.durationSec) : 'indisponible'], ['Dénivelé positif', `+${a.elevationGainM || 0} m`]].map(([l, v]) => (
-                          <div key={l} className="rounded-xl bg-slate-900 border border-slate-800 p-3">
-                            <div className="text-xs text-slate-400">{l}</div>
-                            <div className="font-display text-lg font-bold">{v}</div>
-                          </div>
-                        ))}
-                      </div>
-                      <p className="text-sm text-slate-400">Vitesse moyenne {a.avgSpeedKmh ? `${a.avgSpeedKmh} km/h` : 'indisponible'} · Charge {a.trainingLoad}</p>
-                      <SessionAnalysisPanel activity={a} ctx={analysisCtx} onAsk={() => { setCoachFocusId(a.id); setActiveTab('forme'); setFormeSubView('coach'); }} />
-                      {a.hcRoutePending && (
-                        <button type="button" onClick={() => handleFetchHcRoute(a)} className="w-full px-4 py-2.5 min-h-[44px] rounded-xl bg-sky-500/20 text-sky-300 text-xs font-semibold">
-                          Récupérer la trace GPS de « {a.title} » (Health Connect)
-                        </button>
-                      )}
-                      <details open className={sec}>
-                        <summary className={sum}>Données de la montre</summary>
-                        {items.length || zones ? (
-                          <div className="space-y-2">
-                            {items.length > 0 && <p className="text-slate-300">{items.join(' • ')}</p>}
-                            {zones && (
-                              <p className="text-slate-400 font-mono">
-                                {(['Z1', 'Z2', 'Z3', 'Z4', 'Z5'] as const).map((z) => `${z} ${Math.round(zones[z] / 60)} min`).join(' · ')}
-                              </p>
-                            )}
-                          </div>
-                        ) : (
-                          <p className="text-slate-500">Indisponible : cette sortie n’a pas de données de montre.</p>
-                        )}
-                      </details>
-                      {a.splits.length > 0 && (
-                        <details className={sec}>
-                          <summary className={sum}>Temps de passage par km</summary>
-                          <div className="overflow-x-auto">
-                            <table className="w-full text-xs text-left">
-                              <thead className="text-slate-400 border-b border-slate-800">
-                                <tr><th className="py-2">Km</th><th className="py-2">Allure</th><th className="py-2">Allure effort</th><th className="py-2">Dénivelé</th></tr>
-                              </thead>
-                              <tbody className="divide-y divide-slate-800/60">
-                                {a.splits.map((sp) => (
-                                  <tr key={sp.km}>
-                                    <td className="py-1.5 font-mono">{sp.km}</td>
-                                    <td className="py-1.5">{sp.paceMinPerKm.toFixed(2)} min/km</td>
-                                    <td className="py-1.5 text-emerald-400">{sp.effortPaceMinPerKm.toFixed(2)} min/km</td>
-                                    <td className="py-1.5">{sp.elevDiffM > 0 ? `+${sp.elevDiffM} m` : `${sp.elevDiffM} m`}</td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                        </details>
-                      )}
-                      <details className={sec}>
-                        <summary className={sum}>Actions : sport, matériel, partage</summary>
-                        <div className="space-y-3">
-                          <ActivitySportSelect activity={a} onChange={handleActivityUpdate} />
-                          <GearSelect activity={a} gear={workspace.gear ?? []} onChange={handleActivityUpdate} />
-                          <MediaExportPanel activity={a} />
-                          {a.sport === 'ski_touring' && <SkiPhasesPanel activity={a} onChange={handleActivityUpdate} />}
-                        </div>
-                      </details>
-                    </div>
-                  );
-                })()}
+                ) : (
+                  <ActivitySheet
+                    activity={selectedActivity}
+                    hrRef={hrRefOf(workspace.profile, workspace.activities)}
+                    gear={workspace.gear ?? []}
+                    ctx={analysisCtx}
+                    onBack={() => setFicheOpen(false)}
+                    onReplay={() => { setReplayActivityId(selectedActivity.id); setCartesMode('replay'); setActiveTab('carte'); }}
+                    onAsk={() => { setCoachFocusId(selectedActivity.id); setActiveTab('forme'); setFormeSubView('coach'); }}
+                    onFetchRoute={() => handleFetchHcRoute(selectedActivity)}
+                    onChange={handleActivityUpdate}
+                  />
+                )}
               </div>
             )}
 
@@ -1896,60 +1809,7 @@ export function App() {
             )}
 
             {activitesSubView === 'statistiques' && (
-              <div className="space-y-4">
-                <PeriodCompareCard activities={workspace.activities} />
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
-                    <div className="grid grid-cols-[1fr_auto] items-center -mr-3 text-xs text-slate-400"><span>Forme de fond (CTL)</span><HelpTip className="contents" label={GLOSSARY.ctl[0]}>{GLOSSARY.ctl[1]}</HelpTip></div>
-                    <div className="text-2xl font-bold tabular-nums text-sky-400 mt-1">{fmtMetric(metrics.ctl)}</div>
-                  </div>
-                  <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
-                    <div className="grid grid-cols-[1fr_auto] items-center -mr-3 text-xs text-slate-400"><span>Fatigue récente (ATL)</span><HelpTip className="contents" label={GLOSSARY.atl[0]}>{GLOSSARY.atl[1]}</HelpTip></div>
-                    <div className="text-2xl font-bold tabular-nums text-amber-400 mt-1">{fmtMetric(metrics.atl)}</div>
-                  </div>
-                  <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
-                    <div className="grid grid-cols-[1fr_auto] items-center -mr-3 text-xs text-slate-400"><span>Fraîcheur (TSB)</span><HelpTip className="contents" label={GLOSSARY.tsb[0]}>{GLOSSARY.tsb[1]}</HelpTip></div>
-                    <div className="text-2xl font-bold tabular-nums text-emerald-400 mt-1">{fmtMetric(metrics.tsb, true)}</div>
-                  </div>
-                  <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
-                    <div className="grid grid-cols-[1fr_auto] items-center -mr-3 text-xs text-slate-400"><span>Montée de charge (ACWR)</span><HelpTip className="contents" label={GLOSSARY.acwr[0]}>{GLOSSARY.acwr[1]}</HelpTip></div>
-                    <div className="text-2xl font-bold tabular-nums mt-1">{fmtMetric(metrics.acwr)}</div>
-                  </div>
-                </div>
-                <FormeCurve history={history} />
-                <LoadDetails metrics={metrics} />
-                <MultisportPanel activities={workspace.activities} maxHr={hrRefOf(workspace.profile, workspace.activities)} />
-
-                <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
-                  <h3 className="text-sm font-semibold">
-                    Répartition des intensités cardio
-                    <HelpTip label="les zones de fréquence cardiaque">
-                      Les zones sont des tranches de ta fréquence cardiaque maximale : Z1 moins de 60 % (récupération), Z2 de 60 à 70 % (endurance, on peut parler), Z3 de 70 à 80 % (soutenu), Z4 de 80 à 90 % (seuil, difficile), Z5 à partir de 90 % (très dur, court). Beaucoup de Z1 et Z2 avec un peu de Z4 et Z5 est la répartition classique d’une bonne préparation.
-                    </HelpTip>
-                  </h3>
-                  {!metrics.zoneDistribution && (
-                    <p className="text-sm text-slate-400">
-                      Aucune donnée de fréquence cardiaque sur les 7 derniers jours (ou FC max inconnue : renseigne-la dans Profil).
-                    </p>
-                  )}
-                  <div className="space-y-2 text-xs">
-                    {metrics.zoneDistribution && (['Z1', 'Z2', 'Z3', 'Z4', 'Z5'] as const).map((zone) => {
-                      const pct = metrics.zoneDistribution![zone];
-                      return (
-                        <div key={zone} className="space-y-1">
-                          <div className="flex justify-between">
-                            <span>Zone {zone}</span>
-                            <span className="font-mono">{pct}%</span>
-                          </div>
-                          <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
-                            <div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
+              <StatsPanel activities={workspace.activities} metrics={metrics} history={history} hrRef={hrRefOf(workspace.profile, workspace.activities)} />
             )}
 
           </div>
@@ -2041,123 +1901,24 @@ export function App() {
             <SegmentedTabs label="Coach" value={formeSubView} onChange={setFormeSubView} tabs={[{ id: 'coach', label: 'Coach IA' }, { id: 'bienetre', label: 'Bien-être' }] as const} />
 
             {formeSubView === 'coach' && (
-              <div className="space-y-4">
-                {canSyncCloud(workspace.profile) && (
-                  <section aria-label="Le mot du jour" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2">
-                    <p className="text-xs uppercase tracking-wider text-slate-400">Le mot du jour</p>
-                    <p className="text-sm text-slate-200">{weekWord.fromGemini?.text ?? weekWord.rule}</p>
-                    {!weekWord.fromGemini?.text && weekWord.phrase.situation !== 'douleur' && (
-                      <button type="button" onClick={() => handleCoachDay(weekWord.rule)} disabled={!!weekWord.fromGemini?.loading} className="min-h-[44px] px-4 rounded-full border border-slate-600 text-sm font-semibold text-slate-200 disabled:opacity-50">
-                        {weekWord.fromGemini?.loading ? 'Le coach réfléchit…' : 'Le reformuler avec Gemini'}
-                      </button>
-                    )}
-                    {weekWord.fromGemini?.error && <p role="alert" className="text-xs text-rose-300">{weekWord.fromGemini.error}</p>}
-                  </section>
-                )}
-                <CoachChat
-                  inputs={chatInputs}
-                  coachStyle={workspace.profile.coachStyle}
-                  canAI={analysisCtx.canAI}
-                  focusTitle={coachFocus?.title}
-                  onClearFocus={() => setCoachFocusId(null)}
-                />
-                <CoachMemoryPanel
-                  items={workspace.coachMemory ?? []}
-                  onChange={(items) => setWorkspace((prev) => (prev ? { ...prev, coachMemory: items } : prev))}
-                />
-                <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-sm font-bold flex items-center gap-2">
-                      <Bot className="w-4 h-4 text-emerald-400" /> Style de coaching actif
-                    </h2>
-                    <p className="text-sm text-slate-400 mt-0.5">
-                      Adapte automatiquement le ton et les ajustements de charge après chaque sortie.
-                    </p>
-                  </div>
-                  <select
-                    value={workspace.profile.coachStyle}
-                    onChange={(e) => {
-                      const style = e.target.value as CoachStyle;
-                      setWorkspace((prev) =>
-                        prev ? { ...prev, profile: { ...prev.profile, coachStyle: style } } : prev
-                      );
-                    }}
-                    className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs"
-                  >
-                    <option value="bienveillant">Bienveillant</option>
-                    <option value="encourageant">Encourageant</option>
-                    <option value="analytique">Analytique</option>
-                    <option value="exigeant">Exigeant</option>
-                    <option value="direct">Direct</option>
-                  </select>
-                </div>
-
-                {workspace.recommendations.length === 0 ? (
-                  <div className="rounded-2xl bg-slate-900 border border-slate-800 p-6 text-center text-xs text-slate-400">
-                    Importe ou saisis une séance pour déclencher l’analyse adaptative du Coach ALTYO.
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {workspace.recommendations.map((rec) => (
-                      <div key={rec.id} className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-semibold text-emerald-400 capitalize">Coach {rec.style}</span>
-                          <span className="text-slate-500">{rec.createdAt.slice(0, 10)}</span>
-                        </div>
-                        {rec.situation && <p className="text-sm text-slate-400"><strong className="text-slate-300">Situation initiale :</strong> {rec.situation}</p>}
-                        <p className="text-sm font-medium text-slate-100"><span className="sr-only">Modification proposée : </span>{rec.summary}</p>
-                        <p className="text-sm text-slate-400"><strong className="text-slate-300">Justification :</strong> {rec.rationale}</p>
-                        {rec.consequences && <p className="text-sm text-slate-400"><strong className="text-slate-300">Conséquences :</strong> {rec.consequences}</p>}
-                        {rec.aiExplanation && (
-                          <div className="rounded-xl bg-slate-950 border border-sky-500/30 p-3 text-xs text-slate-300 space-y-1">
-                            <p className="font-semibold text-sky-300">L’explication du coach Gemini</p>
-                            <p className="whitespace-pre-line">{rec.aiExplanation}</p>
-                            <p className="text-sm text-slate-500">Texte rédigé par IA. La modification elle-même est calculée par les règles d’ALTYO ci-dessus.</p>
-                          </div>
-                        )}
-                        {!rec.aiExplanation && canSyncCloud(workspace.profile) && (
-                          <div className="space-y-1">
-                            <button
-                              type="button"
-                              onClick={() => handleExplainRec(rec)}
-                              disabled={explain?.id === rec.id && !explain.error}
-                              className="px-3 py-2 min-h-[44px] rounded-xl border border-sky-500/40 text-sky-300 text-xs font-semibold disabled:opacity-60"
-                            >
-                              {explain?.id === rec.id && !explain.error ? 'Explication en cours…' : 'Expliquer avec le coach Gemini'}
-                            </button>
-                            {explain?.id === rec.id && explain.error && <p className="text-sm text-rose-300" role="alert">{explain.error}</p>}
-                          </div>
-                        )}
-
-                        {rec.status === 'pending' ? (
-                          <div className="flex gap-2 pt-1">
-                            <button
-                              type="button"
-                              onClick={() => handleApplyRecommendation(rec, true)}
-                              className="px-3.5 py-2 rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 text-xs font-semibold flex items-center gap-1"
-                            >
-                              <Check className="w-3.5 h-3.5" /> Accepter ({rec.proposedAction.label})
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleApplyRecommendation(rec, false)}
-                              className="px-3.5 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs"
-                            >
-                              Refuser
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="text-xs text-slate-500">
-                            Statut : {rec.status === 'accepted' ? 'Appliquée au planning' : 'Ignorée'}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <CoachPanel
+                online={canSyncCloud(workspace.profile)}
+                word={weekWord}
+                onRephrase={() => handleCoachDay(weekWord.rule)}
+                chatInputs={chatInputs}
+                canAI={analysisCtx.canAI}
+                focusTitle={coachFocus?.title}
+                onClearFocus={() => setCoachFocusId(null)}
+                memory={workspace.coachMemory ?? []}
+                onMemory={(coachMemory) => setWorkspace((prev) => (prev ? { ...prev, coachMemory } : prev))}
+                coachStyle={workspace.profile.coachStyle}
+                onCoachStyle={(coachStyle) => setWorkspace((prev) => (prev ? { ...prev, profile: { ...prev.profile, coachStyle } } : prev))}
+                recommendations={workspace.recommendations}
+                explain={explain}
+                onExplain={handleExplainRec}
+                onDecide={handleApplyRecommendation}
+              />
             )}
-
             {formeSubView === 'bienetre' && <WellnessForm form={wellnessForm} onSave={saveWellnessEntry} />}
           </div>
         )}
@@ -2196,212 +1957,19 @@ export function App() {
             </div>
 
             {profilSubView === 'athlete' && (
-              <>
-              <ProfileSummary profile={workspace.profile} />
-              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4 text-xs">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-base font-bold">Paramètres physiologiques & préférences</h2>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (canSyncCloud(workspace.profile)) {
-                        setCloudStatus('syncing');
-                        syncProfileToCloud(workspace.profile).finally(() => setCloudStatus('synced'));
-                      }
-                      setImportBanner('Profil athlète sauvegardé.');
-                      setTimeout(() => setImportBanner(''), 3000);
-                    }}
-                    className="px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-semibold"
-                  >
-                    Sauvegarder
-                  </button>
-                </div>
-
-                <fieldset className="space-y-3">
-                  <legend className="text-xs uppercase tracking-wider text-slate-400 mb-1">Identité</legend>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <label className="space-y-1">
-                    <span className="text-slate-400">Nom affiché</span>
-                    <input
-                      type="text"
-                      value={workspace.profile.fullName}
-                      onChange={(e) =>
-                        setWorkspace((prev) =>
-                          prev ? { ...prev, profile: { ...prev.profile, fullName: e.target.value } } : prev
-                        )
-                      }
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800"
-                    />
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-slate-400">Année de naissance</span>
-                    <input inputMode="numeric" value={workspace.profile.birthYear ?? ''} placeholder="1985" onChange={(e) => { const n = Number(e.target.value); setWorkspace((prev) => (prev ? { ...prev, profile: { ...prev.profile, birthYear: Number.isInteger(n) && n > 1900 && n < new Date().getFullYear() - 9 ? n : undefined } } : prev)); }} className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800" />
-                    {estimatedMaxHr(workspace.profile.birthYear) && <span className="text-xs text-slate-500">FC max indicative (220 − âge) : {estimatedMaxHr(workspace.profile.birthYear)} bpm. Saisis ta valeur mesurée si tu la connais.</span>}
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-slate-400">Genre</span>
-                    <select value={workspace.profile.gender ?? ''} onChange={(e) => { const g = e.target.value; setWorkspace((prev) => (prev ? { ...prev, profile: { ...prev.profile, gender: g === 'femme' || g === 'homme' || g === 'autre' ? g : undefined } } : prev)); }} className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800">
-                      <option value="">Non renseigné</option>
-                      <option value="femme">Femme</option>
-                      <option value="homme">Homme</option>
-                      <option value="autre">Autre</option>
-                    </select>
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-slate-400">Taille (cm)</span>
-                    <input inputMode="numeric" value={workspace.profile.heightCm ?? ''} placeholder="178" onChange={(e) => { const n = Number(e.target.value); setWorkspace((prev) => (prev ? { ...prev, profile: { ...prev.profile, heightCm: n >= 120 && n <= 230 ? Math.round(n) : undefined } } : prev)); }} className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800" />
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-slate-400">Poids (kg)</span>
-                    <input inputMode="decimal" value={workspace.profile.weightKg ?? ''} placeholder="72" onChange={(e) => { const n = Number(e.target.value.replace(',', '.')); setWorkspace((prev) => (prev ? { ...prev, profile: { ...prev.profile, weightKg: n >= 30 && n <= 250 ? n : undefined } } : prev)); }} className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800" />
-                  </label>
-                  </div>
-                </fieldset>
-                <fieldset className="space-y-3">
-                  <legend className="text-xs uppercase tracking-wider text-slate-400 mb-1">Sport et accueil</legend>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <label className="space-y-1">
-                    <span className="text-slate-400">Sport principal</span>
-                    <select
-                      value={workspace.profile.primarySport}
-                      onChange={(e) =>
-                        setWorkspace((prev) =>
-                          prev
-                            ? { ...prev, profile: { ...prev.profile, primarySport: e.target.value as SportId } }
-                            : prev
-                        )
-                      }
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800"
-                    >
-                      {Object.values(SPORTS_CATALOG).map((sp) => (
-                        <option key={sp.id} value={sp.id}>
-                          {sp.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-slate-400">Accueil : phrase du jour</span>
-                    <select value={workspace.homeVersion ?? 'neutre'} onChange={(e) => { const v = e.target.value === 'coach' ? 'coach' : 'neutre'; setWorkspace((prev) => (prev ? { ...prev, homeVersion: v } : prev)); }} className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800">
-                      <option value="neutre">Sobre</option>
-                      <option value="coach">Avec le ton de mon coach</option>
-                    </select>
-                  </label>
-                  </div>
-                </fieldset>
-                <fieldset className="space-y-3">
-                  <legend className="text-xs uppercase tracking-wider text-slate-400 mb-1">Repères physiologiques</legend>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <label className="space-y-1">
-                    <span className="text-slate-400">FC Max (bpm)</span>
-                    <input
-                      type="number"
-                      value={workspace.profile.maxHr || ''}
-                      placeholder="188"
-                      onChange={(e) =>
-                        setWorkspace((prev) =>
-                          prev
-                            ? { ...prev, profile: { ...prev.profile, maxHr: Number(e.target.value) || undefined } }
-                            : prev
-                        )
-                      }
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800"
-                    />
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-slate-400">FC Repos (bpm)</span>
-                    <input
-                      type="number"
-                      value={workspace.profile.restingHr || ''}
-                      placeholder="50"
-                      onChange={(e) =>
-                        setWorkspace((prev) =>
-                          prev
-                            ? {
-                                ...prev,
-                                profile: { ...prev.profile, restingHr: Number(e.target.value) || undefined }
-                              }
-                            : prev
-                        )
-                      }
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800"
-                    />
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-slate-400">VMA (km/h)</span>
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={workspace.profile.vmaKmh || ''}
-                      placeholder="16.5"
-                      onChange={(e) =>
-                        setWorkspace((prev) =>
-                          prev
-                            ? {
-                                ...prev,
-                                profile: { ...prev.profile, vmaKmh: Number(e.target.value) || undefined }
-                              }
-                            : prev
-                        )
-                      }
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800"
-                    />
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-slate-400">FTP Cyclisme (Watts)</span>
-                    <input
-                      type="number"
-                      value={workspace.profile.ftpWatts || ''}
-                      placeholder="260"
-                      onChange={(e) =>
-                        setWorkspace((prev) =>
-                          prev
-                            ? {
-                                ...prev,
-                                profile: { ...prev.profile, ftpWatts: Number(e.target.value) || undefined }
-                              }
-                            : prev
-                        )
-                      }
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800"
-                    />
-                  </label>
-                  </div>
-                </fieldset>
-
-                <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowPrivacyModal(true)}
-                    className="text-slate-400 hover:text-white flex items-center gap-1.5"
-                  >
-                    <Shield className="w-4 h-4 text-emerald-400" /> Politique de confidentialité & RGPD
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="px-4 py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 font-semibold flex items-center gap-1.5"
-                  >
-                    <LogOut className="w-4 h-4" /> Changer de compte / Déconnexion
-                  </button>
-                  {!workspace.profile.isDemo && (
-                    <button
-                      type="button"
-                      onClick={() => setShowDeleteModal(true)}
-                      className="px-4 py-2 rounded-xl text-rose-400 underline flex items-center gap-1.5"
-                    >
-                      <Trash2 className="w-4 h-4" /> Supprimer mon compte et mes données
-                    </button>
-                  )}
-                </div>
-              </div>
-              <GearPanel
+              <AthletePanel
+                profile={workspace.profile}
+                homeVersion={workspace.homeVersion ?? 'neutre'}
                 gear={workspace.gear ?? []}
                 activities={workspace.activities}
-                onChange={(g) => setWorkspace((prev) => (prev ? { ...prev, gear: g } : prev))}
+                onProfile={(patch) => setWorkspace((prev) => (prev ? { ...prev, profile: { ...prev.profile, ...patch } } : prev))}
+                onHomeVersion={(homeVersion) => setWorkspace((prev) => (prev ? { ...prev, homeVersion } : prev))}
+                onGear={(gear) => setWorkspace((prev) => (prev ? { ...prev, gear } : prev))}
+                onSave={handleSaveProfile}
+                onPrivacy={() => setShowPrivacyModal(true)}
+                onLogout={handleLogout}
+                onDelete={() => setShowDeleteModal(true)}
               />
-              </>
             )}
 
             {profilSubView === 'reglages' && <SettingsPanel profile={workspace.profile} />}

@@ -59,3 +59,10 @@ export function thumbPath(points: { lat: number; lon: number }[], w = 62, h = 40
   const ox = (w - dx * scale) / 2, oy = (h - dy * scale) / 2;
   return pts.map((p, i) => `${i ? 'L' : 'M'}${(ox + (p.lon - minLon) * k * scale).toFixed(1)} ${(oy + (maxLat - p.lat) * scale).toFixed(1)}`).join(' ');
 }
+
+export function formatDuration(sec: number): string {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  if (h > 0) return `${h}h${String(m).padStart(2, '0')}`;
+  return `${m} min`;
+}

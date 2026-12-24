@@ -1,6 +1,6 @@
 # ALTYO — État du projet
 
-Mis à jour le 24 décembre 2026 · version 4.42.0 · refonte UX sur la branche `refonte-ux`, corrections sur les branches `fiabilite`, `donnees-sures` puis `decoupage-app`.
+Mis à jour le 24 décembre 2026 · version 4.42.0 · refonte UX sur la branche `refonte-ux`, corrections sur les branches `fiabilite`, `donnees-sures`, `decoupage-app` puis `profil-parametres`.
 
 ## Fait
 
@@ -56,6 +56,13 @@ Mis à jour le 24 décembre 2026 · version 4.42.0 · refonte UX sur la branche 
   Restent dans `App.tsx` : l'état du compte, la navigation, les imports et la synchro des montres (à déplacer seulement avec un test sur un vrai compte Garmin / Strava).
   Corrigé au passage : année de naissance, taille et poids se saisissent dans Profil ; séance manuelle sans valeurs proposées (FC 145, 8 km, 120 m D+) ; confirmation avant de remplacer
   ses données par une sauvegarde ; saisies faites après minuit datées du bon jour ; objectifs à jour même si deux imports arrivent ensemble.
+- **Moi revu (branche `profil-parametres`, à valider sur le téléphone)** :
+  - profil envoyé tout seul au compte en ligne (`src/sync/profileQueue.ts`) ; une modification locale n'est plus écrasée par l'ancienne version du serveur. Rejoué avec un faux serveur, coupure réseau comprise ;
+  - repères bornés (`src/lib/profileRefs.ts`), objectif d'heures choisi par l'utilisateur ; poids, taille et genre ne sont plus demandés (effaçables s'ils existent) ;
+  - Montres : Garmin, Strava et Health Connect avec leur état réel, import de fichier pour les autres marques ;
+  - Paramètres : sauvegarde, apparence, rappel, coach IA, compte, diagnostic. Objectifs a son propre onglet ;
+  - onglets : même modèle partout, sur deux rangées si le texte du téléphone est agrandi (contrôle 32 de `tests-e2e/non-regression.cjs`).
+  Fichiers devenus inutiles, à supprimer avec l'accord du propriétaire : `src/wearables/` (3 fichiers).
 
 ## Reste à faire (prompt « ALTYO premium »)
 

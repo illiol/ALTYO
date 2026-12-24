@@ -39,7 +39,7 @@ Application mobile hybride (React + TypeScript + Tailwind + MapLibre GL 3D + Cap
 - Tests : `npm test` (unitaires) et `npm run test:e2e` (navigateur). Détail et protocoles terrain dans `PROJECT_STATUS.md`.
 
 ## Nouveautés V4.7 (fusion V4.6 + V7 Gemini)
-- **Connexion Strava réelle** : bouton « Connecter » (Profil → Montres & Apps) → import automatique des activités avec trace GPS (fonctions `strava-oauth` + `strava-sync`).
+- **Connexion Strava réelle** : bouton « Connecter » (Moi → Montres) → import automatique des activités avec trace GPS (fonctions `strava-oauth` + `strava-sync`).
 - **Coach IA Gemini** (Forme & Coach → Coach IA) : analyse de la dernière activité et adaptation des séances selon la difficulté décrite (fonction `gemini-coach`).
 - **Corrections** : 4 tests en échec (le build GitHub ne produisait jamais l'APK), plantage potentiel des listes de sports, séances dupliquées/rejetées par la synchro cloud, erreurs Supabase invisibles, jetons montres lisibles depuis l'appli.
 - **Version Play Store signée** dans le workflow (secrets `ALTYO_KEYSTORE_BASE64`, `ALTYO_KEYSTORE_PASSWORD`).

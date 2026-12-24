@@ -40,9 +40,9 @@ export function BottomNav({
     <nav
       aria-label="Navigation principale"
       data-bottom-nav
-      className="fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 px-2 py-1 safe-bottom"
+      className="fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 px-1 py-1 safe-bottom"
     >
-      <div className="max-w-5xl mx-auto grid grid-cols-5 gap-1 items-center">
+      <div className="max-w-5xl mx-auto grid grid-cols-[repeat(5,minmax(max-content,1fr))] items-center">
         {/* Le coach fait partie d'Aujourd'hui : son écran garde cet onglet actif */}
         <button type="button" onClick={() => onSelectTab('accueil')} aria-current={activeTab === 'accueil' || activeTab === 'forme' ? 'page' : undefined} className={itemClass(activeTab === 'accueil' || activeTab === 'forme')}>
           <Icon tab="accueil" Std={Home} />

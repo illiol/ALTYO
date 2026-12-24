@@ -50,7 +50,7 @@ function Card({ name, connected, unavailable, children }: { name: string; connec
 const btn = 'min-h-[44px] px-4 rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 text-xs font-semibold';
 const Status = ({ text }: { text?: string }) => (text ? <p role="status" className="text-sky-300">{text}</p> : null);
 
-/** Moi › Montres & Apps : les trois connexions qui marchent, l'état réel de chacune, et l'import de fichiers pour toutes les autres marques. */
+/** Moi › Montres : les trois connexions qui marchent, l'état réel de chacune, et l'import de fichiers pour toutes les autres marques. */
 export const WearableConnectionsPanel: React.FC<Props> = ({ userId, primarySport, isDemo, activities, onActivitiesImported, strava, garmin, healthConnect }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [brandId, setBrandId] = useState<(typeof BRANDS)[number]['id']>('autre');

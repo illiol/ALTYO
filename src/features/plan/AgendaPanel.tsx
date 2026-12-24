@@ -82,7 +82,7 @@ export function AgendaPanel({ program, sessions, today, history, detail, onExpor
       {program?.goalDate && <ObjectiveCard program={program} today={today} />}
       <div className="flex items-center justify-between">
         <h2 className="text-base font-bold">Séances planifiées ({sessions.length})</h2>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={onExport}

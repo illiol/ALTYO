@@ -209,7 +209,7 @@ export function App() {
   const [cartesMode, setCartesMode] = useState<CartesMode>('navigation'); // la Carte s'ouvre sur Parcours (Guider)
   const [ficheOpen, setFicheOpen] = useState(false); // fiche détaillée de la sortie choisie (sinon : liste)
   const [formeSubView, setFormeSubView] = useState<'coach' | 'bienetre'>('coach');
-  const [profilSubView, setProfilSubView] = useState<'athlete' | 'montres' | 'donnees' | 'reglages'>('athlete');
+  const [profilSubView, setProfilSubView] = useState<'athlete' | 'montres' | 'objectifs' | 'reglages'>('athlete');
   const [showSearch, setShowSearch] = useState(false);
   const [navGuideId, setNavGuideId] = useState<string | undefined>(undefined);
   // Réseau : badge « Hors ligne » visible tant que le téléphone n'a pas de connexion
@@ -1298,7 +1298,7 @@ export function App() {
                 onReplay={openReplay}
                 onImport={() => fileInputRef.current?.click()}
               />
-              <ActiveGoalsCard goals={workspace.goals} onManage={() => { setActiveTab('profil'); setProfilSubView('donnees'); }} />
+              <ActiveGoalsCard goals={workspace.goals} onManage={() => { setActiveTab('profil'); setProfilSubView('objectifs'); }} />
             </div>
 
             <GearAlerts gear={workspace.gear ?? []} activities={workspace.activities} />
@@ -1469,29 +1469,12 @@ export function App() {
         {/* ==================== 5. PROFIL (ATHLÈTE / MONTRES / OBJECTIFS & SAUVEGARDE) ==================== */}
         {activeTab === 'profil' && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-xl bg-slate-900 border border-slate-800 w-full sm:w-auto">
-              {(
-                [
-                  { id: 'athlete', label: 'Mon Profil' },
-                  { id: 'montres', label: 'Montres & Apps' },
-                  { id: 'donnees', label: 'Objectifs & Sauvegarde' },
-                  { id: 'reglages', label: 'Paramètres' }
-                ] as const
-              ).map((sub) => (
-                <button
-                  key={sub.id}
-                  type="button"
-                  onClick={() => setProfilSubView(sub.id)}
-                  aria-pressed={profilSubView === sub.id}
-                  className={`px-3.5 py-2 rounded-lg border text-xs font-semibold transition ${
-                    profilSubView === sub.id ? 'bg-sky-500/[0.14] border-sky-500 text-sky-400' : 'border-transparent text-slate-400 hover:text-slate-100'
-                  }`}
-                >
-                  {sub.label}
-                  {sub.id === 'donnees' && backupDue && <span aria-hidden="true" className="ml-1 inline-block w-2 h-2 rounded-full bg-amber-400" />}
-                </button>
-              ))}
-            </div>
+            <SegmentedTabs label="Moi" value={profilSubView} onChange={setProfilSubView} tabs={[
+              { id: 'athlete', label: 'Profil' },
+              { id: 'montres', label: 'Montres' },
+              { id: 'objectifs', label: 'Objectifs' },
+              { id: 'reglages', label: <>Paramètres{backupDue && <span aria-hidden="true" className="ml-1 w-2 h-2 rounded-full bg-amber-400" />}</> }
+            ] as const} />
 
             {profilSubView === 'athlete' && (
               <AthletePanel
@@ -1507,51 +1490,7 @@ export function App() {
             )}
 
             {profilSubView === 'reglages' && (
-              <SettingsPanel
-                profile={workspace.profile}
-                onPrivacy={() => setShowPrivacyModal(true)}
-                onLogout={handleLogout}
-                onDelete={() => setShowDeleteModal(true)}
-                reminder={
-                  <ReminderPanel
-                    settings={reminder}
-                    status={reminderStatus}
-                    native={Capacitor.isNativePlatform()}
-                    onChange={(s) => { saveReminder(s); setReminder(s); }}
-                  />
-                }
-              />
-            )}
-            {profilSubView === 'montres' && (
-              <WearableConnectionsPanel
-                userId={workspace.profile.id}
-                primarySport={workspace.profile.primarySport}
-                activities={workspace.activities}
-                onActivitiesImported={handleWearableActivitiesImported}
-                strava={{
-                  connected: !!localStorage.getItem(stravaConnectedKey(workspace.profile.id)),
-                  status: stravaStatus,
-                  onConnect: stravaClientId && isCloudConfigured ? handleConnectStrava : undefined,
-                  onSync: stravaClientId && canSyncCloud(workspace.profile) ? syncStrava : undefined
-                }}
-                garmin={{
-                  connected: garminConnected,
-                  status: garminStatus,
-                  onToggle: garminEnabled ? (garminConnected ? handleDisconnectGarmin : handleConnectGarmin) : undefined,
-                  onSync: garminEnabled && garminConnected && canSyncCloud(workspace.profile) ? syncGarmin : undefined
-                }}
-                healthConnect={{
-                  connected: !!localStorage.getItem(hcEnabledKey(workspace.profile.id)),
-                  status: hcStatus,
-                  onConnect: isHealthConnectPlatform() ? handleConnectHealthConnect : undefined
-                }}
-                isDemo={workspace.profile.isDemo}
-              />
-            )}
-
-            {profilSubView === 'donnees' && (
               <div className="space-y-4">
-                {canSyncCloud(workspace.profile) && <LocalAccountImport onImport={handleImportLocalAccount} />}
                 <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-xs">
                   <h3 className="text-sm font-semibold">Sauvegarde</h3>
                   <p className="text-slate-400">
@@ -1582,7 +1521,52 @@ export function App() {
                     </button>
                   </div>
                 </div>
+                {canSyncCloud(workspace.profile) && <LocalAccountImport onImport={handleImportLocalAccount} />}
+              <SettingsPanel
+                profile={workspace.profile}
+                onPrivacy={() => setShowPrivacyModal(true)}
+                onLogout={handleLogout}
+                onDelete={() => setShowDeleteModal(true)}
+                reminder={
+                  <ReminderPanel
+                    settings={reminder}
+                    status={reminderStatus}
+                    native={Capacitor.isNativePlatform()}
+                    onChange={(s) => { saveReminder(s); setReminder(s); }}
+                  />
+                }
+              />
+              </div>
+            )}
+            {profilSubView === 'montres' && (
+              <WearableConnectionsPanel
+                userId={workspace.profile.id}
+                primarySport={workspace.profile.primarySport}
+                activities={workspace.activities}
+                onActivitiesImported={handleWearableActivitiesImported}
+                strava={{
+                  connected: !!localStorage.getItem(stravaConnectedKey(workspace.profile.id)),
+                  status: stravaStatus,
+                  onConnect: stravaClientId && isCloudConfigured ? handleConnectStrava : undefined,
+                  onSync: stravaClientId && canSyncCloud(workspace.profile) ? syncStrava : undefined
+                }}
+                garmin={{
+                  connected: garminConnected,
+                  status: garminStatus,
+                  onToggle: garminEnabled ? (garminConnected ? handleDisconnectGarmin : handleConnectGarmin) : undefined,
+                  onSync: garminEnabled && garminConnected && canSyncCloud(workspace.profile) ? syncGarmin : undefined
+                }}
+                healthConnect={{
+                  connected: !!localStorage.getItem(hcEnabledKey(workspace.profile.id)),
+                  status: hcStatus,
+                  onConnect: isHealthConnectPlatform() ? handleConnectHealthConnect : undefined
+                }}
+                isDemo={workspace.profile.isDemo}
+              />
+            )}
 
+            {profilSubView === 'objectifs' && (
+              <div className="space-y-4">
                 <GoalsPanel
                   form={goalForm}
                   goals={workspace.goals}
@@ -1669,7 +1653,7 @@ export function App() {
           confirm={deleteConfirm}
           onConfirm={setDeleteConfirm}
           status={deleteStatus}
-          onOpenBackup={() => { setShowDeleteModal(false); setActiveTab('profil'); setProfilSubView('donnees'); }}
+          onOpenBackup={() => { setShowDeleteModal(false); setActiveTab('profil'); setProfilSubView('reglages'); }}
           onDelete={handleDeleteAccount}
           onClose={() => { setShowDeleteModal(false); setDeleteConfirm(''); setDeleteStatus(''); }}
         />

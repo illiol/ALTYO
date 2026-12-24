@@ -1,3 +1,4 @@
+import { SegmentedTabs } from './SegmentedTabs';
 import { pluriel } from '../lib/pluriel';
 import { useMemo, useState } from 'react';
 import { Trophy } from 'lucide-react';
@@ -157,11 +158,7 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
         )}
       </section>
 
-      <div className="flex gap-1.5" role="group" aria-label="Période du bilan">
-        {PERIODS.map((p) => (
-          <button key={p} type="button" aria-pressed={period === p} onClick={() => { setPeriod(p); setSel(null); }} className={chip(period === p)}>{p} semaines</button>
-        ))}
-      </div>
+      <SegmentedTabs label="Période du bilan" value={period} onChange={(p) => { setPeriod(p); setSel(null); }} tabs={PERIODS.map((p) => ({ id: p, label: `${p} semaines` }))} />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {[

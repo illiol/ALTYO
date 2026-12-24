@@ -51,7 +51,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   });
   await check(4, 'Navigation 4 onglets + Coach et Profil (en-tête) + 12 sous-vues sans erreur JS', async () => {
     const before = jsErrors.length;
-    const tabs = { 'Plan': ['Agenda', 'Programme', 'Séances types'], 'Activités': ['Historique', 'Progrès', 'Statistiques'], 'Carte': [], 'Coach': ['Coach IA', 'Bien-être'], 'Profil': ['Mon Profil', 'Montres & Apps', 'Objectifs & Sauvegarde', 'Paramètres'], 'Accueil': [] };
+    const tabs = { 'Plan': ['Agenda', 'Programme', 'Séances types'], 'Activités': ['Historique', 'Progrès', 'Statistiques'], 'Carte': [], 'Coach': ['Coach IA', 'Bien-être'], 'Profil': ['Profil', 'Montres', 'Objectifs', 'Paramètres'], 'Accueil': [] };
     for (const [t, subs] of Object.entries(tabs)) { await tab(t); await p.waitForTimeout(300); for (const s of subs) { await sub(s); await p.waitForTimeout(250); } }
     assert(jsErrors.length === before, 'erreurs JS : ' + jsErrors.slice(before).join(' | '));
   });
@@ -74,7 +74,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
       assert(cur.includes(label), `Entrée sur ${label} n’a pas ouvert l’onglet (actif : ${cur})`);
     }
     assert(await reach(/^Moi/), 'Moi inatteignable au clavier');
-    assert((await text()).includes('Mon Profil'), 'Entrée sur Moi n’a pas ouvert le profil');
+    assert(await p.getByRole('group', { name: 'Moi', exact: true }).count() === 1, 'Entrée sur Moi n’a pas ouvert le profil');
     await tab('Accueil');
   });
   await check(32, 'Recherche globale : une sortie trouvée par son nom ouvre sa fiche', async () => {
@@ -112,22 +112,39 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     await tab('Activités'); await sub('Statistiques'); await p.waitForTimeout(300);
     assert(/CTL|Fitness/i.test(await text()), 'indicateurs absents');
   });
+  await check(32, 'Petit écran et texte du téléphone agrandi (130 %) : onglets entiers, aucune page plus large que l’écran', async () => {
+    const m = await (await browser.newContext({ viewport: { width: 320, height: 740 }, isMobile: true, hasTouch: true, locale: 'fr-FR' })).newPage();
+    await m.goto(URL_APP); await m.getByText(/Explorer le Mode Démo/).click(); await m.waitForTimeout(800);
+    await m.addStyleTag({ content: 'html{-webkit-text-size-adjust:130%!important;text-size-adjust:130%!important}' });
+    const go = async (open, where) => {
+      await m.locator(open).first().dispatchEvent('click'); await m.waitForTimeout(300);
+      for (let i = 0; i < Math.max(1, await m.locator('main [role=group]').first().locator('.seg-tab').count().catch(() => 1)); i++) {
+        const t = m.locator('main [role=group]').first().locator('.seg-tab').nth(i); if (await t.count()) { await t.dispatchEvent('click'); await m.waitForTimeout(250); }
+        // 320 en dur : sur mobile, une page trop large agrandit aussi innerWidth
+        const bad = await m.evaluate(() => [document.documentElement.scrollWidth > 321 && 'page trop large', ...[...document.querySelectorAll('.seg-tab, [data-bottom-nav] button')].filter((b) => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > 321).map((b) => b.innerText)].filter(Boolean));
+        assert(!bad.length, `${where}, onglet ${i + 1} : ${bad.join(', ')}`);
+      }
+    };
+    await go('nav button:nth-of-type(1)', 'Aujourd’hui'); await go('nav button:has-text("Plan")', 'Plan'); await go('nav button:has-text("Journal")', 'Journal'); await go('header button[aria-label^="Moi"]', 'Moi');
+    await m.context().close();
+  });
   await check(14, 'Bien-être : enregistrer l’état du jour', async () => {
     await tab('Coach'); await sub('Bien-être'); await p.getByRole('button', { name: /Enregistrer mon état du jour/ }).click(); await p.waitForTimeout(300);
   });
   await check(15, 'Objectifs : créer un objectif', async () => {
-    await tab('Profil'); await sub('Objectifs & Sauvegarde');
+    await tab('Profil'); await sub('Objectifs');
     const title = p.locator('input[type=text]').first(); await title.fill('Objectif test NR');
     await p.getByRole('button', { name: /Créer l’objectif/ }).click(); await p.waitForTimeout(300);
     assert((await text()).includes('Objectif test NR'), 'objectif non affiché');
   });
   await check(16, 'Sauvegarde JSON (export)', async () => {
+    await sub('Paramètres');
     const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 5000 }), p.getByRole('button', { name: /Export/i }).first().click()]);
     assert(/^altyo-backup-.*\.json$/.test(dl.suggestedFilename()), 'nom de fichier incorrect : ' + dl.suggestedFilename());
     backupPath = await dl.path();
   });
-  await check(19, 'Montres & Apps : état réel des connexions, aide d’export par marque', async () => {
-    await sub('Montres & Apps');
+  await check(19, 'Montres : état réel des connexions, aide d’export par marque', async () => {
+    await sub('Montres');
     const t = await text(); for (const s of ['Strava', 'Garmin', 'Health Connect']) assert(t.includes(s), `${s} absent`);
     assert(!/^Connecté$/m.test(t), 'une connexion est annoncée sans avoir été faite');
     await p.getByLabel('D’où vient-il ?').selectOption({ label: 'Polar' }); assert((await text()).includes('Dans Polar Flow'), 'aide Polar absente');
@@ -236,7 +253,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     const inner = zipSync({ 'compte_101.fit': makeFit({ start: new Date('2025-06-01T07:00:00Z') }), 'compte_102.gpx': fs.readFileSync(path.join(__dirname, 'fixtures/sortie-test.gpx')) });
     const zip = path.join(os.tmpdir(), 'altyo-export-test.zip');
     fs.writeFileSync(zip, zipSync({ 'DI_CONNECT/DI-Connect-Uploaded-Files/UploadedFiles_0-_Part1.zip': [inner, { level: 0 }] }));
-    await tab('Profil'); await sub('Montres & Apps');
+    await tab('Profil'); await sub('Montres');
     await p.locator('input[type=file][accept*="zip"]').first().setInputFiles(zip); await p.waitForTimeout(1500);
     assert((await text()).includes('Export importé : 1 séance ajoutée, 1 déjà présente'), 'bilan d’import absent ou faux');
     await tab('Activités'); await sub('Historique'); await p.waitForTimeout(300);
@@ -257,7 +274,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   });
   await check('16b', 'Sauvegarde JSON (restauration)', async () => {
     assert(backupPath, 'pas de sauvegarde exportée');
-    await tab('Profil'); await sub('Objectifs & Sauvegarde');
+    await tab('Profil'); await sub('Paramètres');
     await p.locator('input[type=file][accept=".json"]').setInputFiles(backupPath); await p.waitForTimeout(600);
     assert((await text()).includes('Sauvegarde JSON restaurée'), 'message de restauration absent');
     await tab('Activités'); await sub('Historique'); await p.waitForTimeout(300);

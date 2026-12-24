@@ -63,8 +63,10 @@ table td {
 main :is(input, select, textarea).bg-slate-950 { background-color: var(--bg-input); }
 
 /* Onglets segmentés (SegmentedTabs) */
-.seg-tab { position: relative; height: 30px; }
+.seg-tab { position: relative; min-height: 30px; }
 .seg-tab::after { content: ''; position: absolute; inset: -10px -1px; }
+/* Texte agrandi du téléphone : une liste ne doit pas élargir la page */
+#root select { max-width: 100%; }
 
 /* Champs natifs (icône du calendrier, listes) lisibles sur les thèmes sombres */
 :root { color-scheme: dark; }

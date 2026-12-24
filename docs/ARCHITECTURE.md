@@ -55,7 +55,7 @@ Le coach se rejoint depuis Aujourd'hui (« Demander au coach »).
 | Activités | Historique · Progrès · Statistiques · GPS | liste, fiche, records, comparaison de périodes |
 | Carte | Parcours · Sortie · Mes traces (2 modes chacun) | 5 fonds + couches pentes, courbes, ombrage ; tuiles hors ligne ; relecture 3D |
 | Coach IA | Coach IA · Bien-être | discussion Gemini, propositions d'adaptation (accepter/refuser), journal complet |
-| Profil | Mon Profil · Montres & Apps · Objectifs & Sauvegarde · Paramètres | profil athlète, connexions, export/import JSON, thème, diagnostic |
+| Moi | Profil · Montres · Objectifs · Paramètres | repères et matériel, connexions et import, objectifs et courses cibles, sauvegarde JSON, thème, rappel, compte, diagnostic |
 
 Écrans d'entrée : `AuthGate` (local, e-mail, Google), `ConsentScreen` (consentement article 9), `BodyProfileScreen`.
 

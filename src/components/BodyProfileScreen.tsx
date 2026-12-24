@@ -33,7 +33,7 @@ export const BodyProfileScreen: React.FC<Props> = ({ firstName, onDone }) => {
           <UserRound className="w-6 h-6 text-emerald-400" />
           <h1 className="text-lg font-bold">Faisons connaissance{firstName ? `, ${firstName}` : ''}</h1>
         </div>
-        <p className="text-slate-400">Deux questions facultatives. Tu peux passer et compléter plus tard dans Moi › Mon Profil.</p>
+        <p className="text-slate-400">Deux questions facultatives. Tu peux passer et compléter plus tard dans Moi › Profil.</p>
         {QUESTIONS.map((q) => (
           <label key={q.field} className="block space-y-1">
             <span className="text-slate-300">{q.label} <span className="text-slate-500">({q.why})</span></span>

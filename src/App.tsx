@@ -73,7 +73,6 @@ import { memoryForAi, type CoachMemoryItem } from './lib/coachMemory';
 import type { ChatInputs } from './lib/coachChat';
 import { poiTypeFromText, type PointOfInterest } from './lib/mapLayers';
 import {
-  applyActivitiesToGoals,
   canSyncCloud,
   pullWorkspaceFromCloud,
   flushPendingToCloud,
@@ -87,6 +86,7 @@ import { mergeWorkspaces } from './lib/mergeWorkspace';
 import { LocalAccountImport } from './components/LocalAccountImport';
 import { AthletePanel } from './features/moi/AthletePanel';
 import { CoachPanel } from './features/coach/CoachPanel';
+import { withProgress } from './domain/goalProgress';
 import { InventedDurations } from './features/journal/InventedDurations';
 import { ActivitySheet } from './features/journal/ActivitySheet';
 import { StatsPanel } from './features/journal/StatsPanel';
@@ -411,6 +411,7 @@ export function App() {
     setWorkspace(null);
   };
 
+  const goals = useMemo(() => withProgress(workspace?.goals ?? [], workspace?.activities ?? []), [workspace?.goals, workspace?.activities]);
   const metrics = useMemo(() => {
     if (!workspace) return null;
     return computeTrainingMetrics(workspace.activities, hrRefOf(workspace.profile, workspace.activities));
@@ -523,7 +524,7 @@ export function App() {
         readinessWith([...added, ...workspace.activities])
       );
       setWorkspace((prev) =>
-        prev ? { ...prev, goals: applyActivitiesToGoals(prev.goals, added), recommendations: [latestRec, ...prev.recommendations] } : prev
+        prev ? { ...prev, recommendations: [latestRec, ...prev.recommendations] } : prev
       );
       setSelectedActivityId(added[0].id);
       setReplayActivityId(added[0].id);
@@ -557,7 +558,7 @@ export function App() {
         readinessWith([...unique, ...workspace.activities])
       );
       setWorkspace((prev) =>
-        prev ? { ...prev, goals: applyActivitiesToGoals(prev.goals, unique), recommendations: [rec, ...prev.recommendations] } : prev
+        prev ? { ...prev, recommendations: [rec, ...prev.recommendations] } : prev
       );
       setSelectedActivityId(unique[0].id);
       setReplayActivityId(unique[0].id);
@@ -803,7 +804,6 @@ export function App() {
         ? {
             ...prev,
             activities: [newAct, ...prev.activities].sort((a, b) => b.date.localeCompare(a.date)),
-            goals: applyActivitiesToGoals(prev.goals, [newAct]),
             recommendations: [rec, ...prev.recommendations]
           }
         : prev
@@ -1301,7 +1301,7 @@ export function App() {
                 onReplay={openReplay}
                 onImport={() => fileInputRef.current?.click()}
               />
-              <ActiveGoalsCard goals={workspace.goals} onManage={() => { setActiveTab('profil'); setProfilSubView('objectifs'); }} />
+              <ActiveGoalsCard goals={goals} onManage={() => { setActiveTab('profil'); setProfilSubView('objectifs'); }} />
             </div>
 
             <GearAlerts gear={workspace.gear ?? []} activities={workspace.activities} />
@@ -1573,7 +1573,7 @@ export function App() {
               <div className="space-y-4">
                 <GoalsPanel
                   form={goalForm}
-                  goals={workspace.goals}
+                  goals={goals}
                   userId={workspace.profile.id}
                   onGoals={(change) => setWorkspace((prev) => (prev ? { ...prev, goals: change(prev.goals) } : prev))}
                   onAddSession={(s) => setWorkspace((prev) => (prev ? { ...prev, sessions: [...prev.sessions, s].sort((a, b) => a.date.localeCompare(b.date)) } : prev))}

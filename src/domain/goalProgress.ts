@@ -1,0 +1,32 @@
+import type { ActivityRecord, GoalItem } from '../types/altyo';
+import { toIso } from './planCalendar';
+
+/** Jour de création, lu dans l'identifiant (`goal_<ms>`, posé à la création depuis toujours). */
+function goalStart(g: GoalItem): string | null {
+  const ms = Number(/^goal_(\d{13})$/.exec(g.id)?.[1]);
+  return ms ? toIso(new Date(ms)) : null;
+}
+
+const amount = (a: ActivityRecord, unit: string): number => {
+  const u = unit.toLowerCase();
+  if (u.includes('km')) return a.distanceKm;
+  if (u.includes('d+') || u === 'm') return a.elevationGainM;
+  if (u === 'h' || u.includes('heure')) return a.durationSec / 3600;
+  return u.includes('séance') || u.includes('sortie') ? 1 : 0;
+};
+
+/**
+ * Avancement recalculé depuis les sorties, du jour de création à l'échéance : importer un vieil historique n'y change rien, et une
+ * sortie corrigée est recomptée. Une course ne s'additionne pas ; sans date de création (démo), la valeur enregistrée reste.
+ */
+export function withProgress(goals: GoalItem[], activities: ActivityRecord[]): GoalItem[] {
+  return goals.map((g) => {
+    const start = goalStart(g);
+    if (!start || g.category === 'competition') return g;
+    const total = activities
+      .filter((a) => (a.sport === g.sport || g.category === 'volume') && a.date.slice(0, 10) >= start && (!g.deadline || a.date.slice(0, 10) <= g.deadline.slice(0, 10)))
+      .reduce((t, a) => t + amount(a, g.unit), 0);
+    const currentValue = Math.round(total * 10) / 10;
+    return { ...g, currentValue, completed: currentValue >= g.targetValue };
+  });
+}

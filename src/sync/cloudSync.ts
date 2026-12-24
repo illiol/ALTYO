@@ -243,31 +243,3 @@ export async function pullWorkspaceFromCloud(profile: AthleteProfile): Promise<C
     return null;
   }
 }
-
-export function applyActivitiesToGoals(goals: GoalItem[], newActivities: ActivityRecord[]): GoalItem[] {
-  if (!goals.length || !newActivities.length) return goals;
-  return goals.map((goal) => {
-    if (goal.completed) return goal;
-    let delta = 0;
-    for (const act of newActivities) {
-      if (goal.sport !== act.sport && goal.category !== 'volume') continue;
-      const unitLower = goal.unit.toLowerCase();
-      if (unitLower.includes('km')) {
-        delta += act.distanceKm;
-      } else if (unitLower.includes('d+') || unitLower === 'm') {
-        delta += act.elevationGainM;
-      } else if (unitLower === 'h' || unitLower.includes('heure')) {
-        delta += act.durationSec / 3600;
-      } else if (unitLower.includes('séance') || unitLower.includes('sortie')) {
-        delta += 1;
-      }
-    }
-    if (delta <= 0) return goal;
-    const nextVal = Math.round((goal.currentValue + delta) * 10) / 10;
-    return {
-      ...goal,
-      currentValue: nextVal,
-      completed: nextVal >= goal.targetValue
-    };
-  });
-}

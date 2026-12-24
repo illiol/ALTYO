@@ -15,7 +15,6 @@ import {
   getMetricColor,
   getSampleAtElapsedMs
 } from '../lib/replay3d';
-import { applyActivitiesToGoals } from '../sync/cloudSync';
 import { stravaToActivity } from '../lib/cloudServices';
 import { GoalItem, TrackPoint } from '../types/altyo';
 
@@ -107,26 +106,6 @@ describe('ALTYO V4.6 Core & Ergonomics Verification', () => {
     const midSample = getSampleAtElapsedMs(samples, samples[samples.length - 1].tMs / 2);
     expect(midSample).not.toBeNull();
     expect(getMetricColor(midSample!, 'slope')).toMatch(/^#/);
-  });
-
-  it('automatically updates active goals when new activities are imported', async () => {
-    const act = (await parseActivityFile(SAMPLE_GPX, 'embrun.gpx', 'user_1', 'trail'))!;
-    const goals: GoalItem[] = [
-      {
-        id: 'g1',
-        userId: 'user_1',
-        category: 'distance',
-        sport: 'trail',
-        title: 'Objectif 50 km Trail',
-        targetValue: 50,
-        currentValue: 10,
-        unit: 'km',
-        deadline: '2026-12-31',
-        completed: false
-      }
-    ];
-    const updated = applyActivitiesToGoals(goals, [act]);
-    expect(updated[0].currentValue).toBeGreaterThan(10);
   });
 
   it('converts Strava streams into a full ALTYO activity (splits, HR, title escaping)', () => {

@@ -14,7 +14,6 @@ import {
   Plus,
   Shield,
   Sparkles,
-  Target,
   Trash2,
   Upload,
   Search,
@@ -28,7 +27,6 @@ import {
   CoachStyle,
   GoalItem,
   NavTab,
-  Progression,
   PlannedSession,
   SessionFeedback,
   SportId,
@@ -43,7 +41,6 @@ import {
   computeTrainingMetrics,
   hrZoneSeconds,
   generateAdaptiveRecommendation,
-  generateMultiWeekProgram,
   generateSessionLibrary
 } from './domain/coachingEngine';
 import { formHistory, hrMax, hrRefOf, mergeReadings, readinessOf, type PhysioReading } from './domain/loadEngine';
@@ -52,7 +49,6 @@ import { FormeEnClair } from './components/FormeEnClair';
 import { WeekStrip } from './components/WeekStrip';
 import { TrackHero } from './components/TrackHero';
 import { daysUntil, ObjectiveCard } from './components/ObjectiveCard';
-import { GpxDropzone } from './components/GpxDropzone';
 import { SegmentedTabs } from './components/SegmentedTabs';
 import { SportIconBadge } from './components/SportIconBadge';
 import { activityTitle, fullDate, kmText } from './lib/journal';
@@ -71,21 +67,14 @@ import { HelpTip } from './components/HelpTip';
 import { GLOSSARY } from './domain/formeVerdict';
 import { ActivitySportSelect, SkiPhasesPanel } from './components/SkiPhasesPanel';
 import { MultisportPanel } from './components/MultisportPanel';
-import { TargetRacePanel } from './components/TargetRacePanel';
 import { CoachMemoryPanel } from './components/CoachMemoryPanel';
 import { GearAlerts, GearPanel, GearSelect } from './components/GearPanel';
 import { MediaExportPanel } from './components/MediaExportPanel';
 import type { GuideRoute } from './lib/guide';
-import type { DaySlot } from './types/altyo';
 import { homePhrase, sessionAdvice, type HomeVersion } from './domain/homeSummary';
 import { estimatedMaxHr } from './lib/bodyProfile';
-import { needsRef, paceMinPerKm } from './lib/performance';
+import { needsRef } from './lib/performance';
 import { ActivityList, TrackThumb } from './components/ActivityJournal';
-import { analyseRoute, parseRouteGpx } from './domain/targetRace';
-import { recentLevel, startGuard } from './domain/planLevel';
-import { NO_STRENGTH_SPORTS } from './domain/strengthSessions';
-import { DAY_NAMES, describeSlots, slotMinutes, totalSlotHours, validateSlots } from './domain/planSlots';
-import { ThresholdCalculators } from './components/ThresholdCalculators';
 import { PlanCalendar } from './components/PlanCalendar';
 import { PlanPreview } from './components/PlanPreview';
 import { PlanRecalibrate } from './components/PlanRecalibrate';
@@ -125,6 +114,12 @@ import { mergeActivities, MergeResult } from './lib/dedup';
 import { loadWorkspace, saveWorkspace } from './data/storage';
 import { mergeWorkspaces } from './lib/mergeWorkspace';
 import { LocalAccountImport } from './components/LocalAccountImport';
+import { ProgramForm, useProgramForm } from './features/plan/ProgramForm';
+import { SessionLibrary } from './features/plan/SessionLibrary';
+import { WellnessForm, useWellnessForm } from './features/coach/WellnessForm';
+import { GoalsPanel, useGoalForm } from './features/moi/GoalsPanel';
+import { DeleteAccountDialog, PrivacyDialog } from './features/moi/AccountDialogs';
+import { ManualActivityDialog, useManualForm } from './features/journal/ManualActivityDialog';
 import { AuthGate } from './components/AuthGate';
 import { ConsentScreen } from './components/ConsentScreen';
 import { SESSION_USER_KEY, hasConsent, recordConsent, deleteLocalUserData } from './lib/account';
@@ -173,12 +168,6 @@ import {
 } from './lib/healthConnect';
 
 /** Plage du curseur « distance par semaine » selon le sport (km). */
-const KM_RANGE: Partial<Record<SportId, { min: number; max: number; step: number; def: number }>> = {
-  running: { min: 10, max: 120, step: 5, def: 40 },
-  trail: { min: 10, max: 120, step: 5, def: 40 },
-  road_cycling: { min: 40, max: 500, step: 10, def: 150 },
-  gravel: { min: 40, max: 400, step: 10, def: 120 }
-};
 
 interface UserWorkspace {
   profile: AthleteProfile;
@@ -194,7 +183,6 @@ interface UserWorkspace {
   guides?: GuideRoute[]; // parcours de guidage importés (GPX), locaux, inclus dans la sauvegarde JSON
   homeVersion?: HomeVersion; // phrase d'accueil : 'neutre' (B) ou 'coach' (C), local, inclus dans la sauvegarde JSON
 }
-
 
 /** Profil de dénivelé simplifié (80 points max) pour la carte « Dernière activité » ; null sans trace. */
 function elevationSparkline(points: { ele: number }[]): { line: string; area: string } | null {
@@ -296,58 +284,15 @@ export function App() {
   // Manual Activity Modal
   const [showManualModal, setShowManualModal] = useState(false);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
-  const [manualTitle, setManualTitle] = useState('');
-  const [manualSport, setManualSport] = useState<SportId>('running');
-  const [manualDate, setManualDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [manualDurationMin, setManualDurationMin] = useState(45);
-  const [manualDistanceKm, setManualDistanceKm] = useState(8);
-  const [manualElevGain, setManualElevGain] = useState(120);
-  const [manualAvgHr, setManualAvgHr] = useState(145);
 
-  // Program generator form
-  const [progTitle, setProgTitle] = useState('Préparation Trail & Endurance');
-  const [progSport, setProgSport] = useState<SportId>('trail');
-  const [progGoalKm, setProgGoalKm] = useState('');
-  const [progGoalDp, setProgGoalDp] = useState('');
-  const [progGpxMsg, setProgGpxMsg] = useState('');
-  const [progProgression, setProgProgression] = useState<Progression>('standard');
-  const [progStrength, setProgStrength] = useState(true);
-  const [progJalons, setProgJalons] = useState(true);
-  const [progGoalDate, setProgGoalDate] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 56);
-    return d.toISOString().slice(0, 10);
-  });
-  const [progDays, setProgDays] = useState(4);
-  const [progHours, setProgHours] = useState(6);
-  const [progKm, setProgKm] = useState(40);
-  const [progSlots, setProgSlots] = useState<DaySlot[]>([]);
-  const [progError, setProgError] = useState('');
+  // Formulaires (src/features) : chacun garde son état ici pour survivre au changement d'onglet
+  const programForm = useProgramForm();
+  const goalForm = useGoalForm();
+  const wellnessForm = useWellnessForm();
+  const manualForm = useManualForm();
 
   // Library filter
   const [libSportFilter, setLibSportFilter] = useState<SportId | 'all'>('all');
-
-  // Goal form
-  const [newGoalTitle, setNewGoalTitle] = useState('');
-  const [newGoalSport, setNewGoalSport] = useState<SportId>('trail');
-  const [newGoalTarget, setNewGoalTarget] = useState(100);
-  const [newGoalUnit, setNewGoalUnit] = useState('km');
-  const [newGoalDeadline, setNewGoalDeadline] = useState(() => {
-    const d = new Date();
-    d.setMonth(d.getMonth() + 2);
-    return d.toISOString().slice(0, 10);
-  });
-
-  // Wellness form
-  const [fatigueScore, setFatigueScore] = useState(3);
-  const [sleepHours, setSleepHours] = useState(7.5);
-  const [sleepQuality, setSleepQuality] = useState(4);
-  const [soreness, setSoreness] = useState(2);
-  const [hydrationLiters, setHydrationLiters] = useState(2.2);
-  const [stressLevel, setStressLevel] = useState(2);
-  const [wellnessNotes, setWellnessNotes] = useState('');
-  const [restingHrInput, setRestingHrInput] = useState('');
-  const [hrvInput, setHrvInput] = useState('');
 
   // Privacy modal
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
@@ -873,33 +818,8 @@ export function App() {
     }
   };
 
-  const handleSaveManualActivity = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAddManualActivity = (newAct: ActivityRecord) => {
     if (!workspace) return;
-    const durationSec = Math.max(60, manualDurationMin * 60);
-    const avgSpeedKmh = manualDistanceKm > 0 ? Math.round((manualDistanceKm / (durationSec / 3600)) * 10) / 10 : 0;
-    const trainingLoad = Math.round((durationSec / 60) * 0.85 + manualElevGain * 0.04);
-    const newAct: ActivityRecord = {
-      id: `act_manual_${Date.now()}`,
-      userId: workspace.profile.id,
-      title: manualTitle.trim() || `Séance ${getSportById(manualSport).label}`,
-      sport: manualSport,
-      date: `${manualDate}T09:00:00Z`,
-      durationSec,
-      distanceKm: Number(manualDistanceKm) || 0,
-      elevationGainM: Number(manualElevGain) || 0,
-      elevationLossM: Number(manualElevGain) || 0,
-      maxEleM: 0,
-      minEleM: 0,
-      avgSpeedKmh,
-      avgHr: Number(manualAvgHr) || undefined,
-      trainingLoad,
-      source: 'demo',
-      hash: `manual_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      points: [],
-      splits: []
-    };
-
     const rec = generateAdaptiveRecommendation(
       workspace.profile.id,
       workspace.profile.coachStyle,
@@ -907,7 +827,7 @@ export function App() {
       [newAct, ...workspace.activities],
       workspace.sessions,
       hrRefOf(workspace.profile, [newAct, ...workspace.activities]),
-        readinessWith([newAct, ...workspace.activities])
+      readinessWith([newAct, ...workspace.activities])
     );
     const updatedGoals = applyActivitiesToGoals(workspace.goals, [newAct]);
 
@@ -925,49 +845,8 @@ export function App() {
       pushActivitiesToCloud(workspace.profile, [newAct]);
     }
     setShowManualModal(false);
-    setManualTitle('');
     setImportBanner('Séance manuelle ajoutée et analysée par le coach.');
     setTimeout(() => setImportBanner(''), 4000);
-  };
-
-  const handleGoalGpx = async (file: File | undefined) => {
-    if (!file) return;
-    try {
-      const race = analyseRoute(parseRouteGpx(await file.text()));
-      const km = Math.round(race.distanceKm);
-      setProgGoalKm(String(km));
-      setProgGoalDp(race.gainM !== null ? String(Math.round(race.gainM)) : '');
-      setProgGpxMsg(race.gainM !== null ? `Tracé « ${race.name} » : ${km} km, ${Math.round(race.gainM)} m D+.` : `Tracé « ${race.name} » : ${km} km. Ce fichier n’a pas d’altitudes : D+ indisponible, saisis-le si tu le connais.`);
-    } catch (e: any) {
-      setProgGpxMsg(e?.message ?? 'Import impossible.');
-    }
-  };
-
-  const handleGenerateProgram = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!workspace) return;
-    const slotError = validateSlots(progSlots);
-    if (slotError) return setProgError(slotError);
-    setProgError('');
-    const pace = paceMinPerKm(progSport);
-    const { program, sessions } = generateMultiWeekProgram({
-      userId: workspace.profile.id,
-      title: progTitle,
-      sport: progSport,
-      goalDistanceKm: Number(progGoalKm) > 0 ? Number(progGoalKm) : undefined,
-      goalElevationGainM: Number(progGoalDp) > 0 ? Number(progGoalDp) : undefined,
-      progression: progProgression,
-      strength: progStrength && !NO_STRENGTH_SPORTS.includes(progSport),
-      jalons: progJalons,
-      goalDate: progGoalDate,
-      daysPerWeek: progDays,
-      weeklyHours: pace ? Math.round(((progKm * pace) / 60) * 10) / 10 : progHours,
-      weeklyDistanceKm: pace ? progKm : undefined,
-      availability: progSlots.length ? progSlots : undefined,
-      constraints: progSlots.length ? describeSlots(progSlots) : 'Jours choisis par le générateur'
-    });
-
-    setDraftPlan({ program, sessions }); // rien n'est enregistré avant la validation de l'aperçu
   };
 
   const handleConfirmDraft = () => {
@@ -1080,50 +959,12 @@ export function App() {
     setTimeout(() => setImportBanner(''), 3500);
   };
 
-  const handleAddGoal = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!workspace || !newGoalTitle.trim()) return;
-    const g: GoalItem = {
-      id: `goal_${Date.now()}`,
-      userId: workspace.profile.id,
-      category: 'distance', // l'unité choisie décide de ce qui est compté (applyActivitiesToGoals)
-      sport: newGoalSport,
-      title: newGoalTitle.trim(),
-      targetValue: Number(newGoalTarget) || 50,
-      currentValue: 0,
-      unit: newGoalUnit,
-      deadline: newGoalDeadline,
-      completed: false
-    };
-    setWorkspace((prev) => (prev ? { ...prev, goals: [g, ...prev.goals] } : prev));
-    setNewGoalTitle('');
-  };
-
   // Un seul enregistrement pour le journal complet (Coach › Bien-être) et la saisie rapide de l'accueil
   const saveWellnessEntry = (entry: WellnessEntry) => {
     haptic();
     setWorkspace((prev) => (prev ? { ...prev, wellness: [entry, ...prev.wellness.filter((w) => w.date !== entry.date)] } : prev));
     setImportBanner('Journal bien-être enregistré et score de fraîcheur mis à jour.');
     setTimeout(() => setImportBanner(''), 3500);
-  };
-
-  const handleSaveWellness = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!workspace) return;
-    const today = new Date().toISOString().slice(0, 10);
-    saveWellnessEntry({
-      date: today,
-      fatigueScore,
-      sleepHours,
-      sleepQuality,
-      soreness,
-      hydrationLiters,
-      stressLevel,
-      notes: wellnessNotes,
-      // Facultatives : un champ vide reste absent (jamais 0) ; les valeurs aberrantes sont écartées par le moteur
-      ...(Number(restingHrInput) > 0 ? { restingHr: Number(restingHrInput) } : {}),
-      ...(Number(hrvInput) > 0 ? { hrvMs: Number(hrvInput) } : {})
-    });
   };
 
   const handleExportBackupJson = () => {
@@ -1898,265 +1739,19 @@ export function App() {
             )}
 
             {planSubView === 'generateur' && !draftPlan && (
-              <form
-                onSubmit={handleGenerateProgram}
-                className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4"
-              >
-                <div className="flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-emerald-400" />
-                  <h2 className="text-base font-bold">Ton programme sur mesure</h2>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <label className="space-y-1">
-                    <span className="text-slate-300 font-medium">Nom du programme</span>
-                    <input
-                      type="text"
-                      value={progTitle}
-                      onChange={(e) => setProgTitle(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800"
-                    />
-                  </label>
-
-                  <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <label className="space-y-1">
-                    <span className="text-slate-300 font-medium">Sport principal</span>
-                    <select
-                      value={progSport}
-                      onChange={(e) => { const sp = e.target.value as SportId; setProgSport(sp); setProgKm(KM_RANGE[sp]?.def ?? 40); }}
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800"
-                    >
-                      {Object.values(SPORTS_CATALOG).map((sp) => (
-                        <option key={sp.id} value={sp.id}>
-                          {sp.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                                    <label className="space-y-1">
-                    <span className="text-slate-300 font-medium">Date de l’objectif</span>
-                    <input
-                      type="date"
-                      value={progGoalDate}
-                      onChange={(e) => setProgGoalDate(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800"
-                    />
-                  </label>
-                  </div>
-
-                  <div className="sm:col-span-2 grid grid-cols-2 gap-3">
-                  <label className="space-y-1">
-                    <span className="text-slate-300 font-medium">Séances / semaine ({progDays})</span>
-                    <input
-                      type="range"
-                      min={2}
-                      max={7}
-                      value={progDays}
-                      onChange={(e) => setProgDays(Number(e.target.value))}
-                      className="w-full accent-emerald-500"
-                    />
-                  </label>
-
-                  {paceMinPerKm(progSport) ? (
-                    <label className="space-y-1">
-                      <span className="text-slate-300 font-medium">Distance par semaine ({progKm} km)</span>
-                      <input
-                        type="range"
-                        min={KM_RANGE[progSport]?.min ?? 10}
-                        max={KM_RANGE[progSport]?.max ?? 120}
-                        step={KM_RANGE[progSport]?.step ?? 5}
-                        value={progKm}
-                        onChange={(e) => setProgKm(Number(e.target.value))}
-                        className="w-full accent-emerald-500"
-                      />
-                      <span className="text-xs text-slate-500">
-                        Soit environ {String(Math.round(((progKm * (paceMinPerKm(progSport) ?? 6)) / 60) * 10) / 10).replace(".", ",")} h par semaine, à une allure de footing de référence.
-                      </span>
-                    </label>
-                  ) : (
-                    <label className="space-y-1">
-                      <span className="text-slate-300 font-medium">Volume hebdo cible ({progHours} h)</span>
-                      <input
-                        type="range"
-                        min={2}
-                        max={20}
-                        step={0.5}
-                        value={progHours}
-                        onChange={(e) => setProgHours(Number(e.target.value))}
-                        className="w-full accent-emerald-500"
-                      />
-                    </label>
-                  )}
-                  </div>
-                </div>
-
-                {(() => {
-                  const pace = paceMinPerKm(progSport);
-                  const level = recentLevel(workspace.activities, progSport);
-                  const guard = startGuard(pace ? progKm : progHours, level ? (pace ? level.kmPerWeek : level.hoursPerWeek) : undefined, pace ? 'km' : 'h');
-                  const kr = KM_RANGE[progSport];
-                  const useLevel = () => {
-                    if (!level) return;
-                    if (pace) setProgKm(Math.max(kr?.min ?? 10, Math.min(kr?.max ?? 120, Math.round(level.kmPerWeek / (kr?.step ?? 5)) * (kr?.step ?? 5))));
-                    else setProgHours(Math.max(2, Math.min(20, Math.round(level.hoursPerWeek * 2) / 2)));
-                  };
-                  return (
-                    <div className="space-y-1 text-xs">
-                      {level ? (
-                        <p role="status" className="text-slate-300">
-                          Ton niveau réel ({getSportById(progSport).label}, 4 dernières semaines) : {String(level.kmPerWeek).replace('.', ',')} km, {level.gainPerWeek} m D+, {String(level.hoursPerWeek).replace('.', ',')} h par semaine.{' '}
-                          <button type="button" onClick={useLevel} className="underline text-emerald-300 min-h-[44px]">Partir de ce niveau</button>
-                        </p>
-                      ) : (
-                        <p role="status" className="text-slate-500">Niveau réel indisponible : aucune sortie de ce sport sur les 4 dernières semaines.</p>
-                      )}
-                      {guard && <p role="alert" className="text-amber-300">{guard}</p>}
-                    </div>
-                  );
-                })()}
-
-                <div className="space-y-3 text-xs">
-                  <div className="text-slate-300 font-medium">Ce que tu prépares</div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <label className="space-y-1">
-                      <span className="text-slate-400">Distance (km)</span>
-                      <input type="number" min={0} step={1} value={progGoalKm} onChange={(e) => setProgGoalKm(e.target.value)} placeholder="Facultatif" className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800" />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="text-slate-400">D+ (m)</span>
-                      <input type="number" min={0} step={50} value={progGoalDp} onChange={(e) => setProgGoalDp(e.target.value)} placeholder="Facultatif" className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800" />
-                    </label>
-                  </div>
-                  <p className="text-slate-400">Ou lire le tracé de la course :</p>
-                  <GpxDropzone onFile={handleGoalGpx} />
-                  {progGpxMsg && <p role="status" className="text-slate-300">{progGpxMsg}</p>}
-                  {Number(progGoalKm) > 0 && Number(progGoalDp) > 0 && (
-                    <p className="text-slate-400">Pente moyenne de l’objectif : {Math.round(Number(progGoalDp) / Number(progGoalKm))} m de D+ par km.</p>
-                  )}
-                  <label className="block space-y-1">
-                    <span className="text-slate-300 font-medium">Progression</span>
-                    <select value={progProgression} onChange={(e) => setProgProgression(e.target.value as Progression)} className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800">
-                      <option value="prudente">Prudente (+2 % / sem.)</option>
-                      <option value="standard">Standard (+3 % / sem.)</option>
-                      <option value="ambitieuse">Ambitieuse (+4 % / sem.)</option>
-                    </select>
-                    <span className="block text-slate-400">Une semaine allégée toutes les {progProgression === 'prudente' ? 3 : 4} semaines.</span>
-                  </label>
-                  <label className="flex items-start gap-2 min-h-[44px]">
-                    <input type="checkbox" checked={progJalons} onChange={(e) => setProgJalons(e.target.checked)} className="w-5 h-5 mt-0.5" />
-                    <span className="text-slate-300">Ajouter des séances jalons : un test de forme à mi-parcours et une répétition générale l’avant-dernière semaine. Elles remplacent des séances existantes, sans changer la charge.</span>
-                  </label>
-                  {!NO_STRENGTH_SPORTS.includes(progSport) && (
-                    <label className="flex items-start gap-2 min-h-[44px]">
-                      <input type="checkbox" checked={progStrength} onChange={(e) => setProgStrength(e.target.checked)} className="w-5 h-5 mt-0.5" />
-                      <span className="text-slate-300">Ajouter une séance de renforcement par semaine, avec des exercices adaptés au sport. Placée loin des séances dures, allégée en semaine allégée, absente en semaine d’affûtage.</span>
-                    </label>
-                  )}
-                </div>
-
-                <fieldset className="space-y-2 text-xs">
-                  <legend className="text-slate-300 font-medium">Mes créneaux d’entraînement</legend>
-                  <p className="text-slate-400">
-                    Coche les jours où tu peux t’entraîner et donne l’heure de début et de fin. Les séances sont placées sur ces créneaux,
-                    les plus longues sur les créneaux les plus longs. Sans créneau, le générateur choisit les jours.
-                  </p>
-                  {DAY_NAMES.map((name, i) => {
-                    const day = i + 1;
-                    const slot = progSlots.find((s) => s.day === day);
-                    const setSlot = (patch: Partial<DaySlot> | null) =>
-                      setProgSlots((prev) => (patch === null ? prev.filter((s) => s.day !== day) : prev.some((s) => s.day === day) ? prev.map((s) => (s.day === day ? { ...s, ...patch } : s)) : [...prev, { day, start: '18:00', end: '19:00', ...patch }]));
-                    return (
-                      <div key={day} className="flex flex-wrap items-center gap-2 min-h-[44px]">
-                        <label className="flex items-center gap-2 w-28 min-h-[48px]">
-                          <input type="checkbox" checked={!!slot} onChange={(e) => setSlot(e.target.checked ? {} : null)} className="w-5 h-5" />
-                          <span className="text-slate-200">{name}</span>
-                        </label>
-                        {slot && (
-                          <>
-                            <input type="time" aria-label={`${name} : début`} value={slot.start} onChange={(e) => setSlot({ start: e.target.value })} className="px-2 py-2 rounded-lg bg-slate-950 border border-slate-800" />
-                            <span className="text-slate-500">à</span>
-                            <input type="time" aria-label={`${name} : fin`} value={slot.end} onChange={(e) => setSlot({ end: e.target.value })} className="px-2 py-2 rounded-lg bg-slate-950 border border-slate-800" />
-                            <span className="text-slate-500">{Math.max(0, slotMinutes(slot))} min</span>
-                          </>
-                        )}
-                      </div>
-                    );
-                  })}
-                  {progSlots.length > 0 && (
-                    <p className="text-slate-400">
-                      {pluriel(`${progSlots.length} créneau(x)`)}, {totalSlotHours(progSlots).toLocaleString('fr-FR')} h disponibles par semaine
-                      {progSlots.length < progDays ? pluriel(` : le plan aura ${progSlots.length} séance(s) par semaine, pas ${progDays}`) : ''}.
-                    </p>
-                  )}
-                  {progError && <p role="alert" className="text-amber-300">{progError}</p>}
-                </fieldset>
-
-                <button
-                  type="submit"
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs flex items-center justify-center gap-2"
-                >
-                  <Sparkles className="w-4 h-4" /> Générer mon plan complet
-                </button>
-              </form>
+              <ProgramForm form={programForm} userId={workspace.profile.id} activities={workspace.activities} onDraft={setDraftPlan} />
             )}
 
             {planSubView === 'bibliotheque' && (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <h2 className="text-base font-bold">Bibliothèque de séances structurées</h2>
-                  <select
-                    value={libSportFilter}
-                    onChange={(e) => setLibSportFilter(e.target.value as SportId | 'all')}
-                    className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs"
-                  >
-                    <option value="all">Tous les sports (12)</option>
-                    {Object.values(SPORTS_CATALOG).map((sp) => (
-                      <option key={sp.id} value={sp.id}>
-                        {sp.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <ThresholdCalculators profile={workspace.profile} onSave={(patch) => setWorkspace((prev) => (prev ? { ...prev, profile: { ...prev.profile, ...patch } } : prev))} />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {sessionLibrary.map((tpl) => (
-                    <div
-                      key={tpl.id}
-                      className="rounded-2xl bg-slate-900 border border-slate-800 p-4 flex flex-col justify-between space-y-3"
-                    >
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="px-2 py-0.5 rounded bg-slate-800 text-emerald-300">
-                            {getSportById(tpl.sport).label}
-                          </span>
-                          <span className="text-slate-400">
-                            {tpl.targetDurationMin} min • {tpl.intensityZone}
-                          </span>
-                        </div>
-                        <h3 className="font-semibold text-sm">{tpl.title}</h3>
-                        {sessionDetail(tpl)}
-                        {tpl.exercises && tpl.exercises.length > 0 && (
-                          <ul className="text-xs text-slate-300 list-disc pl-4 pt-1 space-y-0.5">
-                            {tpl.exercises.map((ex, i) => (
-                              <li key={i}>{ex}</li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleAddLibrarySessionToTomorrow(tpl)}
-                        className="w-full py-2 rounded-xl bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-xs font-semibold transition flex items-center justify-center gap-1.5"
-                      >
-                        <Plus className="w-3.5 h-3.5" /> Planifier pour demain
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <SessionLibrary
+                profile={workspace.profile}
+                sessions={sessionLibrary}
+                sport={libSportFilter}
+                onSport={setLibSportFilter}
+                onProfile={(patch) => setWorkspace((prev) => (prev ? { ...prev, profile: { ...prev.profile, ...patch } } : prev))}
+                onPlan={handleAddLibrarySessionToTomorrow}
+                detail={sessionDetail}
+              />
             )}
           </div>
         )}
@@ -2563,133 +2158,7 @@ export function App() {
               </div>
             )}
 
-            {formeSubView === 'bienetre' && (
-              <div className="space-y-4">
-                <form
-                  onSubmit={handleSaveWellness}
-                  className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4 text-xs"
-                >
-                  <h2 className="text-base font-bold">Journal bien-être & récupération du jour</h2>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <label className="space-y-1">
-                      <span>Fatigue ressentie : {fatigueScore}/10</span>
-                      <input
-                        type="range"
-                        min={1}
-                        max={10}
-                        value={fatigueScore}
-                        onChange={(e) => setFatigueScore(Number(e.target.value))}
-                        className="w-full accent-emerald-500"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span>Sommeil : {sleepHours} h</span>
-                      <input
-                        type="range"
-                        min={3}
-                        max={12}
-                        step={0.5}
-                        value={sleepHours}
-                        onChange={(e) => setSleepHours(Number(e.target.value))}
-                        className="w-full accent-emerald-500"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span>Qualité sommeil : {sleepQuality}/5</span>
-                      <input
-                        type="range"
-                        min={1}
-                        max={5}
-                        value={sleepQuality}
-                        onChange={(e) => setSleepQuality(Number(e.target.value))}
-                        className="w-full accent-emerald-500"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span>Courbatures : {soreness}/5</span>
-                      <input
-                        type="range"
-                        min={1}
-                        max={5}
-                        value={soreness}
-                        onChange={(e) => setSoreness(Number(e.target.value))}
-                        className="w-full accent-emerald-500"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span>Hydratation : {hydrationLiters} L</span>
-                      <input
-                        type="range"
-                        min={0.5}
-                        max={5}
-                        step={0.25}
-                        value={hydrationLiters}
-                        onChange={(e) => setHydrationLiters(Number(e.target.value))}
-                        className="w-full accent-emerald-500"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span>Stress : {stressLevel}/5</span>
-                      <input
-                        type="range"
-                        min={1}
-                        max={5}
-                        value={stressLevel}
-                        onChange={(e) => setStressLevel(Number(e.target.value))}
-                        className="w-full accent-emerald-500"
-                      />
-                    </label>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <label className="space-y-1">
-                      <span>FC de repos (bpm, facultatif)<HelpTip label={GLOSSARY.restingHr[0]}>{GLOSSARY.restingHr[1]}</HelpTip></span>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        min={25}
-                        max={120}
-                        value={restingHrInput}
-                        onChange={(e) => setRestingHrInput(e.target.value)}
-                        placeholder="Ex : 48"
-                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span>HRV (ms, facultatif)<HelpTip label={GLOSSARY.hrv[0]}>{GLOSSARY.hrv[1]}</HelpTip></span>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        min={5}
-                        max={300}
-                        value={hrvInput}
-                        onChange={(e) => setHrvInput(e.target.value)}
-                        placeholder="Ex : 62"
-                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
-                      />
-                    </label>
-                  </div>
-
-                  <label className="block space-y-1">
-                    <span>Notes / sensations</span>
-                    <input
-                      type="text"
-                      value={wellnessNotes}
-                      onChange={(e) => setWellnessNotes(e.target.value)}
-                      placeholder="Ex: Jambes légères après sortie en montagne..."
-                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
-                    />
-                  </label>
-
-                  <button
-                    type="submit"
-                    className="px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-semibold"
-                  >
-                    Enregistrer mon état du jour
-                  </button>
-                </form>
-              </div>
-            )}
+            {formeSubView === 'bienetre' && <WellnessForm form={wellnessForm} onSave={saveWellnessEntry} />}
           </div>
         )}
 
@@ -2958,111 +2427,13 @@ export function App() {
             {profilSubView === 'donnees' && (
               <div className="space-y-4">
                 {canSyncCloud(workspace.profile) && <LocalAccountImport onImport={handleImportLocalAccount} />}
-                <form
-                  onSubmit={handleAddGoal}
-                  className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-xs"
-                >
-                  <h2 className="text-sm font-bold flex items-center gap-2">
-                    <Target className="w-4 h-4 text-emerald-400" /> Ajouter un objectif (mise à jour auto à chaque sortie)
-                  </h2>
-                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                    <input
-                      type="text"
-                      placeholder="Ex: Cumuler 150 km ce mois"
-                      value={newGoalTitle}
-                      onChange={(e) => setNewGoalTitle(e.target.value)}
-                      className="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
-                    />
-                    <select
-                      value={newGoalSport}
-                      onChange={(e) => setNewGoalSport(e.target.value as SportId)}
-                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
-                    >
-                      {Object.values(SPORTS_CATALOG).map((sp) => (
-                        <option key={sp.id} value={sp.id}>
-                          {sp.label}
-                        </option>
-                      ))}
-                    </select>
-                    <div className="flex gap-2">
-                      <input
-                        type="number"
-                        value={newGoalTarget}
-                        onChange={(e) => setNewGoalTarget(Number(e.target.value))}
-                        className="w-24 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
-                      />
-                      <select
-                        value={newGoalUnit}
-                        onChange={(e) => setNewGoalUnit(e.target.value)}
-                        className="flex-1 px-2 py-2 rounded-xl bg-slate-950 border border-slate-800"
-                      >
-                        <option value="km">km</option>
-                        <option value="m D+">m D+</option>
-                        <option value="h">heures</option>
-                        <option value="séances">séances</option>
-                      </select>
-                    </div>
-                  </div>
-                  <label className="block space-y-1">
-                    <span className="text-slate-400">Échéance</span>
-                    <input type="date" required value={newGoalDeadline} onChange={(e) => setNewGoalDeadline(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800" />
-                  </label>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-semibold"
-                  >
-                    Créer l’objectif
-                  </button>
-                </form>
-
-                <TargetRacePanel
+                <GoalsPanel
+                  form={goalForm}
                   goals={workspace.goals}
                   userId={workspace.profile.id}
-                  onAddGoal={(g) => setWorkspace((prev) => (prev ? { ...prev, goals: [g, ...prev.goals] } : prev))}
-                  onUpdateGoal={(g) => setWorkspace((prev) => (prev ? { ...prev, goals: prev.goals.map((x) => (x.id === g.id ? g : x)) } : prev))}
+                  onGoals={(change) => setWorkspace((prev) => (prev ? { ...prev, goals: change(prev.goals) } : prev))}
                   onAddSession={(s) => setWorkspace((prev) => (prev ? { ...prev, sessions: [...prev.sessions, s].sort((a, b) => a.date.localeCompare(b.date)) } : prev))}
                 />
-
-                {workspace.goals.length > 0 && (
-                  <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
-                    <h3 className="text-sm font-semibold">Mes objectifs</h3>
-                    <div className="space-y-3">
-                      {workspace.goals.map((g) => {
-                        const pct = Math.min(100, Math.round((g.currentValue / Math.max(1, g.targetValue)) * 100));
-                        return (
-                          <div key={g.id} className="space-y-1 text-xs">
-                            <div className="flex justify-between items-center">
-                              <span className="font-medium">
-                                {g.title} ({getSportById(g.sport).label})
-                                {g.deadline && <span className="block font-normal text-slate-400">{g.category === 'competition' ? 'le' : 'avant le'} {fullDate(g.deadline)}</span>}
-                              </span>
-                              <div className="flex items-center gap-2">
-                                <span className="tabular-nums text-slate-400">
-                                  {g.currentValue} / {g.targetValue} {g.unit} ({pct}%)
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setWorkspace((prev) =>
-                                      prev ? { ...prev, goals: prev.goals.filter((x) => x.id !== g.id) } : prev
-                                    )
-                                  }
-                                  aria-label={`Supprimer l’objectif ${g.title}`}
-                                  className="w-12 h-12 -my-3 shrink-0 flex items-center justify-center text-slate-400 hover:text-rose-400"
-                                >
-                                  <Trash2 className="w-4 h-4" aria-hidden="true" />
-                                </button>
-                              </div>
-                            </div>
-                            <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
-                              <div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} />
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
 
                 <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-xs">
                   <h3 className="text-sm font-semibold">Sauvegarde & transfert complet (JSON)</h3>
@@ -3134,10 +2505,10 @@ export function App() {
           onOpenGuide={(id) => { setShowSearch(false); setNavGuideId(id); setCartesMode('navigation'); setActiveTab('carte'); }}
           onSummitGoal={(peak, gainM) => {
             setShowSearch(false);
-            setProgTitle(`Objectif sommet : ${peak.name}`);
-            setProgGoalKm('');
-            setProgGoalDp(gainM ? String(gainM) : '');
-            setProgGpxMsg(gainM ? `Dénivelé repris de tes sorties vers ${peak.name} (médiane depuis ton départ le plus fréquent) : ${gainM} m. À corriger si ton itinéraire diffère.` : `Aucune de tes sorties ne mène à ${peak.name} : indique le dénivelé de l’itinéraire prévu.`);
+            programForm.setProgTitle(`Objectif sommet : ${peak.name}`);
+            programForm.setProgGoalKm('');
+            programForm.setProgGoalDp(gainM ? String(gainM) : '');
+            programForm.setProgGpxMsg(gainM ? `Dénivelé repris de tes sorties vers ${peak.name} (médiane depuis ton départ le plus fréquent) : ${gainM} m. À corriger si ton itinéraire diffère.` : `Aucune de tes sorties ne mène à ${peak.name} : indique le dénivelé de l’itinéraire prévu.`);
             setActiveTab('plan'); setPlanSubView('generateur');
           }}
           onClose={() => setShowSearch(false)}
@@ -3171,203 +2542,21 @@ export function App() {
         </div>
       )}
 
-      {/* Modale de saisie manuelle d'activité */}
       {showManualModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-          <form
-            onSubmit={handleSaveManualActivity}
-            className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-4 text-xs"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold">Ajouter une séance manuelle</h3>
-              <button type="button" onClick={() => setShowManualModal(false)}>
-                <X className="w-4 h-4 text-slate-400" />
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              <label className="block space-y-1">
-                <span className="text-slate-400">Titre</span>
-                <input
-                  type="text"
-                  value={manualTitle}
-                  onChange={(e) => setManualTitle(e.target.value)}
-                  placeholder="Ex: Footing endurance ou Renforcement"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
-                />
-              </label>
-
-              <div className="grid grid-cols-2 gap-3">
-                <label className="space-y-1">
-                  <span className="text-slate-400">Sport</span>
-                  <select
-                    value={manualSport}
-                    onChange={(e) => setManualSport(e.target.value as SportId)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
-                  >
-                    {Object.values(SPORTS_CATALOG).map((sp) => (
-                      <option key={sp.id} value={sp.id}>
-                        {sp.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="space-y-1">
-                  <span className="text-slate-400">Date</span>
-                  <input
-                    type="date"
-                    value={manualDate}
-                    onChange={(e) => setManualDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
-                  />
-                </label>
-
-                <label className="space-y-1">
-                  <span className="text-slate-400">Durée (minutes)</span>
-                  <input
-                    type="number"
-                    min={5}
-                    value={manualDurationMin}
-                    onChange={(e) => setManualDurationMin(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
-                  />
-                </label>
-
-                <label className="space-y-1">
-                  <span className="text-slate-400">Distance (km)</span>
-                  <input
-                    type="number"
-                    step="0.1"
-                    min={0}
-                    value={manualDistanceKm}
-                    onChange={(e) => setManualDistanceKm(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
-                  />
-                </label>
-
-                <label className="space-y-1">
-                  <span className="text-slate-400">Dénivelé + (m)</span>
-                  <input
-                    type="number"
-                    min={0}
-                    value={manualElevGain}
-                    onChange={(e) => setManualElevGain(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
-                  />
-                </label>
-
-                <label className="space-y-1">
-                  <span className="text-slate-400">FC Moyenne (bpm)</span>
-                  <input
-                    type="number"
-                    min={60}
-                    max={220}
-                    value={manualAvgHr}
-                    onChange={(e) => setManualAvgHr(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
-                  />
-                </label>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowManualModal(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300"
-              >
-                Annuler
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-semibold"
-              >
-                Enregistrer
-              </button>
-            </div>
-          </form>
-        </div>
+        <ManualActivityDialog form={manualForm} userId={workspace.profile.id} onAdd={handleAddManualActivity} onClose={() => setShowManualModal(false)} />
       )}
-
-      {/* Suppression du compte (RGPD : droit à l'effacement) */}
       {showDeleteModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="delete-title">
-          <div className="w-full max-w-lg rounded-2xl bg-slate-900 border border-rose-500/40 p-5 space-y-3 text-sm text-slate-300">
-            <h3 id="delete-title" className="text-base font-bold text-white">Supprimer mon compte et mes données</h3>
-            <p>Seront effacés définitivement, sans retour possible :</p>
-            <ul className="list-disc pl-5 space-y-1">
-              <li>sur ce téléphone : profil, séances, traces GPS, plans, objectifs, bien-être, enregistrement en cours ;</li>
-              {canSyncCloud(workspace.profile) && <li>sur le serveur ALTYO : ton compte en ligne et toutes ses données ; l’accès Strava est révoqué ;</li>}
-            </ul>
-            <p className="text-slate-400">
-              Pense à{' '}
-              <button type="button" onClick={() => { setShowDeleteModal(false); setActiveTab('profil'); setProfilSubView('donnees'); }} className="underline underline-offset-2 text-slate-200">
-                exporter une sauvegarde JSON
-              </button>{' '}avant. Les données que tes montres ont écrites dans
-              Santé Connect ne sont pas touchées ; l’autorisation se retire dans Santé Connect › Autorisations des applis › ALTYO.
-            </p>
-            <label className="block">
-              Tape <strong>SUPPRIMER</strong> pour confirmer
-              <input
-                type="text"
-                value={deleteConfirm}
-                onChange={(e) => setDeleteConfirm(e.target.value)}
-                className="mt-1 w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700"
-              />
-            </label>
-            {deleteStatus && <p role="status" className="text-amber-300">{deleteStatus}</p>}
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => { setShowDeleteModal(false); setDeleteConfirm(''); setDeleteStatus(''); }}
-                className="px-4 py-2 rounded-xl border border-slate-700"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteAccount}
-                disabled={deleteConfirm.trim() !== 'SUPPRIMER'}
-                className="px-4 py-2 rounded-xl bg-rose-500 text-white font-semibold disabled:opacity-40"
-              >
-                Supprimer définitivement
-              </button>
-            </div>
-          </div>
-        </div>
+        <DeleteAccountDialog
+          online={canSyncCloud(workspace.profile)}
+          confirm={deleteConfirm}
+          onConfirm={setDeleteConfirm}
+          status={deleteStatus}
+          onOpenBackup={() => { setShowDeleteModal(false); setActiveTab('profil'); setProfilSubView('donnees'); }}
+          onDelete={handleDeleteAccount}
+          onClose={() => { setShowDeleteModal(false); setDeleteConfirm(''); setDeleteStatus(''); }}
+        />
       )}
-
-      {/* Modale Confidentialité */}
-      {showPrivacyModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-3 text-xs text-slate-300">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-white">Politique de confidentialité ALTYO</h3>
-              <button type="button" onClick={() => setShowPrivacyModal(false)}>
-                <X className="w-4 h-4 text-slate-400" />
-              </button>
-            </div>
-            <p>
-              Tes données GPS, physiologiques et de planification restent strictement isolées par compte utilisateur.
-              En mode hors-ligne, tout est stocké localement sur ton appareil et exportable à tout moment au format JSON.
-            </p>
-            <p>
-              Aucune donnée de santé ou de localisation n’est revendue ni partagée avec des tiers publicitaires.
-            </p>
-            <iframe src="confidentialite.html" title="Politique de confidentialité" className="w-full h-80 rounded-xl bg-white" />
-            <div className="flex justify-end pt-2">
-              <button
-                type="button"
-                onClick={() => setShowPrivacyModal(false)}
-                className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-semibold"
-              >
-                Fermer
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {showPrivacyModal && <PrivacyDialog onClose={() => setShowPrivacyModal(false)} />}
     </div>
   );
 }

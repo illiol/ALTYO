@@ -1,0 +1,158 @@
+import { Target, Trash2 } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { TargetRacePanel } from '../../components/TargetRacePanel';
+import { SPORTS_CATALOG, getSportById } from '../../data/sportsCatalog';
+import { fullDate } from '../../lib/journal';
+import type { GoalItem, PlannedSession, SportId } from '../../types/altyo';
+
+/** Saisie d’un objectif. L'état vit dans App : la saisie en cours survit au changement d'onglet. */
+export function useGoalForm() {
+  const [newGoalTitle, setNewGoalTitle] = useState('');
+  const [newGoalSport, setNewGoalSport] = useState<SportId>('trail');
+  const [newGoalTarget, setNewGoalTarget] = useState(100);
+  const [newGoalUnit, setNewGoalUnit] = useState('km');
+  const [newGoalDeadline, setNewGoalDeadline] = useState(() => {
+    const d = new Date();
+    d.setMonth(d.getMonth() + 2);
+    return d.toISOString().slice(0, 10);
+  });
+  return { newGoalTitle, setNewGoalTitle, newGoalSport, setNewGoalSport, newGoalTarget, setNewGoalTarget, newGoalUnit, setNewGoalUnit, newGoalDeadline, setNewGoalDeadline };
+}
+
+interface Props {
+  form: ReturnType<typeof useGoalForm>;
+  goals: GoalItem[];
+  userId: string;
+  onGoals: (change: (goals: GoalItem[]) => GoalItem[]) => void;
+  onAddSession: (session: PlannedSession) => void;
+}
+
+/** Moi › Objectifs : nouvel objectif, courses cibles, avancement. */
+export function GoalsPanel({ form, goals, userId, onGoals, onAddSession }: Props) {
+  const { newGoalTitle, setNewGoalTitle, newGoalSport, setNewGoalSport, newGoalTarget, setNewGoalTarget, newGoalUnit, setNewGoalUnit, newGoalDeadline, setNewGoalDeadline } = form;
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!newGoalTitle.trim()) return;
+    const g: GoalItem = {
+      id: `goal_${Date.now()}`,
+      userId,
+      category: 'distance', // l'unité choisie décide de ce qui est compté (applyActivitiesToGoals)
+      sport: newGoalSport,
+      title: newGoalTitle.trim(),
+      targetValue: Number(newGoalTarget) || 50,
+      currentValue: 0,
+      unit: newGoalUnit,
+      deadline: newGoalDeadline,
+      completed: false
+    };
+    onGoals((goals) => [g, ...goals]);
+    setNewGoalTitle('');
+  };
+
+  return (
+    <>
+      <form
+        onSubmit={submit}
+        className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-xs"
+      >
+        <h2 className="text-sm font-bold flex items-center gap-2">
+          <Target className="w-4 h-4 text-emerald-400" /> Ajouter un objectif (mise à jour auto à chaque sortie)
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <input
+            type="text"
+            placeholder="Ex: Cumuler 150 km ce mois"
+            value={newGoalTitle}
+            onChange={(e) => setNewGoalTitle(e.target.value)}
+            className="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
+          />
+          <select
+            value={newGoalSport}
+            onChange={(e) => setNewGoalSport(e.target.value as SportId)}
+            className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
+          >
+            {Object.values(SPORTS_CATALOG).map((sp) => (
+              <option key={sp.id} value={sp.id}>
+                {sp.label}
+              </option>
+            ))}
+          </select>
+          <div className="flex gap-2">
+            <input
+              type="number"
+              value={newGoalTarget}
+              onChange={(e) => setNewGoalTarget(Number(e.target.value))}
+              className="w-24 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
+            />
+            <select
+              value={newGoalUnit}
+              onChange={(e) => setNewGoalUnit(e.target.value)}
+              className="flex-1 px-2 py-2 rounded-xl bg-slate-950 border border-slate-800"
+            >
+              <option value="km">km</option>
+              <option value="m D+">m D+</option>
+              <option value="h">heures</option>
+              <option value="séances">séances</option>
+            </select>
+          </div>
+        </div>
+        <label className="block space-y-1">
+          <span className="text-slate-400">Échéance</span>
+          <input type="date" required value={newGoalDeadline} onChange={(e) => setNewGoalDeadline(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800" />
+        </label>
+        <button
+          type="submit"
+          className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-semibold"
+        >
+          Créer l’objectif
+        </button>
+      </form>
+
+      <TargetRacePanel
+        goals={goals}
+        userId={userId}
+        onAddGoal={(g) => onGoals((all) => [g, ...all])}
+        onUpdateGoal={(g) => onGoals((all) => all.map((x) => (x.id === g.id ? g : x)))}
+        onAddSession={onAddSession}
+      />
+
+      {goals.length > 0 && (
+        <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+          <h3 className="text-sm font-semibold">Mes objectifs</h3>
+          <div className="space-y-3">
+            {goals.map((g) => {
+              const pct = Math.min(100, Math.round((g.currentValue / Math.max(1, g.targetValue)) * 100));
+              return (
+                <div key={g.id} className="space-y-1 text-xs">
+                  <div className="flex justify-between items-center">
+                    <span className="font-medium">
+                      {g.title} ({getSportById(g.sport).label})
+                      {g.deadline && <span className="block font-normal text-slate-400">{g.category === 'competition' ? 'le' : 'avant le'} {fullDate(g.deadline)}</span>}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="tabular-nums text-slate-400">
+                        {g.currentValue} / {g.targetValue} {g.unit} ({pct}%)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onGoals((all) => all.filter((x) => x.id !== g.id))}
+                        aria-label={`Supprimer l’objectif ${g.title}`}
+                        className="w-12 h-12 -my-3 shrink-0 flex items-center justify-center text-slate-400 hover:text-rose-400"
+                      >
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
+                    <div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

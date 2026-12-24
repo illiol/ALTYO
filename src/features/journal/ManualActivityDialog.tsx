@@ -1,0 +1,175 @@
+import { X } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { SPORTS_CATALOG, getSportById } from '../../data/sportsCatalog';
+import type { ActivityRecord, SportId } from '../../types/altyo';
+
+/** Saisie d’une séance manuelle. L'état vit dans App : la saisie en cours survit au changement d'onglet. */
+export function useManualForm() {
+  const [manualTitle, setManualTitle] = useState('');
+  const [manualSport, setManualSport] = useState<SportId>('running');
+  const [manualDate, setManualDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [manualDurationMin, setManualDurationMin] = useState(45);
+  const [manualDistanceKm, setManualDistanceKm] = useState(8);
+  const [manualElevGain, setManualElevGain] = useState(120);
+  const [manualAvgHr, setManualAvgHr] = useState(145);
+  return { manualTitle, setManualTitle, manualSport, setManualSport, manualDate, setManualDate, manualDurationMin, setManualDurationMin, manualDistanceKm, setManualDistanceKm, manualElevGain, setManualElevGain, manualAvgHr, setManualAvgHr };
+}
+
+interface Props {
+  form: ReturnType<typeof useManualForm>;
+  userId: string;
+  onAdd: (activity: ActivityRecord) => void;
+  onClose: () => void;
+}
+
+/** Journal : ajouter une séance sans fichier ni montre. */
+export function ManualActivityDialog({ form, userId, onAdd, onClose }: Props) {
+  const { manualTitle, setManualTitle, manualSport, setManualSport, manualDate, setManualDate, manualDurationMin, setManualDurationMin, manualDistanceKm, setManualDistanceKm, manualElevGain, setManualElevGain, manualAvgHr, setManualAvgHr } = form;
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const durationSec = Math.max(60, manualDurationMin * 60);
+    const avgSpeedKmh = manualDistanceKm > 0 ? Math.round((manualDistanceKm / (durationSec / 3600)) * 10) / 10 : 0;
+    const trainingLoad = Math.round((durationSec / 60) * 0.85 + manualElevGain * 0.04);
+    const newAct: ActivityRecord = {
+      id: `act_manual_${Date.now()}`,
+      userId,
+      title: manualTitle.trim() || `Séance ${getSportById(manualSport).label}`,
+      sport: manualSport,
+      date: `${manualDate}T09:00:00Z`,
+      durationSec,
+      distanceKm: Number(manualDistanceKm) || 0,
+      elevationGainM: Number(manualElevGain) || 0,
+      elevationLossM: Number(manualElevGain) || 0,
+      maxEleM: 0,
+      minEleM: 0,
+      avgSpeedKmh,
+      avgHr: Number(manualAvgHr) || undefined,
+      trainingLoad,
+      source: 'demo',
+      hash: `manual_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      points: [],
+      splits: []
+    };
+    onAdd(newAct);
+    setManualTitle('');
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+      <form
+        onSubmit={submit}
+        className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-4 text-xs"
+      >
+        <div className="flex items-center justify-between">
+          <h3 className="text-base font-bold">Ajouter une séance manuelle</h3>
+          <button type="button" onClick={onClose}>
+            <X className="w-4 h-4 text-slate-400" />
+          </button>
+        </div>
+
+        <div className="space-y-3">
+          <label className="block space-y-1">
+            <span className="text-slate-400">Titre</span>
+            <input
+              type="text"
+              value={manualTitle}
+              onChange={(e) => setManualTitle(e.target.value)}
+              placeholder="Ex: Footing endurance ou Renforcement"
+              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
+            />
+          </label>
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="space-y-1">
+              <span className="text-slate-400">Sport</span>
+              <select
+                value={manualSport}
+                onChange={(e) => setManualSport(e.target.value as SportId)}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
+              >
+                {Object.values(SPORTS_CATALOG).map((sp) => (
+                  <option key={sp.id} value={sp.id}>
+                    {sp.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="space-y-1">
+              <span className="text-slate-400">Date</span>
+              <input
+                type="date"
+                value={manualDate}
+                onChange={(e) => setManualDate(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
+              />
+            </label>
+
+            <label className="space-y-1">
+              <span className="text-slate-400">Durée (minutes)</span>
+              <input
+                type="number"
+                min={5}
+                value={manualDurationMin}
+                onChange={(e) => setManualDurationMin(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
+              />
+            </label>
+
+            <label className="space-y-1">
+              <span className="text-slate-400">Distance (km)</span>
+              <input
+                type="number"
+                step="0.1"
+                min={0}
+                value={manualDistanceKm}
+                onChange={(e) => setManualDistanceKm(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
+              />
+            </label>
+
+            <label className="space-y-1">
+              <span className="text-slate-400">Dénivelé + (m)</span>
+              <input
+                type="number"
+                min={0}
+                value={manualElevGain}
+                onChange={(e) => setManualElevGain(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
+              />
+            </label>
+
+            <label className="space-y-1">
+              <span className="text-slate-400">FC Moyenne (bpm)</span>
+              <input
+                type="number"
+                min={60}
+                max={220}
+                value={manualAvgHr}
+                onChange={(e) => setManualAvgHr(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
+              />
+            </label>
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300"
+          >
+            Annuler
+          </button>
+          <button
+            type="submit"
+            className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-semibold"
+          >
+            Enregistrer
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

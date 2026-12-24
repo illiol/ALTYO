@@ -88,7 +88,7 @@ L'IA ne fait que reformuler (prompts qui interdisent d'ajouter des chiffres).
 ## Points faibles
 
 1. **`App.tsx` fait 3 400 lignes** (découpage en `src/features/…` pas encore fait, voir DECISIONS) : état, navigation et écrans mêlés ; chaque évolution touche ce fichier.
-2. **Copie morte `App.tsx` à la racine** (3 167 lignes, différente de `src/App.tsx`, importée par personne).
+2. ~~Copie morte `App.tsx` à la racine~~ : supprimée le 24 décembre 2026, avec les 8 fichiers inutilisés de `src/wearables/providers/`.
 3. **Lisibilité en extérieur** : 87 textes sous 12 px (`text-[10px]` ×12, `text-[11px]` ×75) — corrigé au lot 1.
 4. **Pas de météo, d'isotherme, de bulletin avalanche ni d'heure du coucher du soleil** dans les données : le prompt premium les demande pour « Aujourd'hui » et le coach (seul le texte des consignes mentionne le BERA).
 5. ~~Clé « Garmin personnel » en localStorage~~ : dans le coffre-fort natif depuis le lot 5 (migration automatique).

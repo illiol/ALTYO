@@ -254,6 +254,8 @@ export function App() {
   const [deleteStatus, setDeleteStatus] = useState('');
 
   const [workspace, setWorkspace] = useState<UserWorkspace | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false); // base du téléphone illisible : on n'ouvre pas un compte vide à la place
+  const [saveFailed, setSaveFailed] = useState(false);
   const [backupState, setBackupState] = useState<BackupState>(readBackupState);
   const [reminder, setReminder] = useState<ReminderSettings>(readReminder);
   const [reminderStatus, setReminderStatus] = useState<ReminderStatus | null>(null);
@@ -369,6 +371,7 @@ export function App() {
     }
     localStorage.setItem(SESSION_USER_KEY, JSON.stringify(currentUser));
     setWorkspace(null); // évite d'écrire l'espace du compte précédent sous l'identifiant du nouveau
+    setLoadFailed(false); setSaveFailed(false);
     let cancelled = false;
 
     (async () => {
@@ -425,7 +428,7 @@ export function App() {
     } else {
       setCloudStatus('local');
     }
-    })();
+    })().catch((e) => { console.error('Données illisibles', e); if (!cancelled) setLoadFailed(true); });
     return () => {
       cancelled = true;
     };
@@ -435,7 +438,7 @@ export function App() {
   useEffect(() => {
     if (!workspace || !currentUser || currentUser.isDemo) return;
     if (workspace.profile.id !== currentUser.id) return;
-    saveWorkspace(currentUser.id, workspace);
+    saveWorkspace(currentUser.id, workspace).then((ok) => setSaveFailed(!ok));
   }, [workspace, currentUser]);
 
   const handleEnterDemo = () => {
@@ -1197,6 +1200,15 @@ export function App() {
     return all.filter((s) => s.sport === libSportFilter);
   }, [workspace, libSportFilter]);
 
+  if (currentUser && !workspace && loadFailed) {
+    return (
+      <div role="alert" className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 bg-slate-950 text-slate-200 text-sm text-center">
+        <p className="text-base font-semibold text-slate-100">Tes données n’ont pas pu être lues sur ce téléphone.</p>
+        <p className="max-w-sm">Rien n’a été effacé. Réessaie ; si le message revient, libère un peu d’espace, redémarre le téléphone et ne désinstalle pas ALTYO.</p>
+        <button type="button" onClick={() => window.location.reload()} className="min-h-[48px] px-5 rounded-xl bg-sky-500 text-slate-950 font-semibold">Réessayer</button>
+      </div>
+    );
+  }
   if (currentUser && !workspace) {
     return (
       <div role="status" className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-400 text-sm">
@@ -1444,6 +1456,15 @@ export function App() {
           </div>
         </div>
       </header>
+
+      {saveFailed && (
+        <div className="max-w-5xl mx-auto px-4 pt-3">
+          <div role="alert" className="p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-sm text-amber-300 space-y-2">
+            <p>Tes dernières données n’ont pas pu être enregistrées sur ce téléphone (stockage plein ?). Exporte une sauvegarde avant de fermer ALTYO, puis libère de l’espace.</p>
+            <button type="button" onClick={handleExportBackupJson} className="min-h-[44px] px-4 rounded-xl border border-amber-500/50 font-semibold">Exporter ma sauvegarde</button>
+          </div>
+        </div>
+      )}
 
       {importBanner && (
         <div className="max-w-5xl mx-auto px-4 pt-3">

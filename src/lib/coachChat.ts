@@ -3,6 +3,7 @@ import type { ActivityRecord, PlannedSession } from '../types/altyo';
 import type { TrainingMetricsSummary } from '../domain/coachingEngine';
 import { buildSessionFacts, type SessionAnalysis } from './sessionAnalysis';
 import { askCoachChat } from './cloudServices';
+import { getLocal, removeLocal, setLocal } from './localStore';
 
 const KEY = 'altyo.coachChat.v1';
 const MAX_STORED = 60; // messages conservés sur l'appareil
@@ -13,14 +14,14 @@ export interface ChatMessage { id: string; role: 'user' | 'coach'; text: string;
 const listeners = new Set<() => void>();
 let version = 0, pending = false, lastError = '';
 const emit = () => { version++; listeners.forEach((l) => l()); };
-const read = (): ChatMessage[] => { try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
-const write = (m: ChatMessage[]) => { try { localStorage.setItem(KEY, JSON.stringify(m.slice(-MAX_STORED))); } catch { /* stockage plein : la conversation reste affichée, non conservée */ } };
+const read = (): ChatMessage[] => { try { const v = JSON.parse(getLocal(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+const write = (m: ChatMessage[]) => setLocal(KEY, JSON.stringify(m.slice(-MAX_STORED)));
 
 export function useChat() {
   useSyncExternalStore((cb) => { listeners.add(cb); return () => { listeners.delete(cb); }; }, () => version);
   return { messages: read(), pending, error: lastError };
 }
-export const clearChat = () => { try { localStorage.removeItem(KEY); } catch { /* ignoré */ } lastError = ''; emit(); };
+export const clearChat = () => { removeLocal(KEY); lastError = ''; emit(); };
 
 export interface ChatInputs {
   activities: ActivityRecord[];

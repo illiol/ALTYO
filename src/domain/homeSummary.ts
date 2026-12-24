@@ -31,7 +31,7 @@ export function situationOf(f: HomeFacts): HomeSituation {
   if (f.targetHours > 0 && f.weekHours >= f.targetHours) return 'objectif';
   if (f.readiness === 'prudence' || (f.acwr != null && f.acwr > 1.3)) return 'prudence';
   if (f.tsb != null && f.tsb > 5) return 'frais';
-  if (f.acwr != null && f.acwr < 0.8) return 'basse';
+  if (f.weekHours === 0 || (f.acwr != null && f.acwr < 0.8)) return 'basse'; // sans séance en 7 jours, le rythme n'est pas « régulier »
   return 'regulier';
 }
 
@@ -104,7 +104,7 @@ const COACH: Record<Tone, Record<Exclude<HomeSituation, Alerte>, (f: HomeFacts) 
     objectif: (f) => `Volume de la semaine : ${h1(f.weekHours)} h pour un objectif de ${h1(f.targetHours)} h, soit ${Math.round((f.weekHours / f.targetHours) * 100)} %.`,
     prudence: (f) => (f.acwr != null && f.acwr > 1.3 ? `Montée de charge à ${f.acwr} : au-dessus de la zone habituelle (1,3), donc surveille la fatigue.` : 'Ton ressenti du jour appelle à la prudence : surveille la fatigue.'),
     frais: (f) => `Fraîcheur positive${f.tsb != null ? ` (+${Math.round(f.tsb)})` : ''} : la fatigue récente est inférieure à ta forme de fond.`,
-    basse: (f) => `Montée de charge à ${f.acwr} : sous 0,8, la semaine est plus légère que d’habitude.`,
+    basse: (f) => (f.weekHours === 0 ? 'Aucune séance enregistrée ces 7 derniers jours.' : `Montée de charge à ${f.acwr} : sous 0,8, la semaine est plus légère que d’habitude.`),
     regulier: (f) => (f.acwr != null ? `Montée de charge à ${f.acwr} : dans la zone régulière (0,8 à 1,3).` : 'Aucune alerte sur ta charge récente.')
   }
 };

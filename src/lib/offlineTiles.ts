@@ -2,6 +2,7 @@
 // Limites volontaires : tuiles de l'IGN seulement (les CGU de la Géoplateforme ne limitent pas le WMTS et ne parlent pas du stockage
 // local ; elles interdisent de nuire au service), téléchargement lancé par l'utilisateur, 4 requêtes en parallèle, 3 000 tuiles au plus.
 import { resample, type LonLat } from './routePlanner';
+import { getLocal, setLocal } from './localStore';
 
 const CACHE_PREFIX = 'altyo-tiles-';
 /** Un cache par zone : l'effacer est un simple `caches.delete`, sans toucher aux tuiles des autres zones. */
@@ -88,8 +89,8 @@ export function bboxOf(line: LonLat[], marginDeg = 0.012): [number, number, numb
 export const zoneContains = (z: Zone, lon: number, lat: number) => !!z.bbox && lon >= z.bbox[0] && lon <= z.bbox[2] && lat >= z.bbox[1] && lat <= z.bbox[3];
 /** Part des tuiles prévues réellement gardées (0 à 1). */
 export const zoneCoverage = (z: Zone) => (z.planned && z.planned > 0 ? Math.min(1, z.tiles / z.planned) : 1);
-export const loadZones = (): Zone[] => { try { const v = JSON.parse(localStorage.getItem(ZONES_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
-const saveZones = (z: Zone[]) => { try { localStorage.setItem(ZONES_KEY, JSON.stringify(z)); } catch { /* non conservé */ } };
+export const loadZones = (): Zone[] => { try { const v = JSON.parse(getLocal(ZONES_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+const saveZones = (z: Zone[]) => setLocal(ZONES_KEY, JSON.stringify(z));
 
 export interface DownloadResult { ok: number; failed: number; bytes: number; cancelled: boolean; reused: number }
 /**

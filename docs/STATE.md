@@ -1,6 +1,6 @@
 # ALTYO — État du projet
 
-Mis à jour le 24 décembre 2026 · version 4.42.0 · refonte UX sur la branche `refonte-ux`, corrections sur la branche `fiabilite` (partie de `refonte-ux`).
+Mis à jour le 24 décembre 2026 · version 4.42.0 · refonte UX sur la branche `refonte-ux`, corrections sur les branches `fiabilite` puis `donnees-sures`.
 
 ## Fait
 
@@ -46,6 +46,11 @@ Mis à jour le 24 décembre 2026 · version 4.42.0 · refonte UX sur la branche 
   - la file d'envoi survit à un stockage plein (copie en mémoire et IndexedDB) ; les séances illisibles de Garmin et Strava sont nommées ;
   - pluriels accordés partout (`src/lib/pluriel.ts`, garde-fou `src/tests/pluriel.test.ts`) ;
   - objectifs : l'échéance se choisit et s'affiche ; courbes et profils suivent les couleurs du thème ; icône du calendrier lisible sur fond sombre ; imports inutilisés retirés.
+- **Données sûres (branche `donnees-sures`, à valider sur le téléphone)** :
+  - une base illisible à l'ouverture n'est plus prise pour un compte vide (l'historique était alors écrasé) : nouvel essai automatique, puis message « Réessayer » ;
+  - une écriture refusée laisse une copie de secours, reprise au démarrage suivant ; si rien ne peut être écrit, l'appli le dit et propose l'export ;
+  - stockage plein : la discussion avec le coach, les rapports et la liste des cartes hors ligne prennent la place des données recalculables (`src/lib/localStore.ts`) ;
+  - accueil : plus de « Rythme régulier » sans séance depuis 7 jours. Contrôle : `tests-e2e/donnees-sures.cjs`.
 
 ## Reste à faire (prompt « ALTYO premium »)
 

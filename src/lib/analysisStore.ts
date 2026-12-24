@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { isSessionAnalysis, type SessionAnalysis, type SessionFacts } from './sessionAnalysis';
 import { analyzeSession } from './cloudServices';
+import { getLocal, removeLocal, setLocal } from './localStore';
 
 const KEY = 'altyo.analyses.v1';
 const AUTO = 'altyo.analyses.auto';
@@ -18,11 +19,11 @@ const listeners = new Set<() => void>();
 let version = 0;
 const emit = () => { version++; listeners.forEach((l) => l()); };
 
-const read = (): Record<string, Stored> => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
+const read = (): Record<string, Stored> => { try { return JSON.parse(getLocal(KEY) || '{}'); } catch { return {}; } };
 const write = (m: Record<string, Stored>) => {
   const ids = Object.keys(m);
   if (ids.length > MAX_ENTRIES) ids.sort((a, b) => m[a].createdAt.localeCompare(m[b].createdAt)).slice(0, ids.length - MAX_ENTRIES).forEach((id) => delete m[id]);
-  try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* stockage plein : l'analyse reste affichée, non conservée */ }
+  setLocal(KEY, JSON.stringify(m));
 };
 
 /** Empreinte des faits : si elle change (nouvelles données), l'analyse en cache est signalée périmée. */
@@ -70,4 +71,4 @@ export const useAutoAnalysis = (): boolean => {
 };
 
 /** Efface les analyses gardées sur l'appareil (réglage Paramètres) ; les séances elles-mêmes ne sont pas touchées. */
-export const clearAnalyses = () => { try { localStorage.removeItem(KEY); } catch { /* ignoré */ } emit(); };
+export const clearAnalyses = () => { removeLocal(KEY); emit(); };

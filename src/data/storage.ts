@@ -2,6 +2,8 @@
 const DB_NAME = 'altyo';
 const STORE = 'workspaces';
 const legacyKey = (userId: string) => `altyo_v4_workspace_${userId}`;
+// Dernier état écrit pendant que la base refusait les écritures : toujours plus récent qu'elle, effacé dès qu'elle remarche
+export const rescueKey = (userId: string) => `altyo_secours_${userId}`;
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -18,21 +20,38 @@ function openDb(): Promise<IDBDatabase> {
   return dbPromise;
 }
 
-function run<T>(mode: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRequest): Promise<T> {
-  return openDb().then(
-    (db) =>
-      new Promise<T>((resolve, reject) => {
-        const tx = db.transaction(STORE, mode);
-        const req = op(tx.objectStore(STORE));
-        tx.oncomplete = () => resolve(req.result as T);
-        tx.onerror = tx.onabort = () => reject(tx.error || req.error);
-      })
-  );
+/** Transaction prête ; une connexion refusée ou fermée par le système (appli en arrière-plan) est rouverte une fois. */
+async function run<T>(mode: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRequest, retry = true): Promise<T> {
+  const opening = openDb();
+  let done: Promise<T>;
+  try {
+    const tx = (await opening).transaction(STORE, mode);
+    done = new Promise<T>((resolve, reject) => {
+      const req = op(tx.objectStore(STORE));
+      tx.oncomplete = () => resolve(req.result as T);
+      tx.onerror = tx.onabort = () => reject(tx.error || req.error);
+    });
+  } catch (e) {
+    if (dbPromise === opening) dbPromise = null;
+    if (!retry) throw e;
+    return run(mode, op, false);
+  }
+  return done;
 }
 
-/** Charge l'espace ; migre automatiquement l'ancienne copie localStorage (V4.x), effacée seulement après écriture réussie. */
+/**
+ * Charge l'espace ; null = aucune donnée pour ce compte. Une base illisible lève une erreur : la confondre avec « aucune donnée »
+ * ferait enregistrer un compte vide par-dessus l'historique.
+ * La copie de secours, puis l'ancienne copie localStorage (V4.x), sont remises en base et effacées seulement après écriture réussie.
+ */
 export async function loadWorkspace<T>(userId: string): Promise<T | null> {
-  const stored = await run<T | undefined>('readonly', (s) => s.get(userId)).catch(() => undefined);
+  const rescue = localStorage.getItem(rescueKey(userId));
+  if (rescue) {
+    const ws = JSON.parse(rescue) as T;
+    await saveWorkspace(userId, ws);
+    return ws;
+  }
+  const stored = typeof indexedDB === 'undefined' ? undefined : await run<T | undefined>('readonly', (s) => s.get(userId));
   if (stored) return stored;
 
   const raw = localStorage.getItem(legacyKey(userId));
@@ -52,16 +71,20 @@ export async function loadWorkspace<T>(userId: string): Promise<T | null> {
   return legacy;
 }
 
-export async function saveWorkspace<T>(userId: string, ws: T): Promise<void> {
+/** false : rien n'a pu être enregistré (l'appli doit le dire). */
+export async function saveWorkspace<T>(userId: string, ws: T): Promise<boolean> {
   try {
     await run('readwrite', (s) => s.put(ws, userId));
+    localStorage.removeItem(rescueKey(userId));
+    return true;
   } catch (e) {
-    // IndexedDB indisponible (navigation privée de certains navigateurs) : repli sur l'ancien stockage
-    console.warn('IndexedDB indisponible, repli localStorage', e);
+    console.warn('Base du téléphone indisponible, copie de secours', e);
     try {
-      localStorage.setItem(legacyKey(userId), JSON.stringify(ws));
+      localStorage.setItem(rescueKey(userId), JSON.stringify(ws));
+      return true;
     } catch (e2) {
-      console.error('Sauvegarde locale impossible (quota dépassé ?)', e2);
+      console.error('Enregistrement impossible (stockage plein ?)', e2);
+      return false;
     }
   }
 }

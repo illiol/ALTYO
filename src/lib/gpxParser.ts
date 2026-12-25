@@ -225,12 +225,20 @@ export function buildActivityFromPoints(
   };
 }
 
+const noClock = (a: ActivityRecord) => !a.startTime && a.points.length >= 2 && !a.points.some((p) => p.time);
+
+/** Fichier sans heures dont personne n'a donné la date : celle qu'il porte est le jour de l'import, pas celui de la sortie. */
+export const hasNoDate = (a: ActivityRecord): boolean => a.source !== 'demo' && !a.dateGiven && noClock(a);
+export const withDate = (a: ActivityRecord, day: string): ActivityRecord => ({ ...a, date: day, dateGiven: true, hash: computeTrackHash(a.points, day) });
+/** Même trace sans heures, quelle que soit la date de l'empreinte. */
+export const sameUndatedTrack = (a: ActivityRecord, b: ActivityRecord): boolean => noClock(a) && noClock(b) && a.hash.slice(a.hash.indexOf('_')) === b.hash.slice(b.hash.indexOf('_'));
+
 /**
  * Durée posée par une ancienne version sur un fichier sans heures : 330 s par km, à chaque kilomètre. La trace n'a aucune heure
  * et tous les kilomètres tombent sur cette valeur : une vraie sortie ne peut pas donner ça.
  */
 export const hasInventedDuration = (a: ActivityRecord): boolean =>
-  a.durationSec > 0 && !a.startTime && a.points.length >= 2 && !a.points.some((p) => p.time) &&
+  a.durationSec > 0 && noClock(a) &&
   a.splits.length > 0 && a.splits.every((s) => Math.abs(s.durationSec - s.distanceKm * 330) <= 3) &&
   Math.abs(a.durationSec - a.splits.reduce((t, s) => t + s.durationSec, 0)) <= 1;
 

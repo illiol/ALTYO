@@ -67,7 +67,7 @@ export function profileFromRow(row: Record<string, any>): Partial<AthleteProfile
   return Object.fromEntries(Object.entries(all).filter(([, v]) => v != null && v !== ''));
 }
 
-const EXTRA_KEYS = ['maxHr', 'avgCadence', 'calories', 'trainingEffect', 'anaerobicTrainingEffect', 'avgPaceMinPerKm', 'startTime', 'skiPhases', 'gearId'] as const;
+const EXTRA_KEYS = ['maxHr', 'avgCadence', 'calories', 'trainingEffect', 'anaerobicTrainingEffect', 'avgPaceMinPerKm', 'startTime', 'dateGiven', 'skiPhases', 'gearId'] as const;
 
 /** Champs sans colonne dédiée, gardés dans la colonne jsonb `extra` (seulement ceux qui existent : rien n'est inventé). */
 function activityExtra(a: ActivityRecord): Record<string, unknown> {

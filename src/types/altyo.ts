@@ -105,6 +105,7 @@ export interface ActivityRecord {
   hash: string;
   points: TrackPoint[];
   splits: KmSplit[];
+  dateGiven?: boolean; // fichier sans heures : date donnée ou confirmée par l'utilisateur
   startTime?: string; // heure de départ ISO pour les activités sans trace (anti-doublons)
   hcSessionId?: string; // séance Health Connect d'origine
   hcRoutePending?: boolean; // trace disponible dans Health Connect, en attente de l'accord de l'utilisateur

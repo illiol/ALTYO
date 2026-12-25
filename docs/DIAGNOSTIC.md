@@ -62,7 +62,12 @@ Trouvés pendant les corrections, non corrigés :
 
 G6 et G7 sont réglés sur la branche `doublons` (Plan de course retiré).
 
-G1 reste à corriger pour les autres dates (points marqués, cartes hors ligne, mémoire du coach, parcours, nom de la sauvegarde).
+Corrigés ensuite sur la branche `donnees-justes` :
+
+- **G1** : jour local partout. L'empreinte d'une sortie garde le jour universel, pour ne pas créer de doublon en ligne. Une sortie déjà enregistrée au mauvais jour (partie entre minuit et 1 h, 2 h en été) garde sa date.
+- **G8** : le journal bien-être n'enregistre que les champs remplis, et reprend la saisie de l'accueil au lieu de l'écraser. Les anciennes saisies ne sont pas retouchées : rien ne distingue une valeur choisie d'une valeur proposée.
+- **G13** : calories de la montre ou rien. Les anciennes calories calculées sont reconnues à leur formule et masquées, pas effacées.
+- **G14** : un fichier sans date demande le jour de la sortie, ou devient un parcours à suivre. Les sorties déjà datées du jour de l'import sont listées dans le Journal. Dans une archive `.zip`, ces fichiers sont laissés de côté et comptés.
 
 ## Fonctions testées
 

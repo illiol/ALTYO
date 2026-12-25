@@ -38,8 +38,15 @@ const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQV
   await moi('Montres');
   await p.locator('main input[type=file]').last().setInputFiles([file('a', gpx('Vieille sortie', '2024-03-11T08:00:00Z')), file('b', gpx('Autre vieille sortie', '2024-04-11T08:00:00Z')), file('c', gpx('Sans heures', null))]);
   await p.waitForTimeout(2000);
+  // le fichier sans heures n'a pas de date : ALTYO la demande, sans rien proposer
+  const ask = p.locator('[role=dialog]', { hasText: 'Quel jour as-tu fait cette sortie' });
+  report(await ask.count() === 1 && await ask.locator('input[type=date]').inputValue() === '', 'fichier sans date : ALTYO demande le jour');
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+  await ask.locator('input[type=date]').fill(await p.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }));
+  await ask.getByRole('button', { name: 'Ajouter à mon journal' }).click(); await p.waitForTimeout(500);
+  report(await ask.count() === 0 && /« Sans heures » ajoutée au/.test(await text()), 'fichier sans date : ajouté au jour donné');
   await moi('Objectifs');
-  // le fichier sans heures est daté du jour de l'import : lui seul compte (11,06 km)
+  // seule la sortie datée d'aujourd'hui compte (11,06 km)
   report(/11,1 \/ 20 km/.test(await text()), 'sorties de 2024 : l’objectif du jour ne bouge pas');
 
   // Fichier sans heures

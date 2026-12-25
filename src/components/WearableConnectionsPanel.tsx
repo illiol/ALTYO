@@ -13,7 +13,7 @@ interface Props {
   /** Séances déjà présentes (pour ne pas les retélécharger) */
   activities: ActivityRecord[];
   /** history : séances d'un export complet (n'avancent pas les objectifs en cours) */
-  onActivitiesImported: (activities: ActivityRecord[], opts?: { history?: boolean }) => { imported: number; duplicates: number };
+  onActivitiesImported: (activities: ActivityRecord[], opts?: { history?: boolean }) => { imported: number; duplicates: number; undated: number };
   /** Points et itinéraire d'un GPX, en plus de la sortie : bilan à afficher, vide s'il n'y a rien. */
   onGpxExtras: (file: File) => Promise<string>;
   /** Une action absente veut dire : impossible dans cette version ou sur cet appareil. */
@@ -89,7 +89,7 @@ export const WearableConnectionsPanel: React.FC<Props> = ({ userId, primarySport
       const res = onActivitiesImported(r.activities, { history: true });
       const msg = pluriel(
         `Export importé : ${res.imported} séance(s) ajoutée(s)` +
-        (res.duplicates ? `, ${res.duplicates} déjà présente(s)` : '') +
+        (res.duplicates ? `, ${res.duplicates} déjà présente(s)` : '') + (res.undated ? `, ${res.undated} fichier(s) sans date laissé(s) de côté (importe-les un par un pour donner leur jour)` : '') +
         (r.notActivities ? `, ${r.notActivities} fichier(s) sans séance ignoré(s)` : '') +
         (r.failed ? `, ${r.failed} fichier(s) illisible(s)` : '') +
         '.');
@@ -116,8 +116,8 @@ export const WearableConnectionsPanel: React.FC<Props> = ({ userId, primarySport
       if (extra) extras.push(extra);
       if (act) { tagSource(act); parsedList.push(act); } else if (!extra) failed.push(file.name);
     }
-    const res = parsedList.length ? onActivitiesImported(parsedList) : { imported: 0, duplicates: 0 };
-    const text = extras.length && !parsedList.length && !failed.length ? extras.join(' ') : pluriel(`${res.imported} activité(s) importée(s)${res.duplicates > 0 ? `, ${res.duplicates} doublon(s) ignoré(s)` : ''}.`) + (failed.length ? ` Illisible ou sans GPS : ${failed.join(', ')}.` : '') + (extras.length ? ` ${extras.join(' ')}` : '');
+    const res = parsedList.length ? onActivitiesImported(parsedList) : { imported: 0, duplicates: 0, undated: 0 };
+    const text = extras.length && !parsedList.length && !failed.length ? extras.join(' ') : pluriel(`${res.imported} activité(s) importée(s)${res.duplicates > 0 ? `, ${res.duplicates} doublon(s) ignoré(s)` : ''}${res.undated ? `, ${res.undated} à dater` : ''}.`) + (failed.length ? ` Illisible ou sans GPS : ${failed.join(', ')}.` : '') + (extras.length ? ` ${extras.join(' ')}` : '');
     setArchiveStatus(text);
     addLog(brand.label, text, res.imported, res.duplicates);
   };

@@ -44,7 +44,7 @@ import { AutoAnalysis, type AnalysisContext } from './components/SessionAnalysis
 import pictogramme from './assets/brand/pictogramme.png';
 import motAltyo from './assets/brand/mot-altyo.png';
 import { GearAlerts } from './components/GearPanel';
-import { addGuide, buildGuide, type GuideRoute } from './lib/guide';
+import { addGuide, buildGuide, guideFromActivity, type GuideRoute } from './lib/guide';
 import { importedPoisText, isRouteOnlyGpx, mergePois, poisFromGpx } from './lib/poiImport';
 import { homePhrase, sessionAdvice, type HomeVersion } from './domain/homeSummary';
 import { needsRef } from './lib/performance';
@@ -89,6 +89,8 @@ import { CoachPanel } from './features/coach/CoachPanel';
 import { withProgress } from './domain/goalProgress';
 import { goBack, useBack } from './lib/backStack';
 import { InventedDurations } from './features/journal/InventedDurations';
+import { UndatedImport, UndatedOutings } from './features/journal/Undated';
+import { hasNoDate, sameUndatedTrack } from './lib/gpxParser';
 import { ActivitySheet } from './features/journal/ActivitySheet';
 import { StatsPanel } from './features/journal/StatsPanel';
 import { WeekCard } from './features/aujourdhui/WeekCard';
@@ -149,6 +151,7 @@ import {
   isHealthConnectPlatform
 } from './lib/healthConnect';
 import { formatNumber } from './lib/format';
+import { activityTitle, fullDate } from './lib/journal';
 
 interface UserWorkspace {
   profile: AthleteProfile;
@@ -312,6 +315,7 @@ export function App() {
   }, []);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [undated, setUndated] = useState<ActivityRecord[]>([]); // fichiers sans date : ajoutés une fois le jour donné
   const backupInputRef = useRef<HTMLInputElement | null>(null);
 
   // Load workspace when user changes + pull cloud if configured
@@ -557,14 +561,18 @@ export function App() {
     if (!files || !workspace) return;
     const parsedFiles: ActivityRecord[] = [];
     const extras: string[] = [];
+    const toDate: ActivityRecord[] = [];
     const failed: string[] = [];
     for (const file of Array.from(files)) {
       const parsed = await parseActivityUpload(file, workspace.profile.id, workspace.profile.primarySport);
       const extra = await importGpxExtras(file);
       if (extra) extras.push(extra);
-      if (parsed) parsedFiles.push(parsed);
+      if (parsed && hasNoDate(parsed)) toDate.push(parsed);
+      else if (parsed) parsedFiles.push(parsed);
       else if (!extra) failed.push(file.name);
     }
+    if (toDate.length) setUndated((prev) => [...prev, ...toDate]);
+    if (toDate.length && !parsedFiles.length && !failed.length && !extras.length) return; // la question suffit
     const merge = mergeActivities(workspace.activities, parsedFiles);
     const { added } = merge;
     const skipped = merge.duplicates;
@@ -595,10 +603,13 @@ export function App() {
   };
 
   const handleWearableActivitiesImported = (
-    newActs: ActivityRecord[],
+    incoming: ActivityRecord[],
     opts?: { history?: boolean }
-  ): { imported: number; duplicates: number } => {
-    if (!workspace) return { imported: 0, duplicates: 0 };
+  ): { imported: number; duplicates: number; undated: number } => {
+    if (!workspace) return { imported: 0, duplicates: 0, undated: 0 };
+    const newActs = incoming.filter((a) => !hasNoDate(a));
+    // Historique : des centaines de questions n'auraient pas de sens, l'écran dit combien de fichiers manquent
+    if (!opts?.history && newActs.length < incoming.length) setUndated((prev) => [...prev, ...incoming.filter(hasNoDate)]);
     const merge = mergeActivities(workspace.activities, newActs);
     const unique = merge.added;
     const duplicates = merge.duplicates;
@@ -621,7 +632,22 @@ export function App() {
       setSelectedActivityId(unique[0].id);
       setReplayActivityId(unique[0].id);
     }
-    return { imported: unique.length, duplicates };
+    return { imported: unique.length, duplicates, undated: incoming.length - newActs.length };
+  };
+
+  const saveDated = (dated: ActivityRecord) => {
+    const { imported } = handleWearableActivitiesImported([dated]);
+    setUndated((prev) => prev.slice(1));
+    setImportBanner(imported ? `« ${activityTitle(dated)} » ajoutée au ${fullDate(dated.date)}.` : `« ${activityTitle(dated)} » est déjà dans ton journal à cette date.`);
+    setTimeout(() => setImportBanner(''), 5000);
+  };
+  const undatedToRoute = (a: ActivityRecord): string | undefined => {
+    const g = guideFromActivity(a), r = addGuide(workspace?.guides ?? [], g);
+    if (r.error) return r.error;
+    setWorkspace((prev) => (prev ? { ...prev, guides: addGuide(prev.guides ?? [], g).list } : prev));
+    setUndated((prev) => prev.slice(1));
+    setImportBanner(`« ${g.name} » ajouté aux parcours à suivre (Carte › Parcours).`);
+    setTimeout(() => setImportBanner(''), 5000);
   };
 
   // L'écouteur Strava est installé une seule fois : il passe par ces refs pour voir l'état à jour
@@ -704,7 +730,7 @@ export function App() {
   // Modification d'une séance (sport, phases de ski corrigées) : état local puis cloud (même clé track_hash : mise à jour)
   const handleActivitiesUpdate = (updated: ActivityRecord[]) => {
     const byId = new Map(updated.map((a) => [a.id, a]));
-    setWorkspace((prev) => (prev ? { ...prev, activities: prev.activities.map((a) => byId.get(a.id) ?? a) } : prev));
+    setWorkspace((prev) => (prev ? { ...prev, activities: prev.activities.map((a) => byId.get(a.id) ?? a).sort((a, b) => b.date.localeCompare(a.date)) } : prev));
     const profile = profileRef.current;
     if (profile && canSyncCloud(profile)) pushActivitiesToCloud(profile, updated);
   };
@@ -1438,6 +1464,7 @@ export function App() {
                   </div>
                 ) : !ficheOpen || !selectedActivity ? (
                   <>
+                    <UndatedOutings activities={workspace.activities} onFix={handleActivitiesUpdate} />
                     <InventedDurations activities={workspace.activities} onFix={handleActivitiesUpdate} />
                     <ActivityList
                       activities={workspace.activities}
@@ -1707,6 +1734,10 @@ export function App() {
         </div>
       )}
 
+      {undated[0] && (
+        <UndatedImport key={undated[0].id} activity={undated[0]} left={undated.length - 1} twinDate={workspace.activities.find((x) => sameUndatedTrack(x, undated[0]))?.date}
+          onSave={saveDated} onRoute={() => undatedToRoute(undated[0])} onSkip={() => setUndated((prev) => prev.slice(1))} />
+      )}
       {showManualModal && (
         <ManualActivityDialog form={manualForm} userId={workspace.profile.id} onAdd={handleAddManualActivity} onClose={() => setShowManualModal(false)} />
       )}

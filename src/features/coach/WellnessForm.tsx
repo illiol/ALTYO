@@ -19,7 +19,7 @@ const SCALES: { key: 'fatigueScore' | 'sleepQuality' | 'soreness' | 'stressLevel
 const NUMBERS: { key: 'sleepHours' | 'hydrationLiters' | 'restingHr' | 'hrvMs'; label: string; ex: string; min: number; max: number; step: number | 'any'; help?: readonly string[] }[] = [
   { key: 'sleepHours', label: 'Sommeil (h)', ex: '7,5', min: 0, max: 16, step: 'any' },
   { key: 'hydrationLiters', label: 'Hydratation (L)', ex: '2', min: 0, max: 10, step: 'any' },
-  { key: 'restingHr', label: 'FC de repos (bpm)', ex: '48', min: 25, max: 120, step: 1, help: GLOSSARY.restingHr },
+  { key: 'restingHr', label: 'FC repos (bpm)', ex: '48', min: 25, max: 120, step: 1, help: GLOSSARY.restingHr },
   { key: 'hrvMs', label: 'HRV (ms)', ex: '62', min: 5, max: 300, step: 1, help: GLOSSARY.hrv }
 ];
 
@@ -54,7 +54,7 @@ export function WellnessForm({ form: [draft, setDraft], saved, onSave }: { form:
           </div>
         </fieldset>
       ))}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 items-end">
         {NUMBERS.map(({ key, label, ex, min, max, step, help }) => (
           <label key={key} className="space-y-1">
             <span className="text-slate-300">{label}{help && <HelpTip label={help[0]}>{help[1]}</HelpTip>}</span>

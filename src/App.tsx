@@ -1,3 +1,4 @@
+import { localOwner, openLocalFor } from './lib/localStore';
 import { pluriel } from './lib/pluriel';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -191,6 +192,10 @@ function createEmptyWorkspace(profile: AthleteProfile): UserWorkspace {
   };
 }
 
+const COACH_DAY_KEY = 'altyo.coachDay.v1';
+interface CoachDay { date: string; rule: string; text?: string; error?: string; loading?: boolean }
+const readCoachDay = (): CoachDay | null => { try { return JSON.parse(localStorage.getItem(COACH_DAY_KEY) || 'null'); } catch { return null; } };
+
 export function App() {
   const [storedUser] = useState<AthleteProfile | null>(() => {
     try {
@@ -333,6 +338,8 @@ export function App() {
       return;
     }
     localStorage.setItem(SESSION_USER_KEY, JSON.stringify(currentUser));
+    openLocalFor(currentUser.id);
+    setCoachDay(readCoachDay());
     setWorkspace(null); // évite d'écrire l'espace du compte précédent sous l'identifiant du nouveau
     setLoadFailed(false); setSaveFailed(false);
     let cancelled = false;
@@ -512,16 +519,14 @@ export function App() {
 
   // Mot du coach Gemini : demandé par le sportif (jamais automatique), gardé pour la journée tant que le conseil des règles ne change pas
   // Conseil du jour « Pas aujourd'hui » : masqué jusqu'au lendemain (date + type de conseil)
-  const COACH_DAY_KEY = 'altyo.coachDay.v1';
-  const [coachDay, setCoachDay] = useState<{ date: string; rule: string; text?: string; error?: string; loading?: boolean } | null>(() => {
-    try { return JSON.parse(localStorage.getItem(COACH_DAY_KEY) || 'null'); } catch { return null; }
-  });
+  const [coachDay, setCoachDay] = useState<CoachDay | null>(readCoachDay);
   const handleCoachDay = async (rule: string) => {
     if (!workspace) return;
-    const date = toIso();
+    const date = toIso(), owner = localOwner();
     setCoachDay({ date, rule, loading: true });
     try {
       const text = (await rephraseDailyWithGemini(rule, workspace.profile.coachStyle, memoryForAi(workspace.coachMemory))).trim();
+      if (localOwner() !== owner) return; // compte changé entre-temps
       const v = { date, rule, text };
       setCoachDay(v);
       try { localStorage.setItem(COACH_DAY_KEY, JSON.stringify(v)); } catch { /* stockage indisponible : vaut pour cette ouverture */ }

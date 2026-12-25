@@ -5,6 +5,10 @@ import {
   loadLocalProfiles, saveLocalProfile, checkLocalPin, hasConsent, recordConsent, deleteLocalUserData
 } from '../lib/account';
 import { AthleteProfile } from '../types/altyo';
+import { readdirSync, readFileSync } from 'node:fs';
+import { PERSONAL_KEYS, openLocalFor } from '../lib/localStore';
+import { sendChat } from '../lib/coachChat';
+import { __setVault } from '../sync/secureStore';
 
 const profile = (id: string, email: string): AthleteProfile => ({
   id, email, fullName: id, isDemo: false, primarySport: 'trail', level: 'intermediaire', weeklyHoursTarget: 6, coachStyle: 'bienveillant'
@@ -64,5 +68,47 @@ describe('Compte local et RGPD', () => {
     expect(Object.keys(loadLocalProfiles())).toEqual(['b@test.fr']);
     expect(hasConsent('local_b')).toBe(true);
     expect(localStorage.getItem('altyo_v4_workspace_local_b')).toBe('1');
+  });
+
+  it('changement de compte : discussion, analyses et position ne suivent pas ; elles reviennent avec leur compte', () => {
+    localStorage.setItem('altyo.coachChat.v1', '"Alice"'); // version précédente : sans propriétaire
+    openLocalFor('local_a');
+    expect(localStorage.getItem('altyo.coachChat.v1')).toBe('"Alice"');
+    openLocalFor('local_b');
+    expect(PERSONAL_KEYS.map((k) => localStorage.getItem(k)).filter(Boolean)).toEqual([]);
+    localStorage.setItem('altyo.coachChat.v1', '"Bob"');
+    openLocalFor('local_a');
+    expect(localStorage.getItem('altyo.coachChat.v1')).toBe('"Alice"');
+  });
+
+  it('réponse du coach arrivée après un changement de compte : jetée', async () => {
+    openLocalFor('local_a');
+    await sendChat('douleur au genou', {}, 'bienveillant', async () => { openLocalFor('local_b'); return 'réponse pour Alice'; });
+    expect(localStorage.getItem('altyo.coachChat.v1')).toBeNull();
+    openLocalFor('local_a');
+    expect(localStorage.getItem('altyo.coachChat.v1')).toContain('douleur au genou');
+  });
+
+  it.each([['ouvert', 'local_a'], ['de côté', 'local_b']])('effacement (compte %s) : aucune clé du code n’est oubliée', async (_n, opened) => {
+    // Toutes les clés écrites dans le code : une nouvelle clé doit être rangée par compte, ou déclarée ici comme réglage du téléphone
+    const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(`${d}/${f.name}`) : /\.tsx?$/.test(f.name) && !/\.test\./.test(f.name) && !d.includes('tests') ? [`${d}/${f.name}`] : []));
+    const code = files('src').map((f) => readFileSync(f, 'utf8')).join('\n');
+    const keys = [...new Set([...code.matchAll(/['"`](altyo[._][\w.-]*(?:\$\{(?:userId|profile\.id)\})?[\w.]*)['"`]/g)].map((m) => m[1]))].filter((k) => !/^altyo_(activities|goals|profiles|sessions|extras)$/.test(k));
+    const device = ['altyo.peaks.ok', 'altyo.peaks.v1', 'altyo.nav.awake', 'altyo.nav.record', 'altyo.nav.slots', 'altyo.planCalView', 'altyo.map.base.v1', 'altyo.map.overlays.v1', 'altyo.conditions.ok',
+      'altyo.eco.v1', 'altyo.theme', 'altyo.theme.beforeSun', 'altyo_reminder_v1', 'altyo_strava_login_state', LOCAL_PROFILES_KEY];
+    expect(keys.length).toBeGreaterThan(30);
+    openLocalFor('local_a');
+    for (const k of keys) if (!['altyo.owner', LOCAL_PROFILES_KEY].includes(k)) localStorage.setItem(k.replace(/\$\{.*\}/, 'local_a'), 'SECRET-A');
+    openLocalFor(opened);
+    await deleteLocalUserData(profile('local_a', 'a@test.fr'));
+    expect(Object.keys(localStorage).filter((k) => localStorage.getItem(k) === 'SECRET-A' && !device.includes(k))).toEqual([]);
+  });
+
+  it('effacement : la clé Garmin du coffre-fort part aussi', async () => {
+    const vault = new Map([['altyo_garmin_personal_key_local_a', 'jeton'], ['altyo_garmin_personal_key_local_b', 'autre']]);
+    __setVault({ getItem: async (k) => vault.get(k) ?? null, setItem: async (k, v) => { vault.set(k, v); }, removeItem: async (k) => { vault.delete(k); } });
+    await deleteLocalUserData(profile('local_a', 'a@test.fr'));
+    __setVault(null);
+    expect([...vault.keys()]).toEqual(['altyo_garmin_personal_key_local_b']);
   });
 });

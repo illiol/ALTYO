@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { isSessionAnalysis, type SessionAnalysis, type SessionFacts } from './sessionAnalysis';
 import { analyzeSession } from './cloudServices';
-import { getLocal, removeLocal, setLocal } from './localStore';
+import { getLocal, localOwner, removeLocal, setLocal } from './localStore';
 import { errorText } from './errorText';
 
 const KEY = 'altyo.analyses.v1';
@@ -50,10 +50,12 @@ export function useAnalysisState(id: string, hash: string): AnalysisState {
 
 export async function runAnalysis(id: string, facts: SessionFacts, coachStyle: string, analyze = analyzeSession): Promise<void> {
   if (runs.get(id)?.status === 'running') return;
+  const owner = localOwner();
   runs.set(id, { status: 'running' });
   emit();
   try {
     const analysis = await analyze(facts, coachStyle);
+    if (localOwner() !== owner) { runs.delete(id); return emit(); } // compte changé entre-temps
     if (!isSessionAnalysis(analysis)) throw new Error('Réponse du coach illisible. Réessaie.');
     write({ ...read(), [id]: { hash: factsHash(facts), createdAt: new Date().toISOString(), analysis } });
     runs.delete(id);

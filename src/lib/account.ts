@@ -1,4 +1,10 @@
 // Compte : profils locaux, PIN chiffré, consentement RGPD, effacement des données de l'appareil.
+import { forgetPending } from '../sync/pendingQueue';
+import { removeSecret } from '../sync/secureStore';
+import { garminPersonalKeyStore } from '../sync/garminPersonal';
+import { DEFAULT_REMINDER, syncReminders } from './dailyReminder';
+import { forgetLocalOf, localOwner, removeLocal } from './localStore';
+import { forgetZone, loadZones } from './offlineTiles';
 import { AthleteProfile } from '../types/altyo';
 import { idbDelete, rescueKey } from '../data/storage';
 import { profileDirtyKey } from '../sync/profileQueue';
@@ -6,7 +12,7 @@ import { profileDirtyKey } from '../sync/profileQueue';
 export const LOCAL_PROFILES_KEY = 'altyo_v4_local_profiles';
 export const SESSION_USER_KEY = 'altyo_v4_current_user';
 /** À augmenter quand la politique change sur un point important : le consentement est alors redemandé. */
-export const PRIVACY_VERSION = 1;
+export const PRIVACY_VERSION = 2; // 2 : la mémoire du coach part vers Gemini avec chaque demande, ce que le texte ne disait pas
 
 interface LocalProfileEntry {
   profile: AthleteProfile;
@@ -70,7 +76,13 @@ export function recordConsent(userId: string) {
 
 /** Efface tout ce qu'ALTYO garde sur l'appareil pour ce compte (les autres comptes ne sont pas touchés). */
 export async function deleteLocalUserData(profile: AthleteProfile) {
-  await Promise.all([idbDelete(profile.id), idbDelete(`recording_${profile.id}`)].map((p) => p.catch(() => undefined)));
+  // Cartes hors ligne, notifications (elles citent les séances) et clé Garmin du coffre-fort : une étape en échec n'empêche pas les autres
+  await Promise.allSettled([
+    idbDelete(profile.id), idbDelete(`recording_${profile.id}`), forgetPending(profile.id),
+    removeSecret(garminPersonalKeyStore(profile.id)), syncReminders([], DEFAULT_REMINDER),
+    ...loadZones(localOwner() === profile.id ? undefined : `altyo.offline.v1@${profile.id}`).map((z) => forgetZone(z.id))
+  ]);
+  forgetLocalOf(profile.id);
   for (const k of [
     `altyo_v4_workspace_${profile.id}`,
     rescueKey(profile.id),
@@ -78,13 +90,15 @@ export async function deleteLocalUserData(profile: AthleteProfile) {
     `altyo_hc_enabled_${profile.id}`,
     `altyo_hc_last_sync_${profile.id}`,
     `altyo_strava_connected_${profile.id}`,
+    `altyo_garmin_connected_${profile.id}`,
+    `altyo.extras.seen.${profile.id}`,
     `altyo_garmin_personal_key_${profile.id}`, // clé API personnelle Garmin : doit disparaître avec le compte
     `altyo_garmin_personal_last_${profile.id}`,
     `altyo_garmin_personal_exp_${profile.id}`,
     consentKey(profile.id),
     SESSION_USER_KEY
   ])
-    localStorage.removeItem(k);
+    removeLocal(k);
   const all = loadLocalProfiles();
   for (const [email, e] of Object.entries(all)) if (e.profile.id === profile.id) delete all[email];
   localStorage.setItem(LOCAL_PROFILES_KEY, JSON.stringify(all));

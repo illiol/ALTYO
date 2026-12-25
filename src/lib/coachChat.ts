@@ -3,7 +3,7 @@ import type { ActivityRecord, PlannedSession } from '../types/altyo';
 import type { TrainingMetricsSummary } from '../domain/coachingEngine';
 import { buildSessionFacts, type SessionAnalysis } from './sessionAnalysis';
 import { askCoachChat } from './cloudServices';
-import { getLocal, removeLocal, setLocal } from './localStore';
+import { getLocal, localOwner, removeLocal, setLocal } from './localStore';
 import { errorText } from './errorText';
 
 const KEY = 'altyo.coachChat.v1';
@@ -61,9 +61,11 @@ export async function sendChat(text: string, ctx: Record<string, unknown>, coach
 export async function retryChat(ctx: Record<string, unknown>, coachStyle: string, ask = askCoachChat): Promise<void> {
   const msgs = read();
   if (pending || !msgs.length || msgs[msgs.length - 1].role !== 'user') return;
+  const owner = localOwner();
   pending = true; lastError = ''; emit();
   try {
     const reply = await ask(ctx, msgs.slice(-MAX_SENT).map(({ role, text }) => ({ role, text })), coachStyle);
+    if (localOwner() !== owner) { pending = false; emit(); return; } // compte changé entre-temps : cette réponse n'est pas pour lui
     if (!reply?.trim()) throw new Error('Réponse vide du coach. Réessaie.');
     write([...read(), { id: `c${Date.now()}`, role: 'coach', text: reply.trim(), at: new Date().toISOString() }]);
   } catch (e: any) {

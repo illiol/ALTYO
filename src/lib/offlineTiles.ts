@@ -90,7 +90,7 @@ export function bboxOf(line: LonLat[], marginDeg = 0.012): [number, number, numb
 export const zoneContains = (z: Zone, lon: number, lat: number) => !!z.bbox && lon >= z.bbox[0] && lon <= z.bbox[2] && lat >= z.bbox[1] && lat <= z.bbox[3];
 /** Part des tuiles prévues réellement gardées (0 à 1). */
 export const zoneCoverage = (z: Zone) => (z.planned && z.planned > 0 ? Math.min(1, z.tiles / z.planned) : 1);
-export const loadZones = (): Zone[] => { try { const v = JSON.parse(getLocal(ZONES_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+export const loadZones = (key = ZONES_KEY): Zone[] => { try { const v = JSON.parse(getLocal(key) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
 const saveZones = (z: Zone[]) => setLocal(ZONES_KEY, JSON.stringify(z));
 
 export interface DownloadResult { ok: number; failed: number; bytes: number; cancelled: boolean; reused: number }

@@ -4,7 +4,7 @@ import { Play, LogIn, UserPlus, ShieldCheck, KeyRound } from 'lucide-react';
 import { AthleteProfile } from '../types/altyo';
 import { supabase, isCloudConfigured } from '../lib/supabase';
 import { loadLocalProfiles, saveLocalProfile, checkLocalPin } from '../lib/account';
-import { appleSignInEnabled, listenSignInCallback, openProviderSignIn, openStravaAuthorization, stravaClientId } from '../lib/cloudServices';
+import { OAUTH_REDIRECT, appleSignInEnabled, listenSignInCallback, openProviderSignIn, openStravaAuthorization, stravaClientId } from '../lib/cloudServices';
 import { errorText } from '../lib/errorText';
 
 interface Props {
@@ -80,7 +80,7 @@ export const AuthGate: React.FC<Props> = ({ onAuthenticated, onEnterDemo }) => {
           const { data, error: signUpErr } = await supabase.auth.signUp({
             email: cleanEmail,
             password,
-            options: { data: { full_name: fullName.trim() || 'Athlète ALTYO' } }
+            options: { emailRedirectTo: OAUTH_REDIRECT, data: { full_name: fullName.trim() || 'Athlète ALTYO' } } // le lien de confirmation rouvre ALTYO
           });
           if (signUpErr) throw signUpErr;
           if (!data.session) {

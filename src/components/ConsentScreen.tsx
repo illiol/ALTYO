@@ -30,6 +30,10 @@ export const ConsentScreen: React.FC<Props> = ({ fullName, onAccept, onRefuse })
           ne sont ni vendues ni utilisées pour de la publicité. Tu peux les exporter ou tout supprimer à tout moment depuis
           Moi › Paramètres.
         </p>
+        <p className="text-slate-400">
+          Coach IA, seulement si tu l’utilises : un résumé de tes séances, tes messages et la mémoire du coach partent vers Google
+          Gemini, sans ton nom, ton e-mail ni tes traces GPS.
+        </p>
         <button type="button" onClick={() => setShowPolicy((v) => !v)} className="text-emerald-400 underline">
           {showPolicy ? 'Masquer la politique de confidentialité' : 'Lire la politique de confidentialité complète'}
         </button>

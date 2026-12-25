@@ -54,4 +54,11 @@ export function clearPending(userId: string, done: Partial<Pending>) {
   save(userId, p);
 }
 
+/** Compte supprimé : sa file d'envoi et sa copie de secours. */
+export async function forgetPending(userId: string): Promise<void> {
+  memory.delete(userId);
+  localStorage.removeItem(key(userId));
+  await idbDelete(key(userId));
+}
+
 export const pendingCount = (userId: string) => { const p = loadPending(userId); return p.activities.length + p.sessions.length; };

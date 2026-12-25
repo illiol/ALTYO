@@ -37,6 +37,7 @@ import { chip } from '../lib/chip';
 import { poiMarker } from '../lib/poiMarker';
 import { poisFromGpx } from '../lib/poiImport';
 import { toIso } from '../domain/planCalendar';
+import { pluriel } from '../lib/pluriel';
 
 const GUIDE_COLOR = '#f472b6';
 const EMPTY = { type: 'FeatureCollection' as const, features: [] };
@@ -355,6 +356,8 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
     if (points) setMsg((m) => `${m} ${points}`);
   };
   const remove = (id: string) => {
+    const maps = loadZones().filter((z) => z.guideId === id).length;
+    if (!window.confirm(`Supprimer le parcours « ${guides.find((g) => g.id === id)?.name} »${maps ? ` et ${pluriel(`${maps} carte(s) hors ligne`)}` : ''} ?`)) return;
     if (guideId === id) { setGuideId(''); stopFollowing(); }
     loadZones().filter((z) => z.guideId === id).forEach((z) => forgetZone(z.id).then(() => setZones(loadZones())));
     onChangeGuides(guides.filter((g) => g.id !== id));
@@ -611,7 +614,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
             {myZones.map((z) => (
               <div key={z.id} className="flex items-center gap-2 rounded-xl border border-slate-700 p-2">
                 <p className="flex-1 text-slate-300"><ZoneBadge z={z} check={checks[z.id]} /> · {z.layer} · {z.tiles} tuiles · {Math.max(1, Math.round(z.bytes / 1048576))} Mo · jusqu’au zoom {z.zmax} · {z.date}</p>
-                <button type="button" aria-label={`Supprimer la zone ${z.layer}`} onClick={() => forgetZone(z.id).then(() => setZones(loadZones()))} className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-slate-700 text-slate-300"><Trash2 className="w-4 h-4" /></button>
+                <button type="button" aria-label={`Supprimer la zone ${z.layer}`} onClick={() => { if (window.confirm(`Supprimer la carte hors ligne « ${z.layer} » de ce parcours ? Il faudra du réseau pour la reprendre.`)) forgetZone(z.id).then(() => setZones(loadZones())); }} className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-slate-700 text-slate-300"><Trash2 className="w-4 h-4" /></button>
               </div>
             ))}
             {zoneLayers && france ? (

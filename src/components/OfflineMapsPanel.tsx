@@ -29,7 +29,7 @@ export function OfflineMapsPanel({ zones, checks, onChange }: { zones: Zone[]; c
         {zones.map((z) => (
           <div key={z.id} className="flex items-center gap-2 rounded-xl border border-slate-700 p-2">
             <p className="flex-1 text-slate-300"><span className="block font-semibold text-slate-100 nom">{z.guideName}</span><ZoneBadge z={z} check={checks[z.id]} /> · {z.layer} · {mo(z.bytes)} Mo · {z.date}</p>
-            <button type="button" aria-label={`Supprimer la carte ${z.layer} de ${z.guideName}`} onClick={() => wipe([z.id])} className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl border border-slate-700 text-slate-300"><Trash2 className="w-4 h-4" aria-hidden="true" /></button>
+            <button type="button" aria-label={`Supprimer la carte ${z.layer} de ${z.guideName}`} onClick={() => { if (window.confirm(`Supprimer la carte hors ligne « ${z.layer} » de « ${z.guideName} » ? Il faudra du réseau pour la reprendre.`)) wipe([z.id]); }} className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl border border-slate-700 text-slate-300"><Trash2 className="w-4 h-4" aria-hidden="true" /></button>
           </div>
         ))}
         {zones.length > 0 && <p className="text-slate-300">Utilisé par les cartes hors ligne : {mo(zones.reduce((t, z) => t + z.bytes, 0))} Mo pour {zones.length} zone{zones.length > 1 ? 's' : ''}.</p>}

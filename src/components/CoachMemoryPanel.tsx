@@ -42,7 +42,7 @@ export function CoachMemoryPanel({ items, onChange }: { items: CoachMemoryItem[]
                 <input type="checkbox" checked={m.active} onChange={(e) => apply(updateMemory(items, m.id, { active: e.target.checked }))} /> Actif
               </label>
               <span className="text-slate-500">ajouté le {m.createdAt}{m.updatedAt !== m.createdAt ? `, modifié le ${m.updatedAt}` : ''}</span>
-              <button type="button" onClick={() => onChange(removeMemory(items, m.id))} className="ml-auto text-slate-500 hover:text-rose-400">Supprimer</button>
+              <button type="button" onClick={() => { if (window.confirm(`Supprimer « ${m.text} » de la mémoire du coach ?`)) onChange(removeMemory(items, m.id)); }} className="ml-auto text-slate-500 hover:text-rose-400">Supprimer</button>
             </div>
             <input
               defaultValue={m.text}

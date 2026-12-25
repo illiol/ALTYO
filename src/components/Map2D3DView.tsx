@@ -772,7 +772,7 @@ export const Map2D3DView: React.FC<Props> = ({
                     {pois.map((p) => (
                       <li key={p.id} className="flex justify-between gap-2">
                         <span className="nom">{POI_LABEL[p.type]} · {p.name} · {p.date}</span>
-                        {onRemovePoi && <button type="button" onClick={() => onRemovePoi(p.id)} className="text-slate-400 hover:text-rose-400">Supprimer</button>}
+                        {onRemovePoi && <button type="button" onClick={() => { if (window.confirm(`Supprimer le point « ${p.name} » ?`)) onRemovePoi(p.id); }} className="text-slate-400 hover:text-rose-400">Supprimer</button>}
                       </li>
                     ))}
                   </ul>

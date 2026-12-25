@@ -128,7 +128,7 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
             {pois.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-2 text-slate-300">
                 <span className="nom">{POI_LABEL[p.type]} · {p.name}</span>
-                <button type="button" onClick={() => onChangePois(pois.filter((x) => x.id !== p.id))} className="min-h-[36px] px-2 text-slate-300 hover:text-rose-400">Supprimer</button>
+                <button type="button" onClick={() => { if (window.confirm(`Supprimer le point « ${p.name} » ?`)) onChangePois(pois.filter((x) => x.id !== p.id)); }} className="min-h-[36px] px-2 text-slate-300 hover:text-rose-400">Supprimer</button>
               </li>
             ))}
           </ul>

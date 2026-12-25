@@ -1,6 +1,12 @@
 import type { ActivityRecord, GoalItem } from '../types/altyo';
 import { toIso } from './planCalendar';
 
+/** Une course se prépare (Plan › Programme) ; un défi se cumule (Moi › Défis). Les deux sont rangés dans `goals`. */
+export const isRace = (g: GoalItem) => !!g.race || g.category === 'competition';
+
+/** Ajoute la course, ou la met à jour si elle est déjà là. */
+export const withRace = (goals: GoalItem[], race: GoalItem) => (goals.some((g) => g.id === race.id) ? goals.map((g) => (g.id === race.id ? race : g)) : [race, ...goals]);
+
 /** Jour de création, lu dans l'identifiant (`goal_<ms>`, posé à la création depuis toujours). */
 function goalStart(g: GoalItem): string | null {
   const ms = Number(/^goal_(\d{13})$/.exec(g.id)?.[1]);
@@ -22,7 +28,7 @@ const amount = (a: ActivityRecord, unit: string): number => {
 export function withProgress(goals: GoalItem[], activities: ActivityRecord[]): GoalItem[] {
   return goals.map((g) => {
     const start = goalStart(g);
-    if (!start || g.category === 'competition') return g;
+    if (!start || isRace(g)) return g;
     const total = activities
       .filter((a) => (a.sport === g.sport || g.category === 'volume') && a.date.slice(0, 10) >= start && (!g.deadline || a.date.slice(0, 10) <= g.deadline.slice(0, 10)))
       .reduce((t, a) => t + amount(a, g.unit), 0);

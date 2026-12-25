@@ -1,13 +1,14 @@
 import { Target, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { TargetRacePanel } from '../../components/TargetRacePanel';
 import { SPORTS_CATALOG, getSportById } from '../../data/sportsCatalog';
 import { fullDate } from '../../lib/journal';
-import type { GoalItem, PlannedSession, SportId } from '../../types/altyo';
+import type { GoalItem, SportId } from '../../types/altyo';
 import { formatNumber } from '../../lib/format';
 import { toIso } from '../../domain/planCalendar';
+import { isRace } from '../../domain/goalProgress';
+import { pluriel } from '../../lib/pluriel';
 
-/** Saisie d’un objectif. L'état vit dans App : la saisie en cours survit au changement d'onglet. */
+/** Saisie d’un défi. L'état vit dans App : la saisie en cours survit au changement d'onglet. */
 export function useGoalForm() {
   const [newGoalTitle, setNewGoalTitle] = useState('');
   const [newGoalSport, setNewGoalSport] = useState<SportId>('trail');
@@ -26,11 +27,12 @@ interface Props {
   goals: GoalItem[];
   userId: string;
   onGoals: (change: (goals: GoalItem[]) => GoalItem[]) => void;
-  onAddSession: (session: PlannedSession) => void;
+  onRaces: () => void; // les courses se préparent dans Plan › Programme
 }
 
-/** Moi › Objectifs : nouvel objectif, courses cibles, avancement. */
-export function GoalsPanel({ form, goals, userId, onGoals, onAddSession }: Props) {
+/** Moi › Défis : cumuls à atteindre (km, D+, heures, séances) et leur avancement. */
+export function GoalsPanel({ form, goals: all, userId, onGoals, onRaces }: Props) {
+  const goals = all.filter((g) => !isRace(g)), raceCount = all.length - goals.length;
   const { newGoalTitle, setNewGoalTitle, newGoalSport, setNewGoalSport, newGoalTarget, setNewGoalTarget, newGoalUnit, setNewGoalUnit, newGoalDeadline, setNewGoalDeadline } = form;
 
   const submit = (e: FormEvent) => {
@@ -59,9 +61,9 @@ export function GoalsPanel({ form, goals, userId, onGoals, onAddSession }: Props
         className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-xs"
       >
         <h2 className="text-sm font-bold flex items-center gap-2">
-          <Target className="w-4 h-4 text-emerald-400" /> Ajouter un objectif
+          <Target className="w-4 h-4 text-emerald-400" /> Ajouter un défi
         </h2>
-        <p className="text-slate-400">Il avance tout seul à chaque sortie.</p>
+        <p className="text-slate-400">Un total à atteindre : il avance tout seul à chaque sortie.</p>
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <label className="block space-y-1 sm:col-span-2">
             <span className="text-slate-400">Nom</span>
@@ -119,21 +121,17 @@ export function GoalsPanel({ form, goals, userId, onGoals, onAddSession }: Props
           type="submit"
           className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-semibold"
         >
-          Créer l’objectif
+          Créer le défi
         </button>
       </form>
 
-      <TargetRacePanel
-        goals={goals}
-        userId={userId}
-        onAddGoal={(g) => onGoals((all) => [g, ...all])}
-        onUpdateGoal={(g) => onGoals((all) => all.map((x) => (x.id === g.id ? g : x)))}
-        onAddSession={onAddSession}
-      />
+      <p className="text-sm text-slate-400">
+        Une course à préparer ? <button type="button" onClick={onRaces} className="text-left min-h-[44px] underline underline-offset-2 text-sky-300">C’est dans Plan › Programme{raceCount > 0 ? pluriel(` : ${raceCount} course(s) enregistrée(s)`) : ''}</button>
+      </p>
 
       {goals.length > 0 && (
         <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
-          <h3 className="text-sm font-semibold">Mes objectifs</h3>
+          <h3 className="text-sm font-semibold">Mes défis</h3>
           <div className="space-y-3">
             {goals.map((g) => {
               const pct = Math.min(100, Math.round((g.currentValue / Math.max(1, g.targetValue)) * 100));
@@ -142,7 +140,7 @@ export function GoalsPanel({ form, goals, userId, onGoals, onAddSession }: Props
                   <div className="flex justify-between items-center">
                     <span className="font-medium nom">
                       {g.title} ({getSportById(g.sport).label})
-                      {g.deadline && <span className="block font-normal text-slate-400">{g.category === 'competition' ? 'le' : 'avant le'} {fullDate(g.deadline)}</span>}
+                      {g.deadline && <span className="block font-normal text-slate-400">avant le {fullDate(g.deadline)}</span>}
                     </span>
                     <div className="flex items-center gap-2">
                       <span className="tabular-nums text-slate-400">
@@ -150,8 +148,8 @@ export function GoalsPanel({ form, goals, userId, onGoals, onAddSession }: Props
                       </span>
                       <button
                         type="button"
-                        onClick={() => { if (window.confirm(`Supprimer l’objectif « ${g.title} » et son avancement ?`)) onGoals((all) => all.filter((x) => x.id !== g.id)); }}
-                        aria-label={`Supprimer l’objectif ${g.title}`}
+                        onClick={() => { if (window.confirm(`Supprimer le défi « ${g.title} » et son avancement ?`)) onGoals((all) => all.filter((x) => x.id !== g.id)); }}
+                        aria-label={`Supprimer le défi ${g.title}`}
                         className="w-12 h-12 -my-3 shrink-0 flex items-center justify-center text-slate-400 hover:text-rose-400"
                       >
                         <Trash2 className="w-4 h-4" aria-hidden="true" />

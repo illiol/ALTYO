@@ -180,7 +180,7 @@ export interface GoalItem {
   unit: string;
   deadline: string;
   completed: boolean;
-  race?: TargetRace; // course cible importée depuis un GPX (locale : les objectifs ne sont pas synchronisés au cloud)
+  race?: TargetRace; // course cible importée depuis un GPX ; suit les objectifs dans le compte en ligne
 }
 
 /** Avis de l'athlète sur une séance réalisée (gardé sur l'appareil) */

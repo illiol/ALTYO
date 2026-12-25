@@ -18,7 +18,7 @@ Sur la branche `doublons`, après ton accord du 25/12/2026 :
 - **A5** : une seule fonction, `estimatedLoad`. **Correction du constat** : une sortie Santé Connect avec trace comptait déjà son dénivelé. Sans trace, Santé Connect n'en transmet pas : rien à ajouter, aucune charge ne change.
 - **A6** : un seul style, `src/lib/chip.ts`.
 - **D3, D4, D5** : retirés, sauf `testGarminKey`, qui sert bien au panneau Garmin (erreur de l'inventaire).
-- Reste : B3 (l'import de parcours à trois endroits), qui serait une nouveauté.
+- B3 : une course ne s'importe plus qu'une fois, dans Plan › Programme (branche `courses-et-defis`). Guider garde son import : c'est pour suivre un tracé.
 
 Gardés à part volontairement : l'export tableur (`exportFiles.ts`) et les champs de saisie (`profileRefs.ts`), qu'un séparateur de milliers casserait.
 

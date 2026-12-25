@@ -30,11 +30,11 @@ const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQV
   await p.getByRole('button', { name: 'Passer', exact: true }).click(); await p.waitForTimeout(400);
 
   // Objectif créé aujourd'hui, puis sorties de 2024
-  await moi('Objectifs');
+  await moi('Défis');
   const form = p.locator('form:has(input[type=date])').first();
   await form.locator('input[type=text]').first().fill(LONG); await form.locator('select').first().selectOption('trail'); await form.locator('input[type=number]').first().fill('20');
-  await p.getByRole('button', { name: 'Créer l’objectif' }).click(); await p.waitForTimeout(400);
-  report((await wide()) === 360, `nom long, Objectifs : page de ${await wide()} px`);
+  await p.getByRole('button', { name: 'Créer le défi' }).click(); await p.waitForTimeout(400);
+  report((await wide()) === 360, `nom long, Défis : page de ${await wide()} px`);
   await moi('Montres');
   await p.locator('main input[type=file]').last().setInputFiles([file('a', gpx('Vieille sortie', '2024-03-11T08:00:00Z')), file('b', gpx('Autre vieille sortie', '2024-04-11T08:00:00Z')), file('c', gpx('Sans heures', null))]);
   await p.waitForTimeout(2000);
@@ -45,9 +45,9 @@ const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQV
   await ask.locator('input[type=date]').fill(await p.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }));
   await ask.getByRole('button', { name: 'Ajouter à mon journal' }).click(); await p.waitForTimeout(500);
   report(await ask.count() === 0 && /« Sans heures » ajoutée au/.test(await text()), 'fichier sans date : ajouté au jour donné');
-  await moi('Objectifs');
+  await moi('Défis');
   // seule la sortie datée d'aujourd'hui compte (11,06 km)
-  report(/11,1 \/ 20 km/.test(await text()), 'sorties de 2024 : l’objectif du jour ne bouge pas');
+  report(/11,1 \/ 20 km/.test(await text()), 'sorties de 2024 : le défi du jour ne bouge pas');
 
   // Fichier sans heures
   await nav('Journal'); await p.locator('main div[role=button][aria-label]').first().click(); await p.waitForTimeout(500);

@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { TargetRacePanel } from '../components/TargetRacePanel';
+import { RaceList } from '../features/plan/RaceList';
+import { GoalsPanel, useGoalForm } from '../features/moi/GoalsPanel';
+import { ActiveGoalsCard } from '../features/aujourdhui/ActiveGoalsCard';
+import { withRace } from '../domain/goalProgress';
 import { analyseRoute } from '../domain/targetRace';
 import type { GoalItem } from '../types/altyo';
 
@@ -10,17 +13,20 @@ const goal = (race: ReturnType<typeof analyseRoute>): GoalItem => ({
   id: 'g', userId: 'u', category: 'competition', sport: 'trail', title: 'Ma course', targetValue: 1, currentValue: 0, unit: 'course', deadline: '2027-07-01', completed: false, race
 });
 const noop = () => {};
+const list = (goals: GoalItem[]) => renderToStaticMarkup(<RaceList goals={goals} today="2027-06-21" onPrepare={noop} onUpdate={noop} onDelete={noop} onAddSession={noop} />);
 
-describe('Panneau course cible', () => {
-  it('sans course : seulement le formulaire d’import', () => {
-    const html = renderToStaticMarkup(<TargetRacePanel goals={[]} userId="u" onAddGoal={noop} onUpdateGoal={noop} onAddSession={noop} />);
-    expect(html).toContain('Course cible (GPX)');
-    expect(html).not.toContain('Besoins d’entraînement');
+describe('Plan › Programme : mes courses', () => {
+  it('sans course : rien ; une course créée sans GPX reste visible', () => {
+    expect(list([])).toBe('');
+    const html = list([{ ...goal(undefined as never), race: undefined }]);
+    expect(html).toContain('Ma course');
+    expect(html).toContain('dans 10 jours');
+    expect(html).not.toContain('Profil, montées');
   });
 
   it('avec une course : chiffres, besoins avec leur raison, boutons Accepter / Refuser, données manquantes', () => {
     const race = analyseRoute({ name: 'Ma course', points: pts, waypoints: [] });
-    const html = renderToStaticMarkup(<TargetRacePanel goals={[goal(race)]} userId="u" onAddGoal={noop} onUpdateGoal={noop} onAddSession={noop} />);
+    const html = list([goal(race)]);
     expect(html).toContain('Ma course');
     expect(html).toContain('Travail en côte');
     expect(html).toContain('Accepter');
@@ -30,16 +36,45 @@ describe('Panneau course cible', () => {
 
   it('course sans altitudes : « indisponible » affiché, aucun besoin proposé', () => {
     const race = analyseRoute({ name: 'Plate', points: pts.map((p) => ({ ...p, ele: null })), waypoints: [] });
-    const html = renderToStaticMarkup(<TargetRacePanel goals={[goal(race)]} userId="u" onAddGoal={noop} onUpdateGoal={noop} onAddSession={noop} />);
+    const html = list([goal(race)]);
     expect(html).toContain('indisponible');
     expect(html).not.toContain('Accepter');
   });
 
   it('besoin refusé : n’est plus affiché ; besoin accepté : « Séance ajoutée au plan »', () => {
     const race = analyseRoute({ name: 'Ma course', points: pts, waypoints: [] });
-    const refused = renderToStaticMarkup(<TargetRacePanel goals={[goal({ ...race, dismissedNeeds: ['cote'] })]} userId="u" onAddGoal={noop} onUpdateGoal={noop} onAddSession={noop} />);
+    const refused = list([goal({ ...race, dismissedNeeds: ['cote'] })]);
     expect(refused).not.toContain('Travail en côte');
-    const accepted = renderToStaticMarkup(<TargetRacePanel goals={[goal({ ...race, acceptedNeeds: ['cote'] })]} userId="u" onAddGoal={noop} onUpdateGoal={noop} onAddSession={noop} />);
+    const accepted = list([goal({ ...race, acceptedNeeds: ['cote'] })]);
     expect(accepted).toContain('Séance ajoutée au plan');
+  });
+});
+
+describe('Courses et défis : chacun à un seul endroit', () => {
+  const race = goal(analyseRoute({ name: 'Ma course', points: pts, waypoints: [] }));
+  const defi: GoalItem = { id: 'd', userId: 'u', category: 'volume', sport: 'trail', title: '150 km ce mois-ci', targetValue: 150, currentValue: 30, unit: 'km', deadline: '2027-06-30', completed: false };
+  const Defis = () => <GoalsPanel form={useGoalForm()} goals={[race, defi]} userId="u" onGoals={noop} onRaces={noop} />;
+
+  it('Moi › Défis ne montre que les cumuls et renvoie vers Programme pour les courses', () => {
+    const html = renderToStaticMarkup(<Defis />);
+    expect(html).toContain('150 km ce mois-ci');
+    expect(html).not.toContain('Ma course');
+    expect(html).toContain('1 course enregistrée');
+  });
+
+  it('Programme ne montre que les courses', () => {
+    expect(list([race, defi])).not.toContain('150 km ce mois-ci');
+  });
+
+  it('Aujourd’hui : compte à rebours de la prochaine course, pas de « 0 / 1 course » ; une course passée n’y est plus', () => {
+    const card = (today: string) => renderToStaticMarkup(<ActiveGoalsCard goals={[race, defi]} today={today} onManage={noop} onRaces={noop} />);
+    expect(card('2027-06-21')).toContain('J-10');
+    expect(card('2027-06-21')).not.toContain('/ 1 course');
+    expect(card('2027-07-02')).not.toContain('Ma course');
+  });
+
+  it('valider un programme met la course à jour sans la créer deux fois ni toucher aux défis', () => {
+    expect(withRace([race, defi], { ...race, deadline: '2027-08-01' })).toEqual([{ ...race, deadline: '2027-08-01' }, defi]);
+    expect(withRace([defi], race)).toEqual([race, defi]);
   });
 });

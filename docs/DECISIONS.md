@@ -86,6 +86,7 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-25 | Compte en ligne : envoi par lots de 10 sorties, lecture des seules sorties absentes du téléphone, historique renvoyé une fois | une seule requête de dizaines de Mo est refusée ; tout relire à chaque ouverture coûterait autant en réseau | `cloudSync.ts` |
 | 2026-12-25 | Un échec d'envoi s'affiche dans Paramètres, avec sa raison | pendant des semaines, l'appli a annoncé « Gardé en ligne » alors que le serveur refusait tout | `useCloudState` |
 | 2026-12-25 | Un module Capacitor n'est jamais rendu tel quel par une promesse | il répond à `then` : la promesse attend sans fin (clé Garmin bloquée du 21 au 25/12) | `secureStore.ts` |
+| 2026-12-25 | Courses dans Plan › Programme, cumuls dans Moi › Défis ; les deux restent rangés dans `goals` | la même course se saisissait deux fois ; ne pas déplacer les données évite toute perte et garde la synchro | `goalProgress.ts` (`isRace`), `RaceList.tsx` |
 | 2026-12-25 | Retour pendant la navigation : confirmation toujours demandée | un appui involontaire en montagne ne doit pas couper le guidage | `NavigationView.tsx` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 

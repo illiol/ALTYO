@@ -45,7 +45,7 @@ export function UndatedOutings({ activities, onFix }: { activities: ActivityReco
   return (
     <section aria-label="Dates à vérifier" className="rounded-2xl bg-slate-900 border border-amber-500/40 p-4 space-y-3 text-sm">
       <h2 className="font-semibold text-amber-300">{many ? `${list.length} sorties sont datées du jour de leur import` : 'Une sortie est datée du jour de son import'}</h2>
-      <p className="text-slate-300">{many ? 'Leurs fichiers ne contenaient' : 'Son fichier ne contenait'} pas de date. Corrige-la si besoin : elle compte dans ta semaine et tes objectifs.</p>
+      <p className="text-slate-300">{many ? 'Leurs fichiers ne contenaient' : 'Son fichier ne contenait'} pas de date. Corrige-la si besoin : elle compte dans ta semaine et tes défis.</p>
       <ul className="space-y-2 max-h-72 overflow-y-auto overscroll-contain">
         {list.map((a) => (
           <li key={a.id}><label className="flex flex-wrap items-center justify-between gap-2 text-slate-300">

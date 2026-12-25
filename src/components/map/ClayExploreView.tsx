@@ -135,7 +135,7 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
             ))}
           </ul>
         )}
-        {racePois.length > 0 && <p className="text-slate-400">{pluriel(`${racePois.length} point(s)`)} des GPX de tes courses cibles, à modifier avec la course.</p>}
+        {racePois.length > 0 && <p className="text-slate-400">{pluriel(`${racePois.length} point(s)`)} des GPX de tes courses, à modifier avec la course.</p>}
       </section>
     </div>
   );

@@ -9,10 +9,11 @@ import { NO_STRENGTH_SPORTS } from '../../domain/strengthSessions';
 import { analyseRoute, parseRouteGpx } from '../../domain/targetRace';
 import { paceMinPerKm } from '../../lib/performance';
 import { pluriel } from '../../lib/pluriel';
-import type { ActivityRecord, DaySlot, PlannedSession, Progression, SportId, TrainingProgram } from '../../types/altyo';
+import type { ActivityRecord, DaySlot, GoalItem, PlannedSession, Progression, SportId, TrainingProgram } from '../../types/altyo';
 import { formatNumber } from '../../lib/format';
 import { toIso } from '../../domain/planCalendar';
 import { errorText } from '../../lib/errorText';
+import { fullDate } from '../../lib/journal';
 
 const KM_RANGE: Partial<Record<SportId, { min: number; max: number; step: number; def: number }>> = {
   running: { min: 10, max: 120, step: 5, def: 40 },
@@ -21,9 +22,12 @@ const KM_RANGE: Partial<Record<SportId, { min: number; max: number; step: number
   gravel: { min: 40, max: 400, step: 10, def: 120 }
 };
 
+const DEFAULT_TITLE = 'Préparation Trail & Endurance';
+
 /** Saisie du générateur de programme. L'état vit dans App : la saisie en cours survit au changement d'onglet. */
 export function useProgramForm() {
-  const [progTitle, setProgTitle] = useState('Préparation Trail & Endurance');
+  const [progTitle, setProgTitle] = useState(DEFAULT_TITLE);
+  const [progRace, setProgRace] = useState<GoalItem | null>(null); // course préparée : lue dans un GPX, ou reprise de « Mes courses »
   const [progSport, setProgSport] = useState<SportId>('trail');
   const [progGoalKm, setProgGoalKm] = useState('');
   const [progGoalDp, setProgGoalDp] = useState('');
@@ -41,25 +45,41 @@ export function useProgramForm() {
   const [progKm, setProgKm] = useState(40);
   const [progSlots, setProgSlots] = useState<DaySlot[]>([]);
   const [progError, setProgError] = useState('');
-  return { progTitle, setProgTitle, progSport, setProgSport, progGoalKm, setProgGoalKm, progGoalDp, setProgGoalDp, progGpxMsg, setProgGpxMsg, progProgression, setProgProgression, progStrength, setProgStrength, progJalons, setProgJalons, progGoalDate, setProgGoalDate, progDays, setProgDays, progHours, setProgHours, progKm, setProgKm, progSlots, setProgSlots, progError, setProgError };
+  return { progRace, setProgRace, progTitle, setProgTitle, progSport, setProgSport, progGoalKm, setProgGoalKm, progGoalDp, setProgGoalDp, progGpxMsg, setProgGpxMsg, progProgression, setProgProgression, progStrength, setProgStrength, progJalons, setProgJalons, progGoalDate, setProgGoalDate, progDays, setProgDays, progHours, setProgHours, progKm, setProgKm, progSlots, setProgSlots, progError, setProgError };
 }
 
 interface Props {
   form: ReturnType<typeof useProgramForm>;
   userId: string;
   activities: ActivityRecord[];
-  onDraft: (draft: { program: TrainingProgram; sessions: PlannedSession[] }) => void;
+  savedRaces: GoalItem[];
+  onKeepRace: (race: GoalItem) => void; // garder la course sans faire de programme
+  onDraft: (draft: { program: TrainingProgram; sessions: PlannedSession[]; race?: GoalItem }) => void;
+}
+
+/** « Préparer cette course » : remplit le formulaire avec ce qu'on sait d'elle, rien de plus. */
+export function prepareRace(form: ReturnType<typeof useProgramForm>, g: GoalItem, today: string) {
+  const km = g.race?.distanceKm ?? (g.unit === 'km' ? g.targetValue : 0);
+  form.setProgRace(g);
+  form.setProgTitle(`Préparation : ${g.title}`);
+  form.setProgSport(g.sport); form.setProgKm(KM_RANGE[g.sport]?.def ?? 40);
+  if (g.deadline > today) form.setProgGoalDate(g.deadline);
+  form.setProgGoalKm(km ? String(Math.round(km)) : '');
+  form.setProgGoalDp(g.race?.gainM ? String(Math.round(g.race.gainM)) : '');
+  form.setProgGpxMsg('');
 }
 
 /** Plan › Programme : objectif, volume, progression et créneaux ; rend un brouillon à relire (PlanPreview). */
-export function ProgramForm({ form, userId, activities, onDraft }: Props) {
-  const { progTitle, setProgTitle, progSport, setProgSport, progGoalKm, setProgGoalKm, progGoalDp, setProgGoalDp, progGpxMsg, setProgGpxMsg, progProgression, setProgProgression, progStrength, setProgStrength, progJalons, setProgJalons, progGoalDate, setProgGoalDate, progDays, setProgDays, progHours, setProgHours, progKm, setProgKm, progSlots, setProgSlots, progError, setProgError } = form;
+export function ProgramForm({ form, userId, activities, savedRaces, onKeepRace, onDraft }: Props) {
+  const { progRace, setProgRace, progTitle, setProgTitle, progSport, setProgSport, progGoalKm, setProgGoalKm, progGoalDp, setProgGoalDp, progGpxMsg, setProgGpxMsg, progProgression, setProgProgression, progStrength, setProgStrength, progJalons, setProgJalons, progGoalDate, setProgGoalDate, progDays, setProgDays, progHours, setProgHours, progKm, setProgKm, progSlots, setProgSlots, progError, setProgError } = form;
 
   const handleGoalGpx = async (file: File | undefined) => {
     if (!file) return;
     try {
       const race = analyseRoute(parseRouteGpx(await file.text()));
       const km = Math.round(race.distanceKm);
+      setProgRace({ id: `goal_${Date.now()}`, userId, category: 'competition', sport: progSport, title: race.name, targetValue: 1, currentValue: 0, unit: 'course', deadline: '', completed: false, race });
+      if (progTitle === DEFAULT_TITLE || progTitle.startsWith('Préparation : ')) setProgTitle(`Préparation : ${race.name}`);
       setProgGoalKm(String(km));
       setProgGoalDp(race.gainM !== null ? String(Math.round(race.gainM)) : '');
       setProgGpxMsg(race.gainM !== null ? `Tracé « ${race.name} » : ${formatNumber(km)} km, ${formatNumber(race.gainM, 0)} m D+.` : `Tracé « ${race.name} » : ${formatNumber(km)} km. Ce fichier n’a pas d’altitudes : D+ indisponible, saisis-le si tu le connais.`);
@@ -67,6 +87,9 @@ export function ProgramForm({ form, userId, activities, onDraft }: Props) {
       setProgGpxMsg(errorText(e));
     }
   };
+
+  const raceNow = progRace ? { ...progRace, sport: progSport, deadline: progGoalDate } : undefined;
+  const raceSaved = savedRaces.some((g) => g.id === progRace?.id);
 
   const handleGenerateProgram = (e: FormEvent) => {
     e.preventDefault();
@@ -91,17 +114,33 @@ export function ProgramForm({ form, userId, activities, onDraft }: Props) {
       constraints: progSlots.length ? describeSlots(progSlots) : 'Jours choisis par le générateur'
     });
 
-    onDraft({ program, sessions }); // rien n'est enregistré avant la validation de l'aperçu
+    onDraft({ program, sessions, race: raceNow }); // rien n'est enregistré avant la validation de l'aperçu
   };
 
   return (
     <form
+      id="programme"
       onSubmit={handleGenerateProgram}
-      className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4"
+      className="scroll-mt-20 rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4"
     >
       <div className="flex items-center gap-2">
         <Sparkles className="w-5 h-5 text-emerald-400" />
         <h2 className="text-base font-bold">Ton programme sur mesure</h2>
+      </div>
+
+      <div className="space-y-3 text-xs">
+        <p className="text-slate-400">Tu prépares une course ? Importe son tracé : ALTYO remplit le nom, la distance et le D+, et garde la course avec ses montées et l’entraînement conseillé.</p>
+        <GpxDropzone onFile={handleGoalGpx} label="Importer le tracé de la course (.GPX)" />
+        {progGpxMsg && <p role="status" className="text-slate-300">{progGpxMsg}</p>}
+        {progRace && raceNow && (
+          <div className="rounded-xl border border-sky-500/40 p-3 space-y-1 text-sm text-slate-300">
+            <p>Course préparée : <strong className="nom">{progRace.title}</strong>, le {fullDate(progGoalDate)}. {raceSaved ? 'Elle est dans « Mes courses » ; sa date suivra celle du programme validé.' : 'Elle ira dans « Mes courses » quand tu valideras le plan.'}</p>
+            <div className="flex flex-wrap gap-x-4">
+              {!raceSaved && <button type="button" onClick={() => onKeepRace(raceNow)} className="min-h-[44px] underline underline-offset-2 text-sky-300">La garder sans programme</button>}
+              <button type="button" onClick={() => setProgRace(null)} className="min-h-[44px] underline underline-offset-2">Ne pas la lier à ce programme</button>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
@@ -132,7 +171,7 @@ export function ProgramForm({ form, userId, activities, onDraft }: Props) {
         </label>
 
         <label className="space-y-1">
-          <span className="text-slate-300 font-medium">Date de l’objectif</span>
+          <span className="text-slate-300 font-medium">Date de la course ou de l’échéance</span>
           <input
             type="date"
             value={progGoalDate}
@@ -218,16 +257,13 @@ export function ProgramForm({ form, userId, activities, onDraft }: Props) {
         <div className="grid grid-cols-2 gap-3">
           <label className="space-y-1">
             <span className="text-slate-400">Distance (km)</span>
-            <input type="number" min={0} step={1} value={progGoalKm} onChange={(e) => setProgGoalKm(e.target.value)} placeholder="Facultatif" className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800" />
+            <input type="number" min={0} step="any" value={progGoalKm} onChange={(e) => setProgGoalKm(e.target.value)} placeholder="Facultatif" className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800" />
           </label>
           <label className="space-y-1">
             <span className="text-slate-400">D+ (m)</span>
-            <input type="number" min={0} step={50} value={progGoalDp} onChange={(e) => setProgGoalDp(e.target.value)} placeholder="Facultatif" className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800" />
+            <input type="number" min={0} step="any" value={progGoalDp} onChange={(e) => setProgGoalDp(e.target.value)} placeholder="Facultatif" className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800" />
           </label>
         </div>
-        <p className="text-slate-400">Ou lire le tracé de la course :</p>
-        <GpxDropzone onFile={handleGoalGpx} />
-        {progGpxMsg && <p role="status" className="text-slate-300">{progGpxMsg}</p>}
         {Number(progGoalKm) > 0 && Number(progGoalDp) > 0 && (
           <p className="text-slate-400">Pente moyenne de l’objectif : {Math.round(Number(progGoalDp) / Number(progGoalKm))} m de D+ par km.</p>
         )}

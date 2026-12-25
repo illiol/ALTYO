@@ -51,7 +51,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   });
   await check(4, 'Navigation 4 onglets + Coach et Profil (en-tête) + 12 sous-vues sans erreur JS', async () => {
     const before = jsErrors.length;
-    const tabs = { 'Plan': ['Agenda', 'Programme', 'Séances types'], 'Activités': ['Historique', 'Progrès', 'Statistiques'], 'Carte': [], 'Coach': ['Coach IA', 'Bien-être'], 'Profil': ['Profil', 'Montres', 'Objectifs', 'Paramètres'], 'Accueil': [] };
+    const tabs = { 'Plan': ['Agenda', 'Programme', 'Séances types'], 'Activités': ['Historique', 'Progrès', 'Statistiques'], 'Carte': [], 'Coach': ['Coach IA', 'Bien-être'], 'Profil': ['Profil', 'Montres', 'Défis', 'Paramètres'], 'Accueil': [] };
     for (const [t, subs] of Object.entries(tabs)) { await tab(t); await p.waitForTimeout(300); for (const s of subs) { await sub(s); await p.waitForTimeout(250); } }
     assert(jsErrors.length === before, 'erreurs JS : ' + jsErrors.slice(before).join(' | '));
   });
@@ -135,11 +135,11 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   await check(14, 'Bien-être : enregistrer l’état du jour', async () => {
     await tab('Coach'); await sub('Bien-être'); await p.locator('fieldset', { hasText: 'Stress' }).getByRole('button', { name: '2', exact: true }).click(); await p.getByRole('button', { name: /Enregistrer mon état du jour/ }).click(); await p.waitForTimeout(300);
   });
-  await check(15, 'Objectifs : créer un objectif', async () => {
-    await tab('Profil'); await sub('Objectifs');
-    const title = p.locator('input[type=text]').first(); await title.fill('Objectif test NR');
-    await p.getByRole('button', { name: /Créer l’objectif/ }).click(); await p.waitForTimeout(300);
-    assert((await text()).includes('Objectif test NR'), 'objectif non affiché');
+  await check(15, 'Défis : créer un défi', async () => {
+    await tab('Profil'); await sub('Défis');
+    const title = p.locator('input[type=text]').first(); await title.fill('Défi test NR');
+    await p.getByRole('button', { name: /Créer le défi/ }).click(); await p.waitForTimeout(300);
+    assert((await text()).includes('Défi test NR'), 'défi non affiché');
   });
   await check(16, 'Sauvegarde JSON (export)', async () => {
     await sub('Paramètres');

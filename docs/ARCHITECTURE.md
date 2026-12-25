@@ -49,12 +49,12 @@ Le coach se rejoint depuis Aujourd'hui (« Demander au coach »).
 | Écran | Sous-vues | Contenu principal |
 |---|---|---|
 | Accueil | — | Votre semaine (phrase + séance du jour + mot du coach Gemini), journal du jour, jours de la semaine, prochaine séance détaillée, état de forme, dernière activité, objectifs |
-| Plan | Agenda · Programme · Séances types | calendrier mois/semaine/année, générateur multi-semaines, bibliothèque de séances, calculs VMA/seuil/FTP |
+| Plan | Agenda · Programme · Séances types | calendrier mois/semaine/année, courses et générateur multi-semaines, bibliothèque de séances, calculs VMA/seuil/FTP |
 | Enregistrer | — | enregistrement GPS en arrière-plan, guidage sur trace |
 | Activités | Historique · Progrès · Statistiques · GPS | liste, fiche, records, comparaison de périodes |
 | Carte | Parcours · Sortie · Mes traces (2 modes chacun) | 5 fonds + couches pentes, courbes, ombrage ; tuiles hors ligne ; relecture 3D |
 | Coach IA | Coach IA · Bien-être | discussion Gemini, propositions d'adaptation (accepter/refuser), journal complet |
-| Moi | Profil · Montres · Objectifs · Paramètres | repères et matériel, connexions et import, objectifs et courses cibles, sauvegarde JSON, thème, rappel, compte, diagnostic |
+| Moi | Profil · Montres · Défis · Paramètres | repères et matériel, connexions et import, défis (cumuls), sauvegarde JSON, thème, rappel, compte, diagnostic |
 
 Écrans d'entrée : `AuthGate` (local, e-mail, Google), `ConsentScreen` (consentement article 9), `BodyProfileScreen`.
 

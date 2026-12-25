@@ -89,7 +89,7 @@ import { mergeWorkspaces } from './lib/mergeWorkspace';
 import { LocalAccountImport } from './components/LocalAccountImport';
 import { AthletePanel } from './features/moi/AthletePanel';
 import { CoachPanel } from './features/coach/CoachPanel';
-import { withProgress } from './domain/goalProgress';
+import { withProgress, withRace } from './domain/goalProgress';
 import { goBack, useBack } from './lib/backStack';
 import { InventedDurations } from './features/journal/InventedDurations';
 import { UndatedImport, UndatedOutings } from './features/journal/Undated';
@@ -104,8 +104,9 @@ import { LastActivityCard } from './features/aujourdhui/LastActivityCard';
 import { ActiveGoalsCard } from './features/aujourdhui/ActiveGoalsCard';
 import { AgendaPanel } from './features/plan/AgendaPanel';
 import { MapScreen, type CartesMode } from './features/carte/MapScreen';
-import { ProgramForm, useProgramForm } from './features/plan/ProgramForm';
+import { ProgramForm, prepareRace, useProgramForm } from './features/plan/ProgramForm';
 import { ProgramList } from './features/plan/ProgramList';
+import { RaceList } from './features/plan/RaceList';
 import { loadPending } from './sync/pendingQueue';
 import { acceptRemote, deletedOuting, dropDeleted, sessionsToCome, wasDeleted, withoutPrograms, type Deleted } from './lib/deleted';
 import { forgetAnalysis } from './lib/analysisStore';
@@ -227,7 +228,7 @@ export function App() {
 
   // Sub-views inside the 5 ergonomic tabs
   const [planSubView, setPlanSubView] = useState<'calendrier' | 'generateur' | 'bibliotheque'>('calendrier');
-  const [draftPlan, setDraftPlan] = useState<{ program: TrainingProgram; sessions: PlannedSession[] } | null>(null); // aperçu avant enregistrement
+  const [draftPlan, setDraftPlan] = useState<{ program: TrainingProgram; sessions: PlannedSession[]; race?: GoalItem } | null>(null); // aperçu avant enregistrement
   const [activitesSubView, setActivitesSubView] = useState<'historique' | 'progression' | 'statistiques' | 'gps'>('historique');
   const [cartesMode, setCartesMode] = useState<CartesMode>('navigation'); // la Carte s'ouvre sur Parcours (Guider)
   const [ficheOpen, setFicheOpen] = useState(false); // fiche détaillée de la sortie choisie (sinon : liste)
@@ -763,7 +764,7 @@ export function App() {
 
   const banner = (text: string) => { setImportBanner(text); setTimeout(() => setImportBanner(''), 4000); };
   const handleDeleteActivity = (a: ActivityRecord) => {
-    if (!window.confirm(`Supprimer « ${activityTitle(a)} » du ${fullDate(a.date)} ? Sa trace et son analyse seront effacées, et elle ne comptera plus dans tes statistiques ni tes objectifs.`)) return;
+    if (!window.confirm(`Supprimer « ${activityTitle(a)} » du ${fullDate(a.date)} ? Sa trace et son analyse seront effacées, et elle ne comptera plus dans tes statistiques ni tes défis.`)) return;
     setFicheOpen(false);
     setSelectedActivityId((id) => (id === a.id ? '' : id));
     setReplayActivityId((id) => (id === a.id ? '' : id));
@@ -976,9 +977,17 @@ export function App() {
     if (canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, [session]);
   };
 
+  const saveRace = (race: GoalItem) => setWorkspace((prev) => (prev ? { ...prev, goals: withRace(prev.goals, race) } : prev));
+  const handleDeleteRace = (g: GoalItem) => {
+    if (!window.confirm(`Supprimer la course « ${g.title} » ? Les programmes et les séances déjà prévus restent.`)) return;
+    setWorkspace((prev) => (prev ? { ...prev, goals: prev.goals.filter((x) => x.id !== g.id) } : prev));
+    if (programForm.progRace?.id === g.id) programForm.setProgRace(null);
+    banner('Course supprimée.');
+  };
+
   const handleConfirmDraft = (replace: boolean) => {
     if (!workspace || !draftPlan) return;
-    const { program, sessions } = draftPlan;
+    const { program, sessions, race } = draftPlan;
     if (replace) {
       const old = withoutPrograms(workspace, currentPlanIds, todayStr);
       removeSessions(old.gone, { programs: old.programs, sessions: old.sessions });
@@ -989,6 +998,7 @@ export function App() {
         ? {
             ...prev,
             programs: [program, ...prev.programs],
+            goals: race ? withRace(prev.goals, race) : prev.goals,
             sessions: [...prev.sessions, ...sessions].sort((a, b) => a.date.localeCompare(b.date))
           }
         : prev
@@ -998,6 +1008,7 @@ export function App() {
       pushSessionsToCloud(workspace.profile, sessions);
     }
     setDraftPlan(null);
+    programForm.setProgRace(null); // le programme suivant ne doit pas modifier cette course
     setPlanSubView('calendrier');
     setImportBanner(`Programme "${program.title}" enregistré (${sessions.length} séances planifiées).`);
     setTimeout(() => setImportBanner(''), 4500);
@@ -1163,7 +1174,7 @@ export function App() {
     if (added.sessions) await pushSessionsToCloud(workspace.profile, merged.sessions.slice(workspace.sessions.length));
     const n = (k: keyof typeof added) => added[k] ?? 0;
     return Object.keys(added).length
-      ? pluriel(`Importé : ${n('activities')} sortie(s), ${n('sessions')} séance(s), ${n('wellness')} jour(s) de journal, ${n('goals')} objectif(s). Le compte local reste intact sur ce téléphone.`)
+      ? pluriel(`Importé : ${n('activities')} sortie(s), ${n('sessions')} séance(s), ${n('wellness')} jour(s) de journal, ${n('goals')} course(s) et défi(s). Le compte local reste intact sur ce téléphone.`)
       : 'Tout était déjà dans ce compte : rien à importer.';
   };
 
@@ -1450,7 +1461,7 @@ export function App() {
 
             {pendingRecs[0] && <PendingAdvice rec={pendingRecs[0]} coachStyle={workspace.profile.coachStyle} onOpen={openCoach} onDecide={handleApplyRecommendation} />}
 
-            {/* Dernière activité GPS + Objectifs actifs */}
+            {/* Dernière activité GPS + course et défis */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <LastActivityCard
                 activity={workspace.activities[0]}
@@ -1461,7 +1472,7 @@ export function App() {
                 onReplay={openReplay}
                 onImport={() => fileInputRef.current?.click()}
               />
-              <ActiveGoalsCard goals={goals} onManage={() => { setActiveTab('profil'); setProfilSubView('objectifs'); }} />
+              <ActiveGoalsCard goals={goals} today={todayStr} onRaces={() => { setActiveTab('plan'); setPlanSubView('generateur'); }} onManage={() => { setActiveTab('profil'); setProfilSubView('objectifs'); }} />
             </div>
 
             <GearAlerts gear={workspace.gear ?? []} activities={workspace.activities} />
@@ -1503,7 +1514,8 @@ export function App() {
 
             {planSubView === 'generateur' && !draftPlan && (
               <>
-                <ProgramForm form={programForm} userId={workspace.profile.id} activities={workspace.activities} onDraft={setDraftPlan} />
+                <RaceList goals={goals} today={todayStr} onPrepare={(g) => { prepareRace(programForm, g, todayStr); document.getElementById('programme')?.scrollIntoView(); }} onUpdate={saveRace} onDelete={handleDeleteRace} onAddSession={handleAddAdvised} />
+                <ProgramForm form={programForm} userId={workspace.profile.id} activities={workspace.activities} savedRaces={goals} onKeepRace={(g) => { saveRace(g); banner(`Course « ${g.title} » gardée dans « Mes courses ».`); }} onDraft={setDraftPlan} />
                 <ProgramList programs={workspace.programs} sessions={workspace.sessions} today={todayStr} onDelete={handleDeleteProgram} />
               </>
             )}
@@ -1637,13 +1649,13 @@ export function App() {
           </div>
         )}
 
-        {/* ==================== 5. PROFIL (ATHLÈTE / MONTRES / OBJECTIFS & SAUVEGARDE) ==================== */}
+        {/* ==================== 5. PROFIL (ATHLÈTE / MONTRES / DÉFIS & SAUVEGARDE) ==================== */}
         {activeTab === 'profil' && (
           <div className="space-y-4">
             <SegmentedTabs label="Moi" value={profilSubView} onChange={setProfilSubView} tabs={[
               { id: 'athlete', label: 'Profil' },
               { id: 'montres', label: 'Montres' },
-              { id: 'objectifs', label: 'Objectifs' },
+              { id: 'objectifs', label: 'Défis' },
               { id: 'reglages', label: <>Paramètres{backupDue && <span aria-hidden="true" className="ml-1 w-2 h-2 rounded-full bg-amber-400" />}</> }
             ] as const} />
 
@@ -1665,7 +1677,7 @@ export function App() {
                 <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-xs">
                   <h3 className="text-sm font-semibold">Sauvegarde</h3>
                   <p className="text-slate-400">
-                    Un fichier avec toutes tes séances, tes plans et tes objectifs, à restaurer ici ou sur un autre téléphone.
+                    Un fichier avec toutes tes séances, tes plans, tes courses et tes défis, à restaurer ici ou sur un autre téléphone.
                   </p>
                   <p className={backupDue ? 'text-amber-300' : 'text-slate-400'}>{backupText(backupDays)}</p>
                   <div className="flex flex-wrap gap-2">
@@ -1745,7 +1757,7 @@ export function App() {
                   goals={goals}
                   userId={workspace.profile.id}
                   onGoals={(change) => setWorkspace((prev) => (prev ? { ...prev, goals: change(prev.goals) } : prev))}
-                  onAddSession={(s) => setWorkspace((prev) => (prev ? { ...prev, sessions: [...prev.sessions, s].sort((a, b) => a.date.localeCompare(b.date)) } : prev))}
+                  onRaces={() => { setActiveTab('plan'); setPlanSubView('generateur'); }}
                 />
               </div>
             )}
@@ -1780,6 +1792,7 @@ export function App() {
           onOpenGuide={(id) => { setShowSearch(false); setNavGuideId(id); setCartesMode('navigation'); setActiveTab('carte'); }}
           onSummitGoal={(peak, gainM) => {
             setShowSearch(false);
+            programForm.setProgRace(null);
             programForm.setProgTitle(`Objectif sommet : ${peak.name}`);
             programForm.setProgGoalKm('');
             programForm.setProgGoalDp(gainM ? String(gainM) : '');

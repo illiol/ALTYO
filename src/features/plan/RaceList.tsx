@@ -1,10 +1,11 @@
-import { GpxDropzone } from './GpxDropzone';
+import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import type { GoalItem, PlannedSession, SportId } from '../types/altyo';
-import { SPORTS_CATALOG } from '../data/sportsCatalog';
-import { NEED_SESSION, analyseRoute, parseRouteGpx, raceNeeds, type RaceNeed, type TargetRace } from '../domain/targetRace';
-import { formatNumber } from '../lib/format';
-import { errorText } from '../lib/errorText';
+import { daysUntil } from '../../components/ObjectiveCard';
+import { getSportById } from '../../data/sportsCatalog';
+import { isRace } from '../../domain/goalProgress';
+import { NEED_SESSION, raceNeeds, type RaceNeed, type TargetRace } from '../../domain/targetRace';
+import { formatNumber } from '../../lib/format';
+import type { GoalItem, PlannedSession } from '../../types/altyo';
 
 const KIND_LABEL = { montee: 'Montée', descente: 'Descente', plat: 'Plat' } as const;
 const dash = (v: number | null, unit = '') => (v == null ? 'indisponible' : `${v}${unit}`);
@@ -41,27 +42,23 @@ function NeedRow({ need, race, onAccept, onDismiss }: { need: RaceNeed; race: Ta
   );
 }
 
-function RaceCard({ goal, onUpdate, onAddSession }: { goal: GoalItem; onUpdate: (g: GoalItem) => void; onAddSession: (s: PlannedSession) => void }) {
-  const race = goal.race!;
+/** Tout ce que le GPX dit de la course, et les séances qu'elle demande. */
+function RaceDetails({ goal, race, onUpdate, onAddSession }: { goal: GoalItem; race: TargetRace; onUpdate: (g: GoalItem) => void; onAddSession: (s: PlannedSession) => void }) {
   const { needs, missing } = raceNeeds(race);
   const setRace = (r: TargetRace) => onUpdate({ ...goal, race: r });
   const accept = (need: RaceNeed, date: string) => {
     const t = NEED_SESSION[need.id];
     onAddSession({
-      id: `race_${goal.id}_${need.id}_${Date.now()}`, userId: goal.userId, date, sport: goal.sport, title: t.title, sessionType: t.sessionType,
+      id: crypto.randomUUID(), userId: goal.userId, date, sport: goal.sport, title: t.title, sessionType: t.sessionType,
       phase: 'developpement', targetDurationMin: t.min, intensityZone: t.zone, targetLoad: Math.round(t.min * 0.85),
-      description: `${need.reason}. Course cible : ${race.name}.`, exercises: t.exercises, status: 'planned'
+      description: `${need.reason}. Course : ${race.name}.`, exercises: t.exercises, status: 'planned'
     });
     setRace({ ...race, acceptedNeeds: [...race.acceptedNeeds, need.id] });
   };
 
   return (
-    <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-xs text-slate-300">
-      <div>
-        <h3 className="text-sm font-semibold text-slate-100 nom">{goal.title}</h3>
-        <p className="text-slate-400">{goal.deadline ? `Le ${new Date(goal.deadline).toLocaleDateString('fr-FR')} · ` : ''}{formatNumber(race.distanceKm)} km · D+ {dash(race.gainM, ' m')} · D- {dash(race.lossM, ' m')}</p>
-        <p className="text-slate-400">Altitude min / max / moyenne : {dash(race.minEleM, ' m')} / {dash(race.maxEleM, ' m')} / {dash(race.avgEleM, ' m')}{race.hasElevation ? ' (D+ et D- sur altitude lissée)' : ''}</p>
-      </div>
+    <div className="space-y-3 pt-2 text-xs text-slate-300">
+      <p className="text-sm text-slate-400">D− {dash(race.lossM, ' m')} · altitude min / max / moyenne : {dash(race.minEleM, ' m')} / {dash(race.maxEleM, ' m')} / {dash(race.avgEleM, ' m')}{race.hasElevation ? ' (dénivelés sur altitude lissée)' : ''}</p>
       <Profile race={race} />
       {race.slopeBands && (
         <table className="w-full text-left">
@@ -107,45 +104,50 @@ function RaceCard({ goal, onUpdate, onAddSession }: { goal: GoalItem; onUpdate: 
           <ul className="list-disc pl-4 mt-1 space-y-0.5">{missing.map((m) => <li key={m}>{m}</li>)}</ul>
         </details>
       )}
-      <p className="text-slate-500">Seuils de détection initiaux, à vérifier. La course reste sur cet appareil (et dans la sauvegarde JSON).</p>
+      <p className="text-slate-500">Seuils de détection initiaux, à vérifier.</p>
     </div>
   );
 }
 
-export function TargetRacePanel({ goals, userId, onAddGoal, onUpdateGoal, onAddSession }: {
-  goals: GoalItem[]; userId: string; onAddGoal: (g: GoalItem) => void; onUpdateGoal: (g: GoalItem) => void; onAddSession: (s: PlannedSession) => void;
+const when = (date: string, today: string) => {
+  const d = date ? daysUntil(date, today) : null;
+  return d == null ? 'Date à renseigner' : d > 0 ? `dans ${d} jour${d > 1 ? 's' : ''}` : d === 0 ? 'aujourd’hui' : 'passée';
+};
+
+/** Plan › Programme : les courses à préparer. Une course vient du GPX lu dans le formulaire, avec ou sans programme. */
+export function RaceList({ goals, today, onPrepare, onUpdate, onDelete, onAddSession }: {
+  goals: GoalItem[]; today: string; onPrepare: (g: GoalItem) => void; onUpdate: (g: GoalItem) => void; onDelete: (g: GoalItem) => void; onAddSession: (s: PlannedSession) => void;
 }) {
-  const [date, setDate] = useState('');
-  const [sport, setSport] = useState<SportId>('trail');
-  const [error, setError] = useState('');
-  const races = goals.filter((g) => g.race);
-
-  const onFile = async (file: File | undefined) => {
-    if (!file) return;
-    setError('');
-    try {
-      const race = analyseRoute(parseRouteGpx(await file.text()));
-      onAddGoal({ id: `goal_${Date.now()}`, userId, category: 'competition', sport, title: race.name, targetValue: 1, currentValue: 0, unit: 'course', deadline: date, completed: false, race });
-    } catch (e: any) {
-      setError(errorText(e));
-    }
-  };
-
+  const races = goals.filter(isRace).sort((a, b) => (a.deadline || '9').localeCompare(b.deadline || '9'));
+  if (!races.length) return null;
   return (
-    <div className="space-y-3">
-      <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2 text-xs">
-        <h3 className="text-sm font-semibold">Course cible (GPX)</h3>
-        <p className="text-slate-400">Importe le tracé de ta course : ALTYO en tire le profil, les montées et descentes, et les besoins d’entraînement à valider.</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Date de la course" className="rounded-lg bg-slate-800 border border-slate-700 px-2 py-1" />
-          <select value={sport} onChange={(e) => setSport(e.target.value as SportId)} aria-label="Sport de la course" className="rounded-lg bg-slate-800 border border-slate-700 px-2 py-1">
-            {Object.values(SPORTS_CATALOG).map((sp) => <option key={sp.id} value={sp.id}>{sp.label}</option>)}
-          </select>
-        </div>
-        <GpxDropzone onFile={onFile} />
-        {error && <p className="text-rose-400">{error}</p>}
-      </div>
-      {races.map((g) => <RaceCard key={g.id} goal={g} onUpdate={onUpdateGoal} onAddSession={onAddSession} />)}
-    </div>
+    <section aria-label="Mes courses" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2 text-sm">
+      <h2 className="text-base font-bold">Mes courses</h2>
+      <ul className="space-y-2">
+        {races.map((g) => (
+          <li key={g.id} className="rounded-xl border border-slate-700 p-3 space-y-2">
+            <div className="flex items-start gap-2">
+              <div className="flex-1 min-w-0">
+                <h3 className="font-semibold nom">{g.title}</h3>
+                <p className="text-sm text-slate-400">{getSportById(g.sport).label}{g.race ? ` · ${formatNumber(g.race.distanceKm)} km · D+ ${dash(g.race.gainM, ' m')}` : ''} · {when(g.deadline, today)}</p>
+              </div>
+              <button type="button" onClick={() => onDelete(g)} aria-label={`Supprimer la course ${g.title}`} className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-slate-700 text-slate-300 hover:text-rose-400"><Trash2 className="w-4 h-4" aria-hidden="true" /></button>
+            </div>
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="flex-1 min-w-[9rem] text-slate-400">Date de la course
+                <input type="date" value={g.deadline} onChange={(e) => onUpdate({ ...g, deadline: e.target.value })} className="mt-1 w-full min-h-[44px] px-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-100" />
+              </label>
+              <button type="button" onClick={() => onPrepare(g)} className="min-h-[44px] px-4 rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold">Préparer cette course</button>
+            </div>
+            {g.race && (
+              <details>
+                <summary className="cursor-pointer py-3 text-sky-300">Profil, montées et entraînement conseillé</summary>
+                <RaceDetails goal={g} race={g.race} onUpdate={onUpdate} onAddSession={onAddSession} />
+              </details>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

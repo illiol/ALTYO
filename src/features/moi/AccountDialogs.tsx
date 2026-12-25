@@ -18,7 +18,7 @@ export function DeleteAccountDialog({ online, confirm, onConfirm, status, onOpen
         <h3 id="delete-title" className="text-base font-bold text-white">Supprimer mon compte et mes données</h3>
         <p>Seront effacés définitivement, sans retour possible :</p>
         <ul className="list-disc pl-5 space-y-1">
-          <li>sur ce téléphone : profil, séances, traces GPS, plans, objectifs, bien-être, enregistrement en cours ;</li>
+          <li>sur ce téléphone : profil, séances, traces GPS, plans, courses, défis, bien-être, enregistrement en cours ;</li>
           {online && <li>sur le serveur ALTYO : ton compte en ligne et toutes ses données ; l’accès Strava est révoqué ;</li>}
         </ul>
         <p className="text-slate-400">

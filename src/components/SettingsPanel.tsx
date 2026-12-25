@@ -141,8 +141,8 @@ export function SettingsPanel({ profile, extrasSaved, reminder, onPrivacy, onLog
           <div className="space-y-1 text-slate-300">
             {cloud.pending > 0 || cloud.problem
               ? <p role="status" className="text-amber-300">{cloud.pending > 0 ? pluriel(`${cloud.pending} sortie(s) ou séance(s) pas encore envoyée(s) : elles ne sont que sur ce téléphone.`) : 'Dernier échange avec le compte en ligne en échec.'} {cloud.problem} Nouvel essai à la prochaine ouverture ; en attendant, exporte ta sauvegarde.</p>
-              : <p>Gardé en ligne : profil, sorties et séances prévues{extrasSaved ? ', objectifs, programmes, parcours, points marqués et matériel.' : '.'}</p>}
-            {!extrasSaved && <p role="status" className="text-amber-300">Objectifs, programmes, parcours, points marqués et matériel : pas encore envoyés, ils ne sont que sur ce téléphone. Exporte ta sauvegarde pour ne pas les perdre.</p>}
+              : <p>Gardé en ligne : profil, sorties et séances prévues{extrasSaved ? ', courses, défis, programmes, parcours, points marqués et matériel.' : '.'}</p>}
+            {!extrasSaved && <p role="status" className="text-amber-300">Courses, défis, programmes, parcours, points marqués et matériel : pas encore envoyés, ils ne sont que sur ce téléphone. Exporte ta sauvegarde pour ne pas les perdre.</p>}
             <p className="text-slate-400">Reste sur ce téléphone : journal bien-être, avis et douleurs notés sur les séances, mémoire du coach, cartes hors ligne. Seule la sauvegarde exportée garde les trois premiers.</p>
           </div>
         )}

@@ -1,6 +1,7 @@
 import { ActivityRecord, SportId, TrackPoint } from '../types/altyo';
 import { applyWatchSummary, buildActivityFromPoints, parseActivityFile, WatchSummary } from './gpxParser';
 import { getSportById } from '../data/sportsCatalog';
+import { watchFields } from './outingStats';
 import { toIso } from '../domain/planCalendar';
 
 /** sport / sub_sport FIT (noms fit-file-parser) → sport ALTYO ; sinon sport principal du profil. */
@@ -99,7 +100,7 @@ export async function parseFitFile(
   const session: any = data.sessions?.[0] ?? {};
   const sport = mapFitSport(session.sport, session.sub_sport, fallbackSport);
   const act = buildActivityFromPoints(fitPoints(data), fileName.replace(/\.fit$/i, ''), userId, sport, 'fit');
-  return applyWatchSummary(act, fitSummary(session));
+  return { ...applyWatchSummary(act, fitSummary(session)), watch: watchFields(session) };
 }
 
 /**
@@ -124,7 +125,7 @@ export async function parseFitHistoryEntry(
   const title = `${getSportById(sport).label} du ${new Date(start).toLocaleDateString('fr-FR')}`;
 
   if (points.length >= 2) {
-    return applyWatchSummary(buildActivityFromPoints(points, title, userId, sport, 'fit'), fitSummary(session));
+    return { ...applyWatchSummary(buildActivityFromPoints(points, title, userId, sport, 'fit'), fitSummary(session)), watch: watchFields(session) };
   }
 
   const base: ActivityRecord = {
@@ -147,7 +148,7 @@ export async function parseFitHistoryEntry(
     splits: [],
     startTime: start
   };
-  return applyWatchSummary(base, fitSummary(session));
+  return { ...applyWatchSummary(base, fitSummary(session)), watch: watchFields(session) };
 }
 
 /** Point d'entrée unique des imports de fichiers : .fit (binaire) ou GPX/TCX (texte). null si illisible ou sans GPS. */

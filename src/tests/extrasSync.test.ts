@@ -24,7 +24,7 @@ describe('objectifs, programmes, parcours, points et matériel en ligne', () => 
   afterEach(() => vi.useRealTimers());
 
   it('n’envoie ni bien-être ni mémoire du coach', () => {
-    expect(Object.keys(extrasOf({ goals: goals('a'), wellness: [{ id: 'w' }], coachMemory: [{ id: 'm' }] } as any)).sort()).toEqual(['deleted', 'gear', 'goals', 'guides', 'pois', 'programs']);
+    expect(Object.keys(extrasOf({ goals: goals('a'), wellness: [{ id: 'w' }], coachMemory: [{ id: 'm' }] } as any)).sort()).toEqual(['deleted', 'gear', 'goals', 'guides', 'pois', 'programs', 'settings']);
   });
   it('premier envoi, puis plus rien à envoyer ; le contenu du téléphone n’est pas remplacé sans raison', async () => {
     const local = extrasOf({ goals: goals('a') });

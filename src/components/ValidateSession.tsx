@@ -17,11 +17,14 @@ export function ValidateSession({ done, feedback, rpe, onValidate, secondary = f
   const [asking, setAsking] = useState(false);
   const [felt, setFelt] = useState<SessionFelt>({});
   const send = (fb?: SessionFeedback) => { setAsking(false); onValidate(fb, felt); setFelt({}); };
-  if (done) {
+  if (done && !asking) {
     return (
-      <button type="button" onClick={() => onValidate()} className={`min-h-[44px] px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 ${className}`}>
+      <div className={`space-y-1 ${className}`}>
+      <button type="button" onClick={() => onValidate()} className={`min-h-[44px] px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 w-full`}>
         <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> Séance faite{feedback ? ` · ${FEEDBACK_LABEL[feedback]}` : ''}{rpe ? ` · effort ${rpe}/10` : ''} (toucher pour annuler)
       </button>
+      {!feedback && !rpe && <button type="button" onClick={() => setAsking(true)} className="w-full min-h-[44px] text-xs text-sky-300 underline underline-offset-2">Dire comment elle s’est passée</button>}
+      </div>
     );
   }
   if (!asking) {
@@ -57,8 +60,8 @@ export function ValidateSession({ done, feedback, rpe, onValidate, secondary = f
           </button>
         ))}
       </div>
-      <button type="button" onClick={() => send()} className="w-full min-h-[44px] text-xs text-slate-400 underline underline-offset-2">
-        Valider sans donner d’avis
+      <button type="button" onClick={() => (done && felt.rpe === undefined && felt.pain === undefined ? setAsking(false) : send())} className="w-full min-h-[44px] text-xs text-slate-400 underline underline-offset-2">
+        {done ? 'Fermer' : 'Valider sans donner d’avis'}
       </button>
     </div>
   );

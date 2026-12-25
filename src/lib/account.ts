@@ -12,7 +12,7 @@ import { profileDirtyKey } from '../sync/profileQueue';
 export const LOCAL_PROFILES_KEY = 'altyo_v4_local_profiles';
 export const SESSION_USER_KEY = 'altyo_v4_current_user';
 /** À augmenter quand la politique change sur un point important : le consentement est alors redemandé. */
-export const PRIVACY_VERSION = 2; // 2 : la mémoire du coach part vers Gemini avec chaque demande, ce que le texte ne disait pas
+export const PRIVACY_VERSION = 3; // 2 : mémoire du coach envoyée à Gemini ; 3 : année de naissance et réglages copiés dans le compte en ligne
 
 interface LocalProfileEntry {
   profile: AthleteProfile;

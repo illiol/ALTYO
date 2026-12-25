@@ -87,6 +87,10 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-25 | Un échec d'envoi s'affiche dans Paramètres, avec sa raison | pendant des semaines, l'appli a annoncé « Gardé en ligne » alors que le serveur refusait tout | `useCloudState` |
 | 2026-12-25 | Un module Capacitor n'est jamais rendu tel quel par une promesse | il répond à `then` : la promesse attend sans fin (clé Garmin bloquée du 21 au 25/12) | `secureStore.ts` |
 | 2026-12-25 | Courses dans Plan › Programme, cumuls dans Moi › Défis ; les deux restent rangés dans `goals` | la même course se saisissait deux fois ; ne pas déplacer les données évite toute perte et garde la synchro | `goalProgress.ts` (`isRace`), `RaceList.tsx` |
+| 2026-12-25 | Une sortie reçue valide seule la séance du même jour (ou de la veille) si elle fait au moins la moitié du temps prévu ; toute modification des séances à venir reste une proposition | sans ce lien, une séance faite était dite manquée et le plan se recalait à tort | `planMatch.ts`, `planRecalibrate.ts` |
+| 2026-12-25 | Pendant un replay, le relief n'est jamais coupé pour lenteur | la qualité baisse d'abord ; couper en pleine lecture gênait plus qu'une image saccadée | `ecoMode.ts`, `Map2D3DView.tsx` |
+| 2026-12-25 | Année de naissance, seuils et thème copiés dans le compte en ligne | demande de Loïc : ne rien ressaisir après une installation ; texte de confidentialité mis à jour et accord redemandé | `accountSettings.ts` |
+| 2026-12-25 | Vitesse à plat : tronçons de 100 m entre −3 et +3 %, au moins 500 m au total | point par point, le bruit du GPS et de l'altitude fausse la pente | `outingStats.ts` |
 | 2026-12-25 | Retour pendant la navigation : confirmation toujours demandée | un appui involontaire en montagne ne doit pas couper le guidage | `NavigationView.tsx` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 

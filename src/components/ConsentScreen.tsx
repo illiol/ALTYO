@@ -23,7 +23,7 @@ export const ConsentScreen: React.FC<Props> = ({ fullName, onAccept, onRefuse })
         <ul className="list-disc pl-5 space-y-1 text-slate-300">
           <li>tes traces GPS (lieux de tes sorties) ;</li>
           <li>des données de santé : fréquence cardiaque, calories, état de forme et sommeil ;</li>
-          <li>ton profil sportif et tes séances.</li>
+          <li>ton profil sportif (année de naissance si tu la donnes) et tes séances.</li>
         </ul>
         <p className="text-slate-400">
           Ces données restent sur ton téléphone, et sur le serveur ALTYO seulement si tu utilises un compte en ligne. Elles

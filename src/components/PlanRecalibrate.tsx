@@ -1,20 +1,26 @@
 import { useMemo, useState } from 'react';
 import { fmtDateFr } from '../lib/agenda';
-import { proposeRecalibration } from '../domain/planRecalibrate';
-import type { PlannedSession } from '../types/altyo';
+import { proposeRecalibration, proposeVolume } from '../domain/planRecalibrate';
+import { formatDuration } from '../lib/format';
+import type { ActivityRecord, PlannedSession } from '../types/altyo';
 
-/** « Recaler mon plan » : visible seulement s'il y a eu des séances manquées ces 7 derniers jours ; l'utilisateur valide ou refuse. */
-export function PlanRecalibrate({ sessions, today, onApply }: { sessions: PlannedSession[]; today: string; onApply: (next: PlannedSession[]) => void }) {
+/** « Recaler mon plan » : visible seulement si des séances ont été manquées, ou si les sorties reçues ne font pas le volume prévu ; l'utilisateur valide ou refuse. */
+export function PlanRecalibrate({ sessions, activities, fresh, today, onApply }: { sessions: PlannedSession[]; activities: ActivityRecord[]; fresh: boolean; today: string; onApply: (next: PlannedSession[]) => void }) {
   const [open, setOpen] = useState(false);
   const [dismissed, setDismissed] = useState(false);
-  const rec = useMemo(() => proposeRecalibration(sessions, today), [sessions, today]);
+  const rec = useMemo(() => { const r = proposeRecalibration(sessions, today); return r.mode === 'none' ? proposeVolume(sessions, activities, today, fresh) : r; }, [sessions, activities, today, fresh]);
   if (rec.mode === 'none' || dismissed) return null;
   const btn = 'px-3 py-2 min-h-[44px] rounded-lg text-xs font-semibold';
   return (
     <section aria-label="Recaler mon plan" className="rounded-2xl bg-amber-500/10 border border-amber-500/40 p-3 space-y-2 text-xs">
       <p className="text-amber-200">
-        {rec.missed.length > 1 ? `${rec.missed.length} séances prévues ces 7 derniers jours n’ont pas été faites.` : '1 séance prévue ces 7 derniers jours n’a pas été faite.'}
-        {rec.mode === 'lighten' ? ' Le plus sain est de ne pas les rattraper et d’alléger la semaine qui vient.' : ' On peut les replacer sur les prochains jours libres.'}
+        {rec.volume ? (
+          <>D’après tes sorties, tu as fait {formatDuration(rec.volume.doneMin * 60)} ces 14 derniers jours pour {formatDuration(rec.volume.plannedMin * 60)} prévues.{' '}
+            {rec.mode === 'less' ? 'Alléger les deux semaines à venir de 20 % évite de repartir trop fort.' : 'Ta forme est normale : le plan peut monter de 10 %, pas plus.'}</>
+        ) : (
+          <>{rec.missed.length > 1 ? `${rec.missed.length} séances prévues ces 7 derniers jours n’ont pas été faites.` : '1 séance prévue ces 7 derniers jours n’a pas été faite.'}
+            {rec.mode === 'lighten' ? ' Le plus sain est de ne pas les rattraper et d’alléger la semaine qui vient.' : ' On peut les replacer sur les prochains jours libres.'}</>
+        )}
       </p>
       {!open ? (
         <div className="flex gap-2">
@@ -29,7 +35,7 @@ export function PlanRecalibrate({ sessions, today, onApply }: { sessions: Planne
                 <b className="nom">{c.title}</b>{' : '}
                 {c.kind === 'move' && <>du {fmtDateFr(c.from)} au {fmtDateFr(c.to!)}</>}
                 {c.kind === 'drop' && <>du {fmtDateFr(c.from)}, abandonnée (marquée non faite)</>}
-                {c.kind === 'lighten' && <>le {fmtDateFr(c.from)}, {c.minFrom} min → {c.minTo} min</>}
+                {(c.kind === 'lighten' || c.kind === 'lengthen') && <>le {fmtDateFr(c.from)}, {c.minFrom} min → {c.minTo} min</>}
               </li>
             ))}
           </ul>

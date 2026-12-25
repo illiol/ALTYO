@@ -5,6 +5,8 @@ import type { AthleteProfile } from '../types/altyo';
 
 interface Props {
   firstName: string;
+  notice?: string;
+  onRestore: (files: FileList | null) => void; // sauvegarde ALTYO : retrouve réglages et sorties
   onDone: (fields: Partial<AthleteProfile> | null) => void; // null : l'utilisateur passe
 }
 
@@ -14,7 +16,7 @@ const QUESTIONS = [
 ] as const;
 
 /** Deux questions facultatives, posées une seule fois après le consentement. */
-export const BodyProfileScreen: React.FC<Props> = ({ firstName, onDone }) => {
+export const BodyProfileScreen: React.FC<Props> = ({ firstName, notice, onRestore, onDone }) => {
   const [v, setV] = useState<Partial<Record<RefField, string>>>({});
   const [error, setError] = useState('');
 
@@ -41,11 +43,16 @@ export const BodyProfileScreen: React.FC<Props> = ({ firstName, onDone }) => {
               className="w-full px-3 py-3 rounded-xl bg-slate-950 border border-slate-800 text-base" />
           </label>
         ))}
+        {notice && <p role="status" className="text-amber-300">{notice}</p>}
         {error && <p role="alert" className="text-amber-300">{error}</p>}
         <div className="flex gap-3">
           <button type="submit" className="flex-1 px-4 py-3 rounded-xl bg-emerald-500 text-slate-950 font-semibold">Enregistrer</button>
           <button type="button" onClick={() => onDone(null)} className="px-4 py-3 rounded-xl bg-slate-800 text-slate-300">Passer</button>
         </div>
+        <label className="flex items-center justify-center min-h-[44px] text-sky-300 underline underline-offset-2 cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-sky-400">
+          J’ai une sauvegarde ALTYO : tout retrouver
+          <input type="file" accept=".json,application/json" className="sr-only" onChange={(e) => { onRestore(e.target.files); e.target.value = ''; }} />
+        </label>
       </form>
     </div>
   );

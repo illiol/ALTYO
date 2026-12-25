@@ -4,7 +4,7 @@ import { Check, LogOut, Shield, Trash2 } from 'lucide-react';
 import { TEMPLATES, THEME_LABEL, getTheme, setTheme, type ThemeChoice } from '../lib/theme';
 import { TEMPLATE_IMAGE } from './TemplateHero';
 import { clearAnalyses, setAutoAnalysis, useAutoAnalysis } from '../lib/analysisStore';
-import { isCloudConfigured, supabase, supabaseHost } from '../lib/supabase';
+import { supabase } from '../lib/supabase';
 import { canSyncCloud, useCloudState } from '../sync/cloudSync';
 import { testGemini } from '../lib/cloudServices';
 import type { AthleteProfile } from '../types/altyo';
@@ -36,7 +36,6 @@ function Diagnostic({ profile, card }: { profile: AthleteProfile; card: string }
     supabase.auth.getSession().then(({ data }) => setSession(data.session ? 'active' : 'absente')).catch(() => setSession('absente'));
   }, [online]);
   const rows: [string, string, boolean][] = [
-    ['Serveur en ligne', isCloudConfigured ? `configuré (${supabaseHost})` : 'absent de cette version d’ALTYO : comptes en ligne et coach IA indisponibles', isCloudConfigured],
     ['Compte', profile.isDemo ? 'démo' : online ? 'en ligne' : 'local, sur ce téléphone uniquement : connexion Google et coach IA indisponibles', online],
     ...(online ? [['Session', session === 'absente' ? 'absente : reconnecte-toi' : session, session !== 'absente'] as [string, string, boolean]] : [])
   ];
@@ -71,13 +70,14 @@ interface Props {
   profile: AthleteProfile;
   extrasSaved: boolean; // objectifs, programmes, parcours, points et matériel reçus par le compte en ligne
   reminder: ReactNode;
+  onTheme: (theme: ThemeChoice) => void; // retenu avec le compte
   onPrivacy: () => void;
   onLogout: () => void;
   onDelete: () => void;
 }
 
 /** Moi › Paramètres : apparence, rappel, coach IA, compte et diagnostic. */
-export function SettingsPanel({ profile, extrasSaved, reminder, onPrivacy, onLogout, onDelete }: Props) {
+export function SettingsPanel({ profile, onTheme, extrasSaved, reminder, onPrivacy, onLogout, onDelete }: Props) {
   const [theme, setT] = useState<ThemeChoice>(getTheme());
   const auto = useAutoAnalysis();
   const cloud = useCloudState(profile.id);
@@ -96,7 +96,7 @@ export function SettingsPanel({ profile, extrasSaved, reminder, onPrivacy, onLog
           <h3 className="text-sm font-semibold">Templates</h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {TEMPLATES.map((t) => (
-              <button key={t} type="button" role="radio" aria-checked={theme === t} onClick={() => { setTheme(t); setT(t); }}
+              <button key={t} type="button" role="radio" aria-checked={theme === t} onClick={() => { setTheme(t); setT(t); onTheme(t); }}
                 className={`overflow-hidden rounded-xl border-2 text-left ${theme === t ? 'border-emerald-500' : 'border-slate-800'}`}>
                 <span aria-hidden="true" className="block h-24" style={{ background: SWATCH[t] }} />
                 <span className="flex items-center gap-2 px-3 min-h-[44px] text-sm font-semibold">{THEME_LABEL[t].split(' (')[0]}{theme === t && <Check className="w-4 h-4 text-emerald-400" aria-hidden="true" />}</span>
@@ -106,7 +106,7 @@ export function SettingsPanel({ profile, extrasSaved, reminder, onPrivacy, onLog
           <h3 className="text-sm font-semibold">Couleurs seules</h3>
           <div className="grid gap-2">
           {(Object.keys(THEME_LABEL) as ThemeChoice[]).filter((t) => !(TEMPLATES as readonly string[]).includes(t)).map((t) => (
-            <button key={t} type="button" role="radio" aria-checked={theme === t} onClick={() => { setTheme(t); setT(t); }}
+            <button key={t} type="button" role="radio" aria-checked={theme === t} onClick={() => { setTheme(t); setT(t); onTheme(t); }}
               className={`flex items-center gap-3 min-h-[52px] px-3 rounded-xl border text-left ${theme === t ? 'border-emerald-500 bg-emerald-500/10' : 'border-slate-800 bg-slate-950/40'}`}>
               <span aria-hidden="true" className="w-9 h-9 rounded-lg border border-slate-700 shrink-0" style={{ background: SWATCH[t] }} />
               <span className="flex-1 text-sm font-semibold">{THEME_LABEL[t]}</span>
@@ -141,8 +141,8 @@ export function SettingsPanel({ profile, extrasSaved, reminder, onPrivacy, onLog
           <div className="space-y-1 text-slate-300">
             {cloud.pending > 0 || cloud.problem
               ? <p role="status" className="text-amber-300">{cloud.pending > 0 ? pluriel(`${cloud.pending} sortie(s) ou séance(s) pas encore envoyée(s) : elles ne sont que sur ce téléphone.`) : 'Dernier échange avec le compte en ligne en échec.'} {cloud.problem} Nouvel essai à la prochaine ouverture ; en attendant, exporte ta sauvegarde.</p>
-              : <p>Gardé en ligne : profil, sorties et séances prévues{extrasSaved ? ', courses, défis, programmes, parcours, points marqués et matériel.' : '.'}</p>}
-            {!extrasSaved && <p role="status" className="text-amber-300">Courses, défis, programmes, parcours, points marqués et matériel : pas encore envoyés, ils ne sont que sur ce téléphone. Exporte ta sauvegarde pour ne pas les perdre.</p>}
+              : <p>Gardé en ligne : profil, sorties et séances prévues{extrasSaved ? ', réglages, courses, défis, programmes, parcours, points marqués et matériel.' : '.'}</p>}
+            {!extrasSaved && <p role="status" className="text-amber-300">Réglages, courses, défis, programmes, parcours, points marqués et matériel : pas encore envoyés, ils ne sont que sur ce téléphone. Exporte ta sauvegarde pour ne pas les perdre.</p>}
             <p className="text-slate-400">Reste sur ce téléphone : journal bien-être, avis et douleurs notés sur les séances, mémoire du coach, cartes hors ligne. Seule la sauvegarde exportée garde les trois premiers.</p>
           </div>
         )}

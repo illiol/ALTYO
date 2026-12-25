@@ -82,7 +82,7 @@ import {
   pushSessionsToCloud,
   syncProfileToCloud
 } from './sync/cloudSync';
-import { EXTRAS_KEYS, extrasOf, extrasPending, syncExtras } from './sync/extrasSync';
+import { EXTRAS_KEYS, WORKSPACE_KEYS, extrasOf, extrasPending, syncExtras } from './sync/extrasSync';
 import { mergeActivities, MergeResult } from './lib/dedup';
 import { loadWorkspace, saveWorkspace } from './data/storage';
 import { mergeWorkspaces } from './lib/mergeWorkspace';
@@ -160,8 +160,11 @@ import {
   isHealthConnectPlatform
 } from './lib/healthConnect';
 import { formatNumber } from './lib/format';
-import { activityTitle, fullDate } from './lib/journal';
+import { kmText, activityTitle, fullDate } from './lib/journal';
 import { errorText } from './lib/errorText';
+import { linkOutings } from './domain/planMatch';
+import { fetchSettings, profileFromBackup, settingsOf, settingsPatch } from './lib/accountSettings';
+import { getTheme, setTheme } from './lib/theme';
 
 interface UserWorkspace {
   profile: AthleteProfile;
@@ -274,21 +277,30 @@ export function App() {
     return () => clearTimeout(t);
   }, [workspace?.profile, online, cloudStatus]);
 
-  // Objectifs, programmes, parcours, points, matériel : envoyés au compte en ligne 1,5 s après un changement, relus à l'ouverture
+  // Le thème suit le compte ; « Plein soleil », réglé sur le terrain, n'est pas remplacé
+  const theme = workspace?.profile.theme;
+  useEffect(() => { if (theme && getTheme() !== theme && getTheme() !== 'soleil') setTheme(theme); }, [theme]);
+
+  // Objectifs, programmes, parcours, points, matériel, réglages : envoyés au compte en ligne 1,5 s après un changement, relus à l'ouverture
   const [extrasState, setExtrasState] = useState<'ok' | 'pending'>('pending');
   useEffect(() => {
     if (!workspace || !canSyncCloud(workspace.profile) || cloudStatus !== 'synced') return;
-    const userId = workspace.profile.id, sent = extrasOf(workspace);
+    const userId = workspace.profile.id, settings = settingsOf(workspace.profile), sent = extrasOf({ ...workspace, settings });
     if (extrasPending(userId, sent)) setExtrasState('pending');
     if (!online) return;
     const t = setTimeout(() => syncExtras(userId, sent).then((merged) => {
       setExtrasState('ok');
       // Modifié ici pendant l'envoi : on garde la version du téléphone, l'effet repart avec elle
-      setWorkspace((prev) => (prev && prev.profile.id === userId && EXTRAS_KEYS.every((k) => (prev[k] ?? sent[k]) === sent[k]) && EXTRAS_KEYS.some((k) => merged[k] !== sent[k]) ? dropDeleted({ ...prev, ...(merged as unknown as Partial<UserWorkspace>) }, prev.deleted) : prev));
+      setWorkspace((prev) => {
+        if (!prev || prev.profile.id !== userId || !WORKSPACE_KEYS.every((k) => (prev[k] ?? sent[k]) === sent[k]) || !EXTRAS_KEYS.some((k) => merged[k] !== sent[k])) return prev;
+        const { settings: got, ...data } = merged;
+        const profile = JSON.stringify(settingsOf(prev.profile)) === JSON.stringify(settings) ? { ...prev.profile, ...settingsPatch(got) } : prev.profile;
+        return dropDeleted({ ...prev, ...(data as unknown as Partial<UserWorkspace>), profile }, prev.deleted);
+      });
     }).catch((e) => { console.warn('Objectifs et parcours non envoyés', e); setExtrasState('pending'); }), 1500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspace?.profile.id, workspace?.goals, workspace?.programs, workspace?.guides, workspace?.pois, workspace?.gear, workspace?.deleted, online, cloudStatus]);
+  }, [workspace?.profile, workspace?.goals, workspace?.programs, workspace?.guides, workspace?.pois, workspace?.gear, workspace?.deleted, online, cloudStatus]);
 
   // Manual Activity Modal
   const [showManualModal, setShowManualModal] = useState(false);
@@ -330,6 +342,7 @@ export function App() {
   }, []);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [restoring, setRestoring] = useState(false);
   const [undated, setUndated] = useState<ActivityRecord[]>([]); // fichiers sans date : ajoutés une fois le jour donné
   const backupInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -343,7 +356,7 @@ export function App() {
     openLocalFor(currentUser.id);
     setCoachDay(readCoachDay());
     setWorkspace(null); // évite d'écrire l'espace du compte précédent sous l'identifiant du nouveau
-    setLoadFailed(false); setSaveFailed(false);
+    setLoadFailed(false); setSaveFailed(false); setRestoring(false);
     let cancelled = false;
 
     (async () => {
@@ -368,6 +381,16 @@ export function App() {
     if (initialWs.activities[0]) {
       setSelectedActivityId(initialWs.activities[0].id);
       setReplayActivityId(initialWs.activities[0].id);
+    }
+
+    // Téléphone neuf ou appli réinstallée : les réglages du compte d'abord, sinon ALTYO reposerait ses questions
+    if (canSyncCloud(currentUser) && !initialWs.profile.bodyAsked) {
+      setRestoring(true);
+      fetchSettings(currentUser.id).then((items) => {
+        if (cancelled) return;
+        setWorkspace((prev) => (prev ? { ...prev, profile: { ...prev.profile, ...settingsPatch(items) } } : prev));
+        setRestoring(false);
+      });
     }
 
     if (canSyncCloud(currentUser)) {
@@ -556,6 +579,16 @@ export function App() {
     }
   };
 
+  /** Valide les séances prévues que ces sorties réalisent. Renvoie le plan à jour et la phrase à afficher (vide s'il n'y a rien). */
+  const linkToPlan = (added: ActivityRecord[]): { sessions: PlannedSession[]; note: string } => {
+    if (!workspace) return { sessions: [], note: '' };
+    const { sessions, linked } = linkOutings(workspace.sessions, added);
+    if (!linked.length) return { sessions, note: '' };
+    setWorkspace((prev) => (prev ? { ...prev, sessions: linkOutings(prev.sessions, added).sessions } : prev));
+    if (canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, linked);
+    return { sessions, note: linked.length > 1 ? ` ${linked.length} séances du plan validées.` : ` Séance du plan validée : «\u00a0${linked[0].title}\u00a0».` };
+  };
+
   /** Ce qu'un GPX contient en plus d'une sortie : points marqués (wpt) et itinéraire à suivre (rtept). Renvoie le bilan, vide s'il n'y a rien. */
   const importGpxExtras = async (file: File): Promise<string> => {
     if (!workspace || /\.fit$/i.test(file.name)) return '';
@@ -596,6 +629,7 @@ export function App() {
     const { added } = merge;
     const skipped = merge.duplicates;
     applyMerge(parsedFiles, merge);
+    const plan = linkToPlan(added);
 
     if (added.length > 0) {
       const latestRec = generateAdaptiveRecommendation(
@@ -603,7 +637,7 @@ export function App() {
         workspace.profile.coachStyle,
         added[0],
         [...added, ...workspace.activities],
-        workspace.sessions,
+        plan.sessions,
         hrRefOf(workspace.profile, [...added, ...workspace.activities]),
         readinessWith([...added, ...workspace.activities])
       );
@@ -617,7 +651,7 @@ export function App() {
     const nothingElse = extras.length > 0 && !parsedFiles.length && !failed.length; // que des points ou un itinéraire : pas de « 0 activité »
     setImportBanner(nothingElse ? extras.join(' ') : pluriel(
       `${added.length} activité(s) importée(s)${skipped > 0 ? ` • ${skipped} doublon(s) détecté(s)${merge.replaced.length ? `, dont ${merge.replaced.length} remplacé(s) par une trace plus précise` : ''}` : ''}${failed.length ? ` • ${failed.length} illisible(s) ou sans GPS` : ''}`
-    ) + (failed.length ? ` : ${failed.join(', ')}.` : '.') + (extras.length ? ` ${extras.join(' ')}` : ''));
+    ) + (failed.length ? ` : ${failed.join(', ')}.` : '.') + plan.note + (extras.length ? ` ${extras.join(' ')}` : ''));
     setTimeout(() => setImportBanner(''), extras.length ? 9000 : 5000);
   };
 
@@ -628,8 +662,8 @@ export function App() {
   const handleWearableActivitiesImported = (
     incoming: ActivityRecord[],
     opts?: { history?: boolean; auto?: boolean }
-  ): { imported: number; duplicates: number; undated: number } => {
-    if (!workspace) return { imported: 0, duplicates: 0, undated: 0 };
+  ): { imported: number; duplicates: number; undated: number; note: string } => {
+    if (!workspace) return { imported: 0, duplicates: 0, undated: 0, note: '' };
     // Synchro ou historique complet : une sortie supprimée ne revient pas. Un fichier choisi à la main, si.
     if (opts?.auto || opts?.history) incoming = incoming.filter((a) => !wasDeleted(a, workspace.deleted));
     const newActs = incoming.filter((a) => !hasNoDate(a));
@@ -640,6 +674,8 @@ export function App() {
     const unique = merge.added;
     const duplicates = merge.duplicates;
     applyMerge(newActs, merge);
+    const plan = linkToPlan(unique);
+    if (plan.note) banner(`${opts?.auto ? 'Sorties synchronisées.' : 'Sortie ajoutée.'}${plan.note}`);
 
     // Historique (export complet) : ni conseil sur une séance ancienne, ni progression des objectifs en cours
     if (unique.length > 0 && !opts?.history) {
@@ -648,7 +684,7 @@ export function App() {
         workspace.profile.coachStyle,
         unique[0],
         [...unique, ...workspace.activities],
-        workspace.sessions,
+        plan.sessions,
         hrRefOf(workspace.profile, [...unique, ...workspace.activities]),
         readinessWith([...unique, ...workspace.activities])
       );
@@ -658,13 +694,13 @@ export function App() {
       setSelectedActivityId(unique[0].id);
       setReplayActivityId(unique[0].id);
     }
-    return { imported: unique.length, duplicates, undated: incoming.length - newActs.length };
+    return { imported: unique.length, duplicates, undated: incoming.length - newActs.length, note: plan.note };
   };
 
   const saveDated = (dated: ActivityRecord) => {
-    const { imported } = handleWearableActivitiesImported([dated]);
+    const { imported, note } = handleWearableActivitiesImported([dated]);
     setUndated((prev) => prev.slice(1));
-    setImportBanner(imported ? `« ${activityTitle(dated)} » ajoutée au ${fullDate(dated.date)}.` : `« ${activityTitle(dated)} » est déjà dans ton journal à cette date.`);
+    setImportBanner(imported ? `« ${activityTitle(dated)} » ajoutée au ${fullDate(dated.date)}.${note}` : `« ${activityTitle(dated)} » est déjà dans ton journal à cette date.`);
     setTimeout(() => setImportBanner(''), 5000);
   };
   const undatedToRoute = (a: ActivityRecord): string | undefined => {
@@ -769,14 +805,20 @@ export function App() {
     setSelectedActivityId((id) => (id === a.id ? '' : id));
     setReplayActivityId((id) => (id === a.id ? '' : id));
     setCoachFocusId((id) => (id === a.id ? null : id));
+    // La séance validée par cette sortie redevient prévue, sauf si un ressenti a été donné
+    const unlink = (s: PlannedSession): PlannedSession => (s.completedActivityId !== a.id ? s : { ...s, completedActivityId: undefined, status: s.feedback || s.rpe ? s.status : 'planned' });
     setWorkspace((prev) => (prev ? {
       ...prev,
       activities: prev.activities.filter((x) => x.id !== a.id),
-      sessions: prev.sessions.map((s) => (s.completedActivityId === a.id ? { ...s, completedActivityId: undefined } : s)),
+      sessions: prev.sessions.map(unlink),
       deleted: [...(prev.deleted ?? []), deletedOuting(a)]
     } : prev));
     forgetAnalysis(a.id);
-    if (workspace && canSyncCloud(workspace.profile)) pushActivitiesToCloud(workspace.profile, [], [a.hash]);
+    if (workspace && canSyncCloud(workspace.profile)) {
+      pushActivitiesToCloud(workspace.profile, [], [a.hash]);
+      const back = workspace.sessions.filter((s) => s.completedActivityId === a.id).map(unlink);
+      if (back.length) pushSessionsToCloud(workspace.profile, back);
+    }
     banner('Sortie supprimée.');
   };
 
@@ -944,12 +986,13 @@ export function App() {
 
   const handleAddManualActivity = (newAct: ActivityRecord) => {
     if (!workspace) return;
+    const plan = linkToPlan([newAct]);
     const rec = generateAdaptiveRecommendation(
       workspace.profile.id,
       workspace.profile.coachStyle,
       newAct,
       [newAct, ...workspace.activities],
-      workspace.sessions,
+      plan.sessions,
       hrRefOf(workspace.profile, [newAct, ...workspace.activities]),
       readinessWith([newAct, ...workspace.activities])
     );
@@ -966,7 +1009,7 @@ export function App() {
       pushActivitiesToCloud(workspace.profile, [newAct]);
     }
     setShowManualModal(false);
-    setImportBanner('Séance ajoutée au journal.');
+    setImportBanner(`Séance ajoutée au journal.${plan.note}`);
     setTimeout(() => setImportBanner(''), 4000);
   };
 
@@ -1055,7 +1098,7 @@ export function App() {
     if (!workspace) return;
     haptic();
     const updated = workspace.sessions.map((s) =>
-      s.id !== sessionId ? s : s.status === 'completed' ? { ...s, status: 'planned' as const, feedback: undefined, rpe: undefined, pain: undefined } : { ...s, status: 'completed' as const, feedback, rpe: felt?.rpe, pain: felt?.pain }
+      s.id !== sessionId ? s : s.status === 'completed' && !feedback && !felt ? { ...s, status: 'planned' as const, completedActivityId: undefined, feedback: undefined, rpe: undefined, pain: undefined } : { ...s, status: 'completed' as const, feedback, rpe: felt?.rpe, pain: felt?.pain }
     );
     const done = updated.find((s) => s.id === sessionId);
     // Le ressenti va aussi sur la sortie de la séance (liée, sinon même jour et même sport) : charge de secours quand la FC manque
@@ -1156,7 +1199,8 @@ export function App() {
             }
           : prev
       );
-      setImportBanner('Sauvegarde JSON restaurée avec succès.');
+      updateProfile({ ...profileFromBackup(parsed.profile), bodyAsked: true }); // année de naissance, repères, thème… : la restauration les oubliait
+      setImportBanner('Sauvegarde restaurée : sorties, plan et réglages.');
       setTimeout(() => setImportBanner(''), 4000);
     } catch {
       setImportBanner('Impossible de lire le fichier JSON.');
@@ -1223,9 +1267,12 @@ export function App() {
 
   // Première connexion : quatre questions facultatives, une seule fois (jamais en démo)
   if (!workspace.profile.isDemo && !workspace.profile.bodyAsked) {
+    if (restoring) return <div role="status" className="min-h-screen bg-slate-950 text-slate-300 flex items-center justify-center p-4 text-sm">Récupération de tes réglages…</div>;
     return (
       <BodyProfileScreen
         firstName={workspace.profile.fullName.split(' ')[0]}
+        notice={importBanner}
+        onRestore={handleImportBackupJson}
         onDone={(fields) => updateProfile({ ...fields, bodyAsked: true })}
       />
     );
@@ -1262,7 +1309,13 @@ export function App() {
     const ref = needsRef(s.sport);
     const missing = ref === 'vma' ? !refs.vmaKmh && !refs.thresholdPaceSecKm : ref === 'ftp' ? !refs.ftpWatts : false;
     const refLink = missing ? refPill(ref === 'vma' ? 'VMA' : 'FTP') : null;
-    return <SessionDetail session={s} refs={{ ...refs, maxHr: workspace.profile.maxHr }} refLink={refLink} />;
+    const outing = s.completedActivityId ? workspace.activities.find((a) => a.id === s.completedActivityId) : undefined;
+    return (
+      <>
+        {outing && <button type="button" onClick={() => openActivity(outing.id)} className="min-h-[44px] text-left text-sm text-emerald-300 underline underline-offset-2 nom">Faite avec « {activityTitle(outing)} »{outing.distanceKm ? `, ${kmText(outing.distanceKm)}` : ''}</button>}
+        <SessionDetail session={s} refs={{ ...refs, maxHr: workspace.profile.maxHr }} refLink={refLink} />
+      </>
+    );
   };
 
   const dayAdvice = dailyAdvice(adviceFacts({ today: todayStr, activities: workspace.activities, sessions: workspace.sessions, load: metrics, readiness }), todayStr);
@@ -1489,6 +1542,8 @@ export function App() {
               <AgendaPanel
                 program={workspace.programs[0]}
                 sessions={workspace.sessions}
+                activities={workspace.activities}
+                fresh={readiness?.state === 'normal'}
                 today={todayStr}
                 history={history}
                 detail={sessionDetail}
@@ -1708,7 +1763,8 @@ export function App() {
               <SettingsPanel
                 profile={workspace.profile}
                 extrasSaved={extrasState === 'ok'}
-                onPrivacy={() => setShowPrivacyModal(true)}
+                onTheme={(theme) => updateProfile({ theme })}
+                  onPrivacy={() => setShowPrivacyModal(true)}
                 onLogout={handleLogout}
                 onDelete={() => setShowDeleteModal(true)}
                 reminder={
@@ -1774,8 +1830,8 @@ export function App() {
             setActivitesSubView('gps');
           }}
           onFinish={(activity) => {
-            const { imported } = handleWearableActivitiesImported([activity]);
-            setImportBanner(imported ? `Sortie enregistrée : ${formatNumber(activity.distanceKm)} km.` : 'Sortie déjà présente (doublon).');
+            const { imported, note } = handleWearableActivitiesImported([activity]);
+            setImportBanner(imported ? `Sortie enregistrée : ${formatNumber(activity.distanceKm)} km.${note}` : 'Sortie déjà présente (doublon).');
             setTimeout(() => setImportBanner(''), 5000);
             setActivitesSubView('historique');
           }}

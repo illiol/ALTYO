@@ -11,7 +11,7 @@ afterEach(() => { el?.remove(); el = null; });
 async function mount(onDone: (f: any) => void) {
   el = document.createElement('div');
   document.body.appendChild(el);
-  await act(async () => { createRoot(el!).render(<BodyProfileScreen firstName="Léa" onDone={onDone} />); });
+  await act(async () => { createRoot(el!).render(<BodyProfileScreen onRestore={() => {}} firstName="Léa" onDone={onDone} />); });
   return el;
 }
 const type = async (input: HTMLInputElement, v: string) => {

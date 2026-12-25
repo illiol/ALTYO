@@ -163,7 +163,7 @@ export function analyzeCompletedActivity(
   maxHr?: HrRef,
   readiness?: Readiness
 ): CoachRecommendation {
-  const matchingSession = sessions.find(
+  const matchingSession = sessions.find((s) => s.completedActivityId === activity.id) ?? sessions.find(
     (s) => s.status === 'planned' && s.sport === activity.sport && Math.abs(Date.parse(s.date) - Date.parse(activity.date)) <= 2 * 86400000
   );
 

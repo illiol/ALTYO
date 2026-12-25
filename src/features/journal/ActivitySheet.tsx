@@ -13,6 +13,8 @@ import { activityTitle, fullDate } from '../../lib/journal';
 import type { ActivityRecord } from '../../types/altyo';
 import { formatDuration, formatNumber, formatPace } from '../../lib/format';
 import { measuredCalories } from '../../lib/gpxParser';
+import { FLAT_PCT, WATCH_FIELDS, outingStats } from '../../lib/outingStats';
+import { useMemo } from 'react';
 
 interface Props {
   activity: ActivityRecord;
@@ -31,14 +33,29 @@ interface Props {
 export function ActivitySheet({ activity: a, hrRef, gear, ctx, onBack, onReplay, onAsk, onFetchRoute, onChange, onDelete }: Props) {
   const zones = hrZoneSeconds(a, hrRef);
   const kcal = measuredCalories(a);
-  const items = [
-    a.avgHr && `FC moy ${a.avgHr} bpm`,
-    a.maxHr && `FC max ${a.maxHr} bpm`,
-    a.avgCadence && `Cadence ${a.avgCadence}`,
-    a.avgPower && `Puissance ${a.avgPower} W`,
-    kcal && `${formatNumber(kcal)} kcal`,
-    a.trainingEffect && `Effet d’entraînement ${formatNumber(a.trainingEffect, 1, 1)}${a.anaerobicTrainingEffect ? ` / anaérobie ${formatNumber(a.anaerobicTrainingEffect, 1, 1)}` : ''}`
-  ].filter(Boolean);
+  const st = useMemo(() => outingStats(a), [a]);
+  const kmh = (v: number | null | undefined) => (v ? `${formatNumber(v, 1, 1)} km/h` : null);
+  const foot = ['running', 'trail', 'hiking'].includes(a.sport);
+  // Tout ce que la montre, Strava ou le fichier ont donné ; ce qui manque n'est pas listé
+  const details = ([
+    ['Allure moyenne', foot && a.avgPaceMinPerKm ? `${formatPace(a.avgPaceMinPerKm)} /km` : null],
+    ['Allure à plat', foot && st.flatKmh ? `${formatPace(60 / st.flatKmh)} /km` : null],
+    ['Vitesse sur les 100 m les plus rapides', kmh(st.fastestKmh)],
+    ['Temps en mouvement', !a.watch?.total_moving_time && st.movingSec ? formatDuration(st.movingSec) : null],
+    ['Temps à l’arrêt', st.stoppedSec ? formatDuration(st.stoppedSec) : null],
+    ['Dénivelé négatif', hasAltitude(a) && a.elevationLossM ? `${formatNumber(a.elevationLossM, 0)} m` : null],
+    ['Altitude', hasAltitude(a) && a.maxEleM ? `de ${formatNumber(a.minEleM, 0)} à ${formatNumber(a.maxEleM, 0)} m` : null],
+    ['FC maximale', a.maxHr ? `${a.maxHr} bpm` : null],
+    ['Cadence moyenne', a.avgCadence ? `${a.avgCadence}` : null],
+    ['Puissance moyenne', a.avgPower ? `${a.avgPower} W` : null],
+    ['Calories', kcal ? `${formatNumber(kcal)} kcal` : null],
+    ['Effet d’entraînement aérobie', a.trainingEffect ? `${formatNumber(a.trainingEffect, 1, 1)} / 5` : null],
+    ['Effet d’entraînement anaérobie', a.anaerobicTrainingEffect ? `${formatNumber(a.anaerobicTrainingEffect, 1, 1)} / 5` : null],
+    ...WATCH_FIELDS.map(([k, label, unit, factor, dec]) => {
+      const v = a.watch?.[k];
+      return [label, v === undefined ? null : unit === 'min' ? formatDuration(v) : `${formatNumber(v * factor, dec)}${unit && ` ${unit}`}`];
+    })
+  ] as [string, string | null][]).filter((x): x is [string, string] => !!x[1]);
   const sec = 'rounded-2xl bg-slate-900 border border-slate-800 p-4 text-xs';
   const sum = 'cursor-pointer text-sm font-semibold min-h-[44px] flex items-center';
   return (
@@ -56,29 +73,38 @@ export function ActivitySheet({ activity: a, hrRef, gear, ctx, onBack, onReplay,
         <h2 className="text-base font-bold nom">{activityTitle(a)}</h2>
       </div>
       <div className="grid grid-cols-3 gap-2">
-        {[['Distance', a.distanceKm ? `${formatNumber(a.distanceKm)} km` : 'indisponible'], ['Durée', a.durationSec ? formatDuration(a.durationSec) : 'indisponible'], ['Dénivelé positif', gainText(a).replace('dénivelé ', '')]].map(([l, v]) => (
+        {[['Distance', a.distanceKm ? `${formatNumber(a.distanceKm)} km` : 'indisponible'], ['Durée', a.durationSec ? formatDuration(a.durationSec) : 'indisponible'], ['Dénivelé positif', gainText(a).replace('dénivelé ', '')],
+          ['Vitesse moyenne', kmh(a.avgSpeedKmh) ?? 'indisponible'], ['Vitesse à plat', kmh(st.flatKmh) ?? 'indisponible'], ['FC moyenne', a.avgHr ? `${a.avgHr} bpm` : 'indisponible']].map(([l, v]) => (
           <div key={l} className="rounded-xl bg-slate-900 border border-slate-800 p-3">
             <div className="text-xs text-slate-400">{l}</div>
             <div className={`font-display font-bold ${v === 'indisponible' ? 'text-sm' : 'text-lg'}`}>{v}</div>
           </div>
         ))}
       </div>
-      <p className="text-sm text-slate-400">Vitesse moyenne {a.avgSpeedKmh ? `${formatNumber(a.avgSpeedKmh)} km/h` : 'indisponible'} · Charge {a.durationSec ? a.trainingLoad : 'indisponible'}</p>
+      <p className="text-sm text-slate-400">
+        Charge {a.durationSec ? a.trainingLoad : 'indisponible'}. {st.flatKmh ? `Vitesse à plat : sur ${formatNumber(st.flatKm)} km entre −${FLAT_PCT} et +${FLAT_PCT} % de pente, arrêts exclus.` : 'Vitesse à plat : il faut les heures, les altitudes et au moins 500 m de plat.'}
+      </p>
       <SessionAnalysisPanel activity={a} ctx={ctx} onAsk={onAsk} />
       {a.hcRoutePending && (
         <button type="button" onClick={onFetchRoute} className="w-full px-4 py-2.5 min-h-[44px] rounded-xl bg-sky-500/20 text-sky-300 text-xs font-semibold nom">
           Récupérer la trace GPS de « {a.title} » (Health Connect)
         </button>
       )}
-      <details open className={sec}>
-        <summary className={sum}>Données de la montre</summary>
-        {items.length || zones ? (
-          <div className="space-y-2">
-            {items.length > 0 && <p className="text-slate-300">{items.join(' • ')}</p>}
+      <details className={sec}>
+        <summary className={sum}>Statistiques de la montre{details.length ? ` (${details.length})` : ''}</summary>
+        {details.length || zones ? (
+          <div className="space-y-3">
+            {details.length > 0 && (
+              <dl className="divide-y divide-slate-800">
+                {details.map(([l, v]) => <div key={l} className="flex justify-between gap-3 py-1.5 text-sm"><dt className="text-slate-400">{l}</dt><dd className="font-semibold tabular-nums text-right whitespace-nowrap">{v}</dd></div>)}
+              </dl>
+            )}
+            {st.movingSec && <p className="text-sm text-slate-500">Allure à plat, temps à l’arrêt et 100 m les plus rapides : calculés par ALTYO sur la trace.</p>}
             {zones && (
-              <p className="text-slate-400 font-mono">
-                {(['Z1', 'Z2', 'Z3', 'Z4', 'Z5'] as const).map((z) => `${z} ${Math.round(zones[z] / 60)} min`).join(' · ')}
-              </p>
+              <div>
+                <p className="text-sm text-slate-300">Temps par zone de fréquence cardiaque</p>
+                <p className="text-slate-400 font-mono">{(['Z1', 'Z2', 'Z3', 'Z4', 'Z5'] as const).map((z) => `${z} ${Math.round(zones[z] / 60)} min`).join(' · ')}</p>
+              </div>
             )}
           </div>
         ) : (

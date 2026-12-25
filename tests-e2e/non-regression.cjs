@@ -249,8 +249,9 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     assert((await text()).includes('sortie-test'), 'activité FIT absente du journal');
     // Depuis la refonte, les données de la montre sont dans la fiche de l'activité, plus dans la liste
     await p.locator('[role=button]', { hasText: 'sortie-test' }).first().click(); await p.waitForTimeout(300);
+    await p.locator('summary', { hasText: 'Statistiques de la montre' }).click(); // repliées depuis le 25/12/2026
     const t = await text();
-    assert(t.includes('321 kcal') && t.includes('Effet d’entraînement 3,4'), 'données de la montre non affichées dans la fiche');
+    assert(t.includes('321 kcal') && /Effet d’entraînement aérobie\s+3,4/.test(t), 'données de la montre non affichées dans la fiche');
   });
   await check('6d', 'Import de l’export complet (.zip imbriqué) : séance ajoutée, doublon reconnu', async () => {
     const { zipSync } = require('fflate'); const { makeFit } = await import('./fixtures/make-fit.mjs');
@@ -280,7 +281,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     assert(backupPath, 'pas de sauvegarde exportée');
     await tab('Profil'); await sub('Paramètres');
     await p.locator('input[type=file][accept=".json"]').setInputFiles(backupPath); await p.waitForTimeout(600);
-    assert((await text()).includes('Sauvegarde JSON restaurée'), 'message de restauration absent');
+    assert((await text()).includes('Sauvegarde restaurée'), 'message de restauration absent');
     await tab('Activités'); await sub('Historique'); await p.waitForTimeout(300);
     assert(!(await text()).includes('Manuelle NR'), 'activités locales non remplacées par la sauvegarde');
   });

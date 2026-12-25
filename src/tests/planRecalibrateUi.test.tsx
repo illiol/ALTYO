@@ -12,7 +12,7 @@ const s = (id: string, date: string, o: Partial<PlannedSession> = {}): PlannedSe
 let root: Root, el: HTMLElement;
 const mount = async (sessions: PlannedSession[], onApply = vi.fn()) => {
   el = document.createElement('div'); document.body.appendChild(el); root = createRoot(el);
-  await act(async () => root.render(<PlanRecalibrate sessions={sessions} today="2026-12-15" onApply={onApply} />));
+  await act(async () => root.render(<PlanRecalibrate activities={[]} fresh sessions={sessions} today="2026-12-15" onApply={onApply} />));
   return onApply;
 };
 const click = async (t: string) => act(async () => ([...el.querySelectorAll('button')].find((b) => b.textContent === t) as HTMLButtonElement).click());

@@ -9,7 +9,7 @@ import { getSportById } from '../../data/sportsCatalog';
 import type { FormHistory } from '../../domain/loadEngine';
 import { fmtDateFr, phaseLabel, splitAgenda } from '../../lib/agenda';
 import { pluriel } from '../../lib/pluriel';
-import type { PlannedSession, SessionFeedback, TrainingProgram } from '../../types/altyo';
+import type { ActivityRecord, PlannedSession, SessionFeedback, TrainingProgram } from '../../types/altyo';
 
 type Toggle = (id: string, feedback?: SessionFeedback, felt?: SessionFelt) => void;
 type Detail = (session: PlannedSession) => ReactNode;
@@ -66,6 +66,8 @@ function PlannedCard({ s, detail, onToggle, onDelete }: { s: PlannedSession; det
 interface Props {
   program?: TrainingProgram;
   sessions: PlannedSession[];
+  activities: ActivityRecord[];
+  fresh: boolean; // état de forme connu et normal
   today: string;
   history: FormHistory | null;
   detail: Detail;
@@ -77,7 +79,7 @@ interface Props {
 }
 
 /** Plan › Agenda : objectif, recalage, calendrier et séances passées. */
-export function AgendaPanel({ program, sessions, today, history, detail, onExport, onCreate, onRecalibrate, onToggle, onDelete }: Props) {
+export function AgendaPanel({ program, sessions, activities, fresh, today, history, detail, onExport, onCreate, onRecalibrate, onToggle, onDelete }: Props) {
   const agenda = splitAgenda(sessions, today);
   return (
     <div className="space-y-3">
@@ -101,7 +103,7 @@ export function AgendaPanel({ program, sessions, today, history, detail, onExpor
           </button>
         </div>
       </div>
-      <PlanRecalibrate sessions={sessions} today={today} onApply={onRecalibrate} />
+      <PlanRecalibrate sessions={sessions} activities={activities} fresh={fresh} today={today} onApply={onRecalibrate} />
 
       {sessions.length === 0 ? (
         <div className="rounded-2xl bg-slate-900 border border-slate-800 p-6 text-center space-y-3">

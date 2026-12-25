@@ -1,3 +1,5 @@
+import type { ThemeChoice } from '../lib/theme';
+
 export type SportId =
   | 'running'
   | 'trail'
@@ -41,7 +43,8 @@ export interface AthleteProfile {
   ftpWatts?: number;
   coachStyle: CoachStyle;
   physicalLimitations?: string;
-  birthYear?: number; // facultatif, local (jamais envoyé au serveur ni à l'IA)
+  birthYear?: number; // facultatif ; suit le compte en ligne, jamais envoyé à l'IA
+  theme?: ThemeChoice; // thème choisi, pour le retrouver sur un autre téléphone
   // Plus demandés (aucun calcul ne s'en servait) : gardés pour les comptes qui les ont saisis, effaçables dans le profil
   weightKg?: number;
   heightCm?: number;
@@ -99,6 +102,7 @@ export interface ActivityRecord {
   calories?: number;
   trainingEffect?: number; // effet d'entraînement aérobie calculé par la montre (0-5, Garmin)
   anaerobicTrainingEffect?: number;
+  watch?: Record<string, number>; // autres chiffres du résumé FIT, tels quels (voir WATCH_FIELDS)
   trainingLoad: number;
   rpe?: number; // effort ressenti (1-10) donné en validant la séance du jour : charge de secours sans FC ; reste sur l'appareil
   source: 'gpx' | 'tcx' | 'fit' | 'gps' | 'manual' | 'demo' | 'garmin' | 'strava' | 'polar' | 'coros' | 'suunto' | 'wahoo' | 'fitbit' | 'health_connect' | 'apple_health';

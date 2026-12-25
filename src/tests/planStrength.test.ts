@@ -93,7 +93,7 @@ describe('progression', () => {
     const { program } = gen({ goalDistanceKm: 30, goalElevationGainM: 1800 });
     expect(program.goalDistanceKm).toBe(30);
     expect(program.goalElevationGainM).toBe(1800);
-    expect(program.milestones[0].label).toBe('Objectif : 30 km, 1800 m D+');
+    expect(program.milestones[0].label).toBe('Objectif : 30 km, 1\u202f800 m D+');
     expect(gen().program.milestones[0].label).toBe('Objectif : Prépa');
   });
 });

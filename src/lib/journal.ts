@@ -1,6 +1,7 @@
 import type { ActivityRecord, SportId } from '../types/altyo';
 import { getSportById } from '../data/sportsCatalog';
 import { decimateTrackPoints } from './replay3d';
+import { formatNumber } from './format';
 
 export interface JournalFilter { q: string; sport: SportId | 'all' }
 
@@ -38,7 +39,7 @@ export const activityTitle = (a: Pick<ActivityRecord, 'title' | 'sport'>) =>
   /^(Séance .+ du \d{2}\/\d{2}\/\d{4}|Activité (Garmin|Strava|importée))$/.test((a.title ?? '').trim()) ? getSportById(a.sport).label : a.title;
 
 /** « 14,3 km » ; sans distance, null (rien n'est inventé). */
-export const kmText = (km?: number) => (km ? `${km.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km` : null);
+export const kmText = (km?: number) => (km ? `${formatNumber(km)} km` : null);
 
 /** « 13 déc. 2026 » */
 export const fullDate = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -60,9 +61,3 @@ export function thumbPath(points: { lat: number; lon: number }[], w = 62, h = 40
   return pts.map((p, i) => `${i ? 'L' : 'M'}${(ox + (p.lon - minLon) * k * scale).toFixed(1)} ${(oy + (maxLat - p.lat) * scale).toFixed(1)}`).join(' ');
 }
 
-export function formatDuration(sec: number): string {
-  const h = Math.floor(sec / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  if (h > 0) return `${h}h${String(m).padStart(2, '0')}`;
-  return `${m} min`;
-}

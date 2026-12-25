@@ -37,7 +37,7 @@ describe('Bilan hebdomadaire', () => {
     const ctx: any = { fillRect: (...r: number[]) => rects.push(r), fillText: (t: string) => texts.push(t) };
     const s = buildWeeklySummary([act('2026-06-15', 10, 1.5, 120)], '2026-06-15');
     drawWeekly(ctx, s, 'indisponible');
-    expect(texts).toEqual(expect.arrayContaining(['ALTYO', '10.0', '1 h 30', '120', '1', 'séance', 'Récupération : indisponible']));
+    expect(texts).toEqual(expect.arrayContaining(['ALTYO', '10,0', '1\u00a0h\u00a030', '120', '1', 'séance', 'Récupération : indisponible']));
     expect(texts.filter((t) => t.length === 1 && 'LMMJVSD'.includes(t))).toHaveLength(7);
     for (const [x, y, w, h] of rects) { expect(x).toBeGreaterThanOrEqual(0); expect(x + w).toBeLessThanOrEqual(W); expect(y + h).toBeLessThanOrEqual(H); }
   });

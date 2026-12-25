@@ -10,6 +10,7 @@ import { analyseRoute, parseRouteGpx } from '../../domain/targetRace';
 import { paceMinPerKm } from '../../lib/performance';
 import { pluriel } from '../../lib/pluriel';
 import type { ActivityRecord, DaySlot, PlannedSession, Progression, SportId, TrainingProgram } from '../../types/altyo';
+import { formatNumber } from '../../lib/format';
 
 const KM_RANGE: Partial<Record<SportId, { min: number; max: number; step: number; def: number }>> = {
   running: { min: 10, max: 120, step: 5, def: 40 },
@@ -59,7 +60,7 @@ export function ProgramForm({ form, userId, activities, onDraft }: Props) {
       const km = Math.round(race.distanceKm);
       setProgGoalKm(String(km));
       setProgGoalDp(race.gainM !== null ? String(Math.round(race.gainM)) : '');
-      setProgGpxMsg(race.gainM !== null ? `Tracé « ${race.name} » : ${km} km, ${Math.round(race.gainM)} m D+.` : `Tracé « ${race.name} » : ${km} km. Ce fichier n’a pas d’altitudes : D+ indisponible, saisis-le si tu le connais.`);
+      setProgGpxMsg(race.gainM !== null ? `Tracé « ${race.name} » : ${formatNumber(km)} km, ${formatNumber(race.gainM, 0)} m D+.` : `Tracé « ${race.name} » : ${formatNumber(km)} km. Ce fichier n’a pas d’altitudes : D+ indisponible, saisis-le si tu le connais.`);
     } catch (e: any) {
       setProgGpxMsg(e?.message ?? 'Import impossible.');
     }
@@ -154,7 +155,7 @@ export function ProgramForm({ form, userId, activities, onDraft }: Props) {
 
         {paceMinPerKm(progSport) ? (
           <label className="space-y-1">
-            <span className="text-slate-300 font-medium">Distance par semaine ({progKm} km)</span>
+            <span className="text-slate-300 font-medium">Distance par semaine ({formatNumber(progKm)} km)</span>
             <input
               type="range"
               min={KM_RANGE[progSport]?.min ?? 10}
@@ -165,12 +166,12 @@ export function ProgramForm({ form, userId, activities, onDraft }: Props) {
               className="w-full accent-emerald-500"
             />
             <span className="text-xs text-slate-500">
-              Soit environ {String(Math.round(((progKm * (paceMinPerKm(progSport) ?? 6)) / 60) * 10) / 10).replace(".", ",")} h par semaine, à une allure de footing de référence.
+              Soit environ {formatNumber(Math.round(((progKm * (paceMinPerKm(progSport) ?? 6)) / 60) * 10) / 10)} h par semaine, à une allure de footing de référence.
             </span>
           </label>
         ) : (
           <label className="space-y-1">
-            <span className="text-slate-300 font-medium">Volume hebdo cible ({progHours} h)</span>
+            <span className="text-slate-300 font-medium">Volume hebdo cible ({formatNumber(progHours)} h)</span>
             <input
               type="range"
               min={2}
@@ -199,7 +200,7 @@ export function ProgramForm({ form, userId, activities, onDraft }: Props) {
           <div className="space-y-1 text-xs">
             {level ? (
               <p role="status" className="text-slate-300">
-                Ton niveau réel ({getSportById(progSport).label}, 4 dernières semaines) : {String(level.kmPerWeek).replace('.', ',')} km, {level.gainPerWeek} m D+, {String(level.hoursPerWeek).replace('.', ',')} h par semaine.{' '}
+                Ton niveau réel ({getSportById(progSport).label}, 4 dernières semaines) : {formatNumber(level.kmPerWeek)} km, {level.gainPerWeek} m D+, {formatNumber(level.hoursPerWeek)} h par semaine.{' '}
                 <button type="button" onClick={useLevel} className="underline text-emerald-300 min-h-[44px]">Partir de ce niveau</button>
               </p>
             ) : (
@@ -279,7 +280,7 @@ export function ProgramForm({ form, userId, activities, onDraft }: Props) {
         })}
         {progSlots.length > 0 && (
           <p className="text-slate-400">
-            {pluriel(`${progSlots.length} créneau(x)`)}, {totalSlotHours(progSlots).toLocaleString('fr-FR')} h disponibles par semaine
+            {pluriel(`${progSlots.length} créneau(x)`)}, {formatNumber(totalSlotHours(progSlots))} h disponibles par semaine
             {progSlots.length < progDays ? pluriel(` : le plan aura ${progSlots.length} séance(s) par semaine, pas ${progDays}`) : ''}.
           </p>
         )}

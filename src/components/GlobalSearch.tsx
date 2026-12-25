@@ -6,6 +6,7 @@ import type { ActivityRecord } from '../types/altyo';
 import type { GuideRoute } from '../lib/guide';
 import { loadPeaks, searchAll, summitVisits, usualStarts, type Peak } from '../lib/summits';
 import { ConditionsCard } from './ConditionsCard';
+import { formatNumber } from '../lib/format';
 
 const PEAKS_OK = 'altyo.peaks.ok';
 const fmtDate = (d: string) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -83,7 +84,7 @@ export function GlobalSearch({ activities, guides, position, onOpenActivity, onO
                   <button key={p.id} type="button" onClick={() => setPeak(p)} className={row}>
                     <Mountain className="w-5 h-5 text-sky-300 shrink-0" aria-hidden="true" />
                     <span className="flex-1 text-sm font-semibold nom">{p.name}</span>
-                    <span className="text-sm text-slate-400 tabular-nums">{p.ele != null ? `${p.ele} m` : 'altitude inconnue'}</span>
+                    <span className="text-sm text-slate-400 tabular-nums">{p.ele != null ? `${formatNumber(p.ele, 0)} m` : 'altitude inconnue'}</span>
                   </button>
                 ))}
               </section>
@@ -95,7 +96,7 @@ export function GlobalSearch({ activities, guides, position, onOpenActivity, onO
                   <button key={g.id} type="button" onClick={() => onOpenGuide(g.id)} className={row}>
                     <Route className="w-5 h-5 text-emerald-300 shrink-0" aria-hidden="true" />
                     <span className="flex-1 text-sm font-semibold nom">{g.name}</span>
-                    <span className="text-sm text-slate-400 tabular-nums">{g.distanceKm.toFixed(1).replace('.', ',')} km{g.gainM != null ? ` · +${Math.round(g.gainM)} m` : ''}</span>
+                    <span className="text-sm text-slate-400 tabular-nums">{formatNumber(g.distanceKm, 1, 1)} km{g.gainM != null ? ` · +${formatNumber(g.gainM, 0)} m` : ''}</span>
                   </button>
                 ))}
               </section>
@@ -132,7 +133,7 @@ export function SummitSheet({ peak, activities, onOpenActivity, onGoal, onBack }
         <button type="button" onClick={onBack} className="min-h-[44px] px-3 rounded-xl bg-slate-900 border border-slate-800 text-sm inline-flex items-center gap-2"><ArrowLeft className="w-4 h-4" aria-hidden="true" /> Recherche</button>
         <header>
           <h1 className="text-2xl font-bold nom">{peak.name}</h1>
-          <p className="text-sm text-slate-400 tabular-nums">{peak.ele != null ? `${peak.ele} m` : 'Altitude inconnue'} · {peak.lat.toFixed(4)}° N, {peak.lon.toFixed(4)}° E</p>
+          <p className="text-sm text-slate-400 tabular-nums">{peak.ele != null ? `${formatNumber(peak.ele, 0)} m` : 'Altitude inconnue'} · {peak.lat.toFixed(4)}° N, {peak.lon.toFixed(4)}° E</p>
           {onGoal && (
             // Objectif « sommet » (lot 3) : le D+ vient de vos sorties vers ce sommet (médiane du départ le plus fréquent), sinon il reste à saisir
             <button type="button" onClick={() => onGoal(peak, starts[0]?.medianGainM ?? null)} className="mt-2 min-h-[44px] px-4 rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold">
@@ -153,7 +154,7 @@ export function SummitSheet({ peak, activities, onOpenActivity, onGoal, onBack }
           {visits.length === 0 ? <p className="text-sm text-slate-400">Aucune de tes traces ne passe à moins de 150 m de ce sommet.</p> : visits.map((v) => (
             <button key={v.activity.id} type="button" onClick={() => onOpenActivity(v.activity.id)} className="w-full min-h-[48px] flex items-center justify-between gap-2 text-left text-sm hover:text-sky-300">
               <span className="font-semibold nom">{v.activity.title}</span>
-              <span className="text-slate-400 tabular-nums">{fmtDate(v.activity.date)} · +{Math.round(v.activity.elevationGainM || 0)} m</span>
+              <span className="text-slate-400 tabular-nums">{fmtDate(v.activity.date)} · +{formatNumber(v.activity.elevationGainM || 0, 0)} m</span>
             </button>
           ))}
         </section>
@@ -166,7 +167,7 @@ export function SummitSheet({ peak, activities, onOpenActivity, onGoal, onBack }
                 <p className="font-semibold">{s.label} · {s.count} sortie{s.count > 1 ? 's' : ''}</p>
                 <p className="text-slate-300">
                   {s.startEle != null ? `Départ à ${s.startEle} m` : 'Altitude du départ inconnue'}
-                  {s.climbM != null ? ` · ${s.climbM} m d’écart jusqu’au sommet` : ''} · D+ réel médian {s.medianGainM} m
+                  {s.climbM != null ? ` · ${s.climbM} m d’écart jusqu’au sommet` : ''} · D+ réel médian {formatNumber(s.medianGainM, 0)} m
                 </p>
               </div>
             ))}

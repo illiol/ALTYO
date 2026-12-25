@@ -4,6 +4,7 @@ import { TargetRacePanel } from '../../components/TargetRacePanel';
 import { SPORTS_CATALOG, getSportById } from '../../data/sportsCatalog';
 import { fullDate } from '../../lib/journal';
 import type { GoalItem, PlannedSession, SportId } from '../../types/altyo';
+import { formatNumber } from '../../lib/format';
 
 /** Saisie d’un objectif. L'état vit dans App : la saisie en cours survit au changement d'onglet. */
 export function useGoalForm() {
@@ -144,7 +145,7 @@ export function GoalsPanel({ form, goals, userId, onGoals, onAddSession }: Props
                     </span>
                     <div className="flex items-center gap-2">
                       <span className="tabular-nums text-slate-400">
-                        {g.currentValue.toLocaleString('fr-FR')} / {g.targetValue.toLocaleString('fr-FR')} {g.unit} ({pct}{' '}%)
+                        {formatNumber(g.currentValue)} / {formatNumber(g.targetValue)} {g.unit} ({pct}{' '}%)
                       </span>
                       <button
                         type="button"

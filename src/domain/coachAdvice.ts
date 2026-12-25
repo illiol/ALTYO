@@ -7,6 +7,7 @@
 // Testé par src/tests/coachAdvice.test.ts (semaine normale, surcharge, reprise, sans FC, montre non synchronisée…).
 import type { ActivityRecord, PlannedSession } from '../types/altyo';
 import type { LoadSummary, Readiness } from './loadEngine';
+import { formatNumber } from '../lib/format';
 
 export type AdviceKind = 'sync' | 'douleur' | 'surcharge' | 'reprise' | 'denivele' | 'prudence' | 'peu' | 'seance' | 'frais' | 'libre';
 export interface AdviceSession { title: string; zone: PlannedSession['intensityZone']; durationMin: number; sessionType: string }
@@ -38,7 +39,7 @@ export interface AdviceFacts {
 
 const DAY = 86400000;
 const days = (a: string, b: string) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / DAY);
-const fr = (n: number, d = 0) => n.toLocaleString('fr-FR', { maximumFractionDigits: d, minimumFractionDigits: d });
+const fr = (n: number, d = 0) => formatNumber(n, d, d);
 const pct = (r: number) => `${r >= 1 ? '+' : '−'}${fr(Math.abs(Math.round((r - 1) * 100)))} %`;
 const MOUNTAIN_SPORTS = new Set<string>(['trail', 'ski_touring', 'hiking']);
 

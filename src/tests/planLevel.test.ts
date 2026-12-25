@@ -28,6 +28,6 @@ describe('garde-fou +10 %', () => {
     const m = startGuard(40, 30, 'km')!;
     expect(m).toContain('33 %');
     expect(m).toContain('vise 33 km');
-    expect(startGuard(8, 5, 'h')).toContain('vise 5.5 h');
+    expect(startGuard(8, 5, 'h')).toContain('vise 5,5 h');
   });
 });

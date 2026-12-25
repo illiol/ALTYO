@@ -3,8 +3,9 @@ import { LastAnalysisButton, type AnalysisContext } from '../../components/Sessi
 import { hrZoneSeconds } from '../../domain/coachingEngine';
 import type { HrRef } from '../../domain/loadEngine';
 import { ZONE_COLOR } from '../../domain/planCalendar';
-import { activityTitle, formatDuration, fullDate, kmText } from '../../lib/journal';
+import { activityTitle, fullDate, kmText } from '../../lib/journal';
 import type { ActivityRecord } from '../../types/altyo';
+import { formatDuration, formatNumber } from '../../lib/format';
 
 /** Profil de dénivelé simplifié (80 points max) pour la carte « Dernière activité » ; null sans trace. */
 function elevationSparkline(points: { ele: number }[]): { line: string; area: string } | null {
@@ -68,7 +69,7 @@ export function LastActivityCard({ activity, hrRef, ctx, onHistory, onOpen, onRe
           )}
           <div className="grid grid-cols-4 gap-2 text-xs text-slate-400">
             <span><strong className="block font-display text-base text-slate-100">{kmText(activity.distanceKm) ?? '—'}</strong>distance</span>
-            <span><strong className="block font-display text-base text-slate-100">+{Math.round(activity.elevationGainM || 0).toLocaleString('fr-FR')} m</strong>D+</span>
+            <span><strong className="block font-display text-base text-slate-100">+{formatNumber(activity.elevationGainM || 0, 0)} m</strong>D+</span>
             <span><strong className="block font-display text-base text-slate-100">{activity.durationSec ? formatDuration(activity.durationSec) : '—'}</strong>durée</span>
             <span><strong className="block font-display text-base text-slate-100">{activity.durationSec ? activity.trainingLoad : '—'}</strong>Charge</span>
           </div>

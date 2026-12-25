@@ -1,9 +1,9 @@
 import { pluriel } from '../lib/pluriel';
 import { useMemo } from 'react';
 import { fmtDateFr, phaseLabel } from '../lib/agenda';
-import { fmtHours } from '../domain/planCalendar';
 import { planAlerts, previewWeeks, removeSession, shiftSession } from '../lib/planPreview';
 import type { PlannedSession, SportId } from '../types/altyo';
+import { formatDuration } from '../lib/format';
 
 /** Plan généré, pas encore enregistré : on peut décaler ou retirer des séances, puis valider. */
 export function PlanPreview({ title, sessions, sportLabel, onChange, onConfirm, onCancel }: {
@@ -19,7 +19,7 @@ export function PlanPreview({ title, sessions, sportLabel, onChange, onConfirm, 
       <div>
         <h2 className="text-base font-bold">Aperçu : {title}</h2>
         <p className="text-slate-400">
-          {pluriel(`${sessions.length} séance(s) sur ${weeks.length} semaine(s)`)}, {fmtHours(totalMin)} au total. Rien n’est enregistré tant que tu n’as pas validé.
+          {pluriel(`${sessions.length} séance(s) sur ${weeks.length} semaine(s)`)}, {formatDuration(totalMin * 60)} au total. Rien n’est enregistré tant que tu n’as pas validé.
         </p>
       </div>
       {alerts.length > 0 && (
@@ -31,7 +31,7 @@ export function PlanPreview({ title, sessions, sportLabel, onChange, onConfirm, 
       {weeks.map((w, i) => (
         <div key={w.start} className="space-y-1.5">
           <h3 className="text-xs uppercase tracking-wide text-emerald-400 border-b border-slate-800 pb-1 flex justify-between">
-            <span>Semaine {i + 1} · {fmtDateFr(w.start)} · {phaseLabel(w.sessions[0].phase)}</span><span>{fmtHours(w.totalMin)}</span>
+            <span>Semaine {i + 1} · {fmtDateFr(w.start)} · {phaseLabel(w.sessions[0].phase)}</span><span>{formatDuration(w.totalMin * 60)}</span>
           </h3>
           {w.sessions.map((s) => (
             <div key={s.id} className="rounded-xl bg-slate-950 border border-slate-800 p-2.5 flex items-center gap-2">

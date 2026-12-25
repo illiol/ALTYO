@@ -110,4 +110,3 @@ export const stepFor = (pts: LonLat[]) => {
   const total = pts.slice(1).reduce((t, p, i) => t + Math.hypot((p[0] - pts[i][0]) * mLon(p[1]), (p[1] - pts[i][1]) * M_LAT), 0);
   return Math.max(50, Math.round(total / 700));
 };
-export const fmtDuration = (s: number) => (s < 3600 ? `${Math.max(1, Math.round(s / 60))} min` : `${Math.floor(s / 3600)} h ${String(Math.round((s % 3600) / 60)).padStart(2, '0')}`);

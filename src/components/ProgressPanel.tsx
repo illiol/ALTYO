@@ -7,21 +7,14 @@ import { getSportById } from '../data/sportsCatalog';
 import { ageLabel, bilanStats, computeRecords, inTarget, isRecentRecord, plannedHoursByDay, recentRecords, weekPct, weeklyPlannedVsDone, RecordEntry } from '../lib/stats';
 import { READINESS_LABEL, buildWeeklySummary, localDay, weekStart } from '../domain/weeklySummary';
 import { WeeklySharePanel } from './WeeklySharePanel';
+import { formatClock, formatDuration, formatNumber } from '../lib/format';
 
-const hms = (sec: number) => {
-  const h = Math.floor(sec / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  const s = sec % 60;
-  return h > 0 ? `${h}h${String(m).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
-};
-const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}` : `${min} min`);
 const frDate = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const fr = (n: number) => n.toLocaleString('fr-FR');
 
 function formatRecord(r: RecordEntry) {
-  if (r.unit === 'km') return `${r.value.toFixed(2).replace('.', ',')} km`;
-  if (r.unit === 'm') return `${fr(r.value)} m`;
-  return hms(r.value);
+  if (r.unit === 'km') return `${formatNumber(r.value)} km`;
+  if (r.unit === 'm') return `${formatNumber(r.value)} m`;
+  return r.label.startsWith('Plus longue') ? formatDuration(r.value) : formatClock(r.value); // un temps sur 5 km se lit à la seconde
 }
 
 interface Props {
@@ -55,7 +48,6 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
   const todayIdx = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000);
   const thisWeek = weeks[0];
   const SPORT_BG = ['bg-emerald-400', 'bg-sky-400', 'bg-amber-400'];
-  const hh = (h: number) => `${Math.floor(h)} h ${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
 
   const tile = 'rounded-xl bg-slate-900 border border-slate-800 p-3';
   const chip = (on: boolean) => `px-3 py-2 min-h-[44px] rounded-lg border text-xs font-semibold ${on ? 'bg-sky-500/[0.14] text-sky-400 border-sky-500' : 'border-transparent bg-slate-800 text-slate-300'}`;
@@ -71,11 +63,11 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
         </div>
         <div className="grid grid-cols-4 gap-2 text-xs text-slate-400">
           <span><strong className="block font-display text-base text-slate-100">{thisWeek?.plannedSessions ? `${thisWeek.completedSessions}/${thisWeek.plannedSessions}` : cur.sessions}</strong>{thisWeek?.plannedSessions ? 'séances validées' : 'sortie(s)'}</span>
-          <span><strong className="block font-display text-base text-slate-100">{cur.hours ? hh(cur.hours) : '—'}</strong>{thisWeek?.plannedMin ? `sur ${hh(thisWeek.plannedMin / 60)} prévues` : 'de sport'}</span>
-          <span><strong className="block font-display text-base text-slate-100">{cur.km ? `${fr(Math.round(cur.km * 10) / 10)} km` : '—'}</strong>distance</span>
-          <span><strong className="block font-display text-base text-slate-100">{cur.gainM ? `${fr(Math.round(cur.gainM))} m` : '—'}</strong>D+</span>
+          <span><strong className="block font-display text-base text-slate-100">{cur.hours ? formatDuration(cur.hours * 3600) : '—'}</strong>{thisWeek?.plannedMin ? `sur ${formatDuration(thisWeek.plannedMin * 60)} prévues` : 'de sport'}</span>
+          <span><strong className="block font-display text-base text-slate-100">{cur.km ? `${formatNumber(Math.round(cur.km * 10) / 10)} km` : '—'}</strong>distance</span>
+          <span><strong className="block font-display text-base text-slate-100">{cur.gainM ? `${formatNumber(Math.round(cur.gainM))} m` : '—'}</strong>D+</span>
         </div>
-        <div className="flex gap-1.5 items-end h-20" role="img" aria-label={`Heures par jour cette semaine : ${cur.dayHours.map((h, i) => `${'LMMJVSD'[i]} ${hh(h)}${planDays[i] ? ` sur ${hh(planDays[i])} prévues` : ''}`).join(', ')}`}>
+        <div className="flex gap-1.5 items-end h-20" role="img" aria-label={`Heures par jour cette semaine : ${cur.dayHours.map((h, i) => `${'LMMJVSD'[i]} ${formatDuration(h * 3600)}${planDays[i] ? ` sur ${formatDuration(planDays[i] * 3600)} prévues` : ''}`).join(', ')}`}>
           {cur.dayHours.map((h, i) => (
             <div key={i} className="flex-1 h-full flex flex-col items-center gap-1">
               <div className="relative w-full flex-1 flex items-end">
@@ -91,7 +83,7 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
             <div className="flex h-1.5 rounded-full overflow-hidden bg-slate-800" aria-hidden="true">
               {cur.bySport.map((s, i) => <span key={s.sport} className={SPORT_BG[i]} style={{ width: `${(s.hours / cur.hours) * 100}%` }} />)}
             </div>
-            <p className="text-sm text-slate-400">{cur.bySport.map((s) => `${s.label} ${hh(s.hours)}`).join(' · ')}</p>
+            <p className="text-sm text-slate-400">{cur.bySport.map((s) => `${s.label} ${formatDuration(s.hours * 3600)}`).join(' · ')}</p>
           </div>
         ) : (
           <p className="text-sm text-slate-500">Aucune sortie cette semaine pour l’instant.{planDays.some((h) => h > 0) ? ' Le prévu est en pointillé.' : ''}</p>
@@ -162,9 +154,9 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {[
-          ['Temps réalisé', stats.doneMin ? hm(stats.doneMin) : 'indisponible'],
-          ['Distance', stats.doneKm ? `${fr(stats.doneKm)} km` : 'indisponible'],
-          ['Dénivelé positif', stats.doneElevationM ? `${fr(stats.doneElevationM)} m` : 'indisponible'],
+          ['Temps réalisé', stats.doneMin ? formatDuration(stats.doneMin * 60) : 'indisponible'],
+          ['Distance', stats.doneKm ? `${formatNumber(stats.doneKm)} km` : 'indisponible'],
+          ['Dénivelé positif', stats.doneElevationM ? `${formatNumber(stats.doneElevationM)} m` : 'indisponible'],
           ['Semaines dans la cible', stats.weeksCounted ? `${stats.weeksInTarget} sur ${stats.weeksCounted}` : 'indisponible']
         ].map(([l, v]) => (
           <div key={l} className={tile}>
@@ -206,8 +198,8 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
         <p className="text-sm text-slate-300 min-h-[2.25rem]" role="status">
           {selWeek ? (
             <>
-              <strong>Semaine du {frDate(selWeek.week)}</strong> · séances {selWeek.plannedSessions ? `${selWeek.completedSessions}/${selWeek.plannedSessions}` : '—'} · prévu {selWeek.plannedMin ? hm(selWeek.plannedMin) : '—'} · réalisé {selWeek.doneMin ? hm(selWeek.doneMin) : '—'}
-              {weekPct(selWeek, sel === 0) != null && ` (${weekPct(selWeek, sel === 0)} %)`} · {selWeek.doneKm ? `${fr(selWeek.doneKm)} km` : '— km'} · {selWeek.doneElevationM ? `+${fr(selWeek.doneElevationM)} m` : '— D+'}
+              <strong>Semaine du {frDate(selWeek.week)}</strong> · séances {selWeek.plannedSessions ? `${selWeek.completedSessions}/${selWeek.plannedSessions}` : '—'} · prévu {selWeek.plannedMin ? formatDuration(selWeek.plannedMin * 60) : '—'} · réalisé {selWeek.doneMin ? formatDuration(selWeek.doneMin * 60) : '—'}
+              {weekPct(selWeek, sel === 0) != null && ` (${weekPct(selWeek, sel === 0)} %)`} · {selWeek.doneKm ? `${formatNumber(selWeek.doneKm)} km` : '— km'} · {selWeek.doneElevationM ? `+${formatNumber(selWeek.doneElevationM)} m` : '— D+'}
               {sel === 0 && ' · semaine en cours'}
             </>
           ) : (

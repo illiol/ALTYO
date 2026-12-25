@@ -5,8 +5,8 @@ import type { GuideRoute } from './guide';
 import { POI_COLOR, type PointOfInterest } from './mapLayers';
 import { haversineKm } from './gpxParser';
 import { decimateTrackPoints } from './replay3d';
-import { formatDuration } from '../types/altyoMap';
-import { PLAN_SPORTS, estimateDurationSec, fmtDuration, typicalPlanSpeed } from './routePlanner';
+import { PLAN_SPORTS, estimateDurationSec, typicalPlanSpeed } from './routePlanner';
+import { formatClock, formatDuration, formatNumber } from './format';
 
 export type ShareMode = 'PLANNED' | 'COMPLETED';
 type LngLat = [number, number];
@@ -26,7 +26,7 @@ export interface OverlayModel { kind: 'PARCOURS' | 'SORTIE'; name: string; dista
 export interface Pin { x: number; y: number; color: string; label?: string; tri?: boolean } // x, y : 0..1 dans le cadre
 
 export const fmtInt = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-export const fmtKm = (n: number) => n.toFixed(1).replace('.', ',');
+export const fmtKm = (n: number) => formatNumber(n, 1, 1);
 
 export const defaultSport = (activities: ActivityRecord[]): string => {
   const c: Record<string, number> = {};
@@ -67,7 +67,7 @@ export function shareFromActivity(a: ActivityRecord): ShareSource | null {
   return {
     mode: 'COMPLETED', name: a.title, route: pts.map((p) => [p.lon, p.lat] as LngLat), profile: hasEle ? profile : null,
     distanceKm: a.distanceKm, gainM: hasEle ? a.elevationGainM : null, maxEleM: hasEle ? a.maxEleM : null,
-    summit: hasEle ? [pts[hi].lon, pts[hi].lat] : null, startEleM: hasEle ? pts[0].ele : null, timeValue: a.durationSec > 0 ? formatDuration(a.durationSec) : 'indisponible'
+    summit: hasEle ? [pts[hi].lon, pts[hi].lat] : null, startEleM: hasEle ? pts[0].ele : null, timeValue: a.durationSec > 0 ? formatClock(a.durationSec) : 'indisponible'
   };
 }
 /** `durSec` : durée déjà estimée par l'écran appelant (undefined : estimée ici d'après votre sport le plus fréquent, même méthode que la fiche Navigation). */
@@ -79,7 +79,7 @@ export function shareFromGuide(g: GuideRoute, profile: { km: number; ele: number
   return {
     mode: 'PLANNED', name: g.name, route: g.line, profile: profile?.length ? profile : null, distanceKm: g.distanceKm, gainM: g.gainM,
     maxEleM: hi ? hi.ele : null, summit: hi ? pointAtFraction(g.line, hi.km / Math.max(0.001, profile![profile!.length - 1].km)) : null,
-    startEleM: profile?.length ? profile[0].ele : null, timeValue: est != null ? `≈ ${fmtDuration(est)}` : 'indisponible'
+    startEleM: profile?.length ? profile[0].ele : null, timeValue: est != null ? `≈ ${formatDuration(est)}` : 'indisponible'
   };
 }
 

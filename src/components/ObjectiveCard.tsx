@@ -1,5 +1,6 @@
 import type { TrainingProgram } from '../types/altyo';
 import { fmtDateFr } from '../lib/agenda';
+import { formatNumber } from '../lib/format';
 
 /** Jours entre aujourd'hui et l'objectif (AAAA-MM-JJ) ; négatif si la date est passée, null si illisible. */
 export function daysUntil(goalDate: string, today: string): number | null {
@@ -10,8 +11,8 @@ export function daysUntil(goalDate: string, today: string): number | null {
 export function ObjectiveCard({ program, today }: { program: TrainingProgram; today: string }) {
   const d = daysUntil(program.goalDate, today);
   const facts = [
-    program.goalDistanceKm ? `${String(program.goalDistanceKm).replace('.', ',')} km` : null,
-    program.goalElevationGainM ? `+${program.goalElevationGainM} m` : null,
+    program.goalDistanceKm ? `${formatNumber(program.goalDistanceKm)} km` : null,
+    program.goalElevationGainM ? `+${formatNumber(program.goalElevationGainM, 0)} m` : null,
     `${program.daysPerWeek} séance${program.daysPerWeek > 1 ? 's' : ''} par semaine`
   ].filter(Boolean);
   return (

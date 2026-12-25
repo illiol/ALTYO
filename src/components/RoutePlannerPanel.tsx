@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Route, Undo2, Trash2, Repeat, Download, Save, X } from 'lucide-react';
 import type { ActivityRecord } from '../types/altyo';
-import { PLAN_SPORTS, estimateDurationSec, fetchElevations, fmtDuration, planStats, resample, stepFor, toGpx, typicalPlanSpeed } from '../lib/routePlanner';
+import { PLAN_SPORTS, estimateDurationSec, fetchElevations, planStats, resample, stepFor, toGpx, typicalPlanSpeed } from '../lib/routePlanner';
 import { downloadBlob } from '../lib/exportMedia';
 import { MISS_TEXT } from '../lib/pathSnap';
 import type { RoutePlan } from '../hooks/useRoutePlan';
+import { formatDuration, formatNumber } from '../lib/format';
 
 interface Props {
   plan: RoutePlan;
@@ -16,7 +17,6 @@ interface Props {
 }
 
 const btn = 'min-h-[44px] px-3 rounded-xl border border-slate-600 text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-40';
-const fr = (n: number) => String(n).replace('.', ',');
 
 /** Tracer un parcours sur la carte : distance, dénivelé et durée estimée, puis export GPX ou enregistrement pour le guidage. */
 export function RoutePlannerPanel({ plan, activities, defaultSport, onClose, onSave }: Props) {
@@ -68,9 +68,9 @@ export function RoutePlannerPanel({ plan, activities, defaultSport, onClose, onS
 
       {points.length >= 2 && (
         <div className="grid grid-cols-3 gap-2" aria-live="polite">
-          <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5"><div className="text-xs text-slate-300">Distance</div><div className="font-display text-lg font-bold">{fr(stats.distanceKm)} km</div></div>
-          <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5"><div className="text-xs text-slate-300">D+ / D−</div><div className="font-display text-lg font-bold">{loading ? '…' : stats.gainM === null ? 'indispo.' : `+${Math.round(stats.gainM)} m`}</div>{!loading && stats.lossM !== null && <div className="text-slate-300">−{Math.round(stats.lossM)} m</div>}</div>
-          <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5"><div className="text-xs text-slate-300">Durée estimée</div><div className="font-display text-lg font-bold">{loading ? '…' : dur ? fmtDuration(dur) : '—'}</div></div>
+          <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5"><div className="text-xs text-slate-300">Distance</div><div className="font-display text-lg font-bold">{formatNumber(stats.distanceKm)} km</div></div>
+          <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5"><div className="text-xs text-slate-300">D+ / D−</div><div className="font-display text-lg font-bold">{loading ? '…' : stats.gainM === null ? 'indispo.' : `+${formatNumber(stats.gainM, 0)} m`}</div>{!loading && stats.lossM !== null && <div className="text-slate-300">−{formatNumber(stats.lossM, 0)} m</div>}</div>
+          <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2.5"><div className="text-xs text-slate-300">Durée estimée</div><div className="font-display text-lg font-bold">{loading ? '…' : dur ? formatDuration(dur) : '—'}</div></div>
         </div>
       )}
       {points.length >= 2 && !loading && !complete && <p role="status" className="text-amber-300">Altitudes indisponibles (réseau ?) : le dénivelé n’est pas calculé et le GPX sera sans altitude.</p>}

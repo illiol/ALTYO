@@ -1,9 +1,10 @@
 import { pluriel } from '../lib/pluriel';
+import { formatNumber } from '../lib/format';
 import type { LoadSummary, Readiness, ReadinessState } from '../domain/loadEngine';
 import { HelpTip } from './HelpTip';
 
 /** Une métrique absente s'affiche « — », jamais 0 ni une valeur par défaut. */
-export const fmtMetric = (v: number | null, signed = false) => (v == null ? '—' : signed && v > 0 ? `+${v}` : `${v}`);
+export const fmtMetric = (v: number | null, signed = false) => (v == null ? '—' : signed && v > 0 ? `+${formatNumber(v)}` : formatNumber(v));
 
 const LABEL: Record<ReadinessState | 'indisponible', string> = {
   normal: 'Normal',

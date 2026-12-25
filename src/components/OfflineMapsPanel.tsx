@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CloudOff, Trash2 } from 'lucide-react';
 import { forgetZone, storageFreeBytes, zoneCoverage, type Zone, type ZoneCheck } from '../lib/offlineTiles';
+import { formatNumber } from '../lib/format';
 
 const mo = (b: number) => (b <= 0 ? 0 : Math.max(1, Math.round(b / 1048576)));
 
@@ -32,7 +33,7 @@ export function OfflineMapsPanel({ zones, checks, onChange }: { zones: Zone[]; c
           </div>
         ))}
         {zones.length > 0 && <p className="text-slate-300">Utilisé par les cartes hors ligne : {mo(zones.reduce((t, z) => t + z.bytes, 0))} Mo pour {zones.length} zone{zones.length > 1 ? 's' : ''}.</p>}
-        {free !== null && <p className="text-slate-300">Espace libre estimé sur l’appareil : {free >= 1073741824 ? `${(free / 1073741824).toFixed(1).replace('.', ',')} Go` : `${mo(free)} Mo`}.</p>}
+        {free !== null && <p className="text-slate-300">Espace libre estimé sur l’appareil : {free >= 1073741824 ? `${formatNumber(free / 1073741824, 1, 1)} Go` : `${mo(free)} Mo`}.</p>}
         {zones.length > 1 && (confirmAll
           ? <div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => wipe(zones.map((z) => z.id))} className="min-h-[48px] rounded-xl bg-rose-600 text-white font-semibold">Oui, tout supprimer</button><button type="button" onClick={() => setConfirmAll(false)} className="min-h-[48px] rounded-xl border border-slate-600 text-slate-200 font-semibold">Garder</button></div>
           : <button type="button" onClick={() => setConfirmAll(true)} className="w-full min-h-[48px] rounded-xl border border-slate-600 text-slate-200 font-semibold">Tout supprimer ({mo(total)} Mo)</button>)}

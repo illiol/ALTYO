@@ -87,15 +87,6 @@ export function yearMonths(iso: string, sessions: PlannedSession[]): ({ start: s
   });
 }
 
-/** 330 → « 5 h 30 », 45 → « 45 min », 120 → « 2 h ». */
-export function fmtHours(min: number): string {
-  const t = Math.round(min);
-  if (t < 60) return `${t} min`;
-  const h = Math.floor(t / 60);
-  const m = t % 60;
-  return m ? `${h} h ${pad(m)}` : `${h} h`;
-}
-
 export const monthLabel = (iso: string): string => {
   const s = fromIso(iso).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
   return s.charAt(0).toUpperCase() + s.slice(1);

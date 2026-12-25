@@ -246,7 +246,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     // Depuis la refonte, les données de la montre sont dans la fiche de l'activité, plus dans la liste
     await p.locator('[role=button]', { hasText: 'sortie-test' }).first().click(); await p.waitForTimeout(300);
     const t = await text();
-    assert(t.includes('321 kcal') && t.includes('Effet d’entraînement 3.4'), 'données de la montre non affichées dans la fiche');
+    assert(t.includes('321 kcal') && t.includes('Effet d’entraînement 3,4'), 'données de la montre non affichées dans la fiche');
   });
   await check('6d', 'Import de l’export complet (.zip imbriqué) : séance ajoutée, doublon reconnu', async () => {
     const { zipSync } = require('fflate'); const { makeFit } = await import('./fixtures/make-fit.mjs');

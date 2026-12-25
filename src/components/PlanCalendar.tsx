@@ -5,11 +5,12 @@ import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { fmtDateFr, phaseLabel } from '../lib/agenda';
 import { planBOf } from '../lib/planB';
 import {
-  addDays, addMonths, fmtHours, groupByDate, isoWeekNumber, monthGrid, monthLabel, rangeStats, weekDays, yearMonths,
+  addDays, addMonths, groupByDate, isoWeekNumber, monthGrid, monthLabel, rangeStats, weekDays, yearMonths,
   ZONE_COLOR, type CalView
 } from '../domain/planCalendar';
 import type { PlannedSession, SessionFeedback, SportId } from '../types/altyo';
 import { ValidateSession, type SessionFelt } from './ValidateSession';
+import { formatDuration } from '../lib/format';
 
 interface Props {
   sessions: PlannedSession[];
@@ -183,7 +184,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
               <div className="text-xs text-slate-400">
                 {subtitle.count === 0
                   ? 'Aucune séance'
-                  : `${pluriel(`${subtitle.count} séance(s)`)} · ${fmtHours(subtitle.plannedMin)} prévues${subtitle.doneCount ? ` · ${fmtHours(subtitle.doneMin)} validées` : ''}`}
+                  : `${pluriel(`${subtitle.count} séance(s)`)} · ${formatDuration(subtitle.plannedMin * 60)} prévues${subtitle.doneCount ? ` · ${formatDuration(subtitle.doneMin * 60)} validées` : ''}`}
               </div>
             )}
             {view === 'annee' && goalFuture && <div className="text-xs text-slate-400">Objectif le {new Date(`${goalFuture}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</div>}
@@ -240,7 +241,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
               <button
                 key={m.start}
                 type="button"
-                aria-label={`${monthLabel(m.start)} : ${m.count ? `${pluriel(`${m.count} séance(s)`)}, ${fmtHours(m.plannedMin)}` : 'rien de planifié'}`}
+                aria-label={`${monthLabel(m.start)} : ${m.count ? `${pluriel(`${m.count} séance(s)`)}, ${formatDuration(m.plannedMin * 60)}` : 'rien de planifié'}`}
                 onClick={() => { setAnchor(m.start); setView('mois'); }}
                 className="w-full min-h-[44px] grid grid-cols-[44px_1fr_56px] items-center gap-2 border-b border-slate-800 last:border-0 text-left"
               >
@@ -250,7 +251,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
                 <span className="h-2 rounded-full bg-slate-800 overflow-hidden">
                   <span className="block h-2 bg-emerald-500" style={{ width: `${(m.plannedMin / maxMin) * 100}%` }} />
                 </span>
-                <span className="text-xs text-right text-slate-300 tabular-nums">{m.count ? fmtHours(m.plannedMin) : '—'}</span>
+                <span className="text-xs text-right text-slate-300 tabular-nums">{m.count ? formatDuration(m.plannedMin * 60) : '—'}</span>
               </button>
             ))}
             <p className="pt-2 text-sm text-slate-500">« — » : rien de planifié ce mois-là. Touche un mois pour ouvrir sa grille.</p>

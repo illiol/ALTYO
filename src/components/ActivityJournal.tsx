@@ -4,6 +4,7 @@ import type { ActivityRecord, SportId } from '../types/altyo';
 import { getSportById } from '../data/sportsCatalog';
 import { activityTitle, filterJournal, groupByMonth, kmText, shortDate, thumbPath } from '../lib/journal';
 import { SportIconBadge } from './SportIconBadge';
+import { formatNumber } from '../lib/format';
 
 const PAGE = 50;
 
@@ -46,9 +47,9 @@ export const ActivityList: React.FC<{
         shown += rows.length;
         return (
           <section key={g.key} aria-label={g.label} className="space-y-1.5">
-            <h3 className="text-xs text-slate-400 pt-2 tabular-nums">{g.label} · {g.items.length} sortie{g.items.length > 1 ? 's' : ''} · {g.km.toLocaleString('fr-FR')} km · +{g.gainM.toLocaleString('fr-FR')} m</h3>
+            <h3 className="text-xs text-slate-400 pt-2 tabular-nums">{g.label} · {g.items.length} sortie{g.items.length > 1 ? 's' : ''} · {formatNumber(g.km)} km · +{formatNumber(g.gainM)} m</h3>
             {rows.map((a) => {
-              const facts = [shortDate(a.date), kmText(a.distanceKm), a.elevationGainM ? `+${Math.round(a.elevationGainM).toLocaleString('fr-FR')} m` : null].filter(Boolean).join(' · ');
+              const facts = [shortDate(a.date), kmText(a.distanceKm), a.elevationGainM ? `+${formatNumber(a.elevationGainM, 0)} m` : null].filter(Boolean).join(' · ');
               return (
               <div
                 key={a.id} role="button" tabIndex={0} aria-label={`${activityTitle(a)}, ${facts}`} onClick={() => onOpen(a.id)}

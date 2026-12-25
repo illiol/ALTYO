@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildSessionFacts, factLines, fmtPace, isSessionAnalysis } from './sessionAnalysis';
+import { buildSessionFacts, factLines, isSessionAnalysis } from './sessionAnalysis';
 import type { ActivityRecord, PlannedSession } from '../types/altyo';
 
 const splits = (paces: number[]) => paces.map((p, i) => ({ km: i + 1, distanceKm: 1, durationSec: p * 60, paceMinPerKm: p, elevDiffM: 0, effortPaceMinPerKm: p }));
@@ -9,7 +9,6 @@ const act = (o: Partial<ActivityRecord> = {}): ActivityRecord => ({
 } as ActivityRecord);
 
 describe('buildSessionFacts', () => {
-  it('formate l’allure en m:ss', () => { expect(fmtPace(5.6)).toBe('5:36'); expect(fmtPace(5.2)).toBe('5:12'); });
   it('départ rapide : écart du 1er km et des deux moitiés', () => {
     const f = buildSessionFacts(act({ splits: splits([5.2, 5.6, 5.6, 5.6, 5.8, 5.8]) }), [], []);
     expect(f.splits!.firstKmPace).toBe('5:12');

@@ -17,6 +17,7 @@ import { isNativeGps, openLocationSettings, watchLocation } from '../lib/locatio
 import { idbDelete, idbGet, idbPut } from '../data/storage';
 import { liveTelemetry } from '../lib/altyoMapData';
 import { NO_REC, recordingBridge, type RecCommand } from '../lib/recordingBridge';
+import { formatClock, formatNumber } from '../lib/format';
 
 // Chargée à la demande : MapLibre n'est téléchargé que pour l'enregistrement en direct
 const LiveSplitHud = lazy(() => import('./map/LiveSplitHud').then((m) => ({ default: m.LiveSplitHud })));
@@ -30,12 +31,6 @@ interface Props {
   onFinish: (activity: ActivityRecord) => void;
 }
 
-const clock = (sec: number) => {
-  const h = Math.floor(sec / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  const s = sec % 60;
-  return `${h ? `${h}:` : ''}${String(m).padStart(h ? 2 : 1, '0')}:${String(s).padStart(2, '0')}`;
-};
 
 /** Lot 1.5 : enregistrement d'une sortie (démarrer, pause, reprise, arrêt), brouillon sauvegardé toutes les 30 s. */
 export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen, onFinish }: Props) {
@@ -191,7 +186,7 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
         onClick={onOpen}
         className="fixed top-3 right-3 z-50 px-3 py-1.5 rounded-full bg-rose-600 text-white text-xs font-semibold shadow-lg"
       >
-        {draft.status === 'recording' ? '● REC' : '❚❚ Pause'} {stats && clock(stats.movingSec)}
+        {draft.status === 'recording' ? '● REC' : '❚❚ Pause'} {stats && formatClock(stats.movingSec)}
       </button>
     ) : null;
   }
@@ -251,11 +246,11 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
           <div className="grid grid-cols-2 gap-3 text-center">
             <div className="rounded-xl bg-slate-950 p-3">
               <div className="text-xs text-slate-400">Temps en mouvement</div>
-              <div className="text-2xl font-bold font-mono" data-testid="gps-time">{clock(stats!.movingSec)}</div>
+              <div className="text-2xl font-bold font-mono" data-testid="gps-time">{formatClock(stats!.movingSec)}</div>
             </div>
             <div className="rounded-xl bg-slate-950 p-3">
               <div className="text-xs text-slate-400">Distance</div>
-              <div className="text-2xl font-bold font-mono" data-testid="gps-distance">{stats!.distanceKm.toFixed(2)} km</div>
+              <div className="text-2xl font-bold font-mono" data-testid="gps-distance">{formatNumber(stats!.distanceKm, 2, 2)} km</div>
             </div>
             <div className="rounded-xl bg-slate-950 p-3">
               <div className="text-xs text-slate-400">Allure moyenne</div>

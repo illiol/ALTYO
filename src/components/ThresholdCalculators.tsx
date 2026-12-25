@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Calculator } from 'lucide-react';
-import { ftpFromTwentyMin, paceFmt, thresholdFromThirtyMin, vmaFromSixMin } from '../lib/performance';
+import { ftpFromTwentyMin, thresholdFromThirtyMin, vmaFromSixMin } from '../lib/performance';
 import type { AthleteProfile } from '../types/altyo';
+import { formatNumber, formatPace } from '../lib/format';
 
 interface Props {
   profile: AthleteProfile;
@@ -30,8 +31,8 @@ export const ThresholdCalculators: React.FC<Props> = ({ profile, onSave }) => {
       </summary>
       <p className="text-slate-400">
         Ces valeurs servent à afficher l’allure ou la puissance cible de chaque séance. Ce sont des repères : fais chaque test reposé,
-        après un bon échauffement, sur terrain plat. Ta VMA actuelle : {profile.vmaKmh ? `${profile.vmaKmh} km/h` : 'indisponible'} · seuil :
-        {profile.thresholdPaceSecKm ? ` ${paceFmt(profile.thresholdPaceSecKm)} /km` : ' indisponible'} · FTP : {profile.ftpWatts ? `${profile.ftpWatts} W` : 'indisponible'}.
+        après un bon échauffement, sur terrain plat. Ta VMA actuelle : {profile.vmaKmh ? `${formatNumber(profile.vmaKmh)} km/h` : 'indisponible'} · seuil :
+        {profile.thresholdPaceSecKm ? ` ${formatPace(profile.thresholdPaceSecKm / 60)} /km` : ' indisponible'} · FTP : {profile.ftpWatts ? `${profile.ftpWatts} W` : 'indisponible'}.
       </p>
 
       <section className="space-y-2">
@@ -39,8 +40,8 @@ export const ThresholdCalculators: React.FC<Props> = ({ profile, onSave }) => {
         <p className="text-slate-400">Cours le plus loin possible en 6 minutes, puis note la distance.</p>
         <label className="block space-y-1"><span className="text-slate-300">Distance parcourue (m)</span>
           <input inputMode="numeric" value={d6} onChange={(e) => { setD6(e.target.value); setMsg(null); }} placeholder="1650" className={inp} /></label>
-        {vma.ok === true && <p className="text-slate-200">Ta VMA : <strong>{vma.value.vmaKmh} km/h</strong>, soit {paceFmt(3600 / vma.value.vmaKmh)} /km à 100 %.</p>}
-        <button type="button" onClick={() => (vma.ok === true ? (onSave({ vmaKmh: vma.value.vmaKmh }), say('vma', `VMA enregistrée : ${vma.value.vmaKmh} km/h.`)) : say('vma', d6.trim() === '' ? 'Entre la distance.' : vma.error, false))}
+        {vma.ok === true && <p className="text-slate-200">Ta VMA : <strong>{formatNumber(vma.value.vmaKmh)} km/h</strong>, soit {formatPace(60 / vma.value.vmaKmh)} /km à 100 %.</p>}
+        <button type="button" onClick={() => (vma.ok === true ? (onSave({ vmaKmh: vma.value.vmaKmh }), say('vma', `VMA enregistrée : ${formatNumber(vma.value.vmaKmh)} km/h.`)) : say('vma', d6.trim() === '' ? 'Entre la distance.' : vma.error, false))}
           className="px-4 py-2.5 min-h-[44px] rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold">Enregistrer ma VMA</button>
         {msg?.id === 'vma' && <p role="status" className={msg.ok ? 'text-emerald-300' : 'text-amber-300'}>{msg.text}</p>}
       </section>
@@ -54,7 +55,7 @@ export const ThresholdCalculators: React.FC<Props> = ({ profile, onSave }) => {
           <label className="block space-y-1"><span className="text-slate-300">FC moyenne (facultatif)</span>
             <input inputMode="numeric" value={hr30} onChange={(e) => { setHr30(e.target.value); setMsg(null); }} placeholder="168" className={inp} /></label>
         </div>
-        {thr.ok === true && <p className="text-slate-200">Allure de seuil : <strong>{paceFmt(thr.value.paceSecKm)} /km</strong>{thr.value.hr ? <>, fréquence cardiaque de seuil : <strong>{thr.value.hr} bpm</strong></> : ''}.</p>}
+        {thr.ok === true && <p className="text-slate-200">Allure de seuil : <strong>{formatPace(thr.value.paceSecKm / 60)} /km</strong>{thr.value.hr ? <>, fréquence cardiaque de seuil : <strong>{thr.value.hr} bpm</strong></> : ''}.</p>}
         <button type="button" onClick={() => (thr.ok === true ? (onSave({ thresholdPaceSecKm: thr.value.paceSecKm, thresholdHr: thr.value.hr }), say('thr', 'Seuil enregistré.')) : say('thr', d30.trim() === '' ? 'Entre la distance.' : thr.error, false))}
           className="px-4 py-2.5 min-h-[44px] rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold">Enregistrer mon seuil</button>
         {msg?.id === 'thr' && <p role="status" className={msg.ok ? 'text-emerald-300' : 'text-amber-300'}>{msg.text}</p>}

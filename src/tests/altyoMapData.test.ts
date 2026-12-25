@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { ActivityRecord, TrackPoint } from '../types/altyo';
-import { formatDuration, formatPace } from '../types/altyoMap';
 import { buildActivitySummary, gradeCostRatio, indexAtKm, liveTelemetry, profileOf, vapOf } from '../lib/altyoMapData';
 import { addFix, startRecording } from '../lib/gpsRecorder';
 
@@ -25,7 +24,6 @@ describe('VAP (allure ajustée à la pente)', () => {
     expect(vapOf(360, 10)).toBeLessThan(360);
     expect(vapOf(0, 10)).toBe(0);
   });
-  it('formats', () => { expect(formatPace(0)).toBe('--:--'); expect(formatPace(367)).toBe('6:07'); expect(formatDuration(3725)).toBe('01:02:05'); });
 });
 
 describe('buildActivitySummary', () => {

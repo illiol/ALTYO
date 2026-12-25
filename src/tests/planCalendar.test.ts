@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { addDays, addMonths, fmtHours, groupByDate, isoWeekNumber, monthGrid, rangeStats, weekDays, weekStart, yearMonths } from '../domain/planCalendar';
+import { addDays, addMonths, groupByDate, isoWeekNumber, monthGrid, rangeStats, weekDays, weekStart, yearMonths } from '../domain/planCalendar';
 import type { PlannedSession } from '../types/altyo';
 
 const s = (date: string, min: number, extra: Partial<PlannedSession> = {}): PlannedSession => ({
@@ -54,11 +54,5 @@ describe('calendrier du plan', () => {
     expect(y[1].count).toBe(0);
     expect(y[2].plannedMin).toBe(120);
     expect(y[11].start).toBe('2027-11-01');
-  });
-  it('durées lisibles', () => {
-    expect(fmtHours(330)).toBe('5 h 30');
-    expect(fmtHours(45)).toBe('45 min');
-    expect(fmtHours(120)).toBe('2 h');
-    expect(fmtHours(125)).toBe('2 h 05');
   });
 });

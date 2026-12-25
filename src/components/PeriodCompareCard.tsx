@@ -3,10 +3,9 @@ import type { ActivityRecord } from '../types/altyo';
 import { deltaPct, periodCompare } from '../lib/stats';
 import { localDay } from '../domain/weeklySummary';
 import { SegmentedTabs } from './SegmentedTabs';
+import { formatDuration, formatNumber } from '../lib/format';
 
 const PERIODS = [7, 30, 90] as const;
-const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}` : `${min} min`);
-const fr = (n: number) => n.toLocaleString('fr-FR');
 
 /** Bilan des 7, 30 ou 90 derniers jours, comparé à la période précédente de même durée. */
 export function PeriodCompareCard({ activities }: { activities: ActivityRecord[] }) {
@@ -15,9 +14,9 @@ export function PeriodCompareCard({ activities }: { activities: ActivityRecord[]
   const { current: c, previous: p } = useMemo(() => periodCompare(activities, days, today), [activities, days, today]);
   const tiles: { label: string; value: string; unit?: string; d: number | null }[] = [
     { label: 'Sorties', value: String(c.count), d: deltaPct(c.count, p.count) },
-    { label: 'Distance', value: fr(c.km), unit: 'km', d: deltaPct(c.km, p.km) },
-    { label: 'Temps', value: hm(c.durationMin), d: deltaPct(c.durationMin, p.durationMin) },
-    { label: 'Dénivelé +', value: fr(c.elevM), unit: 'm', d: deltaPct(c.elevM, p.elevM) }
+    { label: 'Distance', value: formatNumber(c.km), unit: 'km', d: deltaPct(c.km, p.km) },
+    { label: 'Temps', value: formatDuration(c.durationMin * 60), d: deltaPct(c.durationMin, p.durationMin) },
+    { label: 'Dénivelé +', value: formatNumber(c.elevM), unit: 'm', d: deltaPct(c.elevM, p.elevM) }
   ];
   return (
     <section aria-label="Bilan de période" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">

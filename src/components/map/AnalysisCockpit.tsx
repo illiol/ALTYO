@@ -2,7 +2,7 @@ import { ZONE_COLOR as ZONES } from '../../domain/planCalendar';
 import type { HrRef } from '../../domain/loadEngine';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ActivityRecord } from '../../types/altyo';
-import { formatDuration, formatPace, type MapLayerVariant } from '../../types/altyoMap';
+import { type MapLayerVariant } from '../../types/altyoMap';
 import { buildActivitySummary, indexAtKm, profileOf } from '../../lib/altyoMapData';
 import { ElevationProfile } from '../ElevationProfile';
 import { AltyoMapCanvas, type AltyoMapHandle } from './AltyoMapCanvas';
@@ -10,10 +10,10 @@ import { shareFromActivity } from '../../lib/shareCard';
 import { ShareCardButton } from '../share/ShareCardButton';
 import { activityTitle, fullDate } from '../../lib/journal';
 import type { PointOfInterest } from '../../lib/mapLayers';
+import { formatDuration, formatNumber, formatPace } from '../../lib/format';
 
 const ZONE_COLOR = Object.values(ZONES);
 const card = 'rounded-2xl bg-slate-900 border border-slate-800 p-3';
-const fr = (n: number, d = 0) => n.toFixed(d).replace('.', ',');
 
 /** Analyse d'une sortie : carte (satellite ou relief), graphique d'altitude qu'on parcourt du doigt, et cartes de synthèse. */
 export function AnalysisCockpit({ activities, maxHr, pois = [], views }: { activities: ActivityRecord[]; maxHr?: HrRef; pois?: PointOfInterest[]; views?: ReactNode }) {
@@ -35,7 +35,7 @@ export function AnalysisCockpit({ activities, maxHr, pois = [], views }: { activ
   const scrub = (km: number) => {
     const p = s.points[indexAtKm(s.points, km)];
     map.current?.setCursor(p.lng, p.lat);
-    if (readout.current) readout.current.textContent = `${fr(p.distanceKm, 2)} km · ${Math.round(p.altitudeM)} m · pente ${fr(p.gradePct, 1)} % · allure ${formatPace(p.paceSecPerKm)} · VAP ${formatPace(p.vapSecPerKm)}${p.heartRateBpm ? ` · ${p.heartRateBpm} bpm` : ''}`;
+    if (readout.current) readout.current.textContent = `${formatNumber(p.distanceKm, 2, 2)} km · ${formatNumber(p.altitudeM, 0)} m · pente ${formatNumber(p.gradePct, 1, 1)} % · allure ${formatPace(p.paceSecPerKm / 60)} · VAP ${formatPace(p.vapSecPerKm / 60)}${p.heartRateBpm ? ` · ${p.heartRateBpm} bpm` : ''}`;
   };
   const zoneTotal = s.zoneDistributionSec ? s.zoneDistributionSec.reduce((a, b) => a + b, 0) : 0;
   const avgPace = s.totalDistanceKm > 0 ? s.totalDurationSec / s.totalDistanceKm : 0;
@@ -45,7 +45,7 @@ export function AnalysisCockpit({ activities, maxHr, pois = [], views }: { activ
       {gps.length > 1 && (
         <label className="block text-xs text-slate-300">Sortie analysée
           <select value={act.id} onChange={(e) => { setId(e.target.value); setNotice(''); }} className="mt-1 w-full min-h-[44px] rounded-xl bg-slate-900 border border-slate-700 px-3 text-slate-100">
-            {gps.slice(0, 60).map((a) => <option key={a.id} value={a.id}>{fullDate(a.date)} · {activityTitle(a)} · {fr(a.distanceKm, 1)} km</option>)}
+            {gps.slice(0, 60).map((a) => <option key={a.id} value={a.id}>{fullDate(a.date)} · {activityTitle(a)} · {formatNumber(a.distanceKm, 1, 1)} km</option>)}
           </select>
         </label>
       )}
@@ -71,8 +71,8 @@ export function AnalysisCockpit({ activities, maxHr, pois = [], views }: { activ
       <section aria-label="Synthèse de la sortie" className="grid grid-cols-2 gap-3 text-xs">
         <div className={card}>
           <div className="text-slate-300">{s.dateLabel}</div>
-          <div className="font-display text-xl font-bold">{fr(s.totalDistanceKm, 1)} km</div>
-          <div className="text-slate-300">+{Math.round(s.totalElevationGainM)} m · {s.totalDurationSec ? formatDuration(s.totalDurationSec) : 'durée indisponible'}</div>
+          <div className="font-display text-xl font-bold">{formatNumber(s.totalDistanceKm, 1, 1)} km</div>
+          <div className="text-slate-300">+{formatNumber(s.totalElevationGainM, 0)} m · {s.totalDurationSec ? formatDuration(s.totalDurationSec) : 'durée indisponible'}</div>
         </div>
         <div className={card}>
           <div className="text-slate-300">Charge d’entraînement</div>
@@ -81,8 +81,8 @@ export function AnalysisCockpit({ activities, maxHr, pois = [], views }: { activ
         </div>
         <div className={card}>
           <div className="text-slate-300">Efficacité</div>
-          <div className="text-slate-200">Allure <b className="font-mono">{formatPace(avgPace)}</b> /km</div>
-          <div className="text-slate-200">VAP <b className="font-mono">{formatPace(s.avgVapSecPerKm)}</b> /km</div>
+          <div className="text-slate-200">Allure <b className="font-mono">{formatPace(avgPace / 60)}</b> /km</div>
+          <div className="text-slate-200">VAP <b className="font-mono">{formatPace(s.avgVapSecPerKm / 60)}</b> /km</div>
           <div className="text-slate-200">VAM <b className="font-mono">{s.avgVamMh ? `${s.avgVamMh} m/h` : '—'}</b></div>
         </div>
         <div className={card}>
@@ -103,7 +103,7 @@ export function AnalysisCockpit({ activities, maxHr, pois = [], views }: { activ
                 <li key={a.id}>
                   <button type="button" onClick={() => { const p = s.points[indexAtKm(s.points, a.startKm)]; map.current?.setCursor(p.lng, p.lat); map.current?.easeTo({ center: [p.lng, p.lat], zoom: 14.5, duration: 600 }); }} className="w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl border border-slate-700 px-3 text-left">
                     <span className="font-semibold text-slate-100">{a.name}</span>
-                    <span className="text-slate-300">+{a.elevationGainM} m · {a.durationSec ? `${formatDuration(a.durationSec)} · ${formatPace(a.avgPaceSecPerKm)}/km` : 'temps indisponible'} · {a.avgVamMh ? `${a.avgVamMh} m/h` : 'VAM —'}</span>
+                    <span className="text-slate-300">+{formatNumber(a.elevationGainM, 0)} m · {a.durationSec ? `${formatDuration(a.durationSec)} · ${formatPace(a.avgPaceSecPerKm / 60)}/km` : 'temps indisponible'} · {a.avgVamMh ? `${a.avgVamMh} m/h` : 'VAM —'}</span>
                   </button>
                 </li>
               ))}

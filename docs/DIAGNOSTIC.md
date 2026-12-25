@@ -60,6 +60,8 @@ Trouvés pendant les corrections, non corrigés :
 | G13 | Calories estimées à 62 kcal par km, affichées sous « Données de la montre » même sans montre | `gpxParser.ts` (`calories`) |
 | G14 | Un fichier sans heures est daté du jour de l'import et compte dans les kilomètres de la semaine et les objectifs | `gpxParser.ts` (`date`) |
 
+G6 et G7 sont réglés sur la branche `doublons` (Plan de course retiré).
+
 G1 reste à corriger pour les autres dates (points marqués, cartes hors ligne, mémoire du coach, parcours, nom de la sauvegarde).
 
 ## Fonctions testées

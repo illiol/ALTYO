@@ -7,6 +7,7 @@
 import { pluriel } from '../lib/pluriel';
 import type { CoachStyle, SportId } from '../types/altyo';
 import type { AdviceKind } from './coachAdvice';
+import { formatNumber } from '../lib/format';
 
 export type HomeVersion = 'neutre' | 'coach';
 type Alerte = 'sync' | 'douleur' | 'reprise' | 'denivele';
@@ -38,7 +39,7 @@ export function situationOf(f: HomeFacts): HomeSituation {
 type Tone = 'doux' | 'direct' | 'analytique';
 export const toneOf = (s: CoachStyle): Tone => (s === 'encourageant' || s === 'bienveillant' ? 'doux' : s === 'analytique' ? 'analytique' : 'direct');
 
-const h1 = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+const h1 = (n: number) => formatNumber(Math.round(n * 10) / 10);
 
 // Mêmes mots pour tous les styles. La douleur n'est pas nommée : cette phrase est la seule partie de l'accueil qui peut partir vers Gemini.
 const ALERTE: Record<Alerte, string> = {
@@ -100,12 +101,12 @@ const COACH: Record<Tone, Record<Exclude<HomeSituation, Alerte>, (f: HomeFacts) 
   },
   analytique: {
     peu: (f) => `Historique de ${pluriel(`${f.historyDays} jour(s)`)} : trop court pour calculer l’évolution de ta charge (il en faut au moins 14).`,
-    surcharge: (f) => (f.acwr != null && f.acwr > 1.5 ? `Montée de charge à ${f.acwr} (seuil d’alerte 1,5) : récupération conseillée avant la prochaine séance dure.` : 'Ton ressenti du jour demande de la récupération avant la prochaine séance dure.'),
+    surcharge: (f) => (f.acwr != null && f.acwr > 1.5 ? `Montée de charge à ${formatNumber(f.acwr)} (seuil d’alerte 1,5) : récupération conseillée avant la prochaine séance dure.` : 'Ton ressenti du jour demande de la récupération avant la prochaine séance dure.'),
     objectif: (f) => `Volume de la semaine : ${h1(f.weekHours)} h pour un objectif de ${h1(f.targetHours)} h, soit ${Math.round((f.weekHours / f.targetHours) * 100)} %.`,
-    prudence: (f) => (f.acwr != null && f.acwr > 1.3 ? `Montée de charge à ${f.acwr} : au-dessus de la zone habituelle (1,3), donc surveille la fatigue.` : 'Ton ressenti du jour appelle à la prudence : surveille la fatigue.'),
+    prudence: (f) => (f.acwr != null && f.acwr > 1.3 ? `Montée de charge à ${formatNumber(f.acwr)} : au-dessus de la zone habituelle (1,3), donc surveille la fatigue.` : 'Ton ressenti du jour appelle à la prudence : surveille la fatigue.'),
     frais: (f) => `Fraîcheur positive${f.tsb != null ? ` (+${Math.round(f.tsb)})` : ''} : la fatigue récente est inférieure à ta forme de fond.`,
-    basse: (f) => (f.weekHours === 0 ? 'Aucune séance enregistrée ces 7 derniers jours.' : `Montée de charge à ${f.acwr} : sous 0,8, la semaine est plus légère que d’habitude.`),
-    regulier: (f) => (f.acwr != null ? `Montée de charge à ${f.acwr} : dans la zone régulière (0,8 à 1,3).` : 'Aucune alerte sur ta charge récente.')
+    basse: (f) => (f.weekHours === 0 ? 'Aucune séance enregistrée ces 7 derniers jours.' : `Montée de charge à ${formatNumber(f.acwr)} : sous 0,8, la semaine est plus légère que d’habitude.`),
+    regulier: (f) => (f.acwr != null ? `Montée de charge à ${formatNumber(f.acwr)} : dans la zone régulière (0,8 à 1,3).` : 'Aucune alerte sur ta charge récente.')
   }
 };
 

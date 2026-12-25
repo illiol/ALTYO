@@ -5,6 +5,7 @@ import { pluriel } from '../lib/pluriel';
 // signalée « indisponible » ou « non fournie ». Les seuils de RACE sont des réglages initiaux, à ajuster avec de vraies courses.
 // Testé par src/tests/targetRace.test.ts.
 import { haversineKm } from '../lib/gpxParser';
+import { formatNumber } from '../lib/format';
 
 export const RACE = {
   STEP_M: 25,            // pas de rééchantillonnage de la trace
@@ -242,7 +243,7 @@ export function raceNeeds(r: TargetRace): { needs: RaceNeed[]; missing: string[]
       const parts: string[] = [];
       if (hills.length) {
         const top = hills.reduce((a, b) => (b.avgSlopePct > a.avgSlopePct ? b : a));
-        parts.push(pluriel(`${hills.length} montée(s) à plus de ${RACE.HILL_SLOPE_PCT} % de pente moyenne (la plus raide : +${top.gainM} m à ${top.avgSlopePct} %, km ${top.startKm}-${top.endKm})`));
+        parts.push(pluriel(`${hills.length} montée(s) à plus de ${RACE.HILL_SLOPE_PCT} % de pente moyenne (la plus raide : +${formatNumber(top.gainM, 0)} m à ${formatNumber(top.avgSlopePct)} %, km ${top.startKm}-${top.endKm})`));
       }
       if (rateUp >= RACE.CLIMB_RATE_M_KM) parts.push(`${round(rateUp)} m de D+ par km sur l'ensemble (seuil ${RACE.CLIMB_RATE_M_KM})`);
       needs.push({ id: 'cote', label: 'Travail en côte', reason: parts.join(' ; ') });
@@ -253,7 +254,7 @@ export function raceNeeds(r: TargetRace): { needs: RaceNeed[]; missing: string[]
       const parts: string[] = [];
       if (longs.length) {
         const top = longs.reduce((a, b) => (b.lossM > a.lossM ? b : a));
-        parts.push(pluriel(`${longs.length} longue(s) descente(s) de plus de ${RACE.DESC_MIN_LOSS_M} m (la plus longue : -${top.lossM} m sur ${top.distanceKm} km, km ${top.startKm}-${top.endKm})`));
+        parts.push(pluriel(`${longs.length} longue(s) descente(s) de plus de ${RACE.DESC_MIN_LOSS_M} m (la plus longue : -${formatNumber(top.lossM, 0)} m sur ${formatNumber(top.distanceKm)} km, km ${top.startKm}-${top.endKm})`));
       }
       if (rateDown >= RACE.DESC_RATE_M_KM) parts.push(`${round(rateDown)} m de D- par km sur l'ensemble (seuil ${RACE.DESC_RATE_M_KM})`);
       needs.push({ id: 'excentrique', label: 'Renforcement excentrique (descentes)', reason: parts.join(' ; ') });

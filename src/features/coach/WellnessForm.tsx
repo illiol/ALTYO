@@ -3,6 +3,7 @@ import { HelpTip } from '../../components/HelpTip';
 import { GLOSSARY } from '../../domain/formeVerdict';
 import { localDay } from '../../domain/weeklySummary';
 import type { WellnessEntry } from '../../types/altyo';
+import { formatNumber } from '../../lib/format';
 
 /** Saisie du journal bien-être. L'état vit dans App : la saisie en cours survit au changement d'onglet. */
 export function useWellnessForm() {
@@ -59,7 +60,7 @@ export function WellnessForm({ form, onSave }: { form: ReturnType<typeof useWell
             />
           </label>
           <label className="space-y-1">
-            <span>Sommeil : {sleepHours} h</span>
+            <span>Sommeil : {formatNumber(sleepHours)} h</span>
             <input
               type="range"
               min={3}
@@ -93,7 +94,7 @@ export function WellnessForm({ form, onSave }: { form: ReturnType<typeof useWell
             />
           </label>
           <label className="space-y-1">
-            <span>Hydratation : {hydrationLiters} L</span>
+            <span>Hydratation : {formatNumber(hydrationLiters)} L</span>
             <input
               type="range"
               min={0.5}

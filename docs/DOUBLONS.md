@@ -4,6 +4,16 @@ Fait le 25/12/2026 sur la branche `corrections-bloquants`. **Rien n'a été supp
 
 Chaque version d'un même calcul a été exécutée sur les mêmes valeurs. Copies exactes de code : 0,15 % seulement (jscpd). Les doublons sont surtout des réécritures.
 
+## Suite donnée
+
+Sur la branche `doublons`, après ton accord du 25/12/2026 :
+
+- **D1, D2, C1 : retirés.** Le Replay 3D s'ouvrait sur le dernier parcours enregistré au lieu de la sortie : c'était un reste de D2, corrigé du même coup. Les plans de course éventuellement gardés sur le téléphone ou le serveur ne sont pas effacés.
+- **A1, A2, A3 : unifiés** dans `src/lib/format.ts`. Altitudes et dénivelés compris.
+- Restent à choisir : A4 à A6, B1, B3, B4, C2 à C5, D3 à D5.
+
+Gardés à part volontairement : l'export tableur (`exportFiles.ts`) et les champs de saisie (`profileRefs.ts`), qu'un séparateur de milliers casserait. Les heures d'entraînement visées restent en décimales (« 7,8 h sur 6 h visées ») : à voir avec C2.
+
 ## A. Même calcul écrit plusieurs fois
 
 ### A1. Durée : 15 versions, résultats différents

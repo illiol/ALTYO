@@ -12,13 +12,13 @@ import { POI_MAX, mergePois, poisFromGpx } from '../../lib/poiImport';
 import { shareFromActivity, shareFromGuide } from '../../lib/shareCard';
 import { activityTitle, fullDate } from '../../lib/journal';
 import { ShareCardButton } from '../share/ShareCardButton';
+import { formatNumber } from '../../lib/format';
 
 const VARIANTS: { id: MapLayerVariant; label: string }[] = [
   { id: 'CLAY_3D', label: 'Maquette' }, { id: 'SATELLITE', label: 'Satellite' }, { id: 'IGN_SCAN25', label: 'Plan IGN' }, { id: 'TOPO_DARK', label: 'Sombre' }
 ];
 const chip = (on: boolean) => `px-3 min-h-[44px] rounded-xl border text-xs font-semibold ${on ? 'bg-sky-500/[0.14] text-sky-400 border-sky-500' : 'border-slate-600 text-slate-200 bg-slate-950/80'}`;
 const mapChip = (on: boolean) => `px-3 min-h-[44px] rounded-xl border text-xs font-semibold bg-[var(--bg-map-btn)] text-white ${on ? 'border-sky-500 ring-1 ring-sky-500' : 'border-white/20'}`; // posé sur la carte claire : fond opaque
-const fr1 = (n: number) => n.toFixed(1).replace('.', ',');
 
 /** Vue d'exploration : le relief en maquette de plâtre (ombrage de 3 directions, courbes de niveau gravées), avec un parcours ou une sortie posés dessus. */
 export function ClayExploreView({ activities, guides, pois, racePois, onChangePois, views }: { views?: ReactNode; activities: ActivityRecord[]; guides: GuideRoute[]; pois: PointOfInterest[]; racePois: PointOfInterest[]; onChangePois: (p: PointOfInterest[]) => void }) {
@@ -94,8 +94,8 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
             </select>
           </label>
         )}
-        {sel && <p className="text-slate-200 font-semibold text-sm">{fr1(sel.km)} km · {sel.gain != null ? `+${Math.round(sel.gain)} m` : 'dénivelé indisponible'}</p>}
-        <label className="block text-slate-300">Relief exagéré × {fr1(exaggeration)}
+        {sel && <p className="text-slate-200 font-semibold text-sm">{formatNumber(sel.km, 1, 1)} km · {sel.gain != null ? `+${formatNumber(sel.gain, 0)} m` : 'dénivelé indisponible'}</p>}
+        <label className="block text-slate-300">Relief exagéré × {formatNumber(exaggeration, 1, 1)}
           <input type="range" min={1} max={2.5} step={0.1} value={exaggeration} onChange={(e) => setExaggeration(Number(e.target.value))} className="w-full accent-sky-500" />
         </label>
         <label className="flex items-center gap-2 min-h-[40px] text-slate-200 font-medium"><input type="checkbox" checked={contours} onChange={(e) => setContours(e.target.checked)} className="w-4 h-4 accent-sky-500" /> Courbes de niveau gravées (France)</label>

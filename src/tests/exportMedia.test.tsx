@@ -92,7 +92,7 @@ describe('Dessin de l’image 9:16', () => {
   it('chiffres, logo et mention du masquage', () => {
     const { ctx, log } = fakeCtx();
     drawFrame(ctx, model, 1);
-    expect(log.texts).toEqual(expect.arrayContaining(['ALTYO', '6.0', '321', '3:12', 'Départ et arrivée masqués (300 m)']));
+    expect(log.texts).toEqual(expect.arrayContaining(['ALTYO', '6,0', '321', '3\u00a0h\u00a012', 'Départ et arrivée masqués (300 m)']));
     const open = fakeCtx();
     drawFrame(open.ctx, buildExportModel(act(loop()), { maskRadiusM: null, sportLabel: 'Trail' }) as ExportModel, 1);
     expect(open.log.texts).toContain('Tracé complet');

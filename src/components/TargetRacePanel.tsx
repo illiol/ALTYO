@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { GoalItem, PlannedSession, SportId } from '../types/altyo';
 import { SPORTS_CATALOG } from '../data/sportsCatalog';
 import { NEED_SESSION, analyseRoute, parseRouteGpx, raceNeeds, type RaceNeed, type TargetRace } from '../domain/targetRace';
+import { formatNumber } from '../lib/format';
 
 const KIND_LABEL = { montee: 'Montée', descente: 'Descente', plat: 'Plat' } as const;
 const dash = (v: number | null, unit = '') => (v == null ? 'indisponible' : `${v}${unit}`);
@@ -57,14 +58,14 @@ function RaceCard({ goal, onUpdate, onAddSession }: { goal: GoalItem; onUpdate: 
     <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-xs text-slate-300">
       <div>
         <h3 className="text-sm font-semibold text-slate-100 nom">{goal.title}</h3>
-        <p className="text-slate-400">{goal.deadline ? `Le ${new Date(goal.deadline).toLocaleDateString('fr-FR')} · ` : ''}{race.distanceKm} km · D+ {dash(race.gainM, ' m')} · D- {dash(race.lossM, ' m')}</p>
+        <p className="text-slate-400">{goal.deadline ? `Le ${new Date(goal.deadline).toLocaleDateString('fr-FR')} · ` : ''}{formatNumber(race.distanceKm)} km · D+ {dash(race.gainM, ' m')} · D- {dash(race.lossM, ' m')}</p>
         <p className="text-slate-400">Altitude min / max / moyenne : {dash(race.minEleM, ' m')} / {dash(race.maxEleM, ' m')} / {dash(race.avgEleM, ' m')}{race.hasElevation ? ' (D+ et D- sur altitude lissée)' : ''}</p>
       </div>
       <Profile race={race} />
       {race.slopeBands && (
         <table className="w-full text-left">
           <thead className="text-slate-500"><tr><th>Pente</th><th>En montée</th><th>En descente</th></tr></thead>
-          <tbody>{race.slopeBands.map((b) => <tr key={b.label} className="border-t border-slate-800"><td>{b.label}</td><td>{b.upKm} km</td><td>{b.downKm} km</td></tr>)}</tbody>
+          <tbody>{race.slopeBands.map((b) => <tr key={b.label} className="border-t border-slate-800"><td>{b.label}</td><td>{formatNumber(b.upKm)} km</td><td>{formatNumber(b.downKm)} km</td></tr>)}</tbody>
         </table>
       )}
       {race.segments && (
@@ -74,7 +75,7 @@ function RaceCard({ goal, onUpdate, onAddSession }: { goal: GoalItem; onUpdate: 
             {race.segments.map((s, i) => (
               <li key={i} className="flex justify-between gap-2">
                 <span>{KIND_LABEL[s.kind]} km {s.startKm}–{s.endKm}</span>
-                <span>{s.kind === 'descente' ? `-${s.lossM}` : `+${s.gainM}`} m · {s.avgSlopePct} %</span>
+                <span>{s.kind === 'descente' ? `-${s.lossM}` : `+${s.gainM}`} m · {formatNumber(s.avgSlopePct)} %</span>
               </li>
             ))}
           </ul>

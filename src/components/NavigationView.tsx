@@ -6,7 +6,7 @@ import { BASE_LABEL, inFrance, isBaseError, loadBaseChoice, mapOptionsOf, raster
 import { GUIDE_ACCEPT, GUIDE_MAX, addGuide, buildGuide, guideFromActivity, type GuideRoute } from '../lib/guide';
 import { OVERLAYS, loadOverlays, overlayAvailable, saveOverlays, type OverlayPrefs } from '../lib/mapOverlays';
 import { bearingDeg, cardinal, etaOf, nextPoi, remainingElevation, typicalSpeedKmh } from '../lib/guideNav';
-import { PLAN_SPORTS, estimateDurationSec, fetchElevations, fmtDuration, resample, typicalPlanSpeed, type LonLat } from '../lib/routePlanner';
+import { PLAN_SPORTS, estimateDurationSec, fetchElevations, resample, typicalPlanSpeed, type LonLat } from '../lib/routePlanner';
 import { useGuideNavigation, type NavFix } from '../lib/useGuideNavigation';
 import { keepScreenOn } from '../lib/keepAwake';
 import { canShareNative, positionMessage, smsHref } from '../lib/sharePosition';
@@ -32,6 +32,7 @@ import { SLOT_LABEL, cycleSlot, hhmm, loadSlots, saveSlots, slotValue, type Slot
 import { climbText, nextClimb, windowProfile, windowStartKm } from '../lib/nextClimb';
 import { activityTitle, fullDate, kmText } from '../lib/journal';
 import { initialView, locateOnce } from '../lib/lastPosition';
+import { formatClock, formatDuration, formatNumber } from '../lib/format';
 
 const GUIDE_COLOR = '#f472b6';
 const EMPTY = { type: 'FeatureCollection' as const, features: [] };
@@ -45,7 +46,6 @@ const mapBtn = 'min-h-[48px] min-w-[48px] rounded-full bg-[var(--bg-map-btn)] bo
 const NAV_OVERLAYS = OVERLAYS.filter((o) => o.url); // l'ombrage demande le relief 3D : il reste dans le Replay
 const IGN_BASES: BaseLayerId[] = ['ign', 'ortho', 'etatmajor', 'ortho1950'];
 const AWAKE_KEY = 'altyo.nav.awake';
-const fr1 = (n: number) => n.toFixed(1).replace('.', ',');
 
 const src = tileSrc;
 
@@ -329,7 +329,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
     if (r.error) { setMsg(r.error); return false; }
     onChangeGuides(r.list);
     setGuideId(g.id);
-    setMsg(`« ${g.name} » ajouté : ${g.distanceKm} km${g.gainM != null ? `, dénivelé positif ${Math.round(g.gainM)} m` : ', altitudes absentes du fichier'}.`);
+    setMsg(`« ${g.name} » ajouté : ${formatNumber(g.distanceKm)} km${g.gainM != null ? `, dénivelé positif ${formatNumber(g.gainM, 0)} m` : ', altitudes absentes du fichier'}.`);
     return true;
   };
   const importFile = async (file: File | undefined) => {
@@ -397,7 +397,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
   const saveFreeZone = () => {
     if (!freePlan || !view || !freeOk || !zoneLayers) return;
     const c = center ?? { lon: (view.bbox[0] + view.bbox[2]) / 2, lat: (view.bbox[1] + view.bbox[3]) / 2 };
-    return runDownload({ id: `free:${Date.now()}:${zoneLayers.key}`, guideId: 'free', guideName: `Zone libre · ${c.lat.toFixed(2).replace('.', ',')} N, ${c.lon.toFixed(2).replace('.', ',')} E`, bbox: view.bbox, plan: freePlan, estMo: freeMo });
+    return runDownload({ id: `free:${Date.now()}:${zoneLayers.key}`, guideId: 'free', guideName: `Zone libre · ${formatNumber(c.lat, 2, 2)} N, ${formatNumber(c.lon, 2, 2)} E`, bbox: view.bbox, plan: freePlan, estMo: freeMo });
   };
 
   // ---------- Fiche du parcours ----------
@@ -512,7 +512,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
               {rec.active && (
                 <div className="flex items-center gap-2 text-sm" role="status">
                   <span className={`w-2.5 h-2.5 rounded-full ${rec.status === 'recording' ? 'bg-rose-500 animate-pulse' : 'bg-amber-400'}`} aria-hidden="true" />
-                  <span className="flex-1 text-slate-100 font-semibold">{rec.status === 'recording' ? 'Enregistrement' : 'Enregistrement en pause'} · {Math.floor(rec.movingSec / 60)}:{String(rec.movingSec % 60).padStart(2, '0')} · {fr1(rec.distanceKm)} km</span>
+                  <span className="flex-1 text-slate-100 font-semibold">{rec.status === 'recording' ? 'Enregistrement' : 'Enregistrement en pause'} · {formatClock(rec.movingSec)} · {formatNumber(rec.distanceKm, 1, 1)} km</span>
                   <button type="button" onClick={() => recordingBridge.send({ type: rec.status === 'recording' ? 'pause' : 'resume' })} className="min-h-[44px] px-4 rounded-xl border border-slate-500 text-slate-100 font-semibold">{rec.status === 'recording' ? 'Pause' : 'Reprendre'}</button>
                 </div>
               )}
@@ -575,10 +575,10 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
         <section aria-label="Fiche du parcours" className="rounded-2xl bg-slate-900 border border-pink-400/40 p-4 space-y-3 text-xs">
           <h3 className="text-sm font-semibold nom">{guide.name}</h3>
           <div className="grid grid-cols-4 gap-2 text-center">
-            <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2"><div className="text-xs text-slate-300">Distance</div><div className="font-display text-base font-bold">{fr1(guide.distanceKm)} km</div></div>
-            <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2"><div className="text-xs text-slate-300">D+</div><div className="font-display text-base font-bold">{gainM != null ? `${Math.round(gainM)} m` : '—'}</div></div>
-            <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2"><div className="text-xs text-slate-300">D−</div><div className="font-display text-base font-bold">{lossM != null ? `${Math.round(lossM)} m` : '—'}</div></div>
-            <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2"><div className="text-xs text-slate-300">Durée</div><div className="font-display text-base font-bold">{dur ? fmtDuration(dur) : '—'}</div></div>
+            <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2"><div className="text-xs text-slate-300">Distance</div><div className="font-display text-base font-bold">{formatNumber(guide.distanceKm, 1, 1)} km</div></div>
+            <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2"><div className="text-xs text-slate-300">D+</div><div className="font-display text-base font-bold">{gainM != null ? `${formatNumber(gainM, 0)} m` : '—'}</div></div>
+            <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2"><div className="text-xs text-slate-300">D−</div><div className="font-display text-base font-bold">{lossM != null ? `${formatNumber(lossM, 0)} m` : '—'}</div></div>
+            <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2"><div className="text-xs text-slate-300">Durée</div><div className="font-display text-base font-bold">{dur ? formatDuration(dur) : '—'}</div></div>
           </div>
           {profile ? <ElevationProfile profile={profile} /> : <p className="text-slate-300">Profil d’altitude indisponible{guide.profile === null ? ' (fichier sans altitudes)' : ' pour l’instant (réseau ?)'}.</p>}
           <label className="block text-slate-300">Sport pour l’estimation de durée
@@ -642,7 +642,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
               <li key={g.id} className="flex items-stretch gap-2">
                 <button type="button" aria-pressed={guideId === g.id} onClick={() => setGuideId(g.id)} className={`flex-1 min-h-[44px] text-left rounded-xl border px-3 py-2 ${guideId === g.id ? 'border-pink-400 bg-pink-400/10 text-slate-100' : 'border-slate-700 text-slate-300'}`}>
                   <span className="block font-semibold nom">{g.name}</span>
-                  <span className="block text-slate-300">{kmText(g.distanceKm) ?? '0 km'}{g.gainM != null ? ` · +${Math.round(g.gainM)} m` : ' · dénivelé indisponible'} · ajouté le {g.addedAt}</span>
+                  <span className="block text-slate-300">{kmText(g.distanceKm) ?? '0 km'}{g.gainM != null ? ` · +${formatNumber(g.gainM, 0)} m` : ' · dénivelé indisponible'} · ajouté le {g.addedAt}</span>
                 </button>
                 <button type="button" onClick={() => remove(g.id)} aria-label={`Supprimer le parcours ${g.name}`} className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-slate-700 text-slate-300"><Trash2 className="w-4 h-4" /></button>
               </li>

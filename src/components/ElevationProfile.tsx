@@ -1,5 +1,6 @@
 import { useRef, type PointerEvent } from 'react';
 import { slopeBandColor } from '../lib/mapLayers';
+import { formatNumber } from '../lib/format';
 
 interface Props {
   profile: { km: number; ele: number }[]; cursorKm?: number; height?: number; label?: string;
@@ -30,7 +31,7 @@ export function ElevationProfile({ profile, cursorKm, height = 72, label = 'Prof
   };
   return (
     <figure className="m-0">
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="w-full rounded-lg bg-slate-950/60" style={{ height, ...(onScrub ? { touchAction: 'none', cursor: 'crosshair' } : {}) }} {...(onScrub ? { onPointerDown: (e: PointerEvent<SVGSVGElement>) => { e.currentTarget.setPointerCapture(e.pointerId); move(e); }, onPointerMove: (e: PointerEvent<SVGSVGElement>) => { if (e.buttons || e.pointerType === 'mouse') move(e); } } : {})} role="img" aria-label={`${label} : de ${Math.round(lo)} à ${Math.round(hi)} m sur ${maxKm.toFixed(1).replace('.', ',')} km`}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="w-full rounded-lg bg-slate-950/60" style={{ height, ...(onScrub ? { touchAction: 'none', cursor: 'crosshair' } : {}) }} {...(onScrub ? { onPointerDown: (e: PointerEvent<SVGSVGElement>) => { e.currentTarget.setPointerCapture(e.pointerId); move(e); }, onPointerMove: (e: PointerEvent<SVGSVGElement>) => { if (e.buttons || e.pointerType === 'mouse') move(e); } } : {})} role="img" aria-label={`${label} : de ${Math.round(lo)} à ${Math.round(hi)} m sur ${formatNumber(maxKm, 1, 1)} km`}>
         <polygon points={`0,${H} ${pts} ${W},${H}`} fill="rgb(var(--sky-500) / 0.18)" />
         {slopeColors
           ? profile.slice(1).map((p, i) => {

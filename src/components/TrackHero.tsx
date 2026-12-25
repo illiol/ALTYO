@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Play } from 'lucide-react';
 import type { TrackPoint } from '../types/altyo';
 import { trackProfile } from '../lib/trackProfile';
+import { formatNumber } from '../lib/format';
 
 const W = 320, H = 200, PH = 48;
 
@@ -33,7 +34,7 @@ export function TrackHero({ points, onReplay }: { points: TrackPoint[]; onReplay
         <div className="flex justify-between text-xs text-slate-400">
           <span>Profil d’altitude</span>
           <span aria-live="polite">
-            km {prof.km[idx].toFixed(1).replace('.', ',')} · {prof.hasEle ? `${Math.round(prof.ele[idx])} m` : 'altitude indisponible'}
+            km {formatNumber(prof.km[idx], 1, 1)} · {prof.hasEle ? `${formatNumber(prof.ele[idx], 0)} m` : 'altitude indisponible'}
             {slope !== null ? ` · ${slope > 0 ? '+' : ''}${slope.toFixed(0)} %` : ''}
           </span>
         </div>

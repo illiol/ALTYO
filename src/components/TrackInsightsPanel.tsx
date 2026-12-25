@@ -3,13 +3,11 @@ import { Mountain, Sun } from 'lucide-react';
 import type { ActivityRecord } from '../types/altyo';
 import type { ReplaySample } from '../lib/replay3d';
 import { detectClimbs, detectPauses, sunTimes, type Climb } from '../lib/trackInsights';
-import { fmtPace } from '../lib/sessionAnalysis';
+import { formatDuration, formatNumber, formatPace } from '../lib/format';
 
 const SKI = ['ski_touring', 'ski_nordic'];
 const BIKE = ['road_cycling', 'mtb', 'gravel'];
-const fr = (n: number) => String(n).replace('.', ',');
 const hhmm = (d: Date | null) => (d ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'indisponible');
-const hm = (sec: number) => (sec >= 3600 ? `${Math.floor(sec / 3600)} h ${String(Math.floor((sec % 3600) / 60)).padStart(2, '0')}` : `${Math.round(sec / 60)} min`);
 
 interface Props { samples: ReplaySample[]; activity: ActivityRecord; onSeek: (idx: number) => void }
 
@@ -30,11 +28,11 @@ function ClimbRow({ c, i, samples, onSeek, bike }: { c: Climb; i: number; sample
         <span aria-hidden="true" className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-xs font-bold ${up ? 'bg-amber-500/20 text-amber-300' : 'bg-sky-500/20 text-sky-300'}`}>{i + 1}</span>
         <span className="flex-1 min-w-0">
           <span className="block font-semibold text-slate-100">
-            {up ? '+' : '−'}{c.deltaM} m sur {fr(c.distKm)} km · {fr(c.avgSlopePct)} % moy.
+            {up ? '+' : '−'}{formatNumber(c.deltaM, 0)} m sur {formatNumber(c.distKm)} km · {formatNumber(c.avgSlopePct)} % moy.
             {bike && c.category && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-xs">{c.category === 'HC' ? 'Hors catégorie' : `Cat. ${c.category}`}</span>}
           </span>
           <span className="block text-slate-400">
-            km {fr(samples[c.startIdx].distKm)} → {fr(samples[c.endIdx].distKm)} · max {fr(c.maxSlopePct)} %{c.vamMh !== undefined ? ` · ${c.vamMh} m/h` : ''}
+            km {formatNumber(samples[c.startIdx].distKm)} → {formatNumber(samples[c.endIdx].distKm)} · max {formatNumber(c.maxSlopePct)} %{c.vamMh !== undefined ? ` · ${c.vamMh} m/h` : ''}
           </span>
         </span>
       </button>
@@ -82,22 +80,22 @@ export function TrackInsightsPanel({ samples, activity, onSeek }: Props) {
               const color = rel <= 0.93 ? 'bg-sky-500' : rel >= 1.07 ? 'bg-amber-500' : 'bg-emerald-500';
               return (
                 <li key={s.km}>
-                  <button type="button" onClick={() => seekKm(s.km)} className="w-full min-h-[32px] flex items-center gap-2 text-left" aria-label={`Kilomètre ${s.km} : ${fmtPace(s.paceMinPerKm)} par km, dénivelé ${s.elevDiffM > 0 ? '+' : ''}${s.elevDiffM} m`}>
+                  <button type="button" onClick={() => seekKm(s.km)} className="w-full min-h-[32px] flex items-center gap-2 text-left" aria-label={`Kilomètre ${s.km} : ${formatPace(s.paceMinPerKm)} par km, dénivelé ${s.elevDiffM > 0 ? '+' : ''}${s.elevDiffM} m`}>
                     <span className="w-7 text-slate-400 shrink-0">{s.km}</span>
                     <span className="flex-1 h-4 rounded bg-slate-950 overflow-hidden"><span className={`block h-full rounded ${color}`} style={{ width: `${Math.min(100, w)}%` }} /></span>
-                    <span className="w-24 shrink-0 text-right text-slate-200 font-mono">{fmtPace(s.paceMinPerKm)} /km</span>
+                    <span className="w-24 shrink-0 text-right text-slate-200 font-mono">{formatPace(s.paceMinPerKm)} /km</span>
                     <span className="w-14 shrink-0 text-right text-slate-400">{s.elevDiffM > 0 ? '+' : ''}{s.elevDiffM} m</span>
                   </button>
                 </li>
               );
             })}
           </ul>
-          <p className="text-slate-500">Barre plus longue = plus rapide que ta moyenne de la sortie ({fmtPace(mean)} /km) ; la plus lente est à {fmtPace(slowest)} /km. Touche un km pour le voir sur la carte.</p>
+          <p className="text-slate-500">Barre plus longue = plus rapide que ta moyenne de la sortie ({formatPace(mean)} /km) ; la plus lente est à {formatPace(slowest)} /km. Touche un km pour le voir sur la carte.</p>
         </Section>
       )}
 
       <Section title="Arrêts">
-        {pauses.length ? <p className="text-slate-300">{pauses.length} arrêt{pauses.length > 1 ? 's' : ''} d’au moins 2 min, {hm(pausedSec)} au total.</p>
+        {pauses.length ? <p className="text-slate-300">{pauses.length} arrêt{pauses.length > 1 ? 's' : ''} d’au moins 2 min, {formatDuration(pausedSec)} au total.</p>
           : <p className="text-slate-400">{samples.some((s) => s.vamMh !== undefined) ? 'Aucun arrêt de plus de 2 min.' : 'Indisponible : la trace n’a pas d’horodatage.'}</p>}
       </Section>
 

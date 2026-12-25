@@ -13,6 +13,7 @@ import {
   PlannedSession,
   TrainingProgram
 } from '../types/altyo';
+import { formatNumber } from '../lib/format';
 
 /** Rythme de montée du volume : pas par semaine, plafond, et une semaine allégée toutes les N semaines. */
 export const PROGRESSION = {
@@ -234,7 +235,7 @@ export function analyzeCompletedActivity(
   const isOverreaching = activity.trainingLoad > Math.max(95, avgRecentLoad * 1.35);
   const isUnderTarget = matchingSession && activity.durationSec > 0 && activity.durationSec / 60 < matchingSession.targetDurationMin * 0.7;
 
-  let coreSummary = `Séance ${activity.title} (${activity.distanceKm} km, +${activity.elevationGainM} m D+, ${activity.durationSec ? `charge ${activity.trainingLoad}` : 'durée inconnue : pas de charge'}) analysée.`;
+  let coreSummary = `Séance ${activity.title} (${formatNumber(activity.distanceKm)} km, +${formatNumber(activity.elevationGainM, 0)} m D+, ${activity.durationSec ? `charge ${activity.trainingLoad}` : 'durée inconnue : pas de charge'}) analysée.`;
   let rationale = matchingSession
     ? `Comparaison avec la séance prévue « ${matchingSession.title} » (${matchingSession.targetDurationMin} min) effectuée.`
     : `Séance libre intégrée au calcul de charge hebdomadaire.`;
@@ -393,7 +394,7 @@ export function generateMultiWeekProgram(params: {
   limitations?: string;
 }): { program: TrainingProgram; sessions: PlannedSession[] } {
   const id = `prog_${Date.now()}`;
-  const goalLabel = [params.goalDistanceKm ? `${params.goalDistanceKm} km` : '', params.goalElevationGainM ? `${params.goalElevationGainM} m D+` : ''].filter(Boolean).join(', ') || params.goalDescription || params.title;
+  const goalLabel = [params.goalDistanceKm ? `${formatNumber(params.goalDistanceKm)} km` : '', params.goalElevationGainM ? `${formatNumber(params.goalElevationGainM, 0)} m D+` : ''].filter(Boolean).join(', ') || params.goalDescription || params.title;
   const program: TrainingProgram = {
     id,
     userId: params.userId,

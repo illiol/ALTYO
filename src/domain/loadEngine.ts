@@ -2,6 +2,7 @@ import { pluriel } from '../lib/pluriel';
 // Moteur de charge déterministe (aucune IA, aucune donnée inventée) : zones de FC, TRIMP, CTL/ATL/TSB, ACWR, monotonie,
 // et état de récupération à partir des seuls signaux réellement disponibles. Testé par src/tests/loadEngine.test.ts.
 import { ActivityRecord, PlannedSession, WellnessEntry } from '../types/altyo';
+import { formatNumber } from '../lib/format';
 
 export type HrZone = 'Z1' | 'Z2' | 'Z3' | 'Z4' | 'Z5';
 export const HR_ZONES: HrZone[] = ['Z1', 'Z2', 'Z3', 'Z4', 'Z5'];
@@ -341,15 +342,15 @@ export function readinessOf(
   const missing: string[] = [];
   const add = (id: string, label: string, value: string, verdict: ReadinessState) => signals.push({ id, label, value, verdict });
 
-  if (load.acwr != null) add('acwr', 'Charge récente / habituelle', `ACWR ${load.acwr}`, load.acwr > 1.5 ? 'recuperation' : load.acwr > 1.3 ? 'prudence' : 'normal');
+  if (load.acwr != null) add('acwr', 'Charge récente / habituelle', `ACWR ${formatNumber(load.acwr)}`, load.acwr > 1.5 ? 'recuperation' : load.acwr > 1.3 ? 'prudence' : 'normal');
   else missing.push('Charge récente (ACWR) : demande 28 jours d’historique avec fréquence cardiaque');
-  if (load.monotony != null) add('monotony', 'Monotonie de la semaine', `${load.monotony}`, load.monotony > 2 ? 'prudence' : 'normal');
+  if (load.monotony != null) add('monotony', 'Monotonie de la semaine', `${formatNumber(load.monotony)}`, load.monotony > 2 ? 'prudence' : 'normal');
   else missing.push('Monotonie : aucune séance chargée sur 7 jours');
 
   const fresh = wellness && Date.parse(wellness.date) >= now - 3 * DAY;
   if (wellness && fresh) {
     add('fatigue', 'Fatigue déclarée', `${wellness.fatigueScore}/10`, wellness.fatigueScore >= 8 ? 'recuperation' : wellness.fatigueScore >= 6 ? 'prudence' : 'normal');
-    add('sleep', 'Sommeil déclaré', `${wellness.sleepHours} h`, wellness.sleepHours < 4 ? 'recuperation' : wellness.sleepHours < 6 ? 'prudence' : 'normal');
+    add('sleep', 'Sommeil déclaré', `${formatNumber(wellness.sleepHours)} h`, wellness.sleepHours < 4 ? 'recuperation' : wellness.sleepHours < 6 ? 'prudence' : 'normal');
     add('soreness', 'Courbatures déclarées', `${wellness.soreness}/5`, wellness.soreness >= 5 ? 'recuperation' : wellness.soreness >= 4 ? 'prudence' : 'normal');
   } else {
     missing.push('Ressenti du jour (fatigue, sommeil, courbatures) non saisi depuis plus de 3 jours');

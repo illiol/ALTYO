@@ -4,8 +4,9 @@
 // n'apparaît que si la référence correspondante est renseignée. Calculé à l'affichage, donc valable aussi pour les
 // plans déjà générés. Testé par src/tests/sessionSteps.test.ts.
 import type { PlannedSession, SportId } from '../types/altyo';
-import { BIKE_PCT_FTP, RUN_PCT_VMA, paceFmt, type Refs } from '../lib/performance';
+import { BIKE_PCT_FTP, RUN_PCT_VMA, type Refs } from '../lib/performance';
 import { SPORTS_CATALOG } from '../data/sportsCatalog';
+import { formatNumber, formatPace } from '../lib/format';
 
 type Zone = PlannedSession['intensityZone'];
 export interface Step { label: string; min: number; zone: Zone; detail?: string; target: string }
@@ -25,8 +26,8 @@ const isBike = (s: SportId) => s === 'road_cycling' || s === 'gravel' || s === '
 export function zoneCue(sport: SportId, zone: Zone, refs: Refs & { maxHr?: number }): string {
   const parts: string[] = [];
   if (isRun(sport)) {
-    if (zone === 'Z4' && refs.thresholdPaceSecKm) parts.push(`${paceFmt(refs.thresholdPaceSecKm * 0.98)} à ${paceFmt(refs.thresholdPaceSecKm * 1.04)} /km`);
-    else if (refs.vmaKmh) { const [lo, hi] = RUN_PCT_VMA[zone]; parts.push(`${paceFmt(3600 / (refs.vmaKmh * hi))} à ${paceFmt(3600 / (refs.vmaKmh * lo))} /km`); }
+    if (zone === 'Z4' && refs.thresholdPaceSecKm) parts.push(`${formatPace(refs.thresholdPaceSecKm * 0.98 / 60)} à ${formatPace(refs.thresholdPaceSecKm * 1.04 / 60)} /km`);
+    else if (refs.vmaKmh) { const [lo, hi] = RUN_PCT_VMA[zone]; parts.push(`${formatPace(60 / (refs.vmaKmh * hi))} à ${formatPace(60 / (refs.vmaKmh * lo))} /km`); }
     if (parts.length && sport === 'trail') parts[0] += ' sur le plat';
   } else if (isBike(sport) && refs.ftpWatts) {
     const [lo, hi] = BIKE_PCT_FTP[zone];
@@ -43,7 +44,7 @@ export function repDistance(sport: SportId, zone: Zone, effortMin: number, refs:
     : refs.vmaKmh ? refs.vmaKmh * (RUN_PCT_VMA[zone][0] + RUN_PCT_VMA[zone][1]) / 2 : null;
   if (!kmh) return null;
   const m = (kmh / 3.6) * effortMin * 60;
-  const d = m >= 1000 ? `${String(Math.round(m / 100) / 10).replace('.', ',')} km` : `${Math.round(m / 10) * 10} m`;
+  const d = m >= 1000 ? `${formatNumber(Math.round(m / 100) / 10)} km` : `${Math.round(m / 10) * 10} m`;
   return `≈ ${d} par répétition${sport === 'trail' ? ' sur le plat' : ''}`;
 }
 
@@ -58,7 +59,7 @@ export function templateOf(s: Pick<PlannedSession, 'sport' | 'sessionType' | 'de
 }
 
 const toMin = (v: string, unit: string) => (/^s|^sec|"/i.test(unit) ? Number(v.replace(',', '.')) / 60 : Number(v.replace(',', '.')));
-const fmtMin = (m: number) => (m < 1 ? `${Math.round(m * 60)} s` : `${String(Math.round(m * 10) / 10).replace('.', ',')} min`);
+const fmtMin = (m: number) => (m < 1 ? `${Math.round(m * 60)} s` : `${formatNumber(Math.round(m * 10) / 10)} min`);
 
 /** Répétitions écrites dans la séance elle-même (« 8 x 2 min », « 12x30s/30s », « r=2 min ») ; null si absentes ou en mètres. */
 export function parseReps(text: string): { n: number; effort: number; rest: number | null; wu: number | null; cd: number | null } | null {

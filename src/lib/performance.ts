@@ -4,6 +4,7 @@
 // puissance moyenne, Coggan). Une valeur hors plage vraisemblable est refusée au lieu d'être calculée.
 // Testé par src/tests/performance.test.ts.
 import type { SportId } from '../types/altyo';
+import { formatNumber, formatPace } from './format';
 
 const num = (s: string | number) => (typeof s === 'number' ? s : s.trim() === '' ? NaN : Number(s.replace(',', '.')));
 type Res<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -28,7 +29,6 @@ export function ftpFromTwentyMin(avgPowerW: string | number): Res<{ ftpWatts: nu
   return { ok: true, value: { ftpWatts: Math.round(p * 0.95) } };
 }
 
-export const paceFmt = (secPerKm: number) => `${Math.floor(secPerKm / 60)}:${String(Math.round(secPerKm % 60)).padStart(2, '0')}`.replace(/^(\d+):60$/, (_m, a) => `${Number(a) + 1}:00`);
 
 /** Allure de footing de référence pour convertir distance et durée (min/km) ; absent pour les sports sans distance. */
 export function paceMinPerKm(sport: SportId): number | undefined {
@@ -48,11 +48,11 @@ export function zoneTarget(sport: SportId, zone: Zone, refs: Refs): string | nul
   if (sport === 'running' || sport === 'trail') {
     const flat = sport === 'trail' ? ' sur le plat (en côte, guide-toi à l’effort)' : '';
     if (zone === 'Z4' && refs.thresholdPaceSecKm) {
-      return `Allure cible : ${paceFmt(refs.thresholdPaceSecKm * 0.98)} à ${paceFmt(refs.thresholdPaceSecKm * 1.04)} /km, autour de ton allure de seuil${flat}.`;
+      return `Allure cible : ${formatPace(refs.thresholdPaceSecKm * 0.98 / 60)} à ${formatPace(refs.thresholdPaceSecKm * 1.04 / 60)} /km, autour de ton allure de seuil${flat}.`;
     }
     if (!refs.vmaKmh) return null;
     const [lo, hi] = RUN_PCT_VMA[zone];
-    return `Allure cible : ${paceFmt(3600 / (refs.vmaKmh * hi))} à ${paceFmt(3600 / (refs.vmaKmh * lo))} /km (${Math.round(lo * 100)} à ${Math.round(hi * 100)} % de ta VMA de ${refs.vmaKmh} km/h)${flat}.`;
+    return `Allure cible : ${formatPace(60 / (refs.vmaKmh * hi))} à ${formatPace(60 / (refs.vmaKmh * lo))} /km (${Math.round(lo * 100)} à ${Math.round(hi * 100)} % de ta VMA de ${formatNumber(refs.vmaKmh)} km/h)${flat}.`;
   }
   if (sport === 'road_cycling' || sport === 'gravel' || sport === 'mtb') {
     if (!refs.ftpWatts) return null;

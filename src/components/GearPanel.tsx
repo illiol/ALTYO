@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { ActivityRecord, SportId } from '../types/altyo';
 import { SPORTS_CATALOG } from '../data/sportsCatalog';
 import { GEAR_KIND_LABEL, gearOfActivity, gearUsage, validateGear, wearAlerts, type GearItem, type GearKind, type GearUsage } from '../lib/gear';
+import { formatNumber } from '../lib/format';
 
 const STATUS_TEXT = { ok: '', bientot: 'Bientôt à remplacer', remplacer: 'À remplacer', 'sans-seuil': 'Pas de seuil défini : aucune alerte' } as const;
 const STATUS_COLOR = { ok: 'text-emerald-400', bientot: 'text-amber-400', remplacer: 'text-rose-400', 'sans-seuil': 'text-slate-500' } as const;
@@ -17,7 +18,7 @@ export function GearAlerts({ gear, activities }: { gear: GearItem[]; activities:
     <div className="rounded-2xl bg-slate-900 border border-amber-500/40 p-3 text-xs space-y-1" role="status">
       {alerts.map((u) => (
         <p key={u.gear.id} className={STATUS_COLOR[u.status]}>
-          {u.gear.name} : {u.status === 'remplacer' ? 'seuil d’usure atteint' : 'proche du seuil d’usure'} ({Math.round((u.ratio ?? 0) * 100)} %, {u.km} km, {u.hours} h).
+          {u.gear.name} : {u.status === 'remplacer' ? 'seuil d’usure atteint' : 'proche du seuil d’usure'} ({Math.round((u.ratio ?? 0) * 100)} %, {formatNumber(u.km)} km, {formatNumber(u.hours)} h).
         </p>
       ))}
     </div>
@@ -51,7 +52,7 @@ function Row({ u, onChange, onDelete }: { u: GearUsage; onChange: (g: GearItem) 
         <span className="font-semibold text-slate-100 nom">{g.name} <span className="font-normal text-slate-500">({GEAR_KIND_LABEL[g.kind]}{g.isDefault ? ', par défaut' : ''})</span></span>
         <span className={STATUS_COLOR[u.status]}>{g.retiredAt ? `Mis au rebut le ${g.retiredAt}` : STATUS_TEXT[u.status]}</span>
       </div>
-      <p className="text-slate-400">{u.km} km · {u.hours} h · {pluriel(`${u.sessions} séance(s) rattachée(s)`)}{u.ratio !== null ? ` · ${Math.round(u.ratio * 100)} % du seuil` : ''}</p>
+      <p className="text-slate-400">{formatNumber(u.km)} km · {formatNumber(u.hours)} h · {pluriel(`${u.sessions} séance(s) rattachée(s)`)}{u.ratio !== null ? ` · ${Math.round(u.ratio * 100)} % du seuil` : ''}</p>
       {u.ratio !== null && (
         <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div className={`h-full ${u.status === 'remplacer' ? 'bg-rose-500' : u.status === 'bientot' ? 'bg-amber-400' : 'bg-emerald-500'}`} style={{ width: `${Math.min(100, Math.round(u.ratio * 100))}%` }} /></div>
       )}

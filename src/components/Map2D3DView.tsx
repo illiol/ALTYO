@@ -26,6 +26,7 @@ import { loadZones } from '../lib/offlineTiles';
 import { initialView, locateOnce } from '../lib/lastPosition';
 import { activityTitle, fullDate, kmText } from '../lib/journal';
 import { OVERLAYS, loadOverlays, overlayAvailable, saveOverlays, type OverlayPrefs } from '../lib/mapOverlays';
+import { formatClock, formatDuration, formatNumber } from '../lib/format';
 
 export { TILE_LAYERS } from '../lib/basemaps';
 export type { BaseLayerId } from '../lib/basemaps';
@@ -94,17 +95,6 @@ export function metricsFor(sport: string, hasPower: boolean, hasFtp: boolean): C
   if (['ski_touring', 'ski_nordic'].includes(sport)) return ['slopeBands', 'slope', 'hr', 'vam', 'speed'];
   return ['slope', 'hr', 'speed', 'vam'];
 }
-
-function formatElapsed(ms: number): string {
-  const totalSec = Math.max(0, Math.floor(ms / 1000));
-  const h = Math.floor(totalSec / 3600);
-  const m = Math.floor((totalSec % 3600) / 60);
-  const s = totalSec % 60;
-  if (h > 0) return `${h} h ${String(m).padStart(2, '0')}`;
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
-
-const fmtDuration = (sec: number) => `${Math.floor(sec / 3600)} h ${String(Math.floor((sec % 3600) / 60)).padStart(2, '0')}`;
 
 const SKI_BANDS: [number, number, number] = [47, 58, 70];
 const SKI_LEGEND = [{ color: '#00D2FF', text: 'moins de 25°' }, { color: '#FF9500', text: '25 à 30°' }, { color: '#FF6B00', text: '30 à 35°' }, { color: '#ef4444', text: '35° et plus (montée ou descente)' }];
@@ -496,13 +486,13 @@ export const Map2D3DView: React.FC<Props> = ({
       const el = document.createElement('div');
       el.className = 'w-5 h-5 rounded-full bg-amber-400 text-slate-950 border-2 border-white text-xs font-bold flex items-center justify-center';
       el.textContent = String(n + 1);
-      el.title = `Montée ${n + 1} : +${c.deltaM} m sur ${c.distKm} km`;
+      el.title = `Montée ${n + 1} : +${formatNumber(c.deltaM, 0)} m sur ${formatNumber(c.distKm)} km`;
       ms.push(mk(el, c.startIdx));
     });
     const top = summitIndex(samples);
     const el = document.createElement('div');
     el.className = 'px-1.5 py-0.5 rounded-full bg-rose-500 text-white border-2 border-white text-xs font-bold';
-    el.textContent = `▲ ${Math.round(samples[top].ele)} m`;
+    el.textContent = `▲ ${formatNumber(samples[top].ele, 0)} m`;
     el.title = 'Point culminant';
     ms.push(mk(el, top));
     return () => ms.forEach((m) => m.remove());
@@ -676,18 +666,18 @@ export const Map2D3DView: React.FC<Props> = ({
           <div>
             <h3 className="text-sm font-semibold nom">{activityTitle(primaryTrack)}</h3>
             <p className="text-sm text-slate-300">
-              {fullDate(primaryTrack.date)} · {kmText(primaryTrack.distanceKm) ?? 'sans distance'} · dénivelé positif +{Math.round(primaryTrack.elevationGainM)} m · {primaryTrack.durationSec ? fmtDuration(primaryTrack.durationSec) : 'durée indisponible'}
-              {primaryTrack.avgSpeedKmh ? ` · moy ${primaryTrack.avgSpeedKmh} km/h` : ''}
+              {fullDate(primaryTrack.date)} · {kmText(primaryTrack.distanceKm) ?? 'sans distance'} · dénivelé positif +{formatNumber(primaryTrack.elevationGainM, 0)} m · {primaryTrack.durationSec ? formatDuration(primaryTrack.durationSec) : 'durée indisponible'}
+              {primaryTrack.avgSpeedKmh ? ` · moy ${formatNumber(primaryTrack.avgSpeedKmh)} km/h` : ''}
               {primaryTrack.trainingLoad ? ` · charge ${primaryTrack.trainingLoad}` : ''}
             </p>
           </div>
 
           {activeSample && (
             <dl className="grid grid-cols-2 sm:grid-cols-5 gap-x-3 gap-y-1 text-xs">
-              <div><dt className="text-slate-300">Altitude</dt><dd className="font-semibold">{Math.round(activeSample.ele)} m</dd></div>
-              <div><dt className="text-slate-300">Pente</dt><dd className="font-semibold">{activeSample.slopePct > 0 ? `+${activeSample.slopePct}` : activeSample.slopePct} %</dd></div>
-              <div><dt className="text-slate-300">Distance parcourue</dt><dd className="font-semibold">{activeSample.distKm} km</dd></div>
-              <div><dt className="text-slate-300">Vitesse</dt><dd className="font-semibold">{timeKnown ? `${activeSample.speedKmh} km/h` : 'indisponible'}</dd></div>
+              <div><dt className="text-slate-300">Altitude</dt><dd className="font-semibold">{formatNumber(activeSample.ele, 0)} m</dd></div>
+              <div><dt className="text-slate-300">Pente</dt><dd className="font-semibold">{activeSample.slopePct > 0 && '+'}{formatNumber(activeSample.slopePct)} %</dd></div>
+              <div><dt className="text-slate-300">Distance parcourue</dt><dd className="font-semibold">{formatNumber(activeSample.distKm)} km</dd></div>
+              <div><dt className="text-slate-300">Vitesse</dt><dd className="font-semibold">{timeKnown ? `${formatNumber(activeSample.speedKmh)} km/h` : 'indisponible'}</dd></div>
               <div><dt className="text-slate-300">Fréquence cardiaque</dt><dd className="font-semibold">{activeSample.hr ? `${activeSample.hr} battements/min` : 'indisponible'}</dd></div>
             </dl>
           )}
@@ -715,7 +705,7 @@ export const Map2D3DView: React.FC<Props> = ({
                     <button type="button" key={mult} onClick={() => setSpeedMultiplier(mult)} className={chip(speedMultiplier === mult)}>×{mult}</button>
                   ))}
                 </div>
-                <div className="text-xs font-mono text-slate-300">{timeKnown ? `${formatElapsed(elapsedMs)} / ${formatElapsed(totalDurationMs)}` : 'Fichier sans heures'}</div>
+                <div className="text-xs font-mono text-slate-300">{timeKnown ? `${formatClock(elapsedMs / 1000)} / ${formatClock(totalDurationMs / 1000)}` : 'Fichier sans heures'}</div>
               </div>
 
               <input type="range" aria-label="Position dans la sortie" min={0} max={totalDurationMs} step={250} value={elapsedMs} onChange={(e) => setElapsedMs(Number(e.target.value))} className="w-full accent-emerald-500" />
@@ -724,7 +714,7 @@ export const Map2D3DView: React.FC<Props> = ({
                 <div className="space-y-1">
                   <div className="flex justify-between text-xs text-slate-300">
                     <span>Profil d’altitude (touche le graphique pour déplacer le curseur)</span>
-                    <span>de {elevationChart.minE} à {elevationChart.maxE} m</span>
+                    <span>de {elevationChart.minE} à {formatNumber(elevationChart.maxE, 0)} m</span>
                   </div>
                   {elevationChart.metricMissing && <p className="text-sm text-slate-400">Fréquence cardiaque indisponible pour cette trace.</p>}
                   <svg viewBox="0 0 400 72" onClick={handleProfileClick} className="w-full h-20 rounded-xl bg-slate-950 border border-slate-800 cursor-crosshair">
@@ -771,7 +761,7 @@ export const Map2D3DView: React.FC<Props> = ({
               <select value={compareId} onChange={(e) => setCompareId(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
                 <option value="">Aucune</option>
                 {gpsActivities.filter((a) => a.id !== primaryTrack.id).map((a) => (
-                  <option key={a.id} value={a.id}>{a.title} ({a.distanceKm} km, +{a.elevationGainM} m)</option>
+                  <option key={a.id} value={a.id}>{a.title} ({formatNumber(a.distanceKm)} km, +{formatNumber(a.elevationGainM, 0)} m)</option>
                 ))}
               </select>
             </label>
@@ -818,21 +808,21 @@ export const Map2D3DView: React.FC<Props> = ({
           </div>
           <div className="grid grid-cols-4 gap-2">
             <span>Distance</span>
-            <span>{primaryTrack.distanceKm} km</span>
-            <span>{compareTrack.distanceKm} km</span>
-            <span>{(primaryTrack.distanceKm - compareTrack.distanceKm).toFixed(2)} km</span>
+            <span>{formatNumber(primaryTrack.distanceKm)} km</span>
+            <span>{formatNumber(compareTrack.distanceKm)} km</span>
+            <span>{formatNumber(primaryTrack.distanceKm - compareTrack.distanceKm)} km</span>
           </div>
           <div className="grid grid-cols-4 gap-2">
             <span>Dénivelé positif</span>
-            <span>+{primaryTrack.elevationGainM} m</span>
-            <span>+{compareTrack.elevationGainM} m</span>
+            <span>+{formatNumber(primaryTrack.elevationGainM, 0)} m</span>
+            <span>+{formatNumber(compareTrack.elevationGainM, 0)} m</span>
             <span>{primaryTrack.elevationGainM - compareTrack.elevationGainM} m</span>
           </div>
           <div className="grid grid-cols-4 gap-2">
             <span>Vitesse moyenne</span>
-            <span>{primaryTrack.avgSpeedKmh} km/h</span>
-            <span>{compareTrack.avgSpeedKmh} km/h</span>
-            <span>{(primaryTrack.avgSpeedKmh - compareTrack.avgSpeedKmh).toFixed(1)} km/h</span>
+            <span>{formatNumber(primaryTrack.avgSpeedKmh)} km/h</span>
+            <span>{formatNumber(compareTrack.avgSpeedKmh)} km/h</span>
+            <span>{formatNumber(primaryTrack.avgSpeedKmh - compareTrack.avgSpeedKmh, 1)} km/h</span>
           </div>
           {ghost?.ok ? (
             <p className="pt-1 border-t border-slate-800 text-slate-200" role="status">

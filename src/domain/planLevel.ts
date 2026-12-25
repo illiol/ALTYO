@@ -1,4 +1,5 @@
 import type { ActivityRecord } from '../types/altyo';
+import { formatNumber } from '../lib/format';
 
 export const LEVEL_WEEKS = 4;
 /** Règle du coach : on ne démarre pas plus de 10 % au-dessus de ce qu'on fait réellement. */
@@ -22,5 +23,5 @@ export function startGuard(planned: number, base: number | undefined, unit: 'km'
   if (!base || base <= 0 || planned <= base * (1 + MAX_START_RISE) + 1e-9) return null;
   const rise = Math.round((planned / base - 1) * 100);
   const max = unit === 'km' ? Math.floor(base * (1 + MAX_START_RISE)) : Math.floor(base * (1 + MAX_START_RISE) * 2) / 2;
-  return `Ton volume de départ (${planned} ${unit}) dépasse de ${rise} % ta moyenne réelle des ${LEVEL_WEEKS} dernières semaines (${base} ${unit}). La règle est +${Math.round(MAX_START_RISE * 100)} % au plus : vise ${max} ${unit}, ou accepte ce risque.`;
+  return `Ton volume de départ (${formatNumber(planned)} ${unit}) dépasse de ${rise} % ta moyenne réelle des ${LEVEL_WEEKS} dernières semaines (${formatNumber(base)} ${unit}). La règle est +${Math.round(MAX_START_RISE * 100)} % au plus : vise ${formatNumber(max)} ${unit}, ou accepte ce risque.`;
 }

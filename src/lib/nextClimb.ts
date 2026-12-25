@@ -1,10 +1,11 @@
+import { formatNumber } from './format';
 // Prochaine côte d'après le profil du parcours, et fenêtre de profil devant vous. Pur et testé (src/tests/nextClimb.test.ts).
 // shortcut: seuils de détection fixes (40 m de D+, 3 % de moyenne, replat toléré 12 m) ; à rendre réglables par sport si besoin.
 export type ProfilePt = { km: number; ele: number };
 export interface Climb { startKm: number; endKm: number; gainM: number; avgPct: number; inProgress: boolean }
 
 const STEP_KM = 0.05;
-const fr1 = (n: number) => n.toFixed(1).replace('.', ',');
+const fr1 = (n: number) => formatNumber(n, 1, 1);
 
 /** Altitude au kilomètre `km` (interpolée) ; null hors profil. */
 export function eleAtKm(profile: ProfilePt[] | null | undefined, km: number): number | null {
@@ -57,9 +58,9 @@ export function nextClimb(profile: ProfilePt[] | null | undefined, alongKm: numb
 }
 
 export function climbText(c: Climb, alongKm: number): string {
-  if (c.inProgress) return `En montée : encore ${fr1(Math.max(0, c.endKm - alongKm))} km · +${c.gainM} m · ${fr1(c.avgPct)} %`;
+  if (c.inProgress) return `En montée : encore ${fr1(Math.max(0, c.endKm - alongKm))} km · +${formatNumber(c.gainM, 0)} m · ${fr1(c.avgPct)} %`;
   const d = Math.max(0, c.startKm - alongKm);
-  return `Côte dans ${d < 1 ? `${Math.round(d * 20) * 50} m` : `${fr1(d)} km`} · +${c.gainM} m · ${fr1(c.avgPct)} %`;
+  return `Côte dans ${d < 1 ? `${Math.round(d * 20) * 50} m` : `${fr1(d)} km`} · +${formatNumber(c.gainM, 0)} m · ${fr1(c.avgPct)} %`;
 }
 
 /** Tronçon du profil de `fromKm` à `fromKm + spanKm`, recalé pour commencer à 0 km (bords interpolés). */

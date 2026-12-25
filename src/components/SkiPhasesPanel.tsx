@@ -2,9 +2,9 @@ import { useMemo } from 'react';
 import type { ActivityRecord, SkiPhaseKind, SportId } from '../types/altyo';
 import { SPORTS_CATALOG } from '../data/sportsCatalog';
 import { SKI_LABEL, detectSkiPhases, mergeWithNext, phaseStats, setPhaseKind, skiTotals } from '../lib/skiTouring';
+import { formatDuration, formatNumber } from '../lib/format';
 
 const KINDS: SkiPhaseKind[] = ['montee', 'transition', 'descente', 'pause'];
-const fmtDur = (s: number) => `${Math.floor(s / 3600) ? `${Math.floor(s / 3600)} h ` : ''}${String(Math.floor((s % 3600) / 60)).padStart(2, '0')} min`;
 const dash = (v: number | null, unit: string) => (v == null ? '—' : `${v}${unit}`);
 
 /** Changer le sport d'une séance (ex. une sortie de ski reçue de Garmin ou Strava arrive en « autre endurance »). */
@@ -49,10 +49,10 @@ export function SkiPhasesPanel({ activity, onChange }: { activity: ActivityRecor
         )}
       </div>
       <p className="text-slate-300">
-        {KINDS.map((k) => `${SKI_LABEL[k]} ${fmtDur(totals.byKind[k].durationSec)} (${totals.byKind[k].count})`).join(' · ')}
+        {KINDS.map((k) => `${SKI_LABEL[k]} ${formatDuration(totals.byKind[k].durationSec)} (${totals.byKind[k].count})`).join(' · ')}
       </p>
       <p className="text-slate-400">
-        D+ en montée {totals.ascentGainM} m · D- en descente {totals.descentLossM} m · vitesse ascensionnelle {dash(totals.vamMh, ' m/h')}
+        D+ en montée {formatNumber(totals.ascentGainM, 0)} m · D- en descente {formatNumber(totals.descentLossM, 0)} m · vitesse ascensionnelle {dash(totals.vamMh, ' m/h')}
       </p>
       <div className="overflow-x-auto">
         <table className="w-full text-left">
@@ -73,11 +73,11 @@ export function SkiPhasesPanel({ activity, onChange }: { activity: ActivityRecor
                   </select>
                   {p.manual && <span className="ml-1 text-amber-300">corrigée</span>}
                 </td>
-                <td>{fmtDur(p.durationSec)}</td>
-                <td>{p.distanceKm} km</td>
-                <td>+{p.gainM} / -{p.lossM} m</td>
+                <td>{formatDuration(p.durationSec)}</td>
+                <td>{formatNumber(p.distanceKm)} km</td>
+                <td>+{p.gainM} / -{formatNumber(p.lossM, 0)} m</td>
                 <td>{dash(p.vamMh, ' m/h')}</td>
-                <td>{p.avgSlopePct == null ? '—' : `${p.avgSlopePct} % / ${p.maxSlopePct ?? '—'} %`}</td>
+                <td>{p.avgSlopePct == null ? '—' : `${formatNumber(p.avgSlopePct)} % / ${p.maxSlopePct ?? '—'} %`}</td>
                 <td>
                   {i < stats.length - 1 && (
                     <button type="button" onClick={() => save(mergeWithNext(phases, i))} className="text-sky-300" title="Fusionner avec la phase suivante">

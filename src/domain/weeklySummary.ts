@@ -3,6 +3,7 @@
 import type { ActivityRecord, SportId } from '../types/altyo';
 import { getSportById } from '../data/sportsCatalog';
 import { ACCENT, H, W, type Ctx } from '../lib/exportMedia';
+import { formatDuration, formatNumber } from '../lib/format';
 
 const DAY = 86400000;
 const utc = (day: string) => Date.parse(`${day}T00:00:00Z`);
@@ -42,7 +43,6 @@ export function buildWeeklySummary(activities: ActivityRecord[], startDay: strin
 /** Libellés affichables des états de récupération (jamais la clé technique). */
 export const READINESS_LABEL: Record<string, string> = { normal: 'normale', prudence: 'prudence conseillée', recuperation: 'à privilégier', indisponible: 'indisponible' };
 
-const hm = (h: number) => `${Math.floor(h)} h ${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
 
 /** `readiness` : libellé de l'état de récupération, ou « indisponible » (jamais inventé). */
 export function drawWeekly(ctx: Ctx, s: WeeklySummary, readiness: string, logo?: CanvasImageSource & { width: number; height: number }) {
@@ -53,7 +53,7 @@ export function drawWeekly(ctx: Ctx, s: WeeklySummary, readiness: string, logo?:
   ctx.fillStyle = ACCENT; ctx.font = 'bold 44px sans-serif'; ctx.fillText('ALTYO', 48 + (logo ? logoW + 20 : 0), 100);
   ctx.fillStyle = '#94a3b8'; ctx.font = '28px sans-serif'; ctx.fillText(s.label, 48, 176);
 
-  const stats: [string, string][] = [[s.km.toFixed(1), 'km'], [hm(s.hours), 'de sport'], [String(Math.round(s.gainM)), 'm D+'], [String(s.sessions), s.sessions > 1 ? 'séances' : 'séance']];
+  const stats: [string, string][] = [[formatNumber(s.km, 1, 1), 'km'], [formatDuration(s.hours * 3600), 'de sport'], [formatNumber(s.gainM, 0), 'm D+'], [String(s.sessions), s.sessions > 1 ? 'séances' : 'séance']];
   stats.forEach(([v, label], i) => {
     const x = 48 + (i % 2) * 320, y = 290 + Math.floor(i / 2) * 190;
     ctx.fillStyle = label === 'm D+' ? '#FF9500' : '#f8fafc'; ctx.font = 'bold 76px sans-serif'; ctx.fillText(v, x, y);
@@ -69,7 +69,7 @@ export function drawWeekly(ctx: Ctx, s: WeeklySummary, readiness: string, logo?:
     ctx.fillStyle = '#94a3b8'; ctx.font = '26px sans-serif'; ctx.fillText('LMMJVSD'[i], x + 22, base + 40);
   });
 
-  s.bySport.forEach((b, i) => { ctx.fillStyle = '#e2e8f0'; ctx.font = '30px sans-serif'; ctx.fillText(`${b.label} · ${hm(b.hours)}`, 48, 1080 + i * 44); });
+  s.bySport.forEach((b, i) => { ctx.fillStyle = '#e2e8f0'; ctx.font = '30px sans-serif'; ctx.fillText(`${b.label} · ${formatDuration(b.hours * 3600)}`, 48, 1080 + i * 44); });
   ctx.fillStyle = '#94a3b8'; ctx.font = '26px sans-serif'; ctx.fillText(`Récupération : ${readiness}`, 48, 1222);
   ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 24px sans-serif'; ctx.fillText('GO BEYOND YOURSELF.', 48, 1262);
 }

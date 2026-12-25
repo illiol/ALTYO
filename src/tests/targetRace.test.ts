@@ -74,7 +74,7 @@ describe('Course cible : besoins d’entraînement', () => {
     const { needs } = raceNeeds(race);
     expect(needs.map((n) => n.id)).toEqual(['cote', 'excentrique']);
     expect(needs[0].reason).toMatch(/1 montée à plus de 10 %/);
-    expect(needs[0].reason).toMatch(/\+355 m à 11\.7 %/);
+    expect(needs[0].reason).toMatch(/\+355 m à 11,7 %/);
     expect(needs[0].reason).not.toMatch(/par km/); // 36 m/km : sous le seuil de 40, pas cité
   });
 

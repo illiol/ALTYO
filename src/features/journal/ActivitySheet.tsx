@@ -8,8 +8,9 @@ import { getSportById } from '../../data/sportsCatalog';
 import { hrZoneSeconds } from '../../domain/coachingEngine';
 import type { HrRef } from '../../domain/loadEngine';
 import type { GearItem } from '../../lib/gear';
-import { activityTitle, formatDuration, fullDate } from '../../lib/journal';
+import { activityTitle, fullDate } from '../../lib/journal';
 import type { ActivityRecord } from '../../types/altyo';
+import { formatDuration, formatNumber, formatPace } from '../../lib/format';
 
 interface Props {
   activity: ActivityRecord;
@@ -32,7 +33,7 @@ export function ActivitySheet({ activity: a, hrRef, gear, ctx, onBack, onReplay,
     a.avgCadence && `Cadence ${a.avgCadence}`,
     a.avgPower && `Puissance ${a.avgPower} W`,
     a.calories && `${a.calories} kcal`,
-    a.trainingEffect && `Effet d’entraînement ${a.trainingEffect.toFixed(1)}${a.anaerobicTrainingEffect ? ` / anaérobie ${a.anaerobicTrainingEffect.toFixed(1)}` : ''}`
+    a.trainingEffect && `Effet d’entraînement ${formatNumber(a.trainingEffect, 1, 1)}${a.anaerobicTrainingEffect ? ` / anaérobie ${formatNumber(a.anaerobicTrainingEffect, 1, 1)}` : ''}`
   ].filter(Boolean);
   const sec = 'rounded-2xl bg-slate-900 border border-slate-800 p-4 text-xs';
   const sum = 'cursor-pointer text-sm font-semibold min-h-[44px] flex items-center';
@@ -51,14 +52,14 @@ export function ActivitySheet({ activity: a, hrRef, gear, ctx, onBack, onReplay,
         <h2 className="text-base font-bold nom">{activityTitle(a)}</h2>
       </div>
       <div className="grid grid-cols-3 gap-2">
-        {[['Distance', a.distanceKm ? `${String(a.distanceKm).replace('.', ',')} km` : 'indisponible'], ['Durée', a.durationSec ? formatDuration(a.durationSec) : 'indisponible'], ['Dénivelé positif', `+${a.elevationGainM || 0} m`]].map(([l, v]) => (
+        {[['Distance', a.distanceKm ? `${formatNumber(a.distanceKm)} km` : 'indisponible'], ['Durée', a.durationSec ? formatDuration(a.durationSec) : 'indisponible'], ['Dénivelé positif', `+${formatNumber(a.elevationGainM || 0, 0)} m`]].map(([l, v]) => (
           <div key={l} className="rounded-xl bg-slate-900 border border-slate-800 p-3">
             <div className="text-xs text-slate-400">{l}</div>
             <div className={`font-display font-bold ${v === 'indisponible' ? 'text-sm' : 'text-lg'}`}>{v}</div>
           </div>
         ))}
       </div>
-      <p className="text-sm text-slate-400">Vitesse moyenne {a.avgSpeedKmh ? `${a.avgSpeedKmh} km/h` : 'indisponible'} · Charge {a.durationSec ? a.trainingLoad : 'indisponible'}</p>
+      <p className="text-sm text-slate-400">Vitesse moyenne {a.avgSpeedKmh ? `${formatNumber(a.avgSpeedKmh)} km/h` : 'indisponible'} · Charge {a.durationSec ? a.trainingLoad : 'indisponible'}</p>
       <SessionAnalysisPanel activity={a} ctx={ctx} onAsk={onAsk} />
       {a.hcRoutePending && (
         <button type="button" onClick={onFetchRoute} className="w-full px-4 py-2.5 min-h-[44px] rounded-xl bg-sky-500/20 text-sky-300 text-xs font-semibold nom">
@@ -92,8 +93,8 @@ export function ActivitySheet({ activity: a, hrRef, gear, ctx, onBack, onReplay,
                 {a.splits.map((sp) => (
                   <tr key={sp.km}>
                     <td className="py-1.5 font-mono">{sp.km}</td>
-                    <td className="py-1.5">{sp.paceMinPerKm.toFixed(2)} min/km</td>
-                    <td className="py-1.5 text-emerald-400">{sp.effortPaceMinPerKm.toFixed(2)} min/km</td>
+                    <td className="py-1.5">{formatPace(sp.paceMinPerKm)} /km</td>
+                    <td className="py-1.5 text-emerald-400">{formatPace(sp.effortPaceMinPerKm)} /km</td>
                     <td className="py-1.5">{sp.elevDiffM > 0 ? `+${sp.elevDiffM} m` : `${sp.elevDiffM} m`}</td>
                   </tr>
                 ))}

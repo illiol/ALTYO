@@ -3,16 +3,16 @@ import { ZONE_COLOR as ZONES } from '../../domain/planCalendar';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Lock, Pause, Play, Square, Minimize2 } from 'lucide-react';
 import type { RecordingDraft } from '../../lib/gpsRecorder';
-import { formatDuration, formatPace, type LiveTelemetry } from '../../types/altyoMap';
+import { type LiveTelemetry } from '../../types/altyoMap';
 import { keepScreenOn } from '../../lib/keepAwake';
 import { AltyoMapCanvas, type AltyoMapHandle } from './AltyoMapCanvas';
 import { SunModeButton } from '../SunModeButton';
 import { TouchLockOverlay } from '../TouchLockOverlay';
+import { formatClock, formatNumber, formatPace } from '../../lib/format';
 
 type Snap = 'PEEK' | 'SPLIT' | 'EXPANDED';
 const RATIO: Record<Snap, number> = { PEEK: 0.2, SPLIT: 0.5, EXPANDED: 0.86 };
 const ZONE_COLOR = Object.values(ZONES);
-const fr = (n: number, d = 0) => n.toFixed(d).replace('.', ',');
 const btn = 'min-h-[48px] min-w-0 px-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5';
 
 interface Props {
@@ -91,19 +91,19 @@ export function LiveSplitHud({ draft, tele, onPause, onResume, onStop, onClose }
         </div>
         <div className="flex-1 overflow-y-auto px-3 pb-[max(env(safe-area-inset-bottom),12px)] space-y-2">
           <div className="grid grid-cols-3 gap-2">
-            <Stat big label="Temps" value={formatDuration(tele.movingSec)} />
-            <Stat big label="Distance" value={fr(tele.distanceKm, 2)} unit="km" />
-            <Stat big label="VAP /km" value={formatPace(tele.vapSecPerKm)} />
+            <Stat big label="Temps" value={formatClock(tele.movingSec)} />
+            <Stat big label="Distance" value={formatNumber(tele.distanceKm, 2, 2)} unit="km" />
+            <Stat big label="VAP /km" value={formatPace(tele.vapSecPerKm / 60)} />
           </div>
           {snap !== 'PEEK' && (
             <>
               <div className="grid grid-cols-3 gap-2">
                 <Stat label="D+" value={String(tele.elevationGainM)} unit="m" />
                 <Stat label="VAM" value={tele.vamMh !== null ? String(tele.vamMh) : '—'} unit="m/h" />
-                <Stat label="Pente" value={fr(tele.gradePct, 1)} unit="%" />
+                <Stat label="Pente" value={formatNumber(tele.gradePct, 1, 1)} unit="%" />
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <Stat label="Allure mesurée /km" value={formatPace(tele.paceSecPerKm)} />
+                <Stat label="Allure mesurée /km" value={formatPace(tele.paceSecPerKm / 60)} />
                 <Stat label="Points GPS" value={String(draft.points.length)} />
               </div>
             </>
@@ -113,7 +113,7 @@ export function LiveSplitHud({ draft, tele, onPause, onResume, onStop, onClose }
               <div className="rounded-xl bg-slate-900/80 p-3 space-y-1">
                 <div className="text-xs text-slate-300">Montée en cours</div>
                 {tele.currentAscentGainM !== null
-                  ? <div className="font-mono text-xl font-bold">+{tele.currentAscentGainM} m <span className="text-xs text-slate-300">depuis le bas · {tele.vamMh !== null ? `${tele.vamMh} m/h` : 'VAM —'}</span></div>
+                  ? <div className="font-mono text-xl font-bold">+{formatNumber(tele.currentAscentGainM, 0)} m <span className="text-xs text-slate-300">depuis le bas · {tele.vamMh !== null ? `${tele.vamMh} m/h` : 'VAM —'}</span></div>
                   : <div className="text-sm text-slate-300">Pas de montée en cours.</div>}
               </div>
               <div className="rounded-xl bg-slate-900/80 p-3">{zoneBar}</div>
@@ -134,8 +134,8 @@ export function LiveSplitHud({ draft, tele, onPause, onResume, onStop, onClose }
 
       {locked && (
         <TouchLockOverlay onUnlock={() => setLocked(false)}>
-          <div className="font-mono text-4xl font-bold">{formatDuration(tele.movingSec)}</div>
-          <div className="font-mono text-xl text-slate-300">{fr(tele.distanceKm, 2)} km</div>
+          <div className="font-mono text-4xl font-bold">{formatClock(tele.movingSec)}</div>
+          <div className="font-mono text-xl text-slate-300">{formatNumber(tele.distanceKm, 2, 2)} km</div>
         </TouchLockOverlay>
       )}
     </div>

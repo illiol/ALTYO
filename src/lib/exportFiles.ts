@@ -1,5 +1,6 @@
 // Exports de l'utilisateur : agenda (.ics) et sorties (.csv). Fonctions pures, testées par src/tests/exportFiles.test.ts.
 import type { ActivityRecord, PlannedSession, SportId } from '../types/altyo';
+import { formatNumber } from './format';
 
 const CRLF = '\r\n';
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -25,7 +26,7 @@ export function planToIcs(sessions: PlannedSession[], from: string, sportLabel: 
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ALTYO//Plan//FR', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:ALTYO'];
   for (const s of sessions.filter((x) => x.status === 'planned' && x.date >= from).sort((a, b) => a.date.localeCompare(b.date))) {
-    const dist = s.targetDistanceKm ? `, ${s.targetDistanceKm} km` : '';
+    const dist = s.targetDistanceKm ? `, ${formatNumber(s.targetDistanceKm)} km` : '';
     lines.push('BEGIN:VEVENT', `UID:${s.id}@altyo`, `DTSTAMP:${stamp}`);
     if (s.startTime && /^\d{2}:\d{2}$/.test(s.startTime)) {
       lines.push(`DTSTART:${ymd(s.date)}T${s.startTime.replace(':', '')}00`, `DTEND:${endOf(s.date, s.startTime, s.targetDurationMin)}`);

@@ -2,6 +2,7 @@ import { Bot } from 'lucide-react';
 import type { HomeVersion } from '../../domain/homeSummary';
 import { rollingWeeks, trendPct } from '../../domain/weeklySummary';
 import type { ActivityRecord } from '../../types/altyo';
+import { formatNumber } from '../../lib/format';
 
 interface Props {
   word: { target: number; version: HomeVersion; phrase: { text: string }; pct: number; advice: string | null; fromGemini: { text?: string } | null };
@@ -19,8 +20,8 @@ export function WeekCard({ word, hours, activities, today, pending, onCoach }: P
   const { cur, prev } = rollingWeeks(activities, today);
   const stats: [string, string, number, number][] = [
     ['Séances', String(cur.sessions), cur.sessions, prev.sessions],
-    ['Distance', `${(Math.round(cur.km * 10) / 10).toLocaleString('fr-FR')} km`, cur.km, prev.km],
-    ['Dénivelé +', `${Math.round(cur.gainM).toLocaleString('fr-FR')} m`, cur.gainM, prev.gainM]
+    ['Distance', `${formatNumber(cur.km, 1)} km`, cur.km, prev.km],
+    ['Dénivelé +', `${formatNumber(cur.gainM, 0)} m`, cur.gainM, prev.gainM]
   ];
   const noBase = stats.every(([, , , pr]) => trendPct(1, pr) == null);
   return (
@@ -37,7 +38,7 @@ export function WeekCard({ word, hours, activities, today, pending, onCoach }: P
       <div className="space-y-1">
         <div className="flex justify-between text-xs text-slate-400">
           <span>7 derniers jours</span>
-          <span>{hours.toLocaleString('fr-FR')} h{target > 0 ? ` sur ${target.toLocaleString('fr-FR')} h visées` : ''}</span>
+          <span>{formatNumber(hours)} h{target > 0 ? ` sur ${formatNumber(target)} h visées` : ''}</span>
         </div>
         {target > 0 && (
           <div className="h-2 rounded-full bg-slate-800 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Objectif d’heures de la semaine">

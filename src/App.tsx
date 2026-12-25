@@ -147,6 +147,7 @@ import {
   hcEnabledKey,
   isHealthConnectPlatform
 } from './lib/healthConnect';
+import { formatNumber } from './lib/format';
 
 interface UserWorkspace {
   profile: AthleteProfile;
@@ -694,7 +695,7 @@ export function App() {
       setWorkspace((prev) => (prev ? { ...prev, activities: prev.activities.map((a) => (a.id === act.id ? full : a)) } : prev));
       const profile = profileRef.current;
       if (profile && canSyncCloud(profile)) pushActivitiesToCloud(profile, [full], [act.hash]);
-      setImportBanner(`Trace GPS récupérée : ${full.distanceKm} km.`);
+      setImportBanner(`Trace GPS récupérée : ${formatNumber(full.distanceKm)} km.`);
     } catch (e: any) {
       setImportBanner(`Échec de la récupération de la trace : ${e?.message ?? e}`);
     }
@@ -1629,7 +1630,7 @@ export function App() {
           }}
           onFinish={(activity) => {
             const { imported } = handleWearableActivitiesImported([activity]);
-            setImportBanner(imported ? `Sortie enregistrée : ${activity.distanceKm} km.` : 'Sortie déjà présente (doublon).');
+            setImportBanner(imported ? `Sortie enregistrée : ${formatNumber(activity.distanceKm)} km.` : 'Sortie déjà présente (doublon).');
             setTimeout(() => setImportBanner(''), 5000);
             setActivitesSubView('historique');
           }}
@@ -1649,7 +1650,7 @@ export function App() {
             programForm.setProgTitle(`Objectif sommet : ${peak.name}`);
             programForm.setProgGoalKm('');
             programForm.setProgGoalDp(gainM ? String(gainM) : '');
-            programForm.setProgGpxMsg(gainM ? `Dénivelé repris de tes sorties vers ${peak.name} (médiane depuis ton départ le plus fréquent) : ${gainM} m. À corriger si ton itinéraire diffère.` : `Aucune de tes sorties ne mène à ${peak.name} : indique le dénivelé de l’itinéraire prévu.`);
+            programForm.setProgGpxMsg(gainM ? `Dénivelé repris de tes sorties vers ${peak.name} (médiane depuis ton départ le plus fréquent) : ${formatNumber(gainM, 0)} m. À corriger si ton itinéraire diffère.` : `Aucune de tes sorties ne mène à ${peak.name} : indique le dénivelé de l’itinéraire prévu.`);
             setActiveTab('plan'); setPlanSubView('generateur');
           }}
           onClose={() => setShowSearch(false)}

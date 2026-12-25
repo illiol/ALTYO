@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { vmaFromSixMin, thresholdFromThirtyMin, ftpFromTwentyMin, paceFmt, zoneTarget, needsRef } from '../lib/performance';
+import { formatPace } from '../lib/format';
+import { vmaFromSixMin, thresholdFromThirtyMin, ftpFromTwentyMin, zoneTarget, needsRef } from '../lib/performance';
 
 describe('Tests de terrain', () => {
   it('VMA : 1 800 m en 6 min = 18 km/h ; valeurs absurdes refusées', () => {
@@ -19,9 +20,9 @@ describe('Tests de terrain', () => {
     expect(ftpFromTwentyMin('5').ok).toBe(false);
   });
   it('format d’allure', () => {
-    expect(paceFmt(300)).toBe('5:00');
-    expect(paceFmt(299.7)).toBe('5:00');
-    expect(paceFmt(245)).toBe('4:05');
+    expect(formatPace(300 / 60)).toBe('5:00');
+    expect(formatPace(299.7 / 60)).toBe('5:00');
+    expect(formatPace(245 / 60)).toBe('4:05');
   });
 });
 

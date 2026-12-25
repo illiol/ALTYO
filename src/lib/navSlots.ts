@@ -1,6 +1,7 @@
 // Bandeau de données de la navigation : trois cases, chacune change de mesure d'un toucher (réglage mémorisé sur l'appareil).
 import { eleAtKm, gradeAtKm, type ProfilePt } from './nextClimb';
 import type { NavFix } from './useGuideNavigation';
+import { formatNumber } from './format';
 
 export type SlotId = 'reste' | 'dplus' | 'eta' | 'vitesse' | 'alt' | 'pente' | 'parcouru' | 'heure';
 export const SLOT_ORDER: SlotId[] = ['reste', 'dplus', 'eta', 'vitesse', 'alt', 'pente', 'parcouru', 'heure'];
@@ -29,7 +30,7 @@ export function cycleSlot(slots: Slots, at: 0 | 1 | 2): Slots {
   return slots;
 }
 
-const fr1 = (n: number) => n.toFixed(1).replace('.', ',');
+const fr1 = (n: number) => formatNumber(n, 1, 1);
 export const hhmm = (d?: Date) => (d ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '—');
 
 export interface SlotCtx { fix: NavFix; profile: ProfilePt[] | null; remGainM: number | null; eta?: Date; speedKmh: number | null; now: Date }

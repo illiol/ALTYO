@@ -6,6 +6,7 @@
 import type { ActivityRecord } from '../types/altyo';
 import { haversineKm } from './gpxParser';
 import { decimateTrackPoints } from './replay3d';
+import { formatDuration, formatNumber } from './format';
 
 export const W = 720;
 export const H = 1280; // 9:16
@@ -74,7 +75,6 @@ export function buildExportModel(a: ActivityRecord, opts: { maskRadiusM: number 
 
 export type Ctx = Pick<CanvasRenderingContext2D, 'fillStyle' | 'strokeStyle' | 'lineWidth' | 'lineCap' | 'lineJoin' | 'font' | 'textAlign' | 'fillRect' | 'beginPath' | 'moveTo' | 'lineTo' | 'stroke' | 'arc' | 'fill' | 'fillText'>;
 
-const hms = (s: number) => `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}`;
 export const ACCENT = '#00D2FF'; // cyan de la charte ALTYO
 
 /** Dessine une image : `progress` de 0 à 1 = part du tracé conservé déjà parcourue. */
@@ -115,7 +115,7 @@ export function drawFrame(ctx: Ctx, m: ExportModel, progress: number) {
   if (head && p < 1) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(head.x, head.y, 11, 0, Math.PI * 2); ctx.fill(); }
 
   // chiffres (totaux de la séance : ils ne révèlent aucun lieu)
-  const cols = [[`${m.stats.distanceKm.toFixed(1)}`, 'km'], [`${Math.round(m.stats.gainM)}`, 'm D+'], [m.stats.durationSec ? hms(m.stats.durationSec) : '—', 'durée']];
+  const cols = [[formatNumber(m.stats.distanceKm, 1, 1), 'km'], [`${Math.round(m.stats.gainM)}`, 'm D+'], [m.stats.durationSec ? formatDuration(m.stats.durationSec) : '—', 'durée']];
   cols.forEach(([v, label], i) => {
     const x = 48 + i * 216;
     ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 64px sans-serif'; ctx.fillText(v, x, 920);

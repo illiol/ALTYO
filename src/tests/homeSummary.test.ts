@@ -58,7 +58,7 @@ describe('Accueil : phrases', () => {
 
   it('ne cite que des chiffres mesurés', () => {
     const t = homePhrase(f({ acwr: 1.7 }), 'coach', 'analytique', 0).text;
-    expect(t).toContain('1.7');
+    expect(t).toContain('1,7');
     expect(homePhrase(f({ acwr: null, weekHours: 0 }), 'coach', 'analytique', 0).text).toBe('Aucune séance enregistrée ces 7 derniers jours.');
     expect(homePhrase(f({ acwr: null, tsb: 9, historyDays: 30 }), 'coach', 'analytique', 0).text).not.toContain('null');
     expect(homePhrase(f({ weekHours: 7, targetHours: 6 }), 'coach', 'analytique', 0).text).toContain('117 %');

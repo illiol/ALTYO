@@ -1136,6 +1136,7 @@ export function App() {
   const selectedActivity =
     workspace.activities.find((a) => a.id === selectedActivityId) || workspace.activities[0] || null;
 
+  const todayWellness = workspace.wellness.find((w) => w.date === todayStr);
   const { due: backupDue, daysSince: backupDays } = backupStatus(backupState, workspace.activities.length > 0);
   const refs = { vmaKmh: workspace.profile.vmaKmh, ftpWatts: workspace.profile.ftpWatts, thresholdPaceSecKm: workspace.profile.thresholdPaceSecKm };
   const refPill = (what: 'VMA' | 'FTP') => (
@@ -1328,10 +1329,10 @@ export function App() {
 
             <WeekStrip sessions={workspace.sessions} activities={workspace.activities} onOpen={() => openPlan('calendrier')} />
 
-            {/* Journal du jour en trois touches : disparaît dès qu'une saisie existe pour aujourd'hui */}
-            {!workspace.wellness.some((w) => w.date === todayStr) && (
+            {/* Journal du jour en trois touches : disparaît dès que la forme du jour est notée */}
+            {todayWellness?.fatigueScore == null && (
               <QuickWellness
-                onSave={(q) => saveWellnessEntry({ date: todayStr, ...q })}
+                onSave={(q) => saveWellnessEntry({ ...todayWellness, date: todayStr, ...q })}
                 onMore={() => { setActiveTab('forme'); setFormeSubView('bienetre'); }}
               />
             )}
@@ -1523,7 +1524,7 @@ export function App() {
                 onDecide={handleApplyRecommendation}
               />
             )}
-            {formeSubView === 'bienetre' && <WellnessForm form={wellnessForm} onSave={saveWellnessEntry} />}
+            {formeSubView === 'bienetre' && <WellnessForm form={wellnessForm} saved={todayWellness} onSave={saveWellnessEntry} />}
           </div>
         )}
 

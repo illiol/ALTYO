@@ -46,6 +46,18 @@ it('profil : les repères se tapent chiffre par chiffre ; une valeur impossible 
   expect(el.querySelector('[role=alert]')!.textContent).toContain('186 reste utilisé');
 });
 
+it('bien-être : la saisie du jour est reprise, complétée, et un champ se retire', () => {
+  const onSave = vi.fn<(e: WellnessEntry) => void>();
+  const Host = () => <WellnessForm form={useWellnessForm()} saved={{ date: '2026-12-25', fatigueScore: 3, sleepHours: 7.5, soreness: 2 }} onSave={onSave} />;
+  act(() => root.render(<Host />));
+  const scale = (i: number, n: number) => el.querySelectorAll('fieldset')[i].querySelectorAll('button')[n - 1];
+  expect(scale(0, 3).getAttribute('aria-pressed')).toBe('true');
+  act(() => { scale(3, 4).click(); scale(2, 2).click(); });
+  act(() => { el.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
+  expect(onSave.mock.calls[0][0]).toMatchObject({ fatigueScore: 3, sleepHours: 7.5, stressLevel: 4 });
+  expect(onSave.mock.calls[0][0]).not.toHaveProperty('soreness');
+});
+
 it('bien-être : une saisie après minuit est datée du jour, pas de la veille', () => {
   const tz = process.env.TZ; process.env.TZ = 'Europe/Paris';
   vi.useFakeTimers({ now: new Date('2026-12-24T23:30:00Z'), toFake: ['Date'] }); // 0 h 30 le 25 à Paris
@@ -53,7 +65,11 @@ it('bien-être : une saisie après minuit est datée du jour, pas de la veille',
     const onSave = vi.fn<(e: WellnessEntry) => void>();
     const Host = () => <WellnessForm form={useWellnessForm()} onSave={onSave} />;
     act(() => root.render(<Host />));
-    act(() => { el.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
-    expect(onSave.mock.calls[0][0].date).toBe('2026-12-25');
+    const submit = () => act(() => { el.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
+    submit();
+    expect(onSave).not.toHaveBeenCalled(); // rien de rempli : rien d'enregistré
+    act(() => { el.querySelectorAll('fieldset')[0].querySelectorAll('button')[6].click(); });
+    submit();
+    expect(onSave.mock.calls).toEqual([[{ date: '2026-12-25', fatigueScore: 7 }]]); // les champs non touchés sont absents
   } finally { vi.useRealTimers(); process.env.TZ = tz; }
 });

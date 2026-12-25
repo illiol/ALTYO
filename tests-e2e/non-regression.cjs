@@ -133,7 +133,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     await m.context().close();
   });
   await check(14, 'Bien-être : enregistrer l’état du jour', async () => {
-    await tab('Coach'); await sub('Bien-être'); await p.getByRole('button', { name: /Enregistrer mon état du jour/ }).click(); await p.waitForTimeout(300);
+    await tab('Coach'); await sub('Bien-être'); assert(await p.getByRole('button', { name: /Enregistrer mon état du jour/ }).isDisabled(), 'enregistrable sans rien remplir'); await p.locator('fieldset', { hasText: 'Stress' }).getByRole('button', { name: '2', exact: true }).click(); await p.getByRole('button', { name: /Enregistrer mon état du jour/ }).click(); await p.waitForTimeout(300);
   });
   await check(15, 'Objectifs : créer un objectif', async () => {
     await tab('Profil'); await sub('Objectifs');

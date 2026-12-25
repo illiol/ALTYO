@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Check } from 'lucide-react';
 import type { WellnessEntry } from '../types/altyo';
 
-type Quick = Pick<WellnessEntry, 'fatigueScore' | 'sleepHours' | 'soreness'>;
+type Quick = Required<Pick<WellnessEntry, 'fatigueScore' | 'sleepHours' | 'soreness'>>;
 
 // Chaque choix enregistre une valeur sur l'échelle du journal complet (fatigue /10, sommeil en h, courbatures /5),
 // placée du bon côté des seuils de l'état de forme (fatigue 6 et 8, sommeil 6 h et 4 h, courbatures 4 et 5).

@@ -228,10 +228,11 @@ export interface SyncLogEntry {
 
 export interface WellnessEntry {
   date: string;
-  fatigueScore: number; // 1 (frais) - 10 (épuisé)
-  sleepHours: number;
-  sleepQuality?: number; // 1-5 (absent si saisie rapide depuis l'accueil)
-  soreness: number; // 1-5
+  // Tout est facultatif : seul ce que l'utilisateur a rempli est enregistré
+  fatigueScore?: number; // 1 (frais) - 10 (épuisé)
+  sleepHours?: number;
+  sleepQuality?: number; // 1-5
+  soreness?: number; // 1-5
   hydrationLiters?: number;
   stressLevel?: number; // 1-5
   notes?: string;

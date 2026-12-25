@@ -95,6 +95,9 @@ describe('Récupération (3 états, signaux réels uniquement)', () => {
     expect(readinessOf({ acwr: 1, monotony: 1 }, wellness({ fatigueScore: 8 }), NOW).state).toBe('recuperation');
     expect(readinessOf({ acwr: 1, monotony: 2.4 }, undefined, NOW).state).toBe('prudence');
     expect(readinessOf({ acwr: 1, monotony: 1 }, wellness({ sleepHours: 5 }), NOW).state).toBe('prudence');
+    // seul le sommeil est noté : ni fatigue ni courbatures supposées
+    expect(readinessOf({ acwr: 1, monotony: 1 }, { date: dayStr(0), sleepHours: 5 }, NOW).signals.map((s) => s.id)).toEqual(['acwr', 'monotony', 'sleep']);
+    expect(readinessOf({ acwr: 1, monotony: 1 }, { date: dayStr(0), hrvMs: 60 }, NOW).missing.some((m) => /Ressenti/.test(m))).toBe(true);
   });
 });
 

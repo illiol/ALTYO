@@ -348,14 +348,11 @@ export function readinessOf(
   if (load.monotony != null) add('monotony', 'Monotonie', formatNumber(load.monotony), load.monotony > 2 ? 'prudence' : 'normal');
   else missing.push('Monotonie : aucune séance chargée sur 7 jours');
 
-  const fresh = wellness && Date.parse(wellness.date) >= now - 3 * DAY;
-  if (wellness && fresh) {
-    add('fatigue', 'Fatigue déclarée', `${wellness.fatigueScore}/10`, wellness.fatigueScore >= 8 ? 'recuperation' : wellness.fatigueScore >= 6 ? 'prudence' : 'normal');
-    add('sleep', 'Sommeil déclaré', `${formatNumber(wellness.sleepHours)} h`, wellness.sleepHours < 4 ? 'recuperation' : wellness.sleepHours < 6 ? 'prudence' : 'normal');
-    add('soreness', 'Courbatures déclarées', `${wellness.soreness}/5`, wellness.soreness >= 5 ? 'recuperation' : wellness.soreness >= 4 ? 'prudence' : 'normal');
-  } else {
-    missing.push('Ressenti du jour (fatigue, sommeil, courbatures) non saisi depuis plus de 3 jours');
-  }
+  const w = wellness && Date.parse(wellness.date) >= now - 3 * DAY ? wellness : undefined;
+  if (w?.fatigueScore != null) add('fatigue', 'Fatigue déclarée', `${w.fatigueScore}/10`, w.fatigueScore >= 8 ? 'recuperation' : w.fatigueScore >= 6 ? 'prudence' : 'normal');
+  if (w?.sleepHours != null) add('sleep', 'Sommeil déclaré', `${formatNumber(w.sleepHours)} h`, w.sleepHours < 4 ? 'recuperation' : w.sleepHours < 6 ? 'prudence' : 'normal');
+  if (w?.soreness != null) add('soreness', 'Courbatures déclarées', `${w.soreness}/5`, w.soreness >= 5 ? 'recuperation' : w.soreness >= 4 ? 'prudence' : 'normal');
+  if (w?.fatigueScore == null && w?.sleepHours == null && w?.soreness == null) missing.push('Ressenti (fatigue, sommeil, courbatures) non saisi ces 3 derniers jours');
   const physio = physioSignals(readings, now);
   signals.push(...physio.signals);
   missing.push(...physio.missing);

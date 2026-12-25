@@ -11,6 +11,7 @@ import { paceMinPerKm } from '../../lib/performance';
 import { pluriel } from '../../lib/pluriel';
 import type { ActivityRecord, DaySlot, PlannedSession, Progression, SportId, TrainingProgram } from '../../types/altyo';
 import { formatNumber } from '../../lib/format';
+import { toIso } from '../../domain/planCalendar';
 
 const KM_RANGE: Partial<Record<SportId, { min: number; max: number; step: number; def: number }>> = {
   running: { min: 10, max: 120, step: 5, def: 40 },
@@ -32,7 +33,7 @@ export function useProgramForm() {
   const [progGoalDate, setProgGoalDate] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 56);
-    return d.toISOString().slice(0, 10);
+    return toIso(d);
   });
   const [progDays, setProgDays] = useState(4);
   const [progHours, setProgHours] = useState(6);

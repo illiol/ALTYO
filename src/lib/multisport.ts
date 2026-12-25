@@ -4,6 +4,7 @@
 import type { HrRef } from '../domain/loadEngine';
 import type { ActivityRecord } from '../types/altyo';
 import { trimpOf } from '../domain/loadEngine';
+import { toIso } from '../domain/planCalendar';
 
 export type Discipline = 'natation' | 'velo' | 'course';
 const DISCIPLINE: Partial<Record<ActivityRecord['sport'], Discipline>> = {
@@ -72,7 +73,7 @@ export function groupMultisport(activities: ActivityRecord[], maxHr: HrRef | und
     return {
       id: legs[0].activityId,
       kind: has('natation') && has('velo') && has('course') ? 'triathlon' : !has('natation') && has('velo') && has('course') ? 'duathlon' : 'multisport',
-      date: new Date(legs[0].startMs).toISOString().slice(0, 10),
+      date: toIso(new Date(legs[0].startMs)),
       legs,
       transitions: legs.slice(1).map((l, i) => ({
         from: legs[i].discipline,
@@ -89,7 +90,7 @@ export function groupMultisport(activities: ActivityRecord[], maxHr: HrRef | und
 
 /** TRIMP par discipline sur les `days` derniers jours ; les séances sans FC sont comptées à part, jamais estimées. */
 export function loadByDiscipline(activities: ActivityRecord[], maxHr: HrRef | undefined, now = Date.now(), days = 28) {
-  const since = new Date(now - (days - 1) * 86400000).toISOString().slice(0, 10);
+  const since = toIso(new Date(now - (days - 1) * 86400000));
   const out: Record<Discipline, { trimp: number; sessions: number; withoutHr: number }> = {
     natation: { trimp: 0, sessions: 0, withoutHr: 0 }, velo: { trimp: 0, sessions: 0, withoutHr: 0 }, course: { trimp: 0, sessions: 0, withoutHr: 0 }
   };

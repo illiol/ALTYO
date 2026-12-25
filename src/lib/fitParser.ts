@@ -1,6 +1,7 @@
 import { ActivityRecord, SportId, TrackPoint } from '../types/altyo';
 import { applyWatchSummary, buildActivityFromPoints, parseActivityFile, WatchSummary } from './gpxParser';
 import { getSportById } from '../data/sportsCatalog';
+import { toIso } from '../domain/planCalendar';
 
 /** sport / sub_sport FIT (noms fit-file-parser) → sport ALTYO ; sinon sport principal du profil. */
 export function mapFitSport(sport: string | undefined, subSport: string | undefined, fallback: SportId): SportId {
@@ -131,7 +132,7 @@ export async function parseFitHistoryEntry(
     userId,
     title,
     sport,
-    date: start.slice(0, 10),
+    date: toIso(new Date(start)),
     durationSec: 0,
     distanceKm: 0,
     elevationGainM: 0,

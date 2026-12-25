@@ -4,10 +4,11 @@ import type { ActivityRecord, SportId } from '../types/altyo';
 import { SPORTS_CATALOG } from '../data/sportsCatalog';
 import { GEAR_KIND_LABEL, gearOfActivity, gearUsage, validateGear, wearAlerts, type GearItem, type GearKind, type GearUsage } from '../lib/gear';
 import { formatNumber } from '../lib/format';
+import { toIso } from '../domain/planCalendar';
 
 const STATUS_TEXT = { ok: '', bientot: 'Bientôt à remplacer', remplacer: 'À remplacer', 'sans-seuil': 'Pas de seuil défini : aucune alerte' } as const;
 const STATUS_COLOR = { ok: 'text-emerald-400', bientot: 'text-amber-400', remplacer: 'text-rose-400', 'sans-seuil': 'text-slate-500' } as const;
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => toIso();
 const num = (v: string) => (v.trim() === '' ? undefined : Number(v));
 
 /** Bandeau d'accueil : seulement quand du matériel en service atteint 80 % de son seuil. */

@@ -5,6 +5,7 @@ import type { ActivityRecord, SportId } from '../types/altyo';
 import {
   expiryWarning, garminPersonalExpStore, garminPersonalKeyStore, garminPersonalLastStore, garminSinceDay, knownStarts, syncGarminPersonal, testGarminKey
 } from '../sync/garminPersonal';
+import { toIso } from '../domain/planCalendar';
 
 const KEY_PAGE = 'https://connect.garmin.com/app/settings/personalApiToken';
 const DURATIONS = [[30, '30 jours'], [90, '90 jours'], [180, '180 jours'], [365, '1 an']] as const;
@@ -54,7 +55,7 @@ export function GarminPersonalPanel({ userId, primarySport, activities, onActivi
   const [done, setDone] = useState(false);
   const [faq, setFaq] = useState(-1);
   const signal = useRef({ stopped: false });
-  const today = new Date().toISOString().slice(0, 10);
+  const today = toIso();
 
   const saveExpiry = (d: number) => { const iso = new Date(Date.now() + d * 86400000).toISOString(); localStorage.setItem(expStore, iso); setExp(iso); };
 
@@ -97,7 +98,7 @@ export function GarminPersonalPanel({ userId, primarySport, activities, onActivi
 
   const launch = () => {
     if (period === 'date' && (!sinceDate || sinceDate > today)) return setMsg('Choisis une date passée.');
-    const since = period === '12m' ? new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10) : period === 'date' ? sinceDate : undefined;
+    const since = period === '12m' ? toIso(new Date(Date.now() - 365 * 86400000)) : period === 'date' ? sinceDate : undefined;
     run(true, since);
   };
 

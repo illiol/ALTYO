@@ -1007,9 +1007,7 @@ export function App() {
     a.href = url;
     // Nom ASCII : Chromium/WebView rejette les noms avec accents ou parenthèses (fichier nommé « download »).
     const slug = workspace.profile.fullName.normalize('NFD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    a.download = `altyo-backup-${slug}-${new Date()
-      .toISOString()
-      .slice(0, 10)}.json`;
+    a.download = `altyo-backup-${slug}-${toIso()}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();

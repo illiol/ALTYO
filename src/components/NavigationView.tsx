@@ -36,6 +36,7 @@ import { formatClock, formatDuration, formatNumber, formatTime } from '../lib/fo
 import { chip } from '../lib/chip';
 import { poiMarker } from '../lib/poiMarker';
 import { poisFromGpx } from '../lib/poiImport';
+import { toIso } from '../domain/planCalendar';
 
 const GUIDE_COLOR = '#f472b6';
 const EMPTY = { type: 'FeatureCollection' as const, features: [] };
@@ -207,7 +208,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
     const f = lastFix.current;
     if (!f || !onAddPoi) return;
     const t = new Date();
-    onAddPoi({ id: `poi_${t.getTime()}`, name: `${POI_LABEL[type]} ${formatTime(t)}`, type, lat: f.lat, lon: f.lon, source: 'Saisie ALTYO (en marche)', date: t.toISOString().slice(0, 10) });
+    onAddPoi({ id: `poi_${t.getTime()}`, name: `${POI_LABEL[type]} ${formatTime(t)}`, type, lat: f.lat, lon: f.lon, source: 'Saisie ALTYO (en marche)', date: toIso(t) });
     navigator.vibrate?.(80); setMarkOpen(false); setMsg(`${POI_LABEL[type]} marqué ici.`);
     window.setTimeout(() => setMsg(''), 4000);
   };
@@ -391,7 +392,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
     const ctl = new AbortController();
     dlAbort.current = ctl;
     setDl({ done: 0, total: urls.length });
-    const keep = (r: { ok: number; bytes: number }) => rememberZone({ id, guideId: z.guideId, guideName: z.guideName, layer: zoneLayers.label, tiles: r.ok, bytes: r.bytes, zmax: z.plan.zmax, date: new Date().toISOString().slice(0, 10), planned: urls.length, bbox: z.bbox });
+    const keep = (r: { ok: number; bytes: number }) => rememberZone({ id, guideId: z.guideId, guideName: z.guideName, layer: zoneLayers.label, tiles: r.ok, bytes: r.bytes, zmax: z.plan.zmax, date: toIso(), planned: urls.length, bbox: z.bbox });
     try {
       const r = await downloadTiles(id, urls, (done, total) => setDl({ done, total }), ctl.signal);
       if (r.cancelled && r.ok === 0) { await forgetZone(id); setDlMsg('Téléchargement annulé : rien n’a été enregistré.'); }

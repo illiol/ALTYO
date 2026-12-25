@@ -14,6 +14,7 @@ import { activityTitle, fullDate } from '../../lib/journal';
 import { ShareCardButton } from '../share/ShareCardButton';
 import { formatNumber } from '../../lib/format';
 import { chip } from '../../lib/chip';
+import { toIso } from '../../domain/planCalendar';
 
 const VARIANTS: { id: MapLayerVariant; label: string }[] = [
   { id: 'CLAY_3D', label: 'Maquette' }, { id: 'SATELLITE', label: 'Satellite' }, { id: 'IGN_SCAN25', label: 'Plan IGN' }, { id: 'TOPO_DARK', label: 'Sombre' }
@@ -55,7 +56,7 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
   const addPoint = () => {
     if (!pending || !pName.trim()) return;
     if (pois.length >= POI_MAX) return setPoiMsg(`Limite de ${POI_MAX} points atteinte : supprimes-en pour en ajouter.`);
-    onChangePois([...pois, { id: `poi_${Date.now()}`, name: pName.trim().slice(0, 60), type: pType, lat: pending.lat, lon: pending.lng, source: 'Saisie ALTYO', date: new Date().toISOString().slice(0, 10) }]);
+    onChangePois([...pois, { id: `poi_${Date.now()}`, name: pName.trim().slice(0, 60), type: pType, lat: pending.lat, lon: pending.lng, source: 'Saisie ALTYO', date: toIso() }]);
     setPending(null); setPName(''); setAdding(false); setPoiMsg('Point ajouté.');
   };
   const importPoints = async (file: File | undefined) => {

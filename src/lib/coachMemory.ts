@@ -1,3 +1,4 @@
+import { toIso } from '../domain/planCalendar';
 // Mémoire sportive contrôlable : préférences, contraintes, blessures/douleurs, consignes. Locale (espace de travail et sauvegarde
 // JSON), jamais synchronisée au cloud. Chaque élément se consulte, se modifie, se désactive et se supprime. Seuls les éléments
 // ACTIFS sont envoyés au coach IA, et seulement quand l'utilisateur le consulte. La mémoire ne modifie jamais un plan.
@@ -29,7 +30,7 @@ export function addMemory(items: CoachMemoryItem[], kind: MemoryKind, text: stri
   const t = clean(text);
   const error = checkText(t) ?? (items.length >= MEMORY_MAX_ITEMS ? `Mémoire pleine (${MEMORY_MAX_ITEMS} éléments) : supprimes-en un d’abord.` : undefined);
   if (error) return { items, error };
-  const day = now.toISOString().slice(0, 10);
+  const day = toIso(now);
   return { items: [...items, { id: `mem_${now.getTime()}_${items.length}`, kind, text: t, active: true, createdAt: day, updatedAt: day }] };
 }
 
@@ -38,7 +39,7 @@ export function updateMemory(items: CoachMemoryItem[], id: string, patch: Partia
   const error = text === undefined ? undefined : checkText(text);
   if (error) return { items, error };
   return {
-    items: items.map((m) => (m.id === id ? { ...m, ...patch, ...(text !== undefined ? { text } : {}), updatedAt: now.toISOString().slice(0, 10) } : m))
+    items: items.map((m) => (m.id === id ? { ...m, ...patch, ...(text !== undefined ? { text } : {}), updatedAt: toIso(now) } : m))
   };
 }
 

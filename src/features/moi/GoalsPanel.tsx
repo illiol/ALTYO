@@ -5,6 +5,7 @@ import { SPORTS_CATALOG, getSportById } from '../../data/sportsCatalog';
 import { fullDate } from '../../lib/journal';
 import type { GoalItem, PlannedSession, SportId } from '../../types/altyo';
 import { formatNumber } from '../../lib/format';
+import { toIso } from '../../domain/planCalendar';
 
 /** Saisie d’un objectif. L'état vit dans App : la saisie en cours survit au changement d'onglet. */
 export function useGoalForm() {
@@ -15,7 +16,7 @@ export function useGoalForm() {
   const [newGoalDeadline, setNewGoalDeadline] = useState(() => {
     const d = new Date();
     d.setMonth(d.getMonth() + 2);
-    return d.toISOString().slice(0, 10);
+    return toIso(d);
   });
   return { newGoalTitle, setNewGoalTitle, newGoalSport, setNewGoalSport, newGoalTarget, setNewGoalTarget, newGoalUnit, setNewGoalUnit, newGoalDeadline, setNewGoalDeadline };
 }

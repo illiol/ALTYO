@@ -2,6 +2,7 @@
 // Il reste sur l'appareil (espace de travail et sauvegarde JSON). Rien n'est inventé : sans altitudes, le dénivelé est « indisponible ».
 // Testé par src/tests/guide.test.ts.
 import { analyseRoute, parseRouteGpx, type RoutePoint } from '../domain/targetRace';
+import { toIso } from '../domain/planCalendar';
 
 export interface GuideRoute {
   id: string;
@@ -88,7 +89,7 @@ export function buildGuide(xml: string, now = new Date()): GuideRoute {
     id: `guide_${now.getTime()}`,
     // le lecteur de GPX nomme « Course cible » un fichier sans nom
     name: !r.name?.trim() || r.name === 'Course cible' ? 'Parcours sans nom' : r.name.trim(),
-    addedAt: now.toISOString().slice(0, 10),
+    addedAt: toIso(now),
     distanceKm: r.distanceKm,
     gainM: r.gainM,
     lossM: r.lossM,
@@ -109,5 +110,5 @@ export function guideFromActivity(a: { title: string; points: { lat: number; lon
   const line = a.points.filter((_, i) => i % step === 0 || i === a.points.length - 1).map((p) => [Math.round(p.lon * 1e6) / 1e6, Math.round(p.lat * 1e6) / 1e6] as [number, number]);
   // Profil recalculé comme pour un fichier importé (même lissage) ; sans altitudes, il reste absent
   const r = analyseRoute({ name: 'sortie', points: a.points.map((p) => ({ lat: p.lat, lon: p.lon, ele: p.ele ?? null })), waypoints: [] });
-  return { id: `guide_${now.getTime()}`, name: a.title?.trim() || 'Sortie sans titre', addedAt: now.toISOString().slice(0, 10), distanceKm: Math.round(a.distanceKm * 100) / 100, gainM: a.elevationGainM ?? r.gainM, lossM: r.lossM, profile: r.profile, line };
+  return { id: `guide_${now.getTime()}`, name: a.title?.trim() || 'Sortie sans titre', addedAt: toIso(now), distanceKm: Math.round(a.distanceKm * 100) / 100, gainM: a.elevationGainM ?? r.gainM, lossM: r.lossM, profile: r.profile, line };
 }

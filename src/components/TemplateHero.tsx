@@ -5,6 +5,7 @@ import sentier from '../assets/templates/sentier.webp';
 import courbes from '../assets/templates/courbes.webp';
 import crepuscule from '../assets/templates/crepuscule.webp';
 import maquette from '../assets/templates/maquette.webp';
+import { toIso } from '../domain/planCalendar';
 
 export const TEMPLATE_IMAGE: Partial<Record<TemplateId, string>> = { sentier, courbes, crepuscule, maquette };
 
@@ -25,7 +26,7 @@ function Relief() {
 }
 
 function Ridge({ weeks }: { weeks: { start: string; hours: number }[] }) {
-  const W = 360, H = 130, now = weeks.findIndex((x, i) => !weeks[i + 1] || weeks[i + 1].start > new Date().toISOString().slice(0, 10));
+  const W = 360, H = 130, now = weeks.findIndex((x, i) => !weeks[i + 1] || weeks[i + 1].start > toIso());
   const p = ridgePoints(weeks.map((x) => x.hours), W, H), d = 'M' + p.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L');
   const x = ((now + 0.5) * W) / weeks.length, y = p.find((q) => Math.abs(q[0] - x) < 0.01)?.[1] ?? H;
   const h = (v: number) => `${Math.floor(v)} h ${String(Math.round((v % 1) * 60)).padStart(2, '0')}`;

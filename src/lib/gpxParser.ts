@@ -1,4 +1,5 @@
 import { ActivityRecord, KmSplit, SportId, TrackPoint } from '../types/altyo';
+import { toIso } from '../domain/planCalendar';
 
 export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371;
@@ -188,8 +189,8 @@ export function buildActivityFromPoints(
   const durationSec = !Number.isNaN(startTs) && !Number.isNaN(endTs) && endTs > startTs ? Math.round((endTs - startTs) / 1000) : 0;
 
   const date = !Number.isNaN(startTs)
-    ? new Date(startTs).toISOString().slice(0, 10)
-    : new Date().toISOString().slice(0, 10);
+    ? toIso(new Date(startTs)) // jour local : une course partie à minuit n'est pas datée de la veille
+    : toIso();
 
   const avgSpeedKmh = durationSec > 0 ? (distanceKm / (durationSec / 3600)) : 0;
   const avgPaceMinPerKm = durationSec > 0 && distanceKm > 0 ? (durationSec / 60) / distanceKm : undefined;
@@ -216,7 +217,7 @@ export function buildActivityFromPoints(
     calories: Math.round(distanceKm * 62 + elevationGainM * 0.4),
     trainingLoad,
     source,
-    hash: computeTrackHash(points, date),
+    hash: computeTrackHash(points, Number.isNaN(startTs) ? date : new Date(startTs).toISOString().slice(0, 10)), // jour universel, comme les empreintes déjà enregistrées
     points,
     splits: durationSec > 0 ? splits : [] // temps de passage : rien à montrer sans heures
   };

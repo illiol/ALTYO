@@ -2,6 +2,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { ActivityRecord, SportId, TrackPoint } from '../types/altyo';
 import { buildActivityFromPoints, estimatedLoad } from './gpxParser';
 import type { PhysioReading } from '../domain/loadEngine';
+import { toIso } from '../domain/planCalendar';
 
 // Lot B : Health Connect (Android). Le code natif est dans android/app/src/main/java/com/altyo/outdoor/HealthConnectPlugin.kt
 export interface HcSession {
@@ -104,7 +105,7 @@ export function hcSessionToActivity(s: HcSession, userId: string, fallbackSport:
     userId,
     title,
     sport,
-    date: s.start.slice(0, 10),
+    date: toIso(new Date(s.start)),
     durationSec,
     distanceKm,
     elevationGainM: 0,

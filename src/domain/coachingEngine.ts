@@ -360,7 +360,7 @@ export function generateMultiWeekProgram(params: {
     limitations: params.limitations ?? '',
     milestones: [
       { date: params.goalDate, label: `Objectif : ${goalLabel}` },
-      { date: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10), label: 'Point d’étape charge & endurance' }
+      { date: toIso(new Date(Date.now() + 14 * 86400000)), label: 'Point d’étape charge & endurance' }
     ],
     createdAt: new Date().toISOString()
   };
@@ -370,7 +370,7 @@ export function generateMultiWeekProgram(params: {
 }
 
 export function generateSessionLibrary(userId: string): PlannedSession[] {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = toIso();
   const items: PlannedSession[] = [];
   (Object.keys(SPORTS_CATALOG) as Array<keyof typeof SPORTS_CATALOG>).forEach((sportKey, sIdx) => {
     const sportDef = SPORTS_CATALOG[sportKey];

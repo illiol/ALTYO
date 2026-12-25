@@ -29,6 +29,7 @@ import { OVERLAYS, loadOverlays, overlayAvailable, saveOverlays, type OverlayPre
 import { formatClock, formatDuration, formatNumber } from '../lib/format';
 import { chip } from '../lib/chip';
 import { poiMarker } from '../lib/poiMarker';
+import { toIso } from '../domain/planCalendar';
 
 export { TILE_LAYERS } from '../lib/basemaps';
 export type { BaseLayerId } from '../lib/basemaps';
@@ -526,7 +527,7 @@ export const Map2D3DView: React.FC<Props> = ({
     if (!activeSample || !onAddPoi || !poiName.trim()) return;
     onAddPoi({
       id: `poi_${Date.now()}`, name: poiName.trim(), type: poiType, lat: activeSample.lat, lon: activeSample.lon,
-      note: poiNote.trim() || undefined, source: 'Saisie ALTYO', date: new Date().toISOString().slice(0, 10)
+      note: poiNote.trim() || undefined, source: 'Saisie ALTYO', date: toIso()
     });
     setPoiName('');
     setPoiNote('');

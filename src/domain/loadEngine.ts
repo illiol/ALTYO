@@ -3,6 +3,7 @@ import { pluriel } from '../lib/pluriel';
 // et état de récupération à partir des seuls signaux réellement disponibles. Testé par src/tests/loadEngine.test.ts.
 import { ActivityRecord, PlannedSession, WellnessEntry } from '../types/altyo';
 import { formatNumber } from '../lib/format';
+import { toIso } from './planCalendar';
 
 export type HrZone = 'Z1' | 'Z2' | 'Z3' | 'Z4' | 'Z5';
 export const HR_ZONES: HrZone[] = ['Z1', 'Z2', 'Z3', 'Z4', 'Z5'];
@@ -114,8 +115,8 @@ interface DailyLoads { loadBasis: LoadSummary['loadBasis']; byDay: Map<string, n
 
 /** Charge par jour (TRIMP, ou charge estimée si aucune séance des 42 derniers jours n'a de FC), partagée par le résumé et la courbe de forme. */
 function dailyLoads(activities: ActivityRecord[], maxHr: HrRef | undefined, now: number): DailyLoads {
-  const today = dayKey(now);
-  const since42 = dayKey(now - 41 * DAY);
+  const today = toIso(new Date(now)); // jour local
+  const since42 = dayKey(dayMs(today) - 41 * DAY);
   const dated = activities.filter((a) => /^\d{4}-\d{2}-\d{2}/.test(a.date) && a.date.slice(0, 10) <= today);
 
   const trimps = new Map<ActivityRecord, number>();
@@ -153,7 +154,7 @@ const K_ATL = 1 - Math.exp(-1 / 7);
  * Les séances sans FC sont exclues quand d'autres en ont ; sans aucune FC, la charge estimée (durée, D+) sert de base, étiquetée comme telle.
  */
 export function computeLoad(activities: ActivityRecord[], maxHr: HrRef | undefined, now = Date.now()): LoadSummary {
-  const today = dayKey(now);
+  const today = toIso(new Date(now)); // jour local
   const { loadBasis, byDay, first, loadUsed, loadTotal } = dailyLoads(activities, maxHr, now);
   if (!loadBasis || !first) return { ...NONE, loadBasis: loadBasis, loadTotal };
 
@@ -201,7 +202,7 @@ export interface FormHistory {
 
 /** Forme, fatigue et fraîcheur jour par jour (mêmes moyennes que computeLoad). null sans charge calculable. */
 export function formHistory(activities: ActivityRecord[], maxHr: HrRef | undefined, days = 56, now = Date.now()): FormHistory | null {
-  const today = dayKey(now);
+  const today = toIso(new Date(now)); // jour local
   const { loadBasis, byDay, first } = dailyLoads(activities, maxHr, now);
   if (!loadBasis || !first) return null;
   const startMs = Math.max(dayMs(first), dayMs(today) - 400 * DAY);

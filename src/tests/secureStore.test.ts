@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { Capacitor } from '@capacitor/core';
 import { __setVault, getSecret, removeSecret, setSecret } from '../sync/secureStore';
 
 // Coffre-fort natif simulé (sur téléphone : Android Keystore)
@@ -33,5 +34,11 @@ describe('Secrets sur l’appareil', () => {
     await removeSecret('k');
     expect(box.has('k')).toBe(false);
     expect(localStorage.getItem('k')).toBeNull();
+  });
+  it('vrai module du téléphone (non simulé) : le coffre-fort répond', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    const answer = await Promise.race([setSecret('garmin', 'cle').then(() => getSecret('garmin')), new Promise((r) => setTimeout(() => r('BLOQUÉ'), 1500))]);
+    vi.restoreAllMocks();
+    expect(answer).toBe('cle');
   });
 });

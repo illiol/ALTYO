@@ -20,7 +20,7 @@ export type Http = (r: HttpRequest) => Promise<HttpResult>;
 /** Téléphone : requête native (le navigateur de l'appli est bloqué par CORS) ; navigateur : fetch (peut être refusé par Garmin). */
 export const defaultHttp: Http = async (r) => {
   if (Capacitor.isNativePlatform()) {
-    const res = await CapacitorHttp.request({ url: r.url, method: r.method ?? 'GET', headers: r.headers, responseType: r.binary ? 'arraybuffer' : 'text' });
+    const res = await CapacitorHttp.request({ url: r.url, method: r.method ?? 'GET', headers: r.headers, responseType: r.binary ? 'arraybuffer' : 'text', connectTimeout: 20_000, readTimeout: 60_000 });
     if (r.binary && typeof res.data === 'string') {
       const bin = atob(res.data);
       const bytes = new Uint8Array(bin.length);

@@ -6,8 +6,13 @@ import { Capacitor } from '@capacitor/core';
 
 type Store = { getItem(k: string): Promise<string | null>; setItem(k: string, v: string): Promise<void>; removeItem(k: string): Promise<void> };
 let vault: Promise<Store> | null = null;
-/** Coffre-fort natif, chargé seulement sur téléphone ; `__setVault` sert aux tests. */
-const native = () => (vault ??= import('@aparajita/capacitor-secure-storage').then((m) => m.SecureStorage as unknown as Store));
+/**
+ * Coffre-fort natif, chargé seulement sur téléphone ; `__setVault` sert aux tests. Jamais rendu tel quel par une promesse : un module
+ * Capacitor répond à n'importe quel nom, donc aussi à `then`. La promesse le prend alors pour une autre promesse et attend sans fin.
+ */
+const native = () => (vault ??= import('@aparajita/capacitor-secure-storage').then(({ SecureStorage: s }) => ({
+  getItem: (k) => s.getItem(k), setItem: (k, v) => s.setItem(k, v), removeItem: (k) => s.removeItem(k)
+})));
 export const __setVault = (v: Store | null) => { vault = v ? Promise.resolve(v) : null; };
 const useVault = () => vault !== null || Capacitor.isNativePlatform();
 

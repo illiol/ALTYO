@@ -5,7 +5,6 @@ import {
   Cloud,
   CloudOff,
   Download,
-  Play,
   Plus,
   Upload,
   Search,
@@ -113,6 +112,7 @@ import { BottomNav } from './components/BottomNav';
 import { TemplateHero } from './components/TemplateHero';
 import { currentTemplate } from './lib/theme';
 import { weekHours } from './domain/weekRidge';
+import { buildWeeklySummary, weekStart } from './domain/weeklySummary';
 import { flushProfile, isProfileDirty, markProfileDirty } from './sync/profileQueue';
 import { WearableConnectionsPanel } from './components/WearableConnectionsPanel';
 import { ProgressPanel } from './components/ProgressPanel';
@@ -1134,11 +1134,12 @@ export function App() {
   const weekWord = (() => {
     const target = workspace.profile.weeklyHoursSet ? workspace.profile.weeklyHoursTarget : 0;
     const version = workspace.homeVersion ?? 'neutre';
+    const done = Math.round(buildWeeklySummary(workspace.activities, weekStart(todayStr)).hours * 60) / 60; // à la minute : 3 × 2 h font bien 6 h
     const phrase = homePhrase(
-      { historyDays: metrics.historyDays, acwr: metrics.acwr, tsb: metrics.tsb, readiness: readiness ? readiness.state : 'indisponible', weekHours: metrics.weeklyHours, targetHours: target, advice: dayAdvice.kind },
+      { historyDays: metrics.historyDays, acwr: metrics.acwr, tsb: metrics.tsb, readiness: readiness ? readiness.state : 'indisponible', weekHours: done, recentHours: metrics.weeklyHours, targetHours: target, advice: dayAdvice.kind },
       version, workspace.profile.coachStyle
     );
-    const pct = target > 0 ? Math.min(100, Math.round((metrics.weeklyHours / target) * 100)) : 0;
+    const pct = target > 0 ? Math.min(100, Math.round((done / target) * 100)) : 0;
     const advice = sessionAdvice(phrase.situation, workspace.sessions.find((x) => x.date === todayStr && x.status !== 'completed'));
     const rule = advice ? `${phrase.text} ${advice}` : phrase.text;
     return { target, version, phrase, pct, advice, rule, fromGemini: coachDay && coachDay.date === todayStr && coachDay.rule === rule ? coachDay : null };
@@ -1281,7 +1282,7 @@ export function App() {
             </div>
             )}
 
-            <WeekCard word={weekWord} hours={metrics.weeklyHours} activities={workspace.activities} today={todayStr} pending={pendingRecs.length} onCoach={openCoach} />
+            <WeekCard word={weekWord} activities={workspace.activities} today={todayStr} pending={pendingRecs.length} onCoach={openCoach} />
 
             <NextSessionCard
               session={nextSession}
@@ -1672,7 +1673,6 @@ export function App() {
               <button type="button" aria-label="Fermer" onClick={() => setShowQuickAdd(false)} className="w-11 h-11 flex items-center justify-center"><X className="w-4 h-4 text-slate-400" /></button>
             </div>
             {[
-              { label: 'Enregistrer une sortie GPS', icon: <Play className="w-5 h-5" />, run: () => { setActiveTab('activites'); setFicheOpen(false); setActivitesSubView('gps'); } },
               { label: 'Importer un fichier GPX, TCX ou FIT', icon: <Upload className="w-5 h-5" />, run: () => fileInputRef.current?.click() },
               { label: 'Ajouter une séance manuelle', icon: <Plus className="w-5 h-5" />, run: () => setShowManualModal(true) }
             ].map((a) => (

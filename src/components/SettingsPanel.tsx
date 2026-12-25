@@ -3,7 +3,6 @@ import { Check, LogOut, Shield, Trash2 } from 'lucide-react';
 import { TEMPLATES, THEME_LABEL, getTheme, setTheme, type ThemeChoice } from '../lib/theme';
 import { TEMPLATE_IMAGE } from './TemplateHero';
 import { clearAnalyses, setAutoAnalysis, useAutoAnalysis } from '../lib/analysisStore';
-import { clearChat, useChat } from '../lib/coachChat';
 import { isCloudConfigured, supabase, supabaseHost } from '../lib/supabase';
 import { canSyncCloud } from '../sync/cloudSync';
 import { testGemini } from '../lib/cloudServices';
@@ -79,7 +78,6 @@ interface Props {
 export function SettingsPanel({ profile, extrasSaved, reminder, onPrivacy, onLogout, onDelete }: Props) {
   const [theme, setT] = useState<ThemeChoice>(getTheme());
   const auto = useAutoAnalysis();
-  const { messages } = useChat();
   const card = 'rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-xs';
   return (
     <div className="space-y-4">
@@ -127,12 +125,10 @@ export function SettingsPanel({ profile, extrasSaved, reminder, onPrivacy, onLog
           Analyser automatiquement mes nouvelles sorties
         </label>
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={!messages.length} onClick={() => { if (window.confirm('Effacer la conversation avec le coach de cet appareil ?')) clearChat(); }}
-            className="min-h-[44px] px-4 rounded-xl border border-slate-700 text-slate-200 disabled:opacity-40">Effacer la conversation ({messages.length})</button>
           <button type="button" onClick={() => { if (window.confirm('Effacer les analyses de séances gardées sur cet appareil ? Elles pourront être régénérées.')) clearAnalyses(); }}
             className="min-h-[44px] px-4 rounded-xl border border-slate-700 text-slate-200">Effacer les analyses gardées</button>
         </div>
-        <p className="text-slate-400">Ces données restent sur cet appareil ; tes activités et ton plan ne sont pas touchés.</p>
+        <p className="text-slate-400">Elles restent sur cet appareil ; tes activités et ton plan ne sont pas touchés.</p>
       </section>
 
       <section aria-label="Compte" className={card}>

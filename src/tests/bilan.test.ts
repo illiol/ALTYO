@@ -41,21 +41,12 @@ describe('Bilan prévu / réalisé', () => {
   });
 });
 
-import { plannedHoursByDay, recentRecords } from '../lib/stats';
+import { plannedHoursByDay } from '../lib/stats';
 describe('Bilan de la semaine', () => {
   it('prévu par jour : lundi d’abord, repos et autres semaines ignorés', () => {
     const S = (date: string, min: number, status = 'planned') => ({ date, targetDurationMin: min, status } as any);
     const h = plannedHoursByDay([S('2026-12-14', 90), S('2026-12-16', 60), S('2026-12-16', 30), S('2026-12-17', 120, 'rest'), S('2026-12-21', 60)], '2026-12-14');
     expect(h).toEqual([1.5, 0, 1.5, 0, 0, 0, 0]);
-  });
-  it('records récents : 3 plus récents tous sports confondus', () => {
-    const e = (label: string, date: string) => ({ label, value: 1, unit: 'km', activityId: label, activityTitle: label, date } as any);
-    const r = recentRecords([
-      { sport: 'trail', count: 2, records: [e('a', '2026-12-01'), e('b', '2026-11-01')] },
-      { sport: 'running', count: 1, records: [e('c', '2026-12-10'), e('d', '2026-10-01')] }
-    ] as any);
-    expect(r.map((x) => x.label)).toEqual(['c', 'a', 'b']);
-    expect(r[0].sport).toBe('running');
   });
 });
 

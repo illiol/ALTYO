@@ -72,7 +72,7 @@ Mis à jour le 24 décembre 2026 · version 4.42.0 · refonte UX sur la branche 
   - objectifs : avancement recalculé depuis les sorties, entre la création et l'échéance (`src/domain/goalProgress.ts`) ;
   - compte en ligne : objectifs, programmes, parcours, points et matériel dans `altyo_extras` (`src/sync/extrasSync.ts`). **Migration `20261225_altyo_v443_extras.sql` à exécuter** ; sans elle, l'écran Compte dit que rien n'est envoyé ;
   - bouton Retour et touche Échap (`src/lib/backStack.ts`) ; noms longs repliés (classe `nom`).
-- **Diagnostic et doublons** : `docs/DIAGNOSTIC.md`, `docs/DOUBLONS.md` (lots 1 et 2 faits sur la branche `doublons` : code sans accès retiré, formats unifiés dans `src/lib/format.ts` ; le reste attend un choix).
+- **Diagnostic et doublons** : `docs/DIAGNOSTIC.md`, `docs/DOUBLONS.md` (lots 1 à 3 faits sur la branche `doublons` : code sans accès retiré, formats unifiés dans `src/lib/format.ts`, semaine comptée depuis lundi, agenda raccourci ; A4 à A6, B3, D3 à D5 attendent un choix).
 
 ## Reste à faire (prompt « ALTYO premium »)
 

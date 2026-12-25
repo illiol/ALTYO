@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Trophy } from 'lucide-react';
 import { ActivityRecord, PlannedSession, SportId } from '../types/altyo';
 import { getSportById } from '../data/sportsCatalog';
-import { ageLabel, bilanStats, computeRecords, inTarget, isRecentRecord, plannedHoursByDay, recentRecords, weekPct, weeklyPlannedVsDone, RecordEntry } from '../lib/stats';
+import { ageLabel, bilanStats, computeRecords, inTarget, isRecentRecord, plannedHoursByDay, weekPct, weeklyPlannedVsDone, RecordEntry } from '../lib/stats';
 import { READINESS_LABEL, buildWeeklySummary, localDay, weekStart } from '../domain/weeklySummary';
 import { WeeklySharePanel } from './WeeklySharePanel';
 import { formatClock, formatDuration, formatNumber } from '../lib/format';
@@ -43,7 +43,6 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
   const start = weekStart(today);
   const cur = useMemo(() => buildWeeklySummary(activities, start), [activities, start]);
   const planDays = useMemo(() => plannedHoursByDay(sessions, start), [sessions, start]);
-  const recent = useMemo(() => recentRecords(records, 3), [records]);
   const dayMax = Math.max(0.5, ...cur.dayHours, ...planDays);
   const todayIdx = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000);
   const thisWeek = weeks[0];
@@ -94,30 +93,13 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
         </details>
       </section>
 
-      {recent.length > 0 && (
-        <section aria-label="Records récents" className="space-y-2">
-          <h3 className="text-sm font-semibold">Records récents</h3>
-          <ul className="grid grid-cols-3 gap-2">
-            {recent.map((r) => (
-              <li key={`${r.sport}-${r.label}`}>
-                <button type="button" onClick={() => onOpenActivity(r.activityId)} title={`${r.activityTitle} — ${r.date.slice(0, 10)}`} className="w-full h-full min-h-[44px] text-left rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-600 p-2.5">
-                  <div className="text-xs text-slate-400 leading-tight">{r.label} · {getSportById(r.sport).label}</div>
-                  <div className="font-display text-base font-bold">{formatRecord(r)}</div>
-                  <div className="text-xs text-slate-500">{isRecentRecord(r.date, today) ? <span className="text-emerald-300">Nouveau · </span> : null}{frDate(r.date)}</div>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
       <section aria-label="Records de tous les temps" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold flex items-center gap-1.5"><Trophy className="w-4 h-4 text-amber-400" aria-hidden="true" /> Records de tous les temps</h3>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Sport des records">
             {records.map((sr) => (
               <button key={sr.sport} type="button" aria-pressed={current?.sport === sr.sport} onClick={() => setSport(sr.sport)} className={chip(current?.sport === sr.sport)}>
-                {getSportById(sr.sport).label}
+                {getSportById(sr.sport).label}{sr.records.some((r) => isRecentRecord(r.date, today)) && <><span aria-hidden="true" className="inline-block ml-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400" /><span className="sr-only"> (nouveau record)</span></>}
               </button>
             ))}
           </div>

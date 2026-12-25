@@ -14,7 +14,7 @@ describe('buildChatContext', () => {
     expect(c.prochainesSeances).toHaveLength(5);
     expect(c.prochainesSeances[0].date).toBe('2026-12-17');
     expect(c.memoire).toBeUndefined();
-    expect(c.semaine).toBeUndefined();
+    expect(c.septDerniersJours).toBeUndefined();
     expect(c.sortie.avgHr).toBe(150);
   });
   it('joint le rapport de la sortie quand on discute à partir de lui', () => {

@@ -1,6 +1,6 @@
 import { pluriel } from '../lib/pluriel';
 import { SegmentedTabs } from './SegmentedTabs';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { fmtDateFr, phaseLabel } from '../lib/agenda';
 import { planBOf } from '../lib/planB';
@@ -43,7 +43,7 @@ const ZoneChip: React.FC<{ zone: PlannedSession['intensityZone']; done?: boolean
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Onglet Plan › Agenda : séance du jour, séances à venir, puis calendrier semaine / mois / année. */
+/** Onglet Plan › Agenda : séances à venir (une ligne chacune), calendrier semaine / mois / année, et le détail du jour touché. */
 export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sportLabel, detail, onToggle, onNewProgram }) => {
   const [view, setViewState] = useState<CalView>(readView);
   const [anchor, setAnchor] = useState(today);
@@ -59,12 +59,12 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
   };
   const step = (dir: 1 | -1) => setAnchor((a) => (view === 'semaine' ? addDays(a, 7 * dir) : addMonths(a, (view === 'mois' ? 1 : 12) * dir)));
 
-  const focusDate = selected ?? upcoming[0]?.date ?? null;
-  const focus = focusDate ? byDate[focusDate] ?? [] : [];
-  const focusTitle = selected === null ? 'Ma prochaine séance' : selected === today ? 'Séance du jour' : `Séance du ${fmtDateFr(selected)}`;
-  const next = upcoming.filter((s) => s.date !== focusDate).slice(0, 3);
+  const focus = selected ? byDate[selected] ?? [] : [];
+  const focusTitle = !selected ? '' : selected === today ? 'Séance du jour' : `Séance du ${fmtDateFr(selected)}`;
 
   const pick = (date: string) => setSelected(date);
+  const detailRef = useRef<HTMLElement>(null);
+  useEffect(() => { if (selected) detailRef.current?.scrollIntoView?.({ block: 'start' }); }, [selected]); // touché depuis le calendrier, le détail s'ouvre au-dessus de l'écran
 
   const dayButton = (date: string, content: React.ReactNode, label: string) => {
     const list = byDate[date] ?? [];
@@ -102,18 +102,14 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
 
   return (
     <div className="space-y-4">
-      {/* 1. Ma prochaine séance */}
-      <section aria-label={focusTitle} className="space-y-2">
-        <h3 className="text-xs uppercase tracking-wide text-emerald-400 border-b border-slate-800 pb-1">{focusTitle}</h3>
+      {/* 1. Détail du jour touché (la prochaine séance en entier est sur Aujourd'hui) */}
+      {selected && <section ref={detailRef} aria-label={focusTitle} className="space-y-2 scroll-mt-20">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-800">
+          <h3 className="text-xs uppercase tracking-wide text-emerald-400">{focusTitle}</h3>
+          <button type="button" onClick={() => setSelected(null)} className="min-h-[44px] px-2 text-xs text-slate-300 underline">Fermer le détail</button>
+        </div>
         {focus.length === 0 ? (
-          <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-xs text-slate-400 space-y-2">
-            <p>{selected ? 'Aucune séance prévue ce jour.' : 'Aucune séance à venir.'}</p>
-            {selected && upcoming.length > 0 && (
-              <button type="button" onClick={() => setSelected(null)} className="px-3 py-2 min-h-[44px] rounded-xl bg-slate-800 text-slate-200 font-semibold">
-                Voir ma prochaine séance
-              </button>
-            )}
-          </div>
+          <p className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-sm text-slate-400">Aucune séance prévue ce jour.</p>
         ) : (
           focus.map((s) => {
             const done = s.status === 'completed';
@@ -143,14 +139,15 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
             );
           })
         )}
-      </section>
+      </section>}
 
       {/* 2. À venir */}
-      {next.length > 0 && (
+      {real.length > 0 && (
         <section aria-label="À venir" className="space-y-1">
           <h3 className="text-xs uppercase tracking-wide text-emerald-400 border-b border-slate-800 pb-1">À venir</h3>
+          {!upcoming.length && <p className="py-2 text-sm text-slate-400">Aucune séance à venir.</p>}
           <ul>
-            {next.map((s) => (
+            {upcoming.slice(0, 4).map((s) => (
               <li key={s.id} className="border-b border-slate-800 last:border-0">
                 <button type="button" onClick={() => pick(s.date)} className="w-full min-h-[52px] py-2 grid grid-cols-[44px_1fr_auto] items-center gap-2 text-left">
                   <span className="text-center leading-tight">
@@ -159,7 +156,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
                   </span>
                   <span>
                     <span className="block text-sm font-semibold nom">{s.title}</span>
-                    <span className="block text-xs text-slate-400">{s.startTime ? `${s.startTime} · ` : ''}{s.targetDurationMin} min · {sportLabel(s.sport)}</span>
+                    <span className="block text-xs text-slate-400">{s.date === today ? 'Aujourd’hui · ' : ''}{s.startTime ? `${s.startTime} · ` : ''}{s.targetDurationMin} min · {sportLabel(s.sport)}</span>
                   </span>
                   <ZoneChip zone={s.intensityZone} done={s.status === 'completed'} />
                 </button>

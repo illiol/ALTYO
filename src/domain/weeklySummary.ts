@@ -77,7 +77,8 @@ export function drawWeekly(ctx: Ctx, s: WeeklySummary, readiness: string, logo?:
 /** Évolution en % d'une semaine à l'autre ; null quand la semaine d'avant est vide (pas de base de comparaison). */
 export const trendPct = (cur: number, prev: number): number | null => (prev > 0 ? Math.round(((cur - prev) / prev) * 100) : null);
 
-/** 7 derniers jours (aujourd'hui compris) et les 7 jours d'avant, pour afficher chaque indicateur avec sa tendance. */
-export function rollingWeeks(activities: ActivityRecord[], today = localDay()) {
-  return { cur: buildWeeklySummary(activities, addDays(today, -6)), prev: buildWeeklySummary(activities, addDays(today, -13)) };
+/** La semaine en cours, depuis lundi, et la précédente arrêtée au même jour : une semaine entamée ne se compare pas à une semaine entière. */
+export function weeksSoFar(activities: ActivityRecord[], today = localDay()) {
+  const start = weekStart(today), sameDay = addDays(today, -7);
+  return { cur: buildWeeklySummary(activities, start), prev: buildWeeklySummary(activities.filter((a) => a.date.slice(0, 10) <= sameDay), addDays(start, -7)) };
 }

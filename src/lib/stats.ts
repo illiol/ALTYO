@@ -237,16 +237,6 @@ export function plannedHoursByDay(sessions: PlannedSession[], startDay: string):
   return out;
 }
 
-export interface RecentRecord extends RecordEntry { sport: SportId }
-
-/** Les `n` records les plus récents, tous sports confondus (à égalité de date, l'ordre d'origine est conservé). */
-export function recentRecords(records: SportRecords[], n = 3): RecentRecord[] {
-  return records
-    .flatMap((sr) => sr.records.map((r) => ({ ...r, sport: sr.sport })))
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, n);
-}
-
 /** « aujourd'hui », « il y a 3 jours », « il y a 2 mois », « il y a 1 an » ; chaîne vide si la date est dans le futur. */
 export function ageLabel(date: string, today: string): string {
   const d = Math.round((Date.parse(`${today.slice(0, 10)}T00:00:00Z`) - Date.parse(`${date.slice(0, 10)}T00:00:00Z`)) / 86400000);

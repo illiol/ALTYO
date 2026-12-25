@@ -10,9 +10,13 @@ Sur la branche `doublons`, après ton accord du 25/12/2026 :
 
 - **D1, D2, C1 : retirés.** Le Replay 3D s'ouvrait sur le dernier parcours enregistré au lieu de la sortie : c'était un reste de D2, corrigé du même coup. Les plans de course éventuellement gardés sur le téléphone ou le serveur ne sont pas effacés.
 - **A1, A2, A3 : unifiés** dans `src/lib/format.ts`. Altitudes et dénivelés compris.
-- Restent à choisir : A4 à A6, B1, B3, B4, C2 à C5, D3 à D5.
+- **C2** : Aujourd'hui compte depuis lundi, comme Progrès et le plan ; les tendances comparent au même jour de la semaine dernière. Le conseil et la phrase « rythme en baisse » gardent les 7 derniers jours, sinon chaque lundi passerait pour une semaine vide.
+- **C3** : dans l'Agenda, la prochaine séance tient en une ligne ; la toucher ouvre le détail, le plan B et la validation.
+- **C4** : « Montée de charge » et « Monotonie » partout. **C5** : « Records récents » retiré ; un point signale les sports qui ont un nouveau record.
+- **B1, B4** : retirés de la feuille « + » de la Carte et de Paramètres.
+- Restent à choisir : A4 à A6, B3, D3 à D5.
 
-Gardés à part volontairement : l'export tableur (`exportFiles.ts`) et les champs de saisie (`profileRefs.ts`), qu'un séparateur de milliers casserait. Les heures d'entraînement visées restent en décimales (« 7,8 h sur 6 h visées ») : à voir avec C2.
+Gardés à part volontairement : l'export tableur (`exportFiles.ts`) et les champs de saisie (`profileRefs.ts`), qu'un séparateur de milliers casserait.
 
 ## A. Même calcul écrit plusieurs fois
 

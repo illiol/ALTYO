@@ -48,7 +48,7 @@ describe('Adaptation guidée par l’état de forme (FC de repos, HRV, ressenti)
   const tired = (state: 'prudence' | 'recuperation') => ({
     state, missing: [],
     signals: [
-      { id: 'acwr', label: 'Charge récente / habituelle', value: 'ACWR 1', verdict: 'normal' as const },
+      { id: 'acwr', label: 'Montée de charge', value: '1', verdict: 'normal' as const },
       { id: 'hrv', label: 'HRV (variabilité cardiaque)', value: '40 ms (référence 60, -33 %)', verdict: state }
     ]
   });
@@ -57,7 +57,7 @@ describe('Adaptation guidée par l’état de forme (FC de repos, HRV, ressenti)
     const rec = analyzeCompletedActivity(act(40), [session()], [], 'analytique', undefined, tired('recuperation'));
     expect(rec.proposedAction).toMatchObject({ type: 'add_recovery', targetSessionId: 's1' });
     expect(rec.rationale).toContain('HRV (variabilité cardiaque) 40 ms (référence 60, -33 %)');
-    expect(rec.rationale).not.toContain('ACWR 1'); // seuls les signaux dégradés sont cités
+    expect(rec.rationale).not.toContain('Montée de charge'); // seuls les signaux dégradés sont cités
   });
 
   it('prudence avant une séance intense proche : allègement de 20 %', () => {

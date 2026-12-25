@@ -46,7 +46,7 @@ export function MapScreen({ mode, onMode, workspace, onChange, racePois, guideId
   const mapViews = (
     <div className="flex gap-2 items-center">
       <SegmentedTabs className="flex-1" label={mapGroup.label} value={mode} onChange={onMode} tabs={mapGroup.modes.map(([id, label]) => ({ id, label }))} />
-      <button type="button" onClick={onAdd} aria-haspopup="dialog" aria-label="Ajouter : enregistrer une sortie, importer un fichier ou ajouter une séance"
+      <button type="button" onClick={onAdd} aria-haspopup="dialog" aria-label="Ajouter : importer un fichier ou ajouter une séance"
         className="w-12 h-12 shrink-0 rounded-full border border-slate-600 bg-slate-900 text-slate-100 flex items-center justify-center">
         <Plus className="w-5 h-5" aria-hidden="true" />
       </button>

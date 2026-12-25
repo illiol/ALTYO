@@ -7,7 +7,7 @@
 import { pluriel } from '../lib/pluriel';
 import type { CoachStyle, SportId } from '../types/altyo';
 import type { AdviceKind } from './coachAdvice';
-import { formatNumber } from '../lib/format';
+import { formatDuration, formatNumber } from '../lib/format';
 
 export type HomeVersion = 'neutre' | 'coach';
 type Alerte = 'sync' | 'douleur' | 'reprise' | 'denivele';
@@ -20,7 +20,8 @@ export interface HomeFacts {
   acwr: number | null;
   tsb: number | null;         // fraîcheur : forme de fond moins fatigue récente
   readiness: 'normal' | 'prudence' | 'recuperation' | 'indisponible';
-  weekHours: number;          // 7 derniers jours
+  weekHours: number;          // depuis lundi
+  recentHours: number;        // 7 derniers jours : le lundi matin, une semaine à zéro ne veut pas dire que le rythme a baissé
   targetHours: number;        // objectif hebdomadaire du profil
   advice?: AdviceKind;        // conseil du jour (coachAdvice.ts)
 }
@@ -32,14 +33,14 @@ export function situationOf(f: HomeFacts): HomeSituation {
   if (f.targetHours > 0 && f.weekHours >= f.targetHours) return 'objectif';
   if (f.readiness === 'prudence' || (f.acwr != null && f.acwr > 1.3)) return 'prudence';
   if (f.tsb != null && f.tsb > 5) return 'frais';
-  if (f.weekHours === 0 || (f.acwr != null && f.acwr < 0.8)) return 'basse'; // sans séance en 7 jours, le rythme n'est pas « régulier »
+  if (f.recentHours === 0 || (f.acwr != null && f.acwr < 0.8)) return 'basse'; // sans séance en 7 jours, le rythme n'est pas « régulier »
   return 'regulier';
 }
 
 type Tone = 'doux' | 'direct' | 'analytique';
 export const toneOf = (s: CoachStyle): Tone => (s === 'encourageant' || s === 'bienveillant' ? 'doux' : s === 'analytique' ? 'analytique' : 'direct');
 
-const h1 = (n: number) => formatNumber(Math.round(n * 10) / 10);
+const h1 = (h: number) => formatDuration(h * 3600);
 
 // Mêmes mots pour tous les styles. La douleur n'est pas nommée : cette phrase est la seule partie de l'accueil qui peut partir vers Gemini.
 const ALERTE: Record<Alerte, string> = {
@@ -59,8 +60,8 @@ const NEUTRE: Record<Exclude<HomeSituation, Alerte>, ((f: HomeFacts) => string)[
     () => 'Ton corps accumule : privilégie la récupération avant de relancer.'
   ],
   objectif: [
-    (f) => `Objectif de la semaine atteint : ${h1(f.weekHours)} h pour ${h1(f.targetHours)} h visées. Bravo.`,
-    (f) => `${h1(f.weekHours)} h cette semaine, objectif dépassé ou atteint : le reste est du bonus.`
+    (f) => `Objectif de la semaine atteint : ${h1(f.weekHours)} pour ${h1(f.targetHours)} visées. Bravo.`,
+    (f) => `${h1(f.weekHours)} cette semaine, objectif dépassé ou atteint : le reste est du bonus.`
   ],
   prudence: [
     () => 'La charge monte vite : garde des séances faciles pour que le corps suive.',
@@ -84,7 +85,7 @@ const COACH: Record<Tone, Record<Exclude<HomeSituation, Alerte>, (f: HomeFacts) 
   doux: {
     peu: () => 'On fait connaissance : quelques sorties de plus et je te dirai comment tu vas. Pas de pression.',
     surcharge: () => 'Tu as beaucoup donné. Aujourd’hui, offre-toi du repos ou une sortie très tranquille : c’est utile aussi.',
-    objectif: (f) => `Bravo, ${h1(f.weekHours)} h cette semaine : l’objectif est atteint. Profites-en, tu l’as mérité.`,
+    objectif: (f) => `Bravo, ${h1(f.weekHours)} cette semaine : l’objectif est atteint. Profites-en, tu l’as mérité.`,
     prudence: () => 'Belle semaine, mais ça chauffe un peu. Reste à l’écoute de ton corps et garde du facile.',
     frais: () => 'Tu as de bonnes jambes aujourd’hui. Fais-toi plaisir sur une belle séance.',
     basse: () => 'Semaine calme, c’est bien aussi. Une sortie plaisir ce week-end ?',
@@ -93,7 +94,7 @@ const COACH: Record<Tone, Record<Exclude<HomeSituation, Alerte>, (f: HomeFacts) 
   direct: {
     peu: () => 'Pas assez de données. Sors, enregistre, et on y verra clair.',
     surcharge: () => 'Trop de charge. Repos ou séance facile aujourd’hui, sans discuter.',
-    objectif: (f) => `${h1(f.weekHours)} h sur ${h1(f.targetHours)} h visées : objectif tenu. N’ajoute rien pour rien.`,
+    objectif: (f) => `${h1(f.weekHours)} sur ${h1(f.targetHours)} visées : objectif tenu. N’ajoute rien pour rien.`,
     prudence: () => 'La charge monte trop vite. Séances faciles, on lève le pied sur l’intensité.',
     frais: () => 'Tu es frais : c’est le jour de la séance dure. Va la chercher.',
     basse: () => 'Charge trop basse. Il faut remettre du volume cette semaine.',
@@ -102,10 +103,10 @@ const COACH: Record<Tone, Record<Exclude<HomeSituation, Alerte>, (f: HomeFacts) 
   analytique: {
     peu: (f) => `Historique de ${pluriel(`${f.historyDays} jour(s)`)} : trop court pour calculer l’évolution de ta charge (il en faut au moins 14).`,
     surcharge: (f) => (f.acwr != null && f.acwr > 1.5 ? `Montée de charge à ${formatNumber(f.acwr)} (seuil d’alerte 1,5) : récupération conseillée avant la prochaine séance dure.` : 'Ton ressenti du jour demande de la récupération avant la prochaine séance dure.'),
-    objectif: (f) => `Volume de la semaine : ${h1(f.weekHours)} h pour un objectif de ${h1(f.targetHours)} h, soit ${Math.round((f.weekHours / f.targetHours) * 100)} %.`,
+    objectif: (f) => `Volume de la semaine : ${h1(f.weekHours)} pour un objectif de ${h1(f.targetHours)}, soit ${Math.round((f.weekHours / f.targetHours) * 100)} %.`,
     prudence: (f) => (f.acwr != null && f.acwr > 1.3 ? `Montée de charge à ${formatNumber(f.acwr)} : au-dessus de la zone habituelle (1,3), donc surveille la fatigue.` : 'Ton ressenti du jour appelle à la prudence : surveille la fatigue.'),
     frais: (f) => `Fraîcheur positive${f.tsb != null ? ` (+${Math.round(f.tsb)})` : ''} : la fatigue récente est inférieure à ta forme de fond.`,
-    basse: (f) => (f.weekHours === 0 ? 'Aucune séance enregistrée ces 7 derniers jours.' : `Montée de charge à ${formatNumber(f.acwr)} : sous 0,8, la semaine est plus légère que d’habitude.`),
+    basse: (f) => (f.recentHours === 0 ? 'Aucune séance enregistrée ces 7 derniers jours.' : `Montée de charge à ${formatNumber(f.acwr)} : sous 0,8, la semaine est plus légère que d’habitude.`),
     regulier: (f) => (f.acwr != null ? `Montée de charge à ${formatNumber(f.acwr)} : dans la zone régulière (0,8 à 1,3).` : 'Aucune alerte sur ta charge récente.')
   }
 };

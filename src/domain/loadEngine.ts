@@ -342,9 +342,9 @@ export function readinessOf(
   const missing: string[] = [];
   const add = (id: string, label: string, value: string, verdict: ReadinessState) => signals.push({ id, label, value, verdict });
 
-  if (load.acwr != null) add('acwr', 'Charge récente / habituelle', `ACWR ${formatNumber(load.acwr)}`, load.acwr > 1.5 ? 'recuperation' : load.acwr > 1.3 ? 'prudence' : 'normal');
-  else missing.push('Charge récente (ACWR) : demande 28 jours d’historique avec fréquence cardiaque');
-  if (load.monotony != null) add('monotony', 'Monotonie de la semaine', `${formatNumber(load.monotony)}`, load.monotony > 2 ? 'prudence' : 'normal');
+  if (load.acwr != null) add('acwr', 'Montée de charge', formatNumber(load.acwr), load.acwr > 1.5 ? 'recuperation' : load.acwr > 1.3 ? 'prudence' : 'normal');
+  else missing.push('Montée de charge : demande 28 jours d’historique avec fréquence cardiaque');
+  if (load.monotony != null) add('monotony', 'Monotonie', formatNumber(load.monotony), load.monotony > 2 ? 'prudence' : 'normal');
   else missing.push('Monotonie : aucune séance chargée sur 7 jours');
 
   const fresh = wellness && Date.parse(wellness.date) >= now - 3 * DAY;

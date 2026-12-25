@@ -41,7 +41,7 @@ export function buildChatContext(i: ChatInputs): Record<string, unknown> {
     c.sortie = buildSessionFacts(target, i.activities, i.sessions, i.maxHr);
     if (i.focus?.analysis) c.rapportDeLaSortie = i.focus.analysis;
   }
-  if (i.week) c.semaine = { distanceKm: i.week.weeklyDistanceKm, heures: i.week.weeklyHours, denivelePositifM: i.week.weeklyElevGainM, ctl: i.week.ctl, atl: i.week.atl, tsb: i.week.tsb, acwr: i.week.acwr, repartitionZonesPct: i.week.zoneDistribution };
+  if (i.week) c.septDerniersJours = { distanceKm: i.week.weeklyDistanceKm, heures: i.week.weeklyHours, denivelePositifM: i.week.weeklyElevGainM, ctl: i.week.ctl, atl: i.week.atl, tsb: i.week.tsb, acwr: i.week.acwr, repartitionZonesPct: i.week.zoneDistribution };
   c.prochainesSeances = i.sessions.filter((s) => s.status === 'planned' && s.date >= i.today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5)
     .map((s) => ({ date: s.date, titre: s.title, dureeMin: s.targetDurationMin, zone: s.intensityZone }));
   if (i.memory.length) c.memoire = i.memory.slice(0, 20);

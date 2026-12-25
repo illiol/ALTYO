@@ -1,23 +1,21 @@
 import { Bot } from 'lucide-react';
 import type { HomeVersion } from '../../domain/homeSummary';
-import { rollingWeeks, trendPct } from '../../domain/weeklySummary';
+import { trendPct, weeksSoFar } from '../../domain/weeklySummary';
 import type { ActivityRecord } from '../../types/altyo';
-import { formatNumber } from '../../lib/format';
+import { formatDuration, formatNumber } from '../../lib/format';
 
 interface Props {
   word: { target: number; version: HomeVersion; phrase: { text: string }; pct: number; advice: string | null; fromGemini: { text?: string } | null };
-  hours: number;
   activities: ActivityRecord[];
   today: string;
   pending: number; // propositions du coach à valider
   onCoach: () => void;
 }
 
-/** Aujourd'hui › Ta semaine : phrase selon la charge (sobre, ou avec le ton du coach : réglage du Profil) et chiffres des 7 derniers jours. */
-export function WeekCard({ word, hours, activities, today, pending, onCoach }: Props) {
+/** Aujourd'hui › Ta semaine : phrase selon la charge (sobre, ou avec le ton du coach : réglage du Profil) et chiffres depuis lundi, comme le plan et Progrès. */
+export function WeekCard({ word, activities, today, pending, onCoach }: Props) {
   const { target, version, phrase, pct, advice, fromGemini } = word;
-  // Période, tendance et objectif de chaque indicateur (7 derniers jours comparés aux 7 d'avant)
-  const { cur, prev } = rollingWeeks(activities, today);
+  const { cur, prev } = weeksSoFar(activities, today);
   const stats: [string, string, number, number][] = [
     ['Séances', String(cur.sessions), cur.sessions, prev.sessions],
     ['Distance', `${formatNumber(cur.km, 1)} km`, cur.km, prev.km],
@@ -37,8 +35,8 @@ export function WeekCard({ word, hours, activities, today, pending, onCoach }: P
       )}
       <div className="space-y-1">
         <div className="flex justify-between text-xs text-slate-400">
-          <span>7 derniers jours</span>
-          <span>{formatNumber(hours)} h{target > 0 ? ` sur ${formatNumber(target)} h visées` : ''}</span>
+          <span>Depuis lundi</span>
+          <span>{formatDuration(cur.hours * 3600)}{target > 0 ? ` sur ${formatDuration(target * 3600)} visées` : ' de sport'}</span>
         </div>
         {target > 0 && (
           <div className="h-2 rounded-full bg-slate-800 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Objectif d’heures de la semaine">
@@ -54,8 +52,8 @@ export function WeekCard({ word, hours, activities, today, pending, onCoach }: P
               <dt className="text-slate-400">{label}</dt>
               <dd className="text-xl font-bold tabular-nums">{value}</dd>
               {!noBase && <dd className={`tabular-nums ${t == null || t === 0 ? 'text-slate-400' : t > 0 ? 'text-altyo-ok' : 'text-amber-300'}`}>
-                {t == null ? 'pas de semaine avant' : `${t > 0 ? '▲' : t < 0 ? '▼' : '='} ${Math.abs(t)} %`}
-                <span className="sr-only"> par rapport aux 7 jours précédents</span>
+                {t == null ? 'rien à comparer' : `${t > 0 ? '▲' : t < 0 ? '▼' : '='} ${Math.abs(t)} %`}
+                <span className="sr-only"> par rapport à la semaine dernière au même jour</span>
               </dd>}
             </div>
           );
@@ -66,7 +64,7 @@ export function WeekCard({ word, hours, activities, today, pending, onCoach }: P
         <Bot className="w-4 h-4 text-sky-400" aria-hidden="true" /> Demander au coach Gemini
         {pending > 0 && <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs">{pending} à valider</span>}
       </button>
-      <p className="text-sm text-slate-500">{noBase ? 'Tendances : visibles dès que la semaine précédente compte une sortie.' : 'Tendances : comparées aux 7 jours précédents.'}</p>
+      <p className="text-sm text-slate-500">{noBase ? 'Tendances : aucune sortie la semaine dernière à la même date, donc rien à comparer.' : 'Tendances : comparées à la semaine dernière, du lundi au même jour.'}</p>
     </section>
   );
 }

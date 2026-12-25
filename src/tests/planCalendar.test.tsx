@@ -35,20 +35,24 @@ const click = async (node: Element | null | undefined) => { await act(async () =
 const btn = (r: HTMLElement, text: string) => [...r.querySelectorAll('button')].find((b) => b.textContent?.trim() === text);
 
 describe('PlanCalendar', () => {
-  it('affiche la prochaine séance en haut avec son allure, puis les 3 suivantes', async () => {
+  it('la prochaine séance tient en une ligne ; la toucher ouvre son détail, « Fermer le détail » le referme', async () => {
     const r = await mount();
-    const top = r.querySelector('section[aria-label="Ma prochaine séance"]')!;
-    expect(top.textContent).toContain('Séance a');
+    const next = r.querySelector('section[aria-label="À venir"]')!;
+    expect(next.querySelectorAll('li').length).toBe(4);
+    expect(next.querySelector('li')!.textContent).toContain('Séance a');
+    expect(next.textContent).not.toContain('rest'); // la journée de repos n'est jamais une séance
+    expect(r.textContent).not.toContain('Allure cible');
+    await click(next.querySelector('li button'));
+    const top = r.querySelector('section[aria-label^="Séance du"]')!;
     expect(top.textContent).toContain('12:15');
     expect(top.textContent).toContain('Allure cible : 4:00 /km');
-    const next = r.querySelector('section[aria-label="À venir"]')!;
-    expect(next.querySelectorAll('li').length).toBe(3);
-    expect(next.textContent).not.toContain('Séance a');
-    expect(next.textContent).not.toContain('rest'); // la journée de repos n'est jamais une séance
+    await click(btn(r, 'Fermer le détail'));
+    expect(r.querySelector('section[aria-label^="Séance du"]')).toBeNull();
   });
   it('valider demande l’avis puis appelle onToggle avec la séance et l’avis', async () => {
     const toggle = vi.fn();
     const r = await mount(toggle);
+    await click(r.querySelector('section[aria-label="À venir"] li button'));
     await click(btn(r, 'Valider la séance'));
     expect(toggle).not.toHaveBeenCalled(); // l'avis est demandé d'abord
     await click(btn(r, 'Trop dure'));
@@ -57,6 +61,7 @@ describe('PlanCalendar', () => {
   it('effort ressenti (1 à 10) et douleur sont transmis avec l’avis', async () => {
     const toggle = vi.fn();
     const r = await mount(toggle);
+    await click(r.querySelector('section[aria-label="À venir"] li button'));
     await click(btn(r, 'Valider la séance'));
     await click(btn(r, '7'));
     await click(btn(r, 'Oui'));
@@ -81,8 +86,6 @@ describe('PlanCalendar', () => {
     expect(ex).toEqual(['Squat bulgare : 3 x 8 par jambe', 'Gainage planche : 3 x 40 s']);
     await click(r.querySelector('button[aria-label*="22 déc."]'));
     expect(r.textContent).toContain('Aucune séance prévue ce jour.');
-    await click(btn(r, 'Voir ma prochaine séance'));
-    expect(r.querySelector('section[aria-label="Ma prochaine séance"]')).not.toBeNull();
   });
   it('année : les mois vides affichent « — » et un mois ouvre sa grille', async () => {
     const r = await mount();

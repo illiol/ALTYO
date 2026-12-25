@@ -65,14 +65,20 @@ describe('Bilan hebdomadaire', () => {
   });
 });
 
-import { rollingWeeks, trendPct } from '../domain/weeklySummary';
-describe('Indicateurs : 7 derniers jours et tendance', () => {
+import { trendPct, weeksSoFar } from '../domain/weeklySummary';
+describe('Ta semaine : depuis lundi', () => {
   const act = (date: string, km: number) => ({ id: date, date: `${date}T08:00:00Z`, sport: 'running', distanceKm: km, durationSec: 3600, elevationGainM: 100 } as any);
-  it('compare les 7 derniers jours aux 7 jours d’avant', () => {
-    const { cur, prev } = rollingWeeks([act('2026-12-21', 10), act('2026-12-15', 12), act('2026-12-14', 8), act('2026-12-08', 5), act('2026-12-07', 99)], '2026-12-21');
-    expect([cur.sessions, cur.km]).toEqual([2, 22]); // 15 au 21
-    expect([prev.sessions, prev.km]).toEqual([2, 13]); // 8 au 14 ; le 7 est exclu
+  const acts = [act('2026-12-24', 10), act('2026-12-21', 12), act('2026-12-20', 50), act('2026-12-19', 7), act('2026-12-17', 8), act('2026-12-14', 5), act('2026-12-13', 99)];
+  it('compare lundi → aujourd’hui à lundi → même jour de la semaine dernière', () => {
+    const { cur, prev } = weeksSoFar(acts, '2026-12-24'); // un jeudi
+    expect([cur.sessions, cur.km]).toEqual([2, 22]);
+    expect([prev.sessions, prev.km]).toEqual([2, 13]); // 14 et 17 ; le week-end n'est pas encore comparable
     expect(trendPct(cur.km, prev.km)).toBe(69);
     expect(trendPct(5, 0)).toBeNull();
+  });
+  it('lundi repart de zéro ; dimanche compte la semaine entière', () => {
+    expect(weeksSoFar(acts, '2026-12-28').cur.sessions).toBe(0);
+    const d = weeksSoFar(acts, '2026-12-27');
+    expect([d.cur.sessions, d.prev.sessions]).toEqual([2, 4]);
   });
 });

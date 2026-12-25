@@ -93,11 +93,15 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     assert(/Noté\.|Proposition du coach/.test(await text()), 'avis non pris en compte');
   });
   await check(8, 'Générateur de plan multi-semaines', async () => {
-    await tab('Plan'); await sub('Programme');
-    const before = (await text()).length;
+    const planned = async () => Number(/Séances planifiées \((\d+)\)/.exec(await text())?.[1]);
+    await tab('Plan'); await sub('Agenda');
+    const before = await planned();
+    await sub('Programme');
     await p.locator('form button[type=submit]').first().click(); await p.waitForTimeout(600);
+    await p.getByRole('button', { name: 'Valider le plan' }).click(); await p.waitForTimeout(400);
     await sub('Agenda'); await p.waitForTimeout(300);
-    assert((await text()).length > before / 2, 'agenda vide');
+    const after = await planned();
+    assert(after > before && await p.locator('section[aria-label="À venir"] li').count() > 0, `séances planifiées : ${before} puis ${after}`);
   });
   await check(9, 'Séances types → ajout au lendemain', async () => {
     await sub('Séances types'); await p.waitForTimeout(300);

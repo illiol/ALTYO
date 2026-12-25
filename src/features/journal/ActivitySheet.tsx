@@ -11,6 +11,7 @@ import type { GearItem } from '../../lib/gear';
 import { activityTitle, fullDate } from '../../lib/journal';
 import type { ActivityRecord } from '../../types/altyo';
 import { formatDuration, formatNumber, formatPace } from '../../lib/format';
+import { measuredCalories } from '../../lib/gpxParser';
 
 interface Props {
   activity: ActivityRecord;
@@ -27,12 +28,13 @@ interface Props {
 /** Journal : fiche d'une sortie (trace, chiffres, analyse, données de la montre, actions). */
 export function ActivitySheet({ activity: a, hrRef, gear, ctx, onBack, onReplay, onAsk, onFetchRoute, onChange }: Props) {
   const zones = hrZoneSeconds(a, hrRef);
+  const kcal = measuredCalories(a);
   const items = [
     a.avgHr && `FC moy ${a.avgHr} bpm`,
     a.maxHr && `FC max ${a.maxHr} bpm`,
     a.avgCadence && `Cadence ${a.avgCadence}`,
     a.avgPower && `Puissance ${a.avgPower} W`,
-    a.calories && `${a.calories} kcal`,
+    kcal && `${formatNumber(kcal)} kcal`,
     a.trainingEffect && `Effet d’entraînement ${formatNumber(a.trainingEffect, 1, 1)}${a.anaerobicTrainingEffect ? ` / anaérobie ${formatNumber(a.anaerobicTrainingEffect, 1, 1)}` : ''}`
   ].filter(Boolean);
   const sec = 'rounded-2xl bg-slate-900 border border-slate-800 p-4 text-xs';

@@ -89,7 +89,10 @@ export function parseActivityXml(
       .filter(Boolean) as TrackPoint[];
   }
 
-  return buildActivityFromPoints(points, title, userId, sport, isTcx ? 'tcx' : 'gpx');
+  const act = buildActivityFromPoints(points, title, userId, sport, isTcx ? 'tcx' : 'gpx');
+  // TCX : calories comptées par la montre, tour par tour
+  const kcal = Array.from(doc.querySelectorAll('Lap > Calories')).reduce((t, el) => t + (parseFloat(el.textContent || '') || 0), 0);
+  return kcal > 0 ? { ...act, calories: Math.round(kcal) } : act;
 }
 
 /** Calculs communs à tous les formats (GPX, TCX, FIT, Strava) : distance, D+/D-, FC, splits, empreinte. */
@@ -214,7 +217,6 @@ export function buildActivityFromPoints(
     maxHr: maxHr || undefined,
     avgCadence: cadCount ? Math.round(cadSum / cadCount) : undefined,
     avgPower: powCount ? Math.round(powSum / powCount) : undefined,
-    calories: Math.round(distanceKm * 62 + elevationGainM * 0.4),
     trainingLoad,
     source,
     hash: computeTrackHash(points, Number.isNaN(startTs) ? date : new Date(startTs).toISOString().slice(0, 10)), // jour universel, comme les empreintes déjà enregistrées
@@ -235,6 +237,16 @@ export const hasInventedDuration = (a: ActivityRecord): boolean =>
 /** La même sortie, durée inconnue : tout ce qui en découlait (allure, vitesse, charge, temps de passage) part avec elle. */
 export const withoutDuration = (a: ActivityRecord): ActivityRecord => ({ ...a, durationSec: 0, avgSpeedKmh: 0, avgPaceMinPerKm: undefined, trainingLoad: 0, splits: [] });
 
+
+/**
+ * Calories de la montre, ou rien. Une ancienne version en calculait (62 par km et 0,4 par m de montée) et les montrait comme mesurées :
+ * on les reconnaît à la formule, sur les chiffres de la sortie ou sur ceux de sa trace (remplacés depuis par ceux de la montre).
+ */
+export function measuredCalories(a: ActivityRecord): number | undefined {
+  if (!a.calories) return undefined;
+  const invented = (t: { distanceKm: number; elevationGainM: number }) => Math.abs(a.calories! - (t.distanceKm * 62 + t.elevationGainM * 0.4)) <= 1.1;
+  return invented(a) || (a.points.length >= 2 && invented(buildActivityFromPoints(a.points, '', a.userId, a.sport, a.source))) ? undefined : a.calories;
+}
 
 /** Chiffres calculés par la montre (ou Strava) pour la séance : ils remplacent ceux recalculés depuis la trace. */
 export interface WatchSummary {

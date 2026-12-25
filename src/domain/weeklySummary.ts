@@ -4,13 +4,10 @@ import type { ActivityRecord, SportId } from '../types/altyo';
 import { getSportById } from '../data/sportsCatalog';
 import { ACCENT, H, W, type Ctx } from '../lib/exportMedia';
 import { formatDuration, formatNumber } from '../lib/format';
+import { addDays, toIso, weekStart } from './planCalendar';
 
 const DAY = 86400000;
 const utc = (day: string) => Date.parse(`${day}T00:00:00Z`);
-export const addDays = (day: string, n: number) => new Date(utc(day) + n * DAY).toISOString().slice(0, 10);
-export const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-/** Lundi de la semaine contenant `day`. */
-export const weekStart = (day: string) => addDays(day, -((new Date(utc(day)).getUTCDay() + 6) % 7));
 
 export interface WeeklySummary {
   startDay: string; label: string; sessions: number; km: number; hours: number; gainM: number;
@@ -78,7 +75,7 @@ export function drawWeekly(ctx: Ctx, s: WeeklySummary, readiness: string, logo?:
 export const trendPct = (cur: number, prev: number): number | null => (prev > 0 ? Math.round(((cur - prev) / prev) * 100) : null);
 
 /** La semaine en cours, depuis lundi, et la précédente arrêtée au même jour : une semaine entamée ne se compare pas à une semaine entière. */
-export function weeksSoFar(activities: ActivityRecord[], today = localDay()) {
+export function weeksSoFar(activities: ActivityRecord[], today = toIso()) {
   const start = weekStart(today), sameDay = addDays(today, -7);
   return { cur: buildWeeklySummary(activities, start), prev: buildWeeklySummary(activities.filter((a) => a.date.slice(0, 10) <= sameDay), addDays(start, -7)) };
 }

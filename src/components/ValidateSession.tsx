@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import type { SessionFeedback } from '../types/altyo';
 import { FEEDBACK_LABEL } from '../domain/feedbackAdjust';
+import { chip } from '../lib/chip';
 
 const ORDER: SessionFeedback[] = ['easy', 'ok', 'hard', 'failed'];
 export interface SessionFelt { rpe?: number; pain?: boolean }
@@ -30,7 +31,6 @@ export function ValidateSession({ done, feedback, rpe, onValidate, secondary = f
       </button>
     );
   }
-  const chip = (on: boolean) => `min-h-[44px] rounded-xl border text-sm font-semibold ${on ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200' : 'border-slate-700 bg-slate-950 text-slate-100'}`;
   return (
     <div role="group" aria-label="Comment s’est passée la séance ?" className={`space-y-3 ${className}`}>
       <fieldset className="space-y-1.5">

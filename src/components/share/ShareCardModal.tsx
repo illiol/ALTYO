@@ -7,6 +7,7 @@ import { inFrance } from '../../lib/basemaps';
 import { canvasToPng, downloadBlob } from '../../lib/exportMedia';
 import type { PointOfInterest } from '../../lib/mapLayers';
 import { SHARE_W, drawShareOverlay, fmtInt, fmtKm, glMaxSide, poiPinColor, poisNearRoute, safePixelRatio, trimEnds, type OverlayModel, type Pin, type ShareSource } from '../../lib/shareCard';
+import { chip } from '../../lib/chip';
 
 const RATIO = { '9:16': 16 / 9, '4:5': 5 / 4 } as const;
 type Fmt = keyof typeof RATIO;
@@ -123,7 +124,6 @@ export default function ShareCardModal({ source, pois, onClose }: { source: Shar
     setBusy(false);
   };
 
-  const chip = (on: boolean) => `px-4 min-h-[44px] rounded-xl border text-xs font-semibold ${on ? 'bg-sky-500/[0.14] text-sky-400 border-sky-500' : 'border-slate-600 text-slate-200 bg-slate-900'}`;
   return (
     <div role="dialog" aria-modal="true" aria-label="Carte de partage 3D" className="fixed inset-0 z-[110] bg-slate-950/95 overflow-y-auto">
       <div className="max-w-md mx-auto p-4 space-y-3">

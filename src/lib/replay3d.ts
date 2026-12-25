@@ -1,5 +1,6 @@
 import { TrackPoint } from '../types/altyo';
 import { slopeBandColor, type SlopeBands } from './mapLayers';
+import { haversineKm } from './gpxParser';
 
 export interface ReplaySample {
   index: number;
@@ -32,19 +33,6 @@ export function nearestSampleIndex(samples: ReplaySample[], lon: number, lat: nu
     if (d < bestD) { bestD = d; best = i; }
   });
   return best;
-}
-
-function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 6371000;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 export function computeBearingDeg(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -80,7 +68,7 @@ export function buildReplaySamples(
   const hasTimestamps = sampledPoints.some((p) => Boolean(p.time));
   // Ni heures ni durée : la lecture avance à vitesse constante (330 s par km, pour l'animation seule) et aucune vitesse n'est donnée
   const unknown = !hasTimestamps && totalDurationSec <= 0;
-  const lengthKm = unknown ? sampledPoints.reduce((t, p, i) => (i ? t + haversineMeters(sampledPoints[i - 1].lat, sampledPoints[i - 1].lon, p.lat, p.lon) / 1000 : 0), 0) : 0;
+  const lengthKm = unknown ? sampledPoints.reduce((t, p, i) => (i ? t + 1000 * haversineKm(sampledPoints[i - 1].lat, sampledPoints[i - 1].lon, p.lat, p.lon) / 1000 : 0), 0) : 0;
   const parsedTimes = sampledPoints.map((p, idx) => {
     if (hasTimestamps && p.time) {
       const ms = Date.parse(p.time);
@@ -97,7 +85,7 @@ export function buildReplaySamples(
   const out: ReplaySample[] = sampledPoints.map((pt, i) => {
     if (i > 0) {
       const prev = sampledPoints[i - 1];
-      const segM = haversineMeters(prev.lat, prev.lon, pt.lat, pt.lon);
+      const segM = 1000 * haversineKm(prev.lat, prev.lon, pt.lat, pt.lon);
       const dEle = pt.ele - prev.ele;
       const dtSec = Math.max(1, (parsedTimes[i] - parsedTimes[i - 1]) / 1000);
       cumDistM += segM;

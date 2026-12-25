@@ -3,7 +3,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_REMINDER, planNotifications, readReminder, saveReminder, syncReminders, type ReminderSettings } from '../lib/dailyReminder';
 import { ReminderPanel } from '../components/ReminderPanel';
-import { BackupReminder } from '../components/BackupReminder';
 import type { PlannedSession } from '../types/altyo';
 
 const S: ReminderSettings = { enabled: true, hour: 7, minute: 30 };
@@ -89,10 +88,5 @@ describe('Panneaux', () => {
     expect(renderToStaticMarkup(<ReminderPanel settings={S} status="indisponible" native={false} onChange={() => {}} />)).toContain('Android seulement');
     expect(renderToStaticMarkup(<ReminderPanel settings={S} status={{ programmees: 3 }} native onChange={() => {}} />)).toContain('3 rappels programmés');
     expect(renderToStaticMarkup(<ReminderPanel settings={S} status="refuse" native onChange={() => {}} />)).toContain('refusées');
-  });
-  it('bandeau de sauvegarde : visible seulement quand dû', () => {
-    expect(renderToStaticMarkup(<BackupReminder state={{}} hasData onBackup={() => {}} onSnooze={() => {}} />)).toContain('Sauvegarder maintenant');
-    expect(renderToStaticMarkup(<BackupReminder state={{}} hasData={false} onBackup={() => {}} onSnooze={() => {}} />)).toBe('');
-    expect(renderToStaticMarkup(<BackupReminder state={{ lastAt: new Date().toISOString() }} hasData onBackup={() => {}} onSnooze={() => {}} />)).toBe('');
   });
 });

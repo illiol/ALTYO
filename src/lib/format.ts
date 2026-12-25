@@ -23,3 +23,6 @@ export function formatPace(minPerKm: number | null | undefined): string {
 
 /** Nombre à la française : « 1 240 », « 14,3 ». `min` fixe les décimales affichées (« 7,0 » sur un écran qui bouge). */
 export const formatNumber = (n: number, max = 2, min = 0) => n.toLocaleString('fr-FR', { maximumFractionDigits: max, minimumFractionDigits: min });
+
+/** Heure « 14:05 » ; « — » si elle n'est pas connue. */
+export const formatTime = (t: Date | number | null | undefined) => (t == null ? '—' : new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));

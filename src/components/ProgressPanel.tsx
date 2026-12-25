@@ -5,9 +5,11 @@ import { Trophy } from 'lucide-react';
 import { ActivityRecord, PlannedSession, SportId } from '../types/altyo';
 import { getSportById } from '../data/sportsCatalog';
 import { ageLabel, bilanStats, computeRecords, inTarget, isRecentRecord, plannedHoursByDay, weekPct, weeklyPlannedVsDone, RecordEntry } from '../lib/stats';
-import { READINESS_LABEL, buildWeeklySummary, localDay, weekStart } from '../domain/weeklySummary';
+import { toIso, weekStart } from '../domain/planCalendar';
+import { READINESS_LABEL, buildWeeklySummary } from '../domain/weeklySummary';
 import { WeeklySharePanel } from './WeeklySharePanel';
 import { formatClock, formatDuration, formatNumber } from '../lib/format';
+import { chip } from '../lib/chip';
 
 const frDate = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
@@ -28,7 +30,7 @@ const PERIODS = [4, 8, 12] as const;
 
 /** Records personnels par sport et bilan prévu / réalisé (4, 8 ou 12 semaines) : chiffres clés, barres, régularité, tendance. */
 export function ProgressPanel({ activities, sessions, onOpenActivity, readiness }: Props) {
-  const today = localDay();
+  const today = toIso();
   const [period, setPeriod] = useState<(typeof PERIODS)[number]>(8);
   const [sel, setSel] = useState<number | null>(null); // index dans `weeks` (0 = semaine en cours)
   const [sport, setSport] = useState<SportId | null>(null);
@@ -49,7 +51,6 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
   const SPORT_BG = ['bg-emerald-400', 'bg-sky-400', 'bg-amber-400'];
 
   const tile = 'rounded-xl bg-slate-900 border border-slate-800 p-3';
-  const chip = (on: boolean) => `px-3 py-2 min-h-[44px] rounded-lg border text-xs font-semibold ${on ? 'bg-sky-500/[0.14] text-sky-400 border-sky-500' : 'border-transparent bg-slate-800 text-slate-300'}`;
   const R = 34, C = 2 * Math.PI * R;
   const reg = stats.regularityPct;
 

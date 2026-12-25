@@ -13,6 +13,9 @@ export function haversineKm(lat1: number, lon1: number, lat2: number, lon2: numb
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+/** Charge estimée d'une sortie, faute de mieux : minutes × 0,85 + D+ × 0,04. Durée inconnue : pas de charge. */
+export const estimatedLoad = (durationSec: number, gainM: number) => (durationSec > 0 ? Math.round((durationSec / 60) * 0.85 + gainM * 0.04) : 0);
+
 export function computeTrackHash(points: TrackPoint[], dateStr: string): string {
   if (!points.length) return `empty-${dateStr}`;
   const first = points[0];
@@ -190,7 +193,7 @@ export function buildActivityFromPoints(
 
   const avgSpeedKmh = durationSec > 0 ? (distanceKm / (durationSec / 3600)) : 0;
   const avgPaceMinPerKm = durationSec > 0 && distanceKm > 0 ? (durationSec / 60) / distanceKm : undefined;
-  const trainingLoad = durationSec > 0 ? Math.round((durationSec / 60) * 0.85 + elevationGainM * 0.04) : 0;
+  const trainingLoad = estimatedLoad(durationSec, elevationGainM);
 
   return {
     id: `act_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -257,7 +260,7 @@ export function applyWatchSummary(act: ActivityRecord, s: WatchSummary): Activit
   for (const k of ['avgHr', 'maxHr', 'avgCadence', 'avgPower', 'calories']) if (r[k] != null) r[k] = Math.round(r[k]);
   r.avgSpeedKmh = r.durationSec > 0 ? Math.round((r.distanceKm / (r.durationSec / 3600)) * 10) / 10 : 0;
   r.avgPaceMinPerKm = r.distanceKm > 0 ? Math.round((r.durationSec / 60 / r.distanceKm) * 100) / 100 : undefined;
-  r.trainingLoad = Math.round((r.durationSec / 60) * 0.85 + r.elevationGainM * 0.04); // même formule que la trace
+  r.trainingLoad = estimatedLoad(r.durationSec, r.elevationGainM);
   return r;
 }
 

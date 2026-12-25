@@ -3,8 +3,8 @@ import type { ActivityRecord } from '../types/altyo';
 /** Index d'un parcours de guidage : distances cumulées (m) le long de la ligne [lon, lat]. */
 export interface RouteIndex { line: [number, number][]; cum: number[]; totalM: number }
 
-const M_LAT = 111195; // mètres par degré, même sphère (R = 6371 km) que haversineKm
-const mLon = (lat: number) => M_LAT * Math.cos((lat * Math.PI) / 180);
+export const M_LAT = 111195; // mètres par degré, même sphère (R = 6371 km) que haversineKm
+export const mLon = (lat: number) => M_LAT * Math.cos((lat * Math.PI) / 180);
 
 export function buildRouteIndex(line: [number, number][]): RouteIndex {
   const cum = [0];

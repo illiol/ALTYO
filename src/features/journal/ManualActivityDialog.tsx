@@ -1,14 +1,15 @@
 import { X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { SPORTS_CATALOG, getSportById } from '../../data/sportsCatalog';
-import { localDay } from '../../domain/weeklySummary';
+import { toIso } from '../../domain/planCalendar';
 import type { ActivityRecord, SportId } from '../../types/altyo';
+import { estimatedLoad } from '../../lib/gpxParser';
 
 /** Saisie d’une séance manuelle. L'état vit dans App : la saisie en cours survit au changement d'onglet. */
 export function useManualForm() {
   const [manualTitle, setManualTitle] = useState('');
   const [manualSport, setManualSport] = useState<SportId>('running');
-  const [manualDate, setManualDate] = useState(() => localDay());
+  const [manualDate, setManualDate] = useState(() => toIso());
   const [manualDurationMin, setManualDurationMin] = useState(45);
   // Vides : une valeur proposée finirait enregistrée comme une vraie mesure
   const [manualDistanceKm, setManualDistanceKm] = useState('');
@@ -34,7 +35,7 @@ export function ManualActivityDialog({ form, userId, onAdd, onClose }: Props) {
     const distanceKm = Number(manualDistanceKm) || 0;
     const gainM = Number(manualElevGain) || 0;
     const avgSpeedKmh = Math.round((distanceKm / (durationSec / 3600)) * 10) / 10;
-    const trainingLoad = Math.round((durationSec / 60) * 0.85 + gainM * 0.04);
+    const trainingLoad = estimatedLoad(durationSec, gainM);
     const newAct: ActivityRecord = {
       id: `act_manual_${Date.now()}`,
       userId,

@@ -54,7 +54,6 @@ import { ConditionsCard } from './components/ConditionsCard';
 import { GlobalSearch } from './components/GlobalSearch';
 import { lastPosition } from './lib/lastPosition';
 import { haptic } from './lib/haptic';
-import { localDay } from './domain/weeklySummary';
 import { SessionDetail } from './components/SessionDetail';
 import { type SessionFelt } from './components/ValidateSession';
 import { adviceFacts, dailyAdvice } from './domain/coachAdvice';
@@ -112,7 +111,8 @@ import { BottomNav } from './components/BottomNav';
 import { TemplateHero } from './components/TemplateHero';
 import { currentTemplate } from './lib/theme';
 import { weekHours } from './domain/weekRidge';
-import { buildWeeklySummary, weekStart } from './domain/weeklySummary';
+import { toIso, weekStart } from './domain/planCalendar';
+import { buildWeeklySummary } from './domain/weeklySummary';
 import { flushProfile, isProfileDirty, markProfileDirty } from './sync/profileQueue';
 import { WearableConnectionsPanel } from './components/WearableConnectionsPanel';
 import { ProgressPanel } from './components/ProgressPanel';
@@ -502,7 +502,7 @@ export function App() {
   });
   const handleCoachDay = async (rule: string) => {
     if (!workspace) return;
-    const date = localDay();
+    const date = toIso();
     setCoachDay({ date, rule, loading: true });
     try {
       const text = (await rephraseDailyWithGemini(rule, workspace.profile.coachStyle, memoryForAi(workspace.coachMemory))).trim();
@@ -949,7 +949,7 @@ export function App() {
       ...tpl,
       id: crypto.randomUUID(),
       userId: workspace.profile.id,
-      date: localDay(tomorrow),
+      date: toIso(tomorrow),
       status: 'planned'
     };
     setWorkspace((prev) =>
@@ -1106,7 +1106,7 @@ export function App() {
 
   const pendingRecs = workspace.recommendations.filter((r) => r.status === 'pending');
   const startRecording = () => { haptic(); setActiveTab('activites'); setFicheOpen(false); setActivitesSubView('gps'); };
-  const todayStr = localDay(); // date locale : en UTC, la journée changeait à 1 h du matin en hiver
+  const todayStr = toIso(); // date locale : en UTC, la journée changeait à 1 h du matin en hiver
   // la plus proche dans le temps (la liste n'est pas triée à la source)
   const nextSession =
     splitAgenda(workspace.sessions, todayStr).upcoming.find((s) => s.status === 'planned') ||

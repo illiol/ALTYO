@@ -27,6 +27,7 @@ import { initialView, locateOnce } from '../lib/lastPosition';
 import { activityTitle, fullDate, kmText } from '../lib/journal';
 import { OVERLAYS, loadOverlays, overlayAvailable, saveOverlays, type OverlayPrefs } from '../lib/mapOverlays';
 import { formatClock, formatDuration, formatNumber } from '../lib/format';
+import { chip } from '../lib/chip';
 
 export { TILE_LAYERS } from '../lib/basemaps';
 export type { BaseLayerId } from '../lib/basemaps';
@@ -595,8 +596,6 @@ export const Map2D3DView: React.FC<Props> = ({
     setPlaying((p) => !p);
   };
 
-  const chip = (on: boolean) =>
-    `px-3 py-2 rounded-lg text-xs border ${on ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300' : 'border-slate-700 bg-slate-950 text-slate-300'}`;
   const metric = METRICS.find((m) => m.id === colorMetric) ?? METRICS[0];
 
   return (
@@ -702,7 +701,7 @@ export const Map2D3DView: React.FC<Props> = ({
                 </div>
                 <div className="flex items-center gap-1 text-xs" role="group" aria-label="Vitesse du replay">
                   {[10, 50, 200].map((mult) => (
-                    <button type="button" key={mult} onClick={() => setSpeedMultiplier(mult)} className={chip(speedMultiplier === mult)}>×{mult}</button>
+                    <button type="button" key={mult} aria-pressed={speedMultiplier === mult} onClick={() => setSpeedMultiplier(mult)} className={chip(speedMultiplier === mult)}>×{mult}</button>
                   ))}
                 </div>
                 <div className="text-xs font-mono text-slate-300">{timeKnown ? `${formatClock(elapsedMs / 1000)} / ${formatClock(totalDurationMs / 1000)}` : 'Fichier sans heures'}</div>
@@ -744,7 +743,7 @@ export const Map2D3DView: React.FC<Props> = ({
             <p className="text-slate-300 font-medium">Couleur de la trace</p>
             <div className="flex flex-wrap gap-2">
               {availableMetrics.map((id) => METRICS.find((m) => m.id === id)!).map((m) => (
-                <button type="button" key={m.id} onClick={() => setColorMetric(m.id)} className={chip(colorMetric === m.id)}>{m.label}</button>
+                <button type="button" key={m.id} aria-pressed={colorMetric === m.id} onClick={() => setColorMetric(m.id)} className={chip(colorMetric === m.id)}>{m.label}</button>
               ))}
             </div>
             <label className="flex items-center gap-2 text-slate-300 font-medium"><input type="checkbox" checked={showMarks} onChange={(e) => setShowMarks(e.target.checked)} /> Repères sur la carte (km, montées, point culminant)</label>

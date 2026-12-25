@@ -1,6 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { ActivityRecord, SportId, TrackPoint } from '../types/altyo';
-import { buildActivityFromPoints } from './gpxParser';
+import { buildActivityFromPoints, estimatedLoad } from './gpxParser';
 import type { PhysioReading } from '../domain/loadEngine';
 
 // Lot B : Health Connect (Android). Le code natif est dans android/app/src/main/java/com/altyo/outdoor/HealthConnectPlugin.kt
@@ -112,7 +112,7 @@ export function hcSessionToActivity(s: HcSession, userId: string, fallbackSport:
     maxEleM: 0,
     minEleM: 0,
     avgSpeedKmh: durationSec > 0 ? Math.round((distanceKm / (durationSec / 3600)) * 10) / 10 : 0,
-    trainingLoad: Math.round((durationSec / 60) * 0.85),
+    trainingLoad: estimatedLoad(durationSec, 0), // Santé Connect ne donne pas de dénivelé sans trace
     source: 'health_connect',
     hash: `hc_${s.id}`,
     points: [],

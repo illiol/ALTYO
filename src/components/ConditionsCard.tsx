@@ -3,6 +3,7 @@ import { CloudSun, Mountain, Sunrise, Sunset, Wind } from 'lucide-react';
 import { CONSENT_KEY, RISK_COLOR, RISK_LABEL, loadConditions, weatherLabel, type BeraResult, type Conditions } from '../lib/conditions';
 import { fetchBera } from '../lib/cloudServices';
 import { isCloudConfigured } from '../lib/supabase';
+import { formatTime } from '../lib/format';
 
 const when = (iso: string) => (iso ? new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
 
@@ -38,7 +39,6 @@ export function BeraBlock({ position }: { position: { lat: number; lon: number }
   );
 }
 
-const hhmm = (t: number) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
 /**
  * Conditions du jour autour de la dernière position connue. La première fois, l'utilisateur accepte l'envoi de sa
@@ -88,7 +88,7 @@ export function ConditionsCard({ position, where = 'de ta dernière position' }:
             <div><dt className="text-xs text-slate-400 flex items-center gap-1"><Wind className="w-3.5 h-3.5" aria-hidden="true" />Vent / rafales</dt><dd className="font-semibold tabular-nums">{Math.round(data.windKmh)} / {Math.round(data.gustKmh)} km/h</dd></div>
             <div><dt className="text-xs text-slate-400 flex items-center gap-1"><Sunrise className="w-3.5 h-3.5" aria-hidden="true" /><Sunset className="w-3.5 h-3.5" aria-hidden="true" />Soleil</dt><dd className="font-semibold tabular-nums">{data.sunrise} – {data.sunset}</dd></div>
           </dl>
-          <p className="text-sm text-slate-400">Source : Open-Meteo, prévision chargée à {hhmm(data.fetchedAt)}, autour {where}.</p>
+          <p className="text-sm text-slate-400">Source : Open-Meteo, prévision chargée à {formatTime(data.fetchedAt)}, autour {where}.</p>
           {isCloudConfigured && position ? <BeraBlock position={position} /> : (
             <p className="text-sm text-slate-400">En montagne enneigée, consulte le{' '}
               <a href="https://meteofrance.com/meteo-montagne" target="_blank" rel="noreferrer" className="underline text-slate-300">bulletin avalanche de Météo-France</a> avant de partir.</p>

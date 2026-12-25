@@ -1,6 +1,7 @@
 // Planificateur de parcours : l'utilisateur pose des points, reliés par les chemins de l'IGN (pathSnap.ts) ou en ligne droite. L'altitude vient du relevé du fond de carte (tuiles Terrarium), le temps de vos propres sorties.
 import type { ActivityRecord } from '../types/altyo';
 import { analyseRoute, cumulativeM } from '../domain/targetRace';
+import { M_LAT, mLon } from './guideNav';
 
 export type LonLat = [number, number];
 export interface PlanSport { id: string; label: string; effort: boolean }
@@ -12,8 +13,6 @@ export const PLAN_SPORTS: PlanSport[] = [
   { id: 'ski_touring', label: 'Ski de rando', effort: true }
 ];
 
-const M_LAT = 111195; // mètres par degré, même sphère (R = 6371 km) que haversineKm
-const mLon = (lat: number) => M_LAT * Math.cos((lat * Math.PI) / 180);
 
 /** Densifie les segments droits tous les `stepM` mètres (au moins 2 points). */
 export function resample(pts: LonLat[], stepM: number): LonLat[] {

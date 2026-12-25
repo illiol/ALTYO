@@ -1,9 +1,10 @@
 // Heures par semaine autour d'aujourd'hui, dessinées comme une ligne de crête (template « Ligne de crête »).
 // Passé : sorties enregistrées ; semaine en cours : sorties + séances restantes ; à venir : séances prévues.
 import type { ActivityRecord, PlannedSession } from '../types/altyo';
-import { addDays, buildWeeklySummary, localDay, weekStart } from './weeklySummary';
+import { addDays, toIso, weekStart } from './planCalendar';
+import { buildWeeklySummary } from './weeklySummary';
 
-export function weekHours(activities: ActivityRecord[], sessions: PlannedSession[], today = localDay(), before = 7, after = 4) {
+export function weekHours(activities: ActivityRecord[], sessions: PlannedSession[], today = toIso(), before = 7, after = 4) {
   return Array.from({ length: before + after + 1 }, (_, i) => {
     const start = addDays(weekStart(today), (i - before) * 7), end = addDays(start, 6);
     const planned = sessions.filter((s) => s.status === 'planned' && s.date >= today && s.date >= start && s.date <= end).reduce((t, s) => t + s.targetDurationMin / 60, 0);

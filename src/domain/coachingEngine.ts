@@ -115,65 +115,6 @@ export function generateTrainingPlan(program: TrainingProgram, existingSessions:
   return spaceHardSessions(generated).sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? '').localeCompare(b.startTime ?? ''));
 }
 
-export function rescheduleSessionWithLoadCheck(
-  sessions: PlannedSession[],
-  sessionId: string,
-  newDate: string
-): PlannedSession[] {
-  const moved = sessions.find((s) => s.id === sessionId);
-  if (!moved) return sessions;
-
-  const sameDayLoad = sessions
-    .filter((s) => s.id !== sessionId && s.date === newDate && s.status === 'planned')
-    .reduce((sum, s) => sum + s.targetLoad, 0);
-
-  return sessions.map((s) => {
-    if (s.id === sessionId) {
-      const overloaded = sameDayLoad + s.targetLoad > 130;
-      const nextDuration = overloaded ? Math.max(25, Math.round(s.targetDurationMin * 0.8)) : s.targetDurationMin;
-      const nextZone = overloaded && (s.intensityZone === 'Z4' || s.intensityZone === 'Z5') ? 'Z2' : s.intensityZone;
-      const nextLoad = overloaded
-        ? Math.round(nextDuration * (nextZone === 'Z5' ? 1.25 : nextZone === 'Z4' ? 1.1 : 0.85))
-        : s.targetLoad;
-      return {
-        ...s,
-        date: newDate,
-        targetDurationMin: nextDuration,
-        intensityZone: nextZone,
-        targetLoad: nextLoad,
-        description: overloaded
-          ? `${s.description} [Charge ajustée automatiquement suite au déplacement sur une journée déjà chargée]`
-          : s.description
-      };
-    }
-    return s;
-  });
-}
-
-export function applyUnavailabilityWindow(
-  sessions: PlannedSession[],
-  startDate: string,
-  endDate: string
-): PlannedSession[] {
-  const endObj = new Date(endDate);
-  let shiftCounter = 1;
-  return sessions.map((s) => {
-    if (s.status === 'planned' && s.date >= startDate && s.date <= endDate) {
-      const nextDate = new Date(endObj);
-      nextDate.setDate(endObj.getDate() + shiftCounter);
-      shiftCounter += 2;
-      return {
-        ...s,
-        date: nextDate.toISOString().slice(0, 10),
-        phase: 'allegee',
-        targetDurationMin: Math.max(25, Math.round(s.targetDurationMin * 0.85)),
-        description: `${s.description} [Replanifié après période d'indisponibilité]`
-      };
-    }
-    return s;
-  });
-}
-
 function formatByStyle(style: CoachStyle, coreMessage: string): string {
   switch (style) {
     case 'encourageant':

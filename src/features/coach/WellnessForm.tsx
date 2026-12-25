@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { HelpTip } from '../../components/HelpTip';
 import { GLOSSARY } from '../../domain/formeVerdict';
-import { localDay } from '../../domain/weeklySummary';
+import { toIso } from '../../domain/planCalendar';
 import type { WellnessEntry } from '../../types/altyo';
 import { formatNumber } from '../../lib/format';
 
@@ -26,7 +26,7 @@ export function WellnessForm({ form, onSave }: { form: ReturnType<typeof useWell
   const submit = (e: FormEvent) => {
     e.preventDefault();
     onSave({
-      date: localDay(), // jour local : en UTC, une saisie après minuit remplaçait celle de la veille
+      date: toIso(), // jour local : en UTC, une saisie après minuit remplaçait celle de la veille
       fatigueScore,
       sleepHours,
       sleepQuality,

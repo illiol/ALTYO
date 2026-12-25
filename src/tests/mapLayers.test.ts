@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_SLOPE_BANDS, poiTypeFromText, sanitizeBands, slopeBandColor, sunPosition } from '../lib/mapLayers';
+import { poiTypeFromText, slopeBandColor, sunPosition } from '../lib/mapLayers';
 
 describe('Position du soleil', () => {
   it('Paris, solstice d’été, midi solaire (~11 h 52 UTC) : plein sud, hauteur ≈ 64,6°', () => {
@@ -24,13 +24,6 @@ describe('Tranches de pente', () => {
     expect(slopeBandColor(25)).toBe('#FF6B00');
     expect(slopeBandColor(-35)).toBe('#ef4444');
     expect(slopeBandColor(15, [20, 30, 40])).toBe('#00D2FF');
-  });
-  it('seuils invalides : retour aux seuils par défaut', () => {
-    expect(sanitizeBands([10, 20, 30])).toEqual([10, 20, 30]);
-    expect(sanitizeBands([30, 20, 10])).toEqual(DEFAULT_SLOPE_BANDS);
-    expect(sanitizeBands([0, 20, 30])).toEqual(DEFAULT_SLOPE_BANDS);
-    expect(sanitizeBands([10, NaN, 30])).toEqual(DEFAULT_SLOPE_BANDS);
-    expect(sanitizeBands([10, 20])).toEqual(DEFAULT_SLOPE_BANDS);
   });
 });
 

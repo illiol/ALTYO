@@ -5,10 +5,10 @@
 import type { ActivityRecord } from '../types/altyo';
 import type { GuideRoute } from './guide';
 import { haversineKm } from './gpxParser';
-import { OVERPASS_URL } from './segmentSearch';
 
 export interface Peak { id: number; name: string; ele: number | null; lat: number; lon: number }
 
+const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
 const CACHE_KEY = 'altyo.peaks.v1';
 const TTL = 30 * 86_400_000;
 const round1 = (v: number) => Math.round(v * 10) / 10;

@@ -13,11 +13,11 @@ import { shareFromActivity, shareFromGuide } from '../../lib/shareCard';
 import { activityTitle, fullDate } from '../../lib/journal';
 import { ShareCardButton } from '../share/ShareCardButton';
 import { formatNumber } from '../../lib/format';
+import { chip } from '../../lib/chip';
 
 const VARIANTS: { id: MapLayerVariant; label: string }[] = [
   { id: 'CLAY_3D', label: 'Maquette' }, { id: 'SATELLITE', label: 'Satellite' }, { id: 'IGN_SCAN25', label: 'Plan IGN' }, { id: 'TOPO_DARK', label: 'Sombre' }
 ];
-const chip = (on: boolean) => `px-3 min-h-[44px] rounded-xl border text-xs font-semibold ${on ? 'bg-sky-500/[0.14] text-sky-400 border-sky-500' : 'border-slate-600 text-slate-200 bg-slate-950/80'}`;
 const mapChip = (on: boolean) => `px-3 min-h-[44px] rounded-xl border text-xs font-semibold bg-[var(--bg-map-btn)] text-white ${on ? 'border-sky-500 ring-1 ring-sky-500' : 'border-white/20'}`; // posé sur la carte claire : fond opaque
 
 /** Vue d'exploration : le relief en maquette de plâtre (ombrage de 3 directions, courbes de niveau gravées), avec un parcours ou une sortie posés dessus. */

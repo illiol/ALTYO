@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { READINESS_LABEL, addDays, buildWeeklySummary, drawWeekly, weekStart } from '../domain/weeklySummary';
+import { addDays, weekStart } from '../domain/planCalendar';
+import { READINESS_LABEL, buildWeeklySummary, drawWeekly } from '../domain/weeklySummary';
 import { WeeklySharePanel } from '../components/WeeklySharePanel';
 import { W, H } from '../lib/exportMedia';
 import type { ActivityRecord, SportId } from '../types/altyo';

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { bestEffortSec, computeRecords, weekStart, weeklyPlannedVsDone } from '../lib/stats';
+import { bestEffortSec, computeRecords, weeklyPlannedVsDone } from '../lib/stats';
 import { buildActivityFromPoints } from '../lib/gpxParser';
 import { PlannedSession, TrackPoint } from '../types/altyo';
+import { weekStart } from '../domain/planCalendar';
 
 // ~1 km de latitude = 1/111.19 degré ; un point toutes les 10 s
 const KM_DEG = 1 / 111.195;

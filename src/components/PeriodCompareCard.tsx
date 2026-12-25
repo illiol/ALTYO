@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ActivityRecord } from '../types/altyo';
 import { deltaPct, periodCompare } from '../lib/stats';
-import { localDay } from '../domain/weeklySummary';
+import { toIso } from '../domain/planCalendar';
 import { SegmentedTabs } from './SegmentedTabs';
 import { formatDuration, formatNumber } from '../lib/format';
 
@@ -10,7 +10,7 @@ const PERIODS = [7, 30, 90] as const;
 /** Bilan des 7, 30 ou 90 derniers jours, comparé à la période précédente de même durée. */
 export function PeriodCompareCard({ activities }: { activities: ActivityRecord[] }) {
   const [days, setDays] = useState<(typeof PERIODS)[number]>(30);
-  const today = localDay();
+  const today = toIso();
   const { current: c, previous: p } = useMemo(() => periodCompare(activities, days, today), [activities, days, today]);
   const tiles: { label: string; value: string; unit?: string; d: number | null }[] = [
     { label: 'Sorties', value: String(c.count), d: deltaPct(c.count, p.count) },

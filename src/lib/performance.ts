@@ -4,7 +4,6 @@
 // puissance moyenne, Coggan). Une valeur hors plage vraisemblable est refusée au lieu d'être calculée.
 // Testé par src/tests/performance.test.ts.
 import type { SportId } from '../types/altyo';
-import { formatNumber, formatPace } from './format';
 
 const num = (s: string | number) => (typeof s === 'number' ? s : s.trim() === '' ? NaN : Number(s.replace(',', '.')));
 type Res<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -42,25 +41,6 @@ export const RUN_PCT_VMA: Record<Zone, [number, number]> = { Z1: [0.5, 0.6], Z2:
 export const BIKE_PCT_FTP: Record<Zone, [number, number]> = { Z1: [0.4, 0.55], Z2: [0.56, 0.75], Z3: [0.76, 0.9], Z4: [0.91, 1.05], Z5: [1.06, 1.2] };
 
 export interface Refs { vmaKmh?: number; ftpWatts?: number; thresholdPaceSecKm?: number }
-
-/** Repère indicatif pour une séance : allure (course) ou puissance (vélo). null si la référence manque : rien n'est inventé. */
-export function zoneTarget(sport: SportId, zone: Zone, refs: Refs): string | null {
-  if (sport === 'running' || sport === 'trail') {
-    const flat = sport === 'trail' ? ' sur le plat (en côte, guide-toi à l’effort)' : '';
-    if (zone === 'Z4' && refs.thresholdPaceSecKm) {
-      return `Allure cible : ${formatPace(refs.thresholdPaceSecKm * 0.98 / 60)} à ${formatPace(refs.thresholdPaceSecKm * 1.04 / 60)} /km, autour de ton allure de seuil${flat}.`;
-    }
-    if (!refs.vmaKmh) return null;
-    const [lo, hi] = RUN_PCT_VMA[zone];
-    return `Allure cible : ${formatPace(60 / (refs.vmaKmh * hi))} à ${formatPace(60 / (refs.vmaKmh * lo))} /km (${Math.round(lo * 100)} à ${Math.round(hi * 100)} % de ta VMA de ${formatNumber(refs.vmaKmh)} km/h)${flat}.`;
-  }
-  if (sport === 'road_cycling' || sport === 'gravel' || sport === 'mtb') {
-    if (!refs.ftpWatts) return null;
-    const [lo, hi] = BIKE_PCT_FTP[zone];
-    return `Puissance cible : ${Math.round(refs.ftpWatts * lo)} à ${Math.round(refs.ftpWatts * hi)} W (${Math.round(lo * 100)} à ${Math.round(hi * 100)} % de ta FTP de ${refs.ftpWatts} W).`;
-  }
-  return null;
-}
 
 /** Sports pour lesquels un repère existe : permet d'inviter à renseigner la référence quand elle manque. */
 export const needsRef = (sport: SportId): 'vma' | 'ftp' | null =>

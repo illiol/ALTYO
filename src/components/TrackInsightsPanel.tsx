@@ -3,11 +3,10 @@ import { Mountain, Sun } from 'lucide-react';
 import type { ActivityRecord } from '../types/altyo';
 import type { ReplaySample } from '../lib/replay3d';
 import { detectClimbs, detectPauses, sunTimes, type Climb } from '../lib/trackInsights';
-import { formatDuration, formatNumber, formatPace } from '../lib/format';
+import { formatDuration, formatNumber, formatPace, formatTime } from '../lib/format';
 
 const SKI = ['ski_touring', 'ski_nordic'];
 const BIKE = ['road_cycling', 'mtb', 'gravel'];
-const hhmm = (d: Date | null) => (d ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'indisponible');
 
 interface Props { samples: ReplaySample[]; activity: ActivityRecord; onSeek: (idx: number) => void }
 
@@ -101,7 +100,7 @@ export function TrackInsightsPanel({ samples, activity, onSeek }: Props) {
 
       {sun && (
         <Section title="Soleil ce jour-là">
-          <p className="flex items-center gap-1.5 text-slate-300"><Sun className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" /> Lever {hhmm(sun.sunrise)} · coucher {hhmm(sun.sunset)} <span className="text-slate-500">(heure de ton téléphone)</span></p>
+          <p className="flex items-center gap-1.5 text-slate-300"><Sun className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" /> Lever {formatTime(sun.sunrise)} · coucher {formatTime(sun.sunset)} <span className="text-slate-500">(heure de ton téléphone)</span></p>
         </Section>
       )}
     </div>

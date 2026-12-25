@@ -28,11 +28,12 @@ import { MapStatusBar } from './MapStatusBar';
 import { TouchLockOverlay } from './TouchLockOverlay';
 import { OfflineMapsPanel, ZoneBadge } from './OfflineMapsPanel';
 import { coverageAt, statusChips, useOnline, type GpsState } from '../lib/mapStatus';
-import { SLOT_LABEL, cycleSlot, hhmm, loadSlots, saveSlots, slotValue, type Slots } from '../lib/navSlots';
+import { SLOT_LABEL, cycleSlot, loadSlots, saveSlots, slotValue, type Slots } from '../lib/navSlots';
 import { climbText, nextClimb, windowProfile, windowStartKm } from '../lib/nextClimb';
 import { activityTitle, fullDate, kmText } from '../lib/journal';
 import { initialView, locateOnce } from '../lib/lastPosition';
-import { formatClock, formatDuration, formatNumber } from '../lib/format';
+import { formatClock, formatDuration, formatNumber, formatTime } from '../lib/format';
+import { chip } from '../lib/chip';
 
 const GUIDE_COLOR = '#f472b6';
 const EMPTY = { type: 'FeatureCollection' as const, features: [] };
@@ -41,7 +42,6 @@ const boundsOf = (c: [number, number][]): [[number, number], [number, number]] =
   const lons = c.map((p) => p[0]), lats = c.map((p) => p[1]);
   return [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]];
 };
-const chip = (on: boolean) => `px-3 min-h-[44px] rounded-xl border text-xs font-semibold ${on ? 'bg-sky-500/[0.14] text-sky-400 border-sky-500' : 'border-slate-600 text-slate-200'}`;
 const mapBtn = 'min-h-[48px] min-w-[48px] rounded-full bg-[var(--bg-map-btn)] border border-white/20 text-white px-3 text-xs font-semibold flex items-center justify-center gap-1.5';
 const NAV_OVERLAYS = OVERLAYS.filter((o) => o.url); // l'ombrage demande le relief 3D : il reste dans le Replay
 const IGN_BASES: BaseLayerId[] = ['ign', 'ortho', 'etatmajor', 'ortho1950'];
@@ -203,7 +203,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
     const f = lastFix.current;
     if (!f || !onAddPoi) return;
     const t = new Date();
-    onAddPoi({ id: `poi_${t.getTime()}`, name: `${POI_LABEL[type]} ${hhmm(t)}`, type, lat: f.lat, lon: f.lon, source: 'Saisie ALTYO (en marche)', date: t.toISOString().slice(0, 10) });
+    onAddPoi({ id: `poi_${t.getTime()}`, name: `${POI_LABEL[type]} ${formatTime(t)}`, type, lat: f.lat, lon: f.lon, source: 'Saisie ALTYO (en marche)', date: t.toISOString().slice(0, 10) });
     navigator.vibrate?.(80); setMarkOpen(false); setMsg(`${POI_LABEL[type]} marqué ici.`);
     window.setTimeout(() => setMsg(''), 4000);
   };

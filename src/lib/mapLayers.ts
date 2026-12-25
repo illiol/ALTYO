@@ -57,12 +57,6 @@ export function sunPosition(date: Date, latDeg: number, lonDeg: number): { azimu
 export type SlopeBands = [number, number, number];
 export const DEFAULT_SLOPE_BANDS: SlopeBands = [10, 20, 30];
 
-/** Seuils valides : trois nombres positifs strictement croissants ; sinon on retombe sur 10 / 20 / 30 %. */
-export function sanitizeBands(b: number[]): SlopeBands {
-  const ok = b.length === 3 && b.every((v) => Number.isFinite(v) && v > 0) && b[0] < b[1] && b[1] < b[2];
-  return ok ? [b[0], b[1], b[2]] : DEFAULT_SLOPE_BANDS;
-}
-
 /** Couleur selon |pente| : sous le 1er seuil vert, puis jaune, orange, rouge au-delà du 3e. */
 export function slopeBandColor(slopePct: number, bands: SlopeBands = DEFAULT_SLOPE_BANDS): string {
   const a = Math.abs(slopePct);

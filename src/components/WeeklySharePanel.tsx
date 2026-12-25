@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ActivityRecord } from '../types/altyo';
 import { H, W, canvasToPng, downloadBlob } from '../lib/exportMedia';
 import pictogramme from '../assets/brand/pictogramme.png';
-import { READINESS_LABEL, addDays, buildWeeklySummary, drawWeekly, localDay, weekStart } from '../domain/weeklySummary';
+import { addDays, toIso, weekStart } from '../domain/planCalendar';
+import { READINESS_LABEL, buildWeeklySummary, drawWeekly } from '../domain/weeklySummary';
 
 /** Bilan de la semaine en image 9:16 (PNG), créée sur le téléphone ; sans séance, rien n'est proposé. */
 export function WeeklySharePanel({ activities, readiness }: { activities: ActivityRecord[]; readiness: string }) {
@@ -11,7 +12,7 @@ export function WeeklySharePanel({ activities, readiness }: { activities: Activi
   const preview = useRef<HTMLCanvasElement | null>(null);
   const [logo, setLogo] = useState<HTMLImageElement | undefined>();
   useEffect(() => { const i = new Image(); i.onload = () => setLogo(i); i.src = pictogramme; }, []); // sans logo (échec de chargement), le bilan reste dessiné
-  const start = useMemo(() => addDays(weekStart(localDay()), prev ? -7 : 0), [prev]);
+  const start = useMemo(() => addDays(weekStart(toIso()), prev ? -7 : 0), [prev]);
   const summary = useMemo(() => buildWeeklySummary(activities, start), [activities, start]);
 
   const paint = (c: HTMLCanvasElement) => { c.width = W; c.height = H; const ctx = c.getContext('2d'); if (!ctx) throw new Error('Dessin impossible sur cet appareil.'); drawWeekly(ctx, summary, READINESS_LABEL[readiness] ?? 'indisponible', logo); };

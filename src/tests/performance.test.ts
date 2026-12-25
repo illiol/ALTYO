@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { formatPace } from '../lib/format';
-import { vmaFromSixMin, thresholdFromThirtyMin, ftpFromTwentyMin, zoneTarget, needsRef } from '../lib/performance';
+import { vmaFromSixMin, thresholdFromThirtyMin, ftpFromTwentyMin, needsRef } from '../lib/performance';
 
 describe('Tests de terrain', () => {
   it('VMA : 1 800 m en 6 min = 18 km/h ; valeurs absurdes refusées', () => {
@@ -26,26 +26,8 @@ describe('Tests de terrain', () => {
   });
 });
 
-describe('Repères par zone', () => {
-  it('course : allures calculées depuis la VMA, ordre cohérent', () => {
-    const z2 = zoneTarget('running', 'Z2', { vmaKmh: 15 })!;
-    expect(z2).toContain('5:33 à 6:40 /km');
-    expect(z2).toContain('60 à 72 % de ta VMA de 15 km/h');
-    expect(zoneTarget('running', 'Z5', { vmaKmh: 15 })).toContain('3:49 à 4:13 /km');
-  });
-  it('seuil mesuré : sert pour la zone 4', () => {
-    expect(zoneTarget('running', 'Z4', { vmaKmh: 15, thresholdPaceSecKm: 300 })).toContain('4:54 à 5:12 /km');
-  });
-  it('trail : précision sur le plat', () => {
-    expect(zoneTarget('trail', 'Z2', { vmaKmh: 15 })).toContain('sur le plat');
-  });
-  it('vélo : watts depuis la FTP', () => {
-    expect(zoneTarget('road_cycling', 'Z4', { ftpWatts: 250 })).toContain('228 à 263 W');
-  });
-  it('référence absente ou sport sans repère : null', () => {
-    expect(zoneTarget('running', 'Z2', {})).toBeNull();
-    expect(zoneTarget('road_cycling', 'Z2', { vmaKmh: 15 })).toBeNull();
-    expect(zoneTarget('swimming', 'Z2', { vmaKmh: 15, ftpWatts: 200 })).toBeNull();
+describe('Référence manquante', () => {
+  it('chaque sport invite à renseigner la bonne', () => {
     expect(needsRef('trail')).toBe('vma');
     expect(needsRef('mtb')).toBe('ftp');
     expect(needsRef('swimming')).toBeNull();

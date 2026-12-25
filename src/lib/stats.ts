@@ -1,5 +1,6 @@
 import { ActivityRecord, PlannedSession, SportId, TrackPoint } from '../types/altyo';
 import { haversineKm } from './gpxParser';
+import { weekStart } from '../domain/planCalendar';
 
 const FOOT_SPORTS: SportId[] = ['running', 'trail'];
 export const STANDARD_DISTANCES = [
@@ -98,13 +99,6 @@ export function computeRecords(activities: ActivityRecord[]): SportRecords[] {
       return { sport, count: acts.length, records };
     })
     .sort((a, b) => b.count - a.count);
-}
-
-/** Lundi (YYYY-MM-DD) de la semaine d'une date YYYY-MM-DD, en calendrier local neutre (UTC). */
-export function weekStart(date: string): string {
-  const d = new Date(`${date.slice(0, 10)}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
-  return d.toISOString().slice(0, 10);
 }
 
 export interface WeekSummary {

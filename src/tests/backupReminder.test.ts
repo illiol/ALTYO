@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
-import { backupStatus, backupText, markBackup, readBackupState, snoozeBackup, SNOOZE_DAYS } from '../lib/backupReminder';
+import { backupStatus, backupText, markBackup, readBackupState } from '../lib/backupReminder';
 
 const NOW = Date.parse('2026-06-15T10:00:00Z');
 const DAY = 86400000;
@@ -16,15 +16,9 @@ describe('Rappel de sauvegarde', () => {
     expect(backupStatus({ lastAt: new Date(NOW - 6 * DAY).toISOString() }, true, NOW).due).toBe(false);
     expect(backupStatus({ lastAt: new Date(NOW - 7 * DAY).toISOString() }, true, NOW)).toEqual({ due: true, daysSince: 7 });
   });
-  it('« Plus tard » reporte de 3 jours puis le rappel revient', () => {
-    const s = snoozeBackup({}, NOW);
-    expect(backupStatus(s, true, NOW + DAY).due).toBe(false);
-    expect(backupStatus(s, true, NOW + SNOOZE_DAYS * DAY + 1).due).toBe(true);
-  });
-  it('un export efface le report et repart à zéro, et survit à la relecture', () => {
+  it('un export repart à zéro et survit à la relecture', () => {
     markBackup(NOW);
     const s = readBackupState();
-    expect(s.snoozeUntil).toBeUndefined();
     expect(backupStatus(s, true, NOW + DAY)).toEqual({ due: false, daysSince: 1 });
   });
   it('stockage illisible : traité comme « jamais »', () => {

@@ -1,11 +1,9 @@
-import { hrMax, type HrRef } from '../domain/loadEngine';
 import { Browser } from '@capacitor/browser';
 import type { SessionAnalysis, SessionFacts } from './sessionAnalysis';
 import { App as CapApp } from '@capacitor/app';
 import { roundPos, type BeraResult } from './conditions';
 import { supabase } from './supabase';
 import { applyWatchSummary, buildActivityFromPoints, type WatchSummary } from './gpxParser';
-import { hrZoneSeconds, type TrainingMetricsSummary } from '../domain/coachingEngine';
 import { ActivityRecord, CoachRecommendation, SportId } from '../types/altyo';
 
 export const OAUTH_REDIRECT = 'com.altyo.outdoor://oauth-callback';
@@ -253,17 +251,6 @@ export async function fetchNewStravaActivities(
   }
 }
 
-export interface GeminiCoachInput {
-  activity?: ActivityRecord;
-  maxHr?: HrRef;
-  week?: TrainingMetricsSummary;
-  difficulty?: string;
-  upcomingSessions: { date: string; title: string; targetDurationMin: number; intensityZone: string }[];
-  coachStyle: string;
-  /** Éléments de la mémoire du coach marqués actifs par l'utilisateur (texte et type seulement). */
-  memory?: { kind: string; text: string }[];
-}
-
 /** Un tour de conversation avec le coach ; `context` = chiffres calculés par l'appli (voir lib/coachChat). */
 export async function askCoachChat(context: unknown, messages: { role: 'user' | 'coach'; text: string }[], coachStyle: string): Promise<string> {
   return (await invoke<{ reply: string }>('gemini-chat', { context, messages, coachStyle })).reply;
@@ -287,25 +274,5 @@ export async function explainProposalWithGemini(rec: CoachRecommendation, memory
 /** Mot du jour : envoie seulement le texte du conseil décidé par les règles (ni nom, ni e-mail, ni trace). */
 export async function rephraseDailyWithGemini(text: string, coachStyle: string, memory?: unknown): Promise<string> {
   const res = await invoke<{ analysis: string }>('gemini-coach', { daily: text, coachStyle, memory });
-  return res.analysis;
-}
-
-export async function askGeminiCoach(input: GeminiCoachInput): Promise<string> {
-  // On n'envoie ni nom ni e-mail, et pas la trace GPS : seulement les chiffres utiles
-  const { activity: a, maxHr, week, ...rest } = input;
-  const zones = a ? hrZoneSeconds(a, maxHr) : null;
-  const activity = a && {
-    title: a.title, sport: a.sport, distanceKm: a.distanceKm, durationSec: a.durationSec,
-    elevationGainM: a.elevationGainM, elevationLossM: a.elevationLossM, minEleM: a.minEleM,
-    maxEleM: a.maxEleM, avgHr: a.avgHr, maxHr: a.maxHr, avgCadence: a.avgCadence, avgPower: a.avgPower,
-    calories: a.calories, trainingEffect: a.trainingEffect, anaerobicTrainingEffect: a.anaerobicTrainingEffect,
-    trainingLoad: a.trainingLoad,
-    hrZonesMin: zones && Object.fromEntries(Object.entries(zones).map(([k, v]) => [k, Math.round(v / 60)]))
-  };
-  const weekSummary = week && {
-    distanceKm: week.weeklyDistanceKm, hours: week.weeklyHours, elevGainM: week.weeklyElevGainM,
-    ctl: week.ctl, atl: week.atl, tsb: week.tsb, acwr: week.acwr, zonePct: week.zoneDistribution
-  };
-  const res = await invoke<{ analysis: string }>('gemini-coach', { ...rest, activity, athleteMaxHr: hrMax(maxHr) /* la FC de repos ne part pas */, week: weekSummary });
   return res.analysis;
 }

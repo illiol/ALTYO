@@ -76,13 +76,19 @@ Corrigés ensuite sur la branche `suppressions` :
 - **G5** : confirmation avant chaque suppression.
 - **G9** : s'il reste des séances à venir, un nouveau programme demande de remplacer l'ancien ou de garder les deux.
 
+Corrigés ensuite sur la branche `saisie-et-messages` (plus aucun défaut gênant ouvert) :
+
+- **G3** : une séance saisie à la main ne garde que la saisie. Plus de D− recopié ni d'heure de départ inventée (9 h) ; source « manual ». Les anciennes saisies ne sont pas modifiées, leur D− recopié n'est plus exporté.
+- **G11** : altitude inconnue = « indisponible » ou « — » dans la fiche, l'accueil, les cartes, les images, l'export CSV et les faits envoyés au coach. Un trou d'altitude dans une trace n'ajoute plus de montée. Un « 0 » de D+ saisi à la main est affiché comme inconnu.
+- **G12** : tous les messages d'erreur passent par `errorText` : cause et quoi faire, en français. Un texte anglais inconnu reste visible comme « détail technique ».
+
 ## Fonctions testées
 
 | Écran | Fonction | État |
 |---|---|---|
 | Compte | Créer un compte local, consentement, refus, mauvais mot de passe, déconnexion | marche |
 | Compte | Mode démo isolé | marche |
-| Compte | Connexion en ligne (faux serveur) | marche ; erreurs en anglais (G12) |
+| Compte | Connexion en ligne (faux serveur) | marche (G12 corrigé) |
 | Compte | Suppression : échec du serveur, puis succès | marche, rien n'est effacé en cas d'échec |
 | Compte | Compte en ligne : envoi, panne, reprise au retour du réseau | marche pour sorties, séances et profil (B4) |
 | Compte | Retrouver ses données sur un second téléphone | **cassée** (B4) |
@@ -90,7 +96,7 @@ Corrigés ensuite sur la branche `suppressions` :
 | Aujourd'hui | Conseil : ajouter au plan, pourquoi, pas aujourd'hui, réafficher | marche |
 | Aujourd'hui | Valider avec note, douleur et avis ; appliquer la proposition | marche (séance suivante de 60 à 50 min) |
 | Aujourd'hui | Bien-être rapide | marche |
-| Aujourd'hui | Conditions du jour, serveur en panne | marche ; message en anglais (G12) |
+| Aujourd'hui | Conditions du jour, serveur en panne | marche (G12 corrigé) |
 | Aujourd'hui | Accueil d'un template | marche |
 | Plan | Calendrier semaine, mois, année | marche |
 | Plan | Export .ics | marche (fichier relu, 49 événements) |
@@ -103,8 +109,8 @@ Corrigés ensuite sur la branche `suppressions` :
 | Enregistrer | GPS refusé | marche, message clair |
 | Journal | Recherche, filtre, fiche | marche |
 | Journal | Import FIT, ZIP Garmin, doublons, fichiers abîmés ou vides | marche |
-| Journal | Import GPX | en partie (G11 ; B2 et G2 corrigés) |
-| Journal | Séance manuelle | en partie (G3) |
+| Journal | Import GPX | oui (B2, G2 et G11 corrigés) |
+| Journal | Séance manuelle | oui (G3 corrigé) |
 | Journal | Changer le sport d'une sortie | marche |
 | Journal | Image et vidéo 9:16 | marche (vidéo lisible, 720 × 1280) |
 | Journal | Progrès, records, bilan partagé, statistiques, aides | marche (M5) |
@@ -128,7 +134,7 @@ Corrigés ensuite sur la branche `suppressions` :
 | Moi | 12 thèmes, suivre le téléphone | marche |
 | Coach | Styles, mémoire, propositions | marche |
 | Coach | Journal bien-être complet | en partie (G8) |
-| Coach | Discussion Gemini : réponse, quota, fonction absente, panne | marche avec un faux serveur (G12) |
+| Coach | Discussion Gemini : réponse, quota, fonction absente, panne | marche avec un faux serveur (G12 corrigé) |
 
 Tests existants, relancés sur le même code : 33/33 contrôles de non-régression, 8/8 sur le tracé, et aucun échec sur stockage plein, GPS et données sûres.
 

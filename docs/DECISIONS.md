@@ -79,6 +79,8 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-25 | Bien-être, douleurs et mémoire du coach ne partent pas en ligne | données de santé : il faudrait un accord explicite | `extrasSync.ts` |
 | 2026-12-25 | Suppressions : une liste (identifiant, date de départ, distance) suit le compte. Montre, Strava et Santé Connect ne ramènent pas une sortie supprimée ; un import à la main, si | sans cette liste, la synchronisation suivante ramène tout ; un fichier choisi à la main est une demande claire | `deleted.ts`, `pendingQueue.ts` |
 | 2026-12-25 | Programme remplacé ou supprimé : seules les séances à venir partent ; une séance passée non faite devient « manquée » | l'historique d'entraînement ne se réécrit pas | `deleted.ts` (`withoutPrograms`) |
+| 2026-12-25 | Altitude inconnue = 0 partout dans les données, affichée « indisponible » ; un 0 isolé à plus de 30 m de son voisin est un trou, comblé avec l'altitude précédente | un « +0 m » ou une montée de 1 200 m sortie de nulle part sont des valeurs inventées ; pas de nouveau champ à synchroniser | `elevation.ts` |
+| 2026-12-25 | Messages d'erreur : une seule fonction ; un texte non reconnu comme français est annoncé « erreur inattendue » avec son détail | 40 écrans affichaient l'anglais du navigateur ou de Supabase ; le détail sert au dépannage | `errorText.ts` |
 | 2026-12-25 | Retour pendant la navigation : confirmation toujours demandée | un appui involontaire en montagne ne doit pas couper le guidage | `NavigationView.tsx` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 

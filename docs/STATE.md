@@ -66,6 +66,13 @@ Mis à jour le 24 décembre 2026 · version 4.42.0 · refonte UX sur la branche 
   - fond « Plan IGN HD » (France) dans Couches : plan vectoriel officiel, net à tous les zooms jusqu'à 18,9. Il ne s'enregistre pas hors ligne : garder « Plan » pour ça ;
   - planificateur : entre deux points, le tracé suit le chemin piéton le plus court de l'IGN (`src/lib/pathSnap.ts`, `src/hooks/useRoutePlan.ts`). Point à plus de 150 m d'un chemin, panne ou étranger : ligne droite, dite à l'écran (pastille orange). Case à décocher pour tracer librement ;
   - contrôle : `tests-e2e/trace-sentiers.cjs` avec un faux serveur IGN. Le vrai service et les vraies tuiles n'ont pas pu être appelés depuis l'environnement de travail.
+- **Défauts bloquants (branche `corrections-bloquants`, à valider sur le téléphone)**, contrôlés par `tests-e2e/bloquants.cjs` :
+  - carte hors ligne : la tuile traversée et ses voisines à tous les zooms ; les cartes déjà enregistrées passent « Partielle » et se complètent d'un bouton ;
+  - fichier sans heures : durée, allure et charge « indisponibles » ; les anciennes durées inventées sont listées dans le Journal, retirées seulement sur accord ;
+  - objectifs : avancement recalculé depuis les sorties, entre la création et l'échéance (`src/domain/goalProgress.ts`) ;
+  - compte en ligne : objectifs, programmes, parcours, points et matériel dans `altyo_extras` (`src/sync/extrasSync.ts`). **Migration `20261225_altyo_v443_extras.sql` à exécuter** ; sans elle, l'écran Compte dit que rien n'est envoyé ;
+  - bouton Retour et touche Échap (`src/lib/backStack.ts`) ; noms longs repliés (classe `nom`).
+- **Diagnostic et doublons** : `docs/DIAGNOSTIC.md`, `docs/DOUBLONS.md` (choix en attente).
 
 ## Reste à faire (prompt « ALTYO premium »)
 

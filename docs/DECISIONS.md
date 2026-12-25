@@ -68,6 +68,11 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-24 | « IGN HD » = Plan IGN en tuiles vectorielles, ajouté à côté du Plan IGN en images | seul le plan en images s'enregistre hors ligne ; le vectoriel est dessiné par le téléphone, donc net à tous les zooms | `basemaps.ts` |
 | 2026-12-24 | Suivi des sentiers par le service d'itinéraire de l'IGN, plutôt que par un calcul dans le téléphone sur OpenStreetMap | sans clé, BD TOPO complète, aucune donnée à télécharger ; en échange : France et réseau obligatoires | `pathSnap.ts` |
 | 2026-12-24 | Un point à plus de 150 m d'un chemin n'est jamais déplacé | en montagne, un point hors sentier est souvent voulu (col, sommet, pente à ski) | `SNAP_MAX_M` |
+| 2026-12-25 | Durée inconnue = 0, affichée « indisponible » ; ni allure ni charge supposées | règle « ne jamais inventer de donnée » | `gpxParser.ts` |
+| 2026-12-25 | L'avancement d'un objectif est calculé, plus additionné ; une course ne s'additionne pas | un import ou une correction faussait le compteur pour toujours | `goalProgress.ts` |
+| 2026-12-25 | En ligne : un document par compte pour objectifs, programmes, parcours, points et matériel. Modifié sur deux téléphones : réunion, le téléphone gagne sur un même élément | rien n'est perdu ; au pire un élément supprimé réapparaît | `extrasSync.ts` |
+| 2026-12-25 | Bien-être, douleurs et mémoire du coach ne partent pas en ligne | données de santé : il faudrait un accord explicite | `extrasSync.ts` |
+| 2026-12-25 | Retour pendant la navigation : confirmation toujours demandée | un appui involontaire en montagne ne doit pas couper le guidage | `NavigationView.tsx` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 
 ## Questions ouvertes (à trancher avant le lot concerné)

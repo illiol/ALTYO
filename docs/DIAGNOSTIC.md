@@ -49,6 +49,19 @@ Chaque fonction a été utilisée dans l'appli ouverte dans un navigateur, avec 
 | M7 | Image de partage 9:16 en 1080 × 1918 au lieu de 1920 | `ShareCardModal` |
 | M8 | « connexion internet.. Rien n'a été effacé » (deux points) | suppression du compte |
 
+### Suite donnée
+
+Corrigés sur la branche `corrections-bloquants`, un commit et un test chacun : B1 à B6, et G1 pour le programme. B5 reste à confirmer sur le téléphone, B4 demande d'exécuter la migration `20261225_altyo_v443_extras.sql`.
+
+Trouvés pendant les corrections, non corrigés :
+
+| N° | Constat | Où |
+|---|---|---|
+| G13 | Calories estimées à 62 kcal par km, affichées sous « Données de la montre » même sans montre | `gpxParser.ts` (`calories`) |
+| G14 | Un fichier sans heures est daté du jour de l'import et compte dans les kilomètres de la semaine et les objectifs | `gpxParser.ts` (`date`) |
+
+G1 reste à corriger pour les autres dates (points marqués, cartes hors ligne, mémoire du coach, parcours, nom de la sauvegarde).
+
 ## Fonctions testées
 
 | Écran | Fonction | État |

@@ -35,7 +35,7 @@ src/
   tests/             tests unitaires et de composants
 supabase/
   functions/         13 fonctions Edge (Gemini ×3, Strava ×5, Garmin ×2, montres ×2, suppression de compte)
-  migrations/        9 migrations SQL
+  migrations/        10 migrations SQL
 android/             projet Android Capacitor (+ plugins Kotlin)
 tests-e2e/           parcours Playwright (non-régression, stockage, GPS)
 .github/workflows/   build-apk, deploy-functions, pages-confidentialite

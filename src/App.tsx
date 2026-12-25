@@ -77,6 +77,7 @@ import {
   deleteSessionsFromCloud,
   pullWorkspaceFromCloud,
   flushPendingToCloud,
+  queueMissing,
   pushActivitiesToCloud,
   pushSessionsToCloud,
   syncProfileToCloud
@@ -373,9 +374,10 @@ export function App() {
       // Profil modifié ici et pas encore envoyé, ou modifié pendant la lecture : le téléphone fait foi
       const pendingAtStart = loadPending(currentUser.id);
       const localProfileWins = isProfileDirty(currentUser.id), edits = profileEdits.current;
-      pullWorkspaceFromCloud(currentUser)
+      pullWorkspaceFromCloud(currentUser, new Set(initialWs.activities.map((a) => a.hash)))
         .then((remote) => {
           if (remote) {
+            queueMissing(currentUser, initialWs, remote);
             setWorkspace((prev) => {
               if (!prev) return prev;
               const kept = acceptRemote(remote, pendingAtStart, prev.deleted, initialWs.deleted);
@@ -392,8 +394,7 @@ export function App() {
                 profile: localProfileWins || profileEdits.current !== edits ? prev.profile : { ...prev.profile, ...remote.profile },
                 activities: mergedActivities,
                 sessions: mergedSessions,
-                deleted: prev.deleted && kept.deleted.length < prev.deleted.length ? kept.deleted : prev.deleted,
-                goals: remote.goals.length > 0 ? remote.goals : prev.goals
+                deleted: prev.deleted && kept.deleted.length < prev.deleted.length ? kept.deleted : prev.deleted
               };
             });
           }
@@ -1317,7 +1318,7 @@ export function App() {
             <span
               title={
                 cloudStatus === 'synced'
-                  ? 'Synchronisé avec Supabase'
+                  ? 'Compte en ligne'
                   : cloudStatus === 'syncing'
                   ? 'Synchronisation en cours...'
                   : 'Stockage local hors-ligne'

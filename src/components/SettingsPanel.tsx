@@ -1,10 +1,11 @@
+import { pluriel } from '../lib/pluriel';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Check, LogOut, Shield, Trash2 } from 'lucide-react';
 import { TEMPLATES, THEME_LABEL, getTheme, setTheme, type ThemeChoice } from '../lib/theme';
 import { TEMPLATE_IMAGE } from './TemplateHero';
 import { clearAnalyses, setAutoAnalysis, useAutoAnalysis } from '../lib/analysisStore';
 import { isCloudConfigured, supabase, supabaseHost } from '../lib/supabase';
-import { canSyncCloud } from '../sync/cloudSync';
+import { canSyncCloud, useCloudState } from '../sync/cloudSync';
 import { testGemini } from '../lib/cloudServices';
 import type { AthleteProfile } from '../types/altyo';
 import { formatNumber } from '../lib/format';
@@ -79,6 +80,7 @@ interface Props {
 export function SettingsPanel({ profile, extrasSaved, reminder, onPrivacy, onLogout, onDelete }: Props) {
   const [theme, setT] = useState<ThemeChoice>(getTheme());
   const auto = useAutoAnalysis();
+  const cloud = useCloudState(profile.id);
   const card = 'rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-xs';
   return (
     <div className="space-y-4">
@@ -137,7 +139,9 @@ export function SettingsPanel({ profile, extrasSaved, reminder, onPrivacy, onLog
         <p className="text-slate-300">{profile.isDemo ? 'Mode Démo : rien n’est enregistré.' : <>{canSyncCloud(profile) ? 'Compte en ligne' : 'Compte local, sur ce téléphone uniquement'} : <span className="break-all">{profile.email}</span></>}</p>
         {canSyncCloud(profile) && (
           <div className="space-y-1 text-slate-300">
-            <p>Gardé en ligne : profil, sorties et séances prévues{extrasSaved ? ', objectifs, programmes, parcours, points marqués et matériel.' : '.'}</p>
+            {cloud.pending > 0 || cloud.problem
+              ? <p role="status" className="text-amber-300">{cloud.pending > 0 ? pluriel(`${cloud.pending} sortie(s) ou séance(s) pas encore envoyée(s) : elles ne sont que sur ce téléphone.`) : 'Dernier échange avec le compte en ligne en échec.'} {cloud.problem} Nouvel essai à la prochaine ouverture ; en attendant, exporte ta sauvegarde.</p>
+              : <p>Gardé en ligne : profil, sorties et séances prévues{extrasSaved ? ', objectifs, programmes, parcours, points marqués et matériel.' : '.'}</p>}
             {!extrasSaved && <p role="status" className="text-amber-300">Objectifs, programmes, parcours, points marqués et matériel : pas encore envoyés, ils ne sont que sur ce téléphone. Exporte ta sauvegarde pour ne pas les perdre.</p>}
             <p className="text-slate-400">Reste sur ce téléphone : journal bien-être, avis et douleurs notés sur les séances, mémoire du coach, cartes hors ligne. Seule la sauvegarde exportée garde les trois premiers.</p>
           </div>

@@ -14,6 +14,7 @@ const KNOWN: [RegExp, string][] = [
   [/session_expired|session_not_found|refresh_token|refresh token|jwt|auth session missing/i, 'Session expirée : reconnecte-toi.'],
   [/access_denied/i, 'Connexion annulée.'],
   [/quotaexceeded|exceeded the quota/i, 'Stockage de l’appareil plein : libère de la place, puis réessaie.'],
+  [/permission denied|row-level security/i, 'Le serveur refuse l’enregistrement : les droits d’accès aux tables ne sont pas en place (script SQL à lancer dans Supabase).'],
   [/non-2xx/i, 'Le serveur a répondu par une erreur. Réessaie dans quelques minutes.']
 ];
 const FRENCH = /[àâçéèêîôûù’]|(^|\W)(le|la|les|de|du|des|un|une|ou|non|pas|sur|est|manquante?s?|atteinte?|inconnue?|refusée?|serveur|connexion|indisponible|invalide|illisible|impossible)(\W|$)/i;

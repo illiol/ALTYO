@@ -18,8 +18,9 @@ vi.mock('../lib/supabase', () => ({
 }));
 const idb = vi.hoisted(() => new Map<string, unknown>());
 vi.mock('../data/storage', () => ({ idbGet: async (k: string) => idb.get(k), idbPut: async (k: string, v: unknown) => { idb.set(k, structuredClone(v)); }, idbDelete: async (k: string) => { idb.delete(k); } }));
-const { pushActivitiesToCloud, pushSessionsToCloud, flushPendingToCloud } = await import('../sync/cloudSync');
+const { pushActivitiesToCloud, pushSessionsToCloud, flushPendingToCloud, queueMissing } = await import('../sync/cloudSync');
 const { loadPending, pendingCount } = await import('../sync/pendingQueue');
+const { isProfileDirty } = await import('../sync/profileQueue');
 
 const profile: any = { id: '11111111-2222-3333-4444-555555555555', isDemo: false };
 const act = (id: string, title = 't'): any => ({ id, title, sport: 'trail', date: '2026-12-10', durationSec: 60, distanceKm: 1, elevationGainM: 0, elevationLossM: 0, maxEleM: 0, minEleM: 0, avgSpeedKmh: 1, trainingLoad: 1, source: 'gpx', hash: `h-${id}`, points: [], splits: [] });
@@ -72,6 +73,25 @@ describe('File d’attente de synchronisation', () => {
   it('séances d’avant la v4.7 (identifiant non UUID) : jamais mises en file, la base les refuserait', async () => {
     net.down = true;
     await pushSessionsToCloud(profile, [sess('sess_123')]);
+    expect(pendingCount(profile.id)).toBe(0);
+  });
+
+  it('historique : envoyé par lots de 10 ; un lot refusé reste à envoyer, avec la raison en clair', async () => {
+    const all = Array.from({ length: 25 }, (_, i) => act(`n${i}`));
+    await pushActivitiesToCloud(profile, all);
+    expect(net.sent.map((l) => l.length)).toEqual([10, 10, 5]);
+    net.down = true;
+    await pushActivitiesToCloud(profile, all.slice(0, 3));
+    expect(pendingCount(profile.id)).toBe(3);
+  });
+
+  it('première lecture réussie : ce que le serveur n’a pas est remis en file, une seule fois', () => {
+    const ws = { activities: [act('a'), act('b')], sessions: [sess(S1)] };
+    queueMissing(profile, ws, { activities: [], sessions: [], hashes: ['h-a'] });
+    expect(loadPending(profile.id)).toMatchObject({ activities: ['b'], sessions: [S1] });
+    expect(isProfileDirty(profile.id)).toBe(true);
+    localStorage.removeItem(`altyo.syncQueue.v1.${profile.id}`);
+    queueMissing(profile, ws, { activities: [], sessions: [], hashes: [] }); // sinon une sortie supprimée ailleurs repartirait en ligne
     expect(pendingCount(profile.id)).toBe(0);
   });
 });

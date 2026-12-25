@@ -92,6 +92,7 @@ export async function deleteLocalUserData(profile: AthleteProfile) {
     `altyo_strava_connected_${profile.id}`,
     `altyo_garmin_connected_${profile.id}`,
     `altyo.extras.seen.${profile.id}`,
+    `altyo.cloudBackfill.v1.${profile.id}`,
     `altyo_garmin_personal_key_${profile.id}`, // clé API personnelle Garmin : doit disparaître avec le compte
     `altyo_garmin_personal_last_${profile.id}`,
     `altyo_garmin_personal_exp_${profile.id}`,

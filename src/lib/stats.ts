@@ -1,6 +1,7 @@
 import { ActivityRecord, PlannedSession, SportId, TrackPoint } from '../types/altyo';
 import { haversineKm } from './gpxParser';
 import { weekStart } from '../domain/planCalendar';
+import { trendPct } from '../domain/weeklySummary';
 
 const FOOT_SPORTS: SportId[] = ['running', 'trail'];
 export const STANDARD_DISTANCES = [
@@ -197,7 +198,7 @@ export function bilanStats(weeks: WeekSummary[]): BilanStats {
     const half = Math.floor(done.length / 2);
     const mean = (l: WeekSummary[]) => l.reduce((t, w) => t + w.doneElevationM, 0) / l.length;
     const recent = mean(done.slice(0, half)), older = mean(done.slice(done.length - half));
-    trend = older > 0 ? Math.round(((recent - older) / older) * 100) : null;
+    trend = trendPct(recent, older);
   }
   return {
     doneMin: sum((w) => w.doneMin),
@@ -260,6 +261,3 @@ export function periodCompare(activities: ActivityRecord[], days: number, today:
   for (const t of [r.current, r.previous]) { t.km = Math.round(t.km * 10) / 10; t.durationMin = Math.round(t.durationMin); t.elevM = Math.round(t.elevM); t.load = Math.round(t.load); }
   return r;
 }
-
-/** Écart en % par rapport à la période précédente ; null si elle est vide (aucune base de comparaison). */
-export const deltaPct = (cur: number, prev: number): number | null => (prev > 0 ? Math.round(((cur - prev) / prev) * 100) : null);

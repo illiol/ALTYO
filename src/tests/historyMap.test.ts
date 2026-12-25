@@ -93,7 +93,7 @@ describe('Chronologie', () => {
     expect(t.lastDay).toBe(dayNum('2026-03-10'));
     expect(summaryAt(t, t.firstDay - 1)).toMatchObject({ count: 0, km: 0, gainM: 0 });
     expect(summaryAt(t, t.firstDay)).toMatchObject({ count: 1, km: 5 });
-    expect(summaryAt(t, dayNum('2026-02-15'))).toMatchObject({ count: 2, km: 15, gainM: 600, label: '2026-02-15' });
+    expect(summaryAt(t, dayNum('2026-02-15'))).toMatchObject({ count: 2, km: 15, gainM: 600, label: '15 févr. 2026' });
     expect(summaryAt(t, t.lastDay)).toMatchObject({ count: 3, km: 22 });
   });
   it('GeoJSON : une ligne par sortie avec son jour', () => {

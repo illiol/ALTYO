@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { choicesAt, inFrance, isBaseError, mapOptionsOf, rasterOf, resolveBase, styleOf, TILE_LAYERS, WORLD_PLAN, VECTOR_STYLES } from '../lib/basemaps';
+import { choicesAt, MAP_LOCALE, inFrance, isBaseError, mapOptionsOf, rasterOf, resolveBase, styleOf, TILE_LAYERS, WORLD_PLAN, VECTOR_STYLES } from '../lib/basemaps';
 
 describe('Fonds de carte selon l’endroit', () => {
   it.each([
@@ -37,7 +37,7 @@ describe('Fonds de carte selon l’endroit', () => {
     expect(rasterOf('ignhd')).toBeNull();
     expect(styleOf('ignhd')).toContain('data.geopf.fr');
     expect(mapOptionsOf('ignhd')).toMatchObject({ maxZoom: 18.9, attributionControl: { customAttribution: '© IGN – Géoplateforme' } });
-    expect(mapOptionsOf('ign')).toEqual({});
+    expect(mapOptionsOf('ign')).toEqual({ locale: MAP_LOCALE });
   });
 
   it('une couche posée dessus ou le relief en panne n’accuse pas le fond', () => {

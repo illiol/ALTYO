@@ -71,8 +71,8 @@ export function drawWeekly(ctx: Ctx, s: WeeklySummary, readiness: string, logo?:
   ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 24px sans-serif'; ctx.fillText('GO BEYOND YOURSELF.', 48, 1262);
 }
 
-/** Évolution en % d'une semaine à l'autre ; null quand la semaine d'avant est vide (pas de base de comparaison). */
-export const trendPct = (cur: number, prev: number): number | null => (prev > 0 ? Math.round(((cur - prev) / prev) * 100) : null);
+/** Évolution en % d'une semaine à l'autre ; null quand la période d'avant est vide ou presque (plus du triple) : « +2 824 % » n'apprend rien. */
+export const trendPct = (cur: number, prev: number): number | null => (prev > 0 && cur <= prev * 3 ? Math.round(((cur - prev) / prev) * 100) : null);
 
 /** La semaine en cours, depuis lundi, et la précédente arrêtée au même jour : une semaine entamée ne se compare pas à une semaine entière. */
 export function weeksSoFar(activities: ActivityRecord[], today = toIso()) {

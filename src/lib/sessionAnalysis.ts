@@ -1,3 +1,4 @@
+import { fullDate } from './journal';
 import { knownGain } from './elevation';
 import type { HrRef } from '../domain/loadEngine';
 import type { ActivityRecord, PlannedSession } from '../types/altyo';
@@ -106,7 +107,7 @@ export function factLines(f: SessionFacts): string[] {
   if (f.previous) {
     const p = f.previous;
     const parts = [p.paceDeltaSec !== undefined ? `allure ${p.paceDeltaSec === 0 ? 'identique' : `${sec(p.paceDeltaSec)}/km ${p.paceDeltaSec < 0 ? 'plus rapide' : 'plus lente'}`}` : null, p.hrDelta !== undefined ? `FC ${p.hrDelta > 0 ? '+' : ''}${p.hrDelta} bpm` : null].filter(Boolean);
-    l.push(`Comparaison avec « ${p.title} » (${p.date}, ${formatNumber(p.distanceKm)} km)${parts.length ? ` : ${parts.join(', ')}` : ''}.`);
+    l.push(`Comparaison avec « ${p.title} » (${fullDate(p.date)}, ${formatNumber(p.distanceKm)} km)${parts.length ? ` : ${parts.join(', ')}` : ''}.`);
   }
   return l;
 }

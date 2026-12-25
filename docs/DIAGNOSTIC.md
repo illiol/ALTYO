@@ -82,6 +82,8 @@ Corrigés ensuite sur la branche `saisie-et-messages` (plus aucun défaut gênan
 - **G11** : altitude inconnue = « indisponible » ou « — » dans la fiche, l'accueil, les cartes, les images, l'export CSV et les faits envoyés au coach. Un trou d'altitude dans une trace n'ajoute plus de montée. Un « 0 » de D+ saisi à la main est affiché comme inconnu.
 - **G12** : tous les messages d'erreur passent par `errorText` : cause et quoi faire, en français. Un texte anglais inconnu reste visible comme « détail technique ».
 
+Défauts mineurs, réglés sur la branche `defauts-mineurs` : M1 et M8 l'étaient déjà (branches `doublons` et `saisie-et-messages`). M2 : dernier point décimal retiré (effet d'entraînement). M3 : dates en clair partout, « 5 déc. 2026 ». M4 : « vers l'ouest ». M5 : pas de pourcentage au-delà du triple, la période d'avant est alors presque vide. M6 : boutons des cartes annoncés en français. M7 : image de partage en 1080 × 1920 et 1080 × 1350 exacts, vérifié sur les fichiers enregistrés.
+
 ## Fonctions testées
 
 | Écran | Fonction | État |

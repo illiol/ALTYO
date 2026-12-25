@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { deltaPct, periodCompare } from './stats';
+import { periodCompare } from './stats';
+import { trendPct } from '../domain/weeklySummary';
 import type { ActivityRecord } from '../types/altyo';
 
 const a = (date: string, km: number, min: number, elev: number, load = 50) =>
@@ -16,9 +17,10 @@ describe('periodCompare', () => {
     expect(periodCompare(acts, 7, '2026-12-16').previous.km).toBe(8);
   });
   it('écart en % ; null sans base de comparaison', () => {
-    expect(deltaPct(15, 8)).toBe(88);
-    expect(deltaPct(5, 10)).toBe(-50);
-    expect(deltaPct(5, 0)).toBeNull();
+    expect(trendPct(15, 8)).toBe(88);
+    expect(trendPct(5, 10)).toBe(-50);
+    expect(trendPct(5, 0)).toBeNull();
+    expect([trendPct(30, 10), trendPct(2924, 100)]).toEqual([200, null]); // période d'avant presque vide
     expect(periodCompare([], 30, '2026-12-16').current.count).toBe(0);
   });
 });

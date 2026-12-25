@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import type { AltyoMapMode, MapLayerVariant } from '../../types/altyoMap';
-import { TILE_LAYERS, inFrance } from '../../lib/basemaps';
+import { MAP_LOCALE, TILE_LAYERS, inFrance } from '../../lib/basemaps';
 import { OVERLAYS } from '../../lib/mapOverlays';
 import { enableTerrain, ensureTileProtocol, tileSrc } from '../../lib/mapProtocol';
 import { POI_COLOR, POI_LABEL, poiLetter, type PoiType } from '../../lib/mapLayers';
@@ -149,7 +149,7 @@ export const AltyoMapCanvas = forwardRef<AltyoMapHandle, Props>(function AltyoMa
     const c: LngLat = p.center ?? p.route[0] ?? [6.5, 45];
     let map: maplibregl.Map;
     try {
-      map = new maplibregl.Map({ container: box.current, style: styleFor(p.variant, c, p.contours ?? true), center: c, zoom: 12, pitch: p.pitch ?? (p.terrain3d ? 60 : 0), bearing: p.bearing ?? 0, maxPitch: 80, attributionControl: p.attribution === false ? false : undefined, ...(p.preserveDrawingBuffer ? { preserveDrawingBuffer: true } : {}), ...(p.pixelRatio ? { pixelRatio: p.pixelRatio } : {}) });
+      map = new maplibregl.Map({ locale: MAP_LOCALE, container: box.current, style: styleFor(p.variant, c, p.contours ?? true), center: c, zoom: 12, pitch: p.pitch ?? (p.terrain3d ? 60 : 0), bearing: p.bearing ?? 0, maxPitch: 80, attributionControl: p.attribution === false ? false : undefined, ...(p.preserveDrawingBuffer ? { preserveDrawingBuffer: true } : {}), ...(p.pixelRatio ? { pixelRatio: p.pixelRatio } : {}) });
     } catch (e: any) {
       setUnavailable('Carte indisponible : cet appareil n’a pas pu lancer l’affichage 3D (WebGL). Ferme les autres applis, puis rouvre ALTYO.');
       return;

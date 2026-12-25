@@ -1,3 +1,5 @@
+import { toIso } from '../../domain/planCalendar';
+import { fullDate } from '../../lib/journal';
 import { Bot, Check } from 'lucide-react';
 import { CoachChat } from '../../components/CoachChat';
 import { CoachMemoryPanel } from '../../components/CoachMemoryPanel';
@@ -82,7 +84,7 @@ export function CoachPanel({ online, word, onRephrase, chatInputs, canAI, focusT
             <div key={rec.id} className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-emerald-400 capitalize">Coach {rec.style}</span>
-                <span className="text-slate-500">{rec.createdAt.slice(0, 10)}</span>
+                <span className="text-slate-500">{fullDate(toIso(new Date(rec.createdAt)))}</span>
               </div>
               {rec.situation && <p className="text-sm text-slate-400"><strong className="text-slate-300">Situation initiale :</strong> {rec.situation}</p>}
               <p className="text-sm font-medium text-slate-100"><span className="sr-only">Modification proposée : </span>{rec.summary}</p>

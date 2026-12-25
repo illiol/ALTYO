@@ -102,10 +102,11 @@ export default function ShareCardModal({ source, pois, onClose }: { source: Shar
     if (!m.areTilesLoaded()) await new Promise<void>((res) => { const t = setTimeout(res, 8000); m.once('idle', () => { clearTimeout(t); res(); }); });
     m.triggerRepaint();
     const mc = m.getCanvas(), out = document.createElement('canvas');
-    out.width = mc.width; out.height = mc.height;
+    // la carte arrondit sa taille au pixel de l'écran (1080 × 1918) : l'image, elle, a le format exact
+    out.width = mc.width > SHARE_W - 4 ? SHARE_W : mc.width; out.height = Math.round((out.width * (fmt === '9:16' ? 16 : 11.25)) / 9);
     const ctx = out.getContext('2d');
     if (!ctx) throw new Error('Image impossible à créer.');
-    ctx.drawImage(mc, 0, 0);
+    ctx.drawImage(mc, 0, 0, out.width, out.height);
     drawShareOverlay(ctx, out.width, out.height, model, pinsOf());
     return canvasToPng(out);
   };

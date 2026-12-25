@@ -1,3 +1,4 @@
+import { fullDate } from './journal';
 import maplibregl from 'maplibre-gl';
 import { POI_LABEL, poiLetter, type PointOfInterest } from './mapLayers';
 
@@ -9,7 +10,7 @@ export function poiMarker(p: PointOfInterest): maplibregl.Marker {
   el.textContent = poiLetter(p.type);
   el.title = p.name;
   const box = document.createElement('div');
-  [p.name, POI_LABEL[p.type], `Source : ${p.source}`, `Date : ${p.date ?? 'non renseignée'}`, p.note ?? ''].filter(Boolean).forEach((line, i) => {
+  [p.name, POI_LABEL[p.type], `Source : ${p.source}`, `Date : ${p.date ? fullDate(p.date) : 'non renseignée'}`, p.note ?? ''].filter(Boolean).forEach((line, i) => {
     const row = document.createElement(i === 0 ? 'strong' : 'div');
     row.textContent = line;
     row.style.color = '#0B1120';

@@ -1,3 +1,4 @@
+import { fullDate } from '../lib/journal';
 import { SegmentedTabs } from './SegmentedTabs';
 import { pluriel } from '../lib/pluriel';
 import { useMemo, useState } from 'react';
@@ -116,7 +117,7 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
               {current.records.map((r) => (
                 <li key={r.label}>
                   <button
-                    type="button" onClick={() => onOpenActivity(r.activityId)} title={`${r.activityTitle} — ${r.date.slice(0, 10)}`}
+                    type="button" onClick={() => onOpenActivity(r.activityId)} title={`${r.activityTitle} — ${fullDate(r.date)}`}
                     className="w-full h-full min-h-[44px] text-left rounded-xl bg-slate-800/60 border border-slate-800 hover:border-slate-600 p-3"
                   >
                     <div className="flex items-center justify-between gap-1 text-xs text-slate-400">
@@ -216,7 +217,7 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
             })()}
           </svg>
           <p className="text-sm text-slate-400">
-            {stats.elevationTrendPct == null ? 'Tendance indisponible : au moins 4 semaines terminées avec du dénivelé sont nécessaires.' : `${stats.elevationTrendPct >= 0 ? 'En hausse' : 'En baisse'} de ${Math.abs(stats.elevationTrendPct)} % (semaines récentes contre plus anciennes)`}
+            {stats.elevationTrendPct == null ? 'Tendance indisponible : il faut 4 semaines terminées, avec assez de dénivelé dans les plus anciennes pour comparer.' : `${stats.elevationTrendPct >= 0 ? 'En hausse' : 'En baisse'} de ${Math.abs(stats.elevationTrendPct)} % (semaines récentes contre plus anciennes)`}
           </p>
         </div>
       </div>

@@ -79,7 +79,7 @@ describe('Replay 3D : fantôme', () => {
     await compareWith('b'); // b est plus lente que a : a est en avance
     expect(h.markers.length).toBeGreaterThan(before); // un 2e marqueur (le fantôme) a été ajouté
     await seek(0.5);
-    expect(q('[role=status]').textContent).toMatch(/Fantôme \(point bleu\) : Sortie de mars, 2026-03-05/);
+    expect(q('[role=status]').textContent).toMatch(/Fantôme \(point bleu\) : Sortie de mars, 5 mars 2026/);
     expect(q('[role=status]').textContent).toMatch(/d’avance/);
     // à l'arrivée : écart = différence des durées (4000/3 s = 22:13, 4000/2.5 s = 26:40 ; avance de 4:27)
     await seek(1);

@@ -5,7 +5,7 @@ import type { ActivityRecord } from '../types/altyo';
 import { BASE_LABEL, inFrance, isBaseError, loadBaseChoice, mapOptionsOf, rasterOf, resolveBase, saveBaseChoice, styleOf, type BaseChoice, type BaseLayerId } from '../lib/basemaps';
 import { GUIDE_ACCEPT, GUIDE_MAX, addGuide, buildGuide, guideFromActivity, type GuideRoute } from '../lib/guide';
 import { OVERLAYS, loadOverlays, overlayAvailable, saveOverlays, type OverlayPrefs } from '../lib/mapOverlays';
-import { bearingDeg, cardinal, etaOf, nextPoi, remainingElevation, typicalSpeedKmh } from '../lib/guideNav';
+import { bearingDeg, towards, etaOf, nextPoi, remainingElevation, typicalSpeedKmh } from '../lib/guideNav';
 import { PLAN_SPORTS, estimateDurationSec, fetchElevations, resample, typicalPlanSpeed, type LonLat } from '../lib/routePlanner';
 import { useGuideNavigation, type NavFix } from '../lib/useGuideNavigation';
 import { keepScreenOn } from '../lib/keepAwake';
@@ -495,7 +495,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
           {following && fix?.off && (
             <div role="alert" className="pointer-events-auto mx-2 rounded-2xl bg-rose-600 text-white border-2 border-white p-3 flex items-center gap-3 shadow-xl">
                 <ArrowUp className="w-10 h-10 shrink-0" style={{ transform: `rotate(${toRoute - mapBearing}deg)` }} aria-hidden="true" />
-                <div className="text-base font-bold leading-tight"><OctagonAlert className="inline w-5 h-5 mr-1 -mt-0.5" aria-hidden="true" />Hors tracé : {fix.offRouteM} m<div className="text-sm font-semibold">Rejoins le parcours vers le {cardinal(toRoute)}</div></div>
+                <div className="text-base font-bold leading-tight"><OctagonAlert className="inline w-5 h-5 mr-1 -mt-0.5" aria-hidden="true" />Hors tracé : {fix.offRouteM} m<div className="text-sm font-semibold">Rejoins le parcours {towards(toRoute)}</div></div>
             </div>
           )}
           {following && nearPoi && !fix?.off && (
@@ -584,7 +584,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
                     {slots.map((id, i) => { const v = slotValue(id, slotCtx); return <div key={i}><div className="text-xs text-slate-300">{SLOT_LABEL[id]}</div><div className="font-display text-4xl font-bold leading-none">{v.value}{v.unit && <span className="text-sm text-slate-300"> {v.unit}</span>}</div></div>; })}
                   </div>
                 ) : <p className="text-slate-300">Recherche de ta position…</p>}
-                {fix?.off && <p role="alert" className="mx-4 rounded-xl bg-rose-600 px-4 py-3 text-lg font-bold text-center">Hors tracé : {fix.offRouteM} m — vers le {cardinal(toRoute)}</p>}
+                {fix?.off && <p role="alert" className="mx-4 rounded-xl bg-rose-600 px-4 py-3 text-lg font-bold text-center">Hors tracé : {fix.offRouteM} m — {towards(toRoute)}</p>}
               </TouchLockOverlay>
             )}
           </>
@@ -614,7 +614,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
             <h4 className="font-semibold text-slate-200 flex items-center gap-1.5"><CloudOff className="w-4 h-4 text-sky-400" aria-hidden="true" /> Hors ligne</h4>
             {myZones.map((z) => (
               <div key={z.id} className="flex items-center gap-2 rounded-xl border border-slate-700 p-2">
-                <p className="flex-1 text-slate-300"><ZoneBadge z={z} check={checks[z.id]} /> · {z.layer} · {z.tiles} tuiles · {Math.max(1, Math.round(z.bytes / 1048576))} Mo · jusqu’au zoom {z.zmax} · {z.date}</p>
+                <p className="flex-1 text-slate-300"><ZoneBadge z={z} check={checks[z.id]} /> · {z.layer} · {z.tiles} tuiles · {Math.max(1, Math.round(z.bytes / 1048576))} Mo · jusqu’au zoom {z.zmax} · {fullDate(z.date)}</p>
                 <button type="button" aria-label={`Supprimer la zone ${z.layer}`} onClick={() => { if (window.confirm(`Supprimer la carte hors ligne « ${z.layer} » de ce parcours ? Il faudra du réseau pour la reprendre.`)) forgetZone(z.id).then(() => setZones(loadZones())); }} className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-slate-700 text-slate-300"><Trash2 className="w-4 h-4" /></button>
               </div>
             ))}
@@ -664,7 +664,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
               <li key={g.id} className="flex items-stretch gap-2">
                 <button type="button" aria-pressed={guideId === g.id} onClick={() => setGuideId(g.id)} className={`flex-1 min-h-[44px] text-left rounded-xl border px-3 py-2 ${guideId === g.id ? 'border-pink-400 bg-pink-400/10 text-slate-100' : 'border-slate-700 text-slate-300'}`}>
                   <span className="block font-semibold nom">{g.name}</span>
-                  <span className="block text-slate-300">{kmText(g.distanceKm) ?? '0 km'}{g.gainM != null ? ` · +${formatNumber(g.gainM, 0)} m` : ' · dénivelé indisponible'} · ajouté le {g.addedAt}</span>
+                  <span className="block text-slate-300">{kmText(g.distanceKm) ?? '0 km'}{g.gainM != null ? ` · +${formatNumber(g.gainM, 0)} m` : ' · dénivelé indisponible'} · ajouté le {fullDate(g.addedAt)}</span>
                 </button>
                 <button type="button" onClick={() => remove(g.id)} aria-label={`Supprimer le parcours ${g.name}`} className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-slate-700 text-slate-300"><Trash2 className="w-4 h-4" /></button>
               </li>

@@ -1,3 +1,4 @@
+import { shortDate } from '../lib/journal';
 import { gainText, knownGain } from '../lib/elevation';
 import { spaceHardSessions } from './coachAdvice';
 import { hrAt, type HrRef } from './loadEngine';
@@ -151,7 +152,7 @@ export function describeConsequences(next: PlannedSession | undefined, a: CoachR
   if (a.type === 'keep_plan' || !next || !a.targetSessionId) return 'Aucune séance du plan n’est modifiée.';
   const after = applyProposalToSession(next, a);
   const zone = after.intensityZone !== next.intensityZone ? ` et passe de ${next.intensityZone} à ${after.intensityZone}` : '';
-  return `« ${next.title} » (${next.date}) passe de ${next.targetDurationMin} à ${after.targetDurationMin} min${zone}, charge visée ${next.targetLoad} → ${after.targetLoad}. Les autres séances et les séances déjà réalisées ne changent pas.`;
+  return `« ${next.title} » (${shortDate(next.date)}) passe de ${next.targetDurationMin} à ${after.targetDurationMin} min${zone}, charge visée ${next.targetLoad} → ${after.targetLoad}. Les autres séances et les séances déjà réalisées ne changent pas.`;
 }
 
 export function analyzeCompletedActivity(
@@ -194,7 +195,7 @@ export function analyzeCompletedActivity(
   const isHard = hardShare >= 0.25 || (activity.trainingEffect ?? 0) >= 4;
   if (activity.avgHr) coreSummary += ` FC moyenne ${activity.avgHr} bpm${activity.maxHr ? ` (max ${activity.maxHr})` : ''}.`;
   if (zones && zTotal) coreSummary += ` Temps en Z4-Z5 : ${Math.round((zones.Z4 + zones.Z5) / 60)} min (${Math.round(hardShare * 100)} %).`;
-  if (activity.trainingEffect) coreSummary += ` Effet d'entraînement de la montre : ${activity.trainingEffect.toFixed(1)}.`;
+  if (activity.trainingEffect) coreSummary += ` Effet d'entraînement de la montre : ${formatNumber(activity.trainingEffect, 1, 1)}.`;
   const nextIsIntense = nextPlanned && (nextPlanned.intensityZone === 'Z4' || nextPlanned.intensityZone === 'Z5');
   const nextIsSoon = nextPlanned && Date.parse(nextPlanned.date) - Date.parse(activity.date) <= 2 * 86400000;
 
@@ -265,7 +266,7 @@ export function analyzeCompletedActivity(
     summary: formatByStyle(style, coreSummary),
     rationale,
     situation: `Dernière séance : « ${activity.title} », charge ${activity.trainingLoad}. ${
-      nextPlanned ? `Prochaine séance prévue : « ${nextPlanned.title} » le ${nextPlanned.date} (${nextPlanned.targetDurationMin} min, ${nextPlanned.intensityZone}).` : 'Aucune séance planifiée à venir.'
+      nextPlanned ? `Prochaine séance prévue : « ${nextPlanned.title} » le ${shortDate(nextPlanned.date)} (${nextPlanned.targetDurationMin} min, ${nextPlanned.intensityZone}).` : 'Aucune séance planifiée à venir.'
     }`,
     consequences: describeConsequences(nextPlanned, proposedAction),
     proposedAction,

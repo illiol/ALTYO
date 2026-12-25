@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ActivityRecord } from '../types/altyo';
-import { deltaPct, periodCompare } from '../lib/stats';
+import { periodCompare } from '../lib/stats';
+import { trendPct } from '../domain/weeklySummary';
 import { toIso } from '../domain/planCalendar';
 import { SegmentedTabs } from './SegmentedTabs';
 import { formatDuration, formatNumber } from '../lib/format';
@@ -13,10 +14,10 @@ export function PeriodCompareCard({ activities }: { activities: ActivityRecord[]
   const today = toIso();
   const { current: c, previous: p } = useMemo(() => periodCompare(activities, days, today), [activities, days, today]);
   const tiles: { label: string; value: string; unit?: string; d: number | null }[] = [
-    { label: 'Sorties', value: String(c.count), d: deltaPct(c.count, p.count) },
-    { label: 'Distance', value: formatNumber(c.km), unit: 'km', d: deltaPct(c.km, p.km) },
-    { label: 'Temps', value: formatDuration(c.durationMin * 60), d: deltaPct(c.durationMin, p.durationMin) },
-    { label: 'Dénivelé +', value: formatNumber(c.elevM), unit: 'm', d: deltaPct(c.elevM, p.elevM) }
+    { label: 'Sorties', value: String(c.count), d: trendPct(c.count, p.count) },
+    { label: 'Distance', value: formatNumber(c.km), unit: 'km', d: trendPct(c.km, p.km) },
+    { label: 'Temps', value: formatDuration(c.durationMin * 60), d: trendPct(c.durationMin, p.durationMin) },
+    { label: 'Dénivelé +', value: formatNumber(c.elevM), unit: 'm', d: trendPct(c.elevM, p.elevM) }
   ];
   return (
     <section aria-label="Bilan de période" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
@@ -32,7 +33,7 @@ export function PeriodCompareCard({ activities }: { activities: ActivityRecord[]
             <div key={t.label} className="rounded-xl bg-slate-950/60 border border-slate-800 p-3">
               <div className="text-xs text-slate-400">{t.label}</div>
               <div className="text-[26px] leading-8 font-bold whitespace-nowrap tabular-nums">{t.value}{t.unit && <span className="text-sm font-semibold text-slate-400"> {t.unit}</span>}</div>
-              {t.d === null ? <span className="text-xs text-slate-400">—<span className="sr-only">pas de période précédente</span></span> : (
+              {t.d === null ? <span className="text-xs text-slate-400">—<span className="sr-only">pas de comparaison</span></span> : (
                 <>
                   <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap tabular-nums ${t.d > 0 ? 'bg-altyo-ok/15 text-altyo-ok' : t.d < 0 ? 'bg-amber-500/15 text-amber-400' : 'bg-slate-800 text-slate-300'}`}>{t.d > 0 ? '+' : ''}{t.d.toLocaleString('fr-FR')}%</span>
                   <div className="text-xs text-slate-400 mt-1">vs {days} j préc.</div>
@@ -42,7 +43,7 @@ export function PeriodCompareCard({ activities }: { activities: ActivityRecord[]
           ))}
         </div>
       )}
-      <p className="text-sm text-slate-500">« — » : aucune sortie sur la période précédente, donc pas de comparaison.</p>
+      <p className="text-sm text-slate-500">« — » : période précédente vide ou presque, donc pas de comparaison.</p>
     </section>
   );
 }

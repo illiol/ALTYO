@@ -63,7 +63,7 @@ describe('Coach : conseils selon les données de la montre', () => {
     expect(rec.proposedAction.type).toBe('add_recovery');
     expect(rec.proposedAction.targetSessionId).toBe('s1');
     expect(rec.summary).toContain('Z4-Z5');
-    expect(rec.summary).toContain('4.2');
+    expect(rec.summary).toContain('4,2');
   });
 
   it('séance facile : le plan est maintenu', () => {

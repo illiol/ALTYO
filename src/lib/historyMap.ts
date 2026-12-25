@@ -1,6 +1,7 @@
 // Carte de l'historique : filtres, carte de chaleur (nombre de passages) et chronologie. Calcul pur, local, sans service externe.
 // Un « passage » = une sortie différente qui traverse la zone (rester sur place ou repasser pendant la même sortie ne compte pas).
 // Testé par src/tests/historyMap.test.ts.
+import { fullDate } from './journal';
 import type { ActivityRecord, SportId } from '../types/altyo';
 import { haversineKm } from './gpxParser';
 import { decimateTrackPoints } from './replay3d';
@@ -96,7 +97,7 @@ export function buildTimeline(acts: ActivityRecord[]): Timeline {
 
 export function summaryAt(t: Timeline, cursorDay: number) {
   const seen = t.entries.filter((e) => e.day <= cursorDay);
-  return { count: seen.length, km: Math.round(seen.reduce((s, e) => s + e.km, 0) * 10) / 10, gainM: Math.round(seen.reduce((s, e) => s + e.gainM, 0)), label: dayIso(cursorDay) };
+  return { count: seen.length, km: Math.round(seen.reduce((s, e) => s + e.km, 0) * 10) / 10, gainM: Math.round(seen.reduce((s, e) => s + e.gainM, 0)), label: fullDate(dayIso(cursorDay)) };
 }
 
 export const timelineGeoJson = (t: Timeline) => ({

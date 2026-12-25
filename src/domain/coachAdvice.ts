@@ -5,6 +5,7 @@
 // par rapport à la moyenne des 3 semaines précédentes ; reprise après 14 jours sans séance ; douleur signalée depuis moins
 // de 3 jours ; montre non synchronisée = séance validée après la dernière sortie importée, sortie vieille de plus de 2 jours.
 // Testé par src/tests/coachAdvice.test.ts (semaine normale, surcharge, reprise, sans FC, montre non synchronisée…).
+import { shortDate } from '../lib/journal';
 import type { ActivityRecord, PlannedSession } from '../types/altyo';
 import type { LoadSummary, Readiness } from './loadEngine';
 import { formatNumber } from '../lib/format';
@@ -40,7 +41,7 @@ export interface AdviceFacts {
 const DAY = 86400000;
 const days = (a: string, b: string) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / DAY);
 const fr = (n: number, d = 0) => formatNumber(n, d, d);
-const pct = (r: number) => `${r >= 1 ? '+' : '−'}${fr(Math.abs(Math.round((r - 1) * 100)))} %`;
+const pct = (r: number) => r > 3 ? `×${fr(r)}` : `${r >= 1 ? '+' : '−'}${fr(Math.abs(Math.round((r - 1) * 100)))} %`;
 const MOUNTAIN_SPORTS = new Set<string>(['trail', 'ski_touring', 'hiking']);
 
 /** Faits du jour, calculés à partir des données de l'appli. Ne lit rien d'autre que ses arguments. */
@@ -101,7 +102,7 @@ export function dailyAdvice(f: AdviceFacts, todayStr: string): Advice {
     return {
       kind: 'douleur',
       conseil: 'Pas d’intensité aujourd’hui : repos, ou activité douce qui ne réveille pas la douleur.',
-      pourquoi: [`Douleur signalée après « ${f.pain.title} » le ${f.pain.date}.`],
+      pourquoi: [`Douleur signalée après « ${f.pain.title} » le ${shortDate(f.pain.date)}.`],
       alternative: 'Si la douleur persiste ou augmente, demande l’avis d’un professionnel de santé avant de reprendre l’intensité.',
       conditions: mountain
     };

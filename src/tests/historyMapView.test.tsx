@@ -98,7 +98,7 @@ describe('Carte de l’historique (carte simulée)', () => {
     expect(m.layout['time-casing'].visibility).toBe('visible');
     expect(m.layout['heat-casing'].visibility).toBe('none');
     expect(m.sources.time.data.features).toHaveLength(3);
-    expect(q('[role=status]').textContent).toContain('2026-03-10 · 3 sorties · 15 km');
+    expect(q('[role=status]').textContent).toContain('10 mars 2026 · 3 sorties · 15 km');
   });
 
   it('curseur : le résumé et les filtres suivent la date choisie', async () => {

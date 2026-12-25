@@ -773,7 +773,7 @@ export const Map2D3DView: React.FC<Props> = ({
                   <ul className="space-y-0.5 text-slate-300">
                     {pois.map((p) => (
                       <li key={p.id} className="flex justify-between gap-2">
-                        <span className="nom">{POI_LABEL[p.type]} · {p.name} · {p.date}</span>
+                        <span className="nom">{POI_LABEL[p.type]} · {p.name}{p.date && ` · ${fullDate(p.date)}`}</span>
                         {onRemovePoi && <button type="button" onClick={() => { if (window.confirm(`Supprimer le point « ${p.name} » ?`)) onRemovePoi(p.id); }} className="text-slate-400 hover:text-rose-400">Supprimer</button>}
                       </li>
                     ))}
@@ -813,7 +813,7 @@ export const Map2D3DView: React.FC<Props> = ({
           </div>
           {ghost?.ok ? (
             <p className="pt-1 border-t border-slate-800 text-slate-200" role="status">
-              Fantôme (point bleu) : {compareTrack.title}, {compareTrack.date.slice(0, 10)}. Écart à cet instant :{' '}
+              Fantôme (point bleu) : {compareTrack.title}, {fullDate(compareTrack.date)}. Écart à cet instant :{' '}
               <strong className="text-emerald-300">{formatGap(gapMs(samples, ghost.samples, elapsedMs) ?? 0)}</strong> (à distance parcourue égale, en proportion).
             </p>
           ) : (

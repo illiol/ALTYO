@@ -4,6 +4,7 @@
 //  - « Trop facile » deux fois de suite sur ce genre de séance, et seulement si l'état de forme n'est pas dégradé : +10 % ;
 //  - « Adaptée » : rien ne change.
 // Testé par src/tests/feedbackAdjust.test.ts.
+import { shortDate } from '../lib/journal';
 import type { CoachRecommendation, PlannedSession, SessionFeedback } from '../types/altyo';
 import { describeConsequences } from './coachingEngine';
 import type { Readiness } from './loadEngine';
@@ -49,7 +50,7 @@ export function feedbackProposal(
     style: ctx.style,
     summary: `Ton avis : ${FEEDBACK_LABEL[fb].toLowerCase()}. ${action.label} ?`,
     rationale: `${why} La durée de la prochaine séance du même genre est ajustée ; le nombre de répétitions suit la nouvelle durée.`,
-    situation: `Avis donné sur « ${done.title} » (${done.date}) : ${FEEDBACK_LABEL[fb]}.`,
+    situation: `Avis donné sur « ${done.title} » (${shortDate(done.date)}) : ${FEEDBACK_LABEL[fb]}.`,
     consequences: describeConsequences(next, action),
     proposedAction: action,
     status: 'pending'

@@ -21,7 +21,7 @@ export function WeekCard({ word, activities, today, pending, onCoach }: Props) {
     ['Distance', `${formatNumber(cur.km, 1)} km`, cur.km, prev.km],
     ['Dénivelé +', `${formatNumber(cur.gainM, 0)} m`, cur.gainM, prev.gainM]
   ];
-  const noBase = stats.every(([, , , pr]) => trendPct(1, pr) == null);
+  const noBase = stats.every(([, , , pr]) => !pr);
   return (
     <section aria-label="Ta semaine" className="rounded-3xl bg-slate-900 border border-slate-800 p-4 space-y-3">
       <p className="text-xs uppercase tracking-wider text-slate-400">{version === 'coach' ? 'Ton coach te dit' : 'Ta semaine'}</p>

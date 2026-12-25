@@ -54,7 +54,7 @@ describe('vitesse habituelle et arrivée', () => {
   });
 });
 
-import { bearingDeg, cardinal, distM, nextPoi, remainingElevation } from '../lib/guideNav';
+import { bearingDeg, cardinal, distM, nextPoi, remainingElevation, towards } from '../lib/guideNav';
 import { positionMessage, smsHref } from '../lib/sharePosition';
 
 describe('cap, direction et D+ restant', () => {
@@ -67,6 +67,7 @@ describe('cap, direction et D+ restant', () => {
     expect(cardinal(44)).toBe('nord-est');
     expect(cardinal(270)).toBe('ouest');
     expect(cardinal(359)).toBe('nord');
+    expect([towards(0), towards(90), towards(270), towards(180)]).toEqual(['vers le nord', 'vers l’est', 'vers l’ouest', 'vers le sud']);
   });
   it('le point le plus proche du parcours est donné avec la position', () => {
     const r = locateOnRoute(idx, 45 + 500 / M_LAT, 6 + 80 / kx)!;

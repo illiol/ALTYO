@@ -77,6 +77,9 @@ export function bearingDeg(lat1: number, lon1: number, lat2: number, lon2: numbe
 const CARDINALS = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'];
 export const cardinal = (deg: number) => CARDINALS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
 
+/** « vers l'ouest », « vers le nord » */
+export const towards = (deg: number) => { const c = cardinal(deg); return `vers ${/^[eo]/.test(c) ? 'l’' : 'le '}${c}`; };
+
 /** Montée et descente restantes d'après le profil du parcours, à partir du kilomètre `alongKm` ; null sans profil. */
 export function remainingElevation(profile: { km: number; ele: number }[] | null | undefined, alongKm: number): { gainM: number; lossM: number } | null {
   if (!profile || profile.length < 2) return null;

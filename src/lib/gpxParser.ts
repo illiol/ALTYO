@@ -24,6 +24,21 @@ export function computeTrackHash(points: TrackPoint[], dateStr: string): string 
   return `${dateStr}_${points.length}_${first.lat.toFixed(4)}_${first.lon.toFixed(4)}_${last.lat.toFixed(4)}_${last.lon.toFixed(4)}`;
 }
 
+/** Sport écrit dans un GPX (<type>) ou un TCX (Sport="…") → sport ALTYO ; absent ou inconnu : le sport principal du profil. 1 et 9 : vélo et course dans les anciens exports Strava. */
+export function sportFromName(name: string | null | undefined, fallback: SportId): SportId {
+  const s = (name ?? '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (/trail_?run|^trail$/.test(s)) return 'trail';
+  if (/mountain_?bik|mtb/.test(s)) return 'mtb';
+  if (/gravel|cyclocross/.test(s)) return 'gravel';
+  if (/backcountry|ski_?tour/.test(s)) return 'ski_touring';
+  if (/hik|walk|mountaineer/.test(s)) return 'hiking';
+  if (/cross_country_ski|nordic/.test(s)) return 'ski_nordic';
+  if (/swim/.test(s)) return 'swimming';
+  if (/run|^9$/.test(s)) return 'running';
+  if (/cycl|bik|ride|^1$/.test(s)) return 'road_cycling';
+  return fallback;
+}
+
 export function parseActivityXml(
   xmlText: string,
   fallbackTitle: string,
@@ -38,6 +53,7 @@ export function parseActivityXml(
   }
 
   const isTcx = Boolean(doc.querySelector('TrainingCenterDatabase'));
+  sport = sportFromName(isTcx ? doc.querySelector('Activity')?.getAttribute('Sport') : doc.querySelector('trk > type')?.textContent, sport);
   let title = fallbackTitle;
   let points: TrackPoint[] = [];
 

@@ -151,7 +151,7 @@ export const AltyoMapCanvas = forwardRef<AltyoMapHandle, Props>(function AltyoMa
     try {
       map = new maplibregl.Map({ container: box.current, style: styleFor(p.variant, c, p.contours ?? true), center: c, zoom: 12, pitch: p.pitch ?? (p.terrain3d ? 60 : 0), bearing: p.bearing ?? 0, maxPitch: 80, attributionControl: p.attribution === false ? false : undefined, ...(p.preserveDrawingBuffer ? { preserveDrawingBuffer: true } : {}), ...(p.pixelRatio ? { pixelRatio: p.pixelRatio } : {}) });
     } catch (e: any) {
-      setUnavailable(`Carte indisponible sur cet appareil (${e?.message ?? 'WebGL non pris en charge'}).`);
+      setUnavailable('Carte indisponible : cet appareil n’a pas pu lancer l’affichage 3D (WebGL). Ferme les autres applis, puis rouvre ALTYO.');
       return;
     }
     mapRef.current = map;

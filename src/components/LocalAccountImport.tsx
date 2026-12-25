@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { loadLocalProfiles } from '../lib/account';
 import { loadWorkspace } from '../data/storage';
+import { errorText } from '../lib/errorText';
 
 interface LocalSpace { id: string; name: string; activities: number }
 
@@ -23,7 +24,7 @@ export function LocalAccountImport({ onImport }: { onImport: (localId: string) =
   const run = async (s: LocalSpace) => {
     if (!window.confirm(`Ajouter à ce compte les données du compte local « ${s.name} » ? Rien n'est effacé ni remplacé, les doublons sont ignorés.`)) return;
     setBusy(s.id);
-    setResult(await onImport(s.id).catch((e) => `Import impossible : ${e?.message ?? e}`));
+    setResult(await onImport(s.id).catch((e) => `Import impossible : ${errorText(e)}`));
     setBusy('');
   };
   return (

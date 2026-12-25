@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { isSessionAnalysis, type SessionAnalysis, type SessionFacts } from './sessionAnalysis';
 import { analyzeSession } from './cloudServices';
 import { getLocal, removeLocal, setLocal } from './localStore';
+import { errorText } from './errorText';
 
 const KEY = 'altyo.analyses.v1';
 const AUTO = 'altyo.analyses.auto';
@@ -57,7 +58,7 @@ export async function runAnalysis(id: string, facts: SessionFacts, coachStyle: s
     write({ ...read(), [id]: { hash: factsHash(facts), createdAt: new Date().toISOString(), analysis } });
     runs.delete(id);
   } catch (e: any) {
-    runs.set(id, { status: 'error', error: e?.message ?? String(e) });
+    runs.set(id, { status: 'error', error: errorText(e) });
   }
   emit();
 }

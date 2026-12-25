@@ -5,6 +5,7 @@ import { roundPos, type BeraResult } from './conditions';
 import { supabase } from './supabase';
 import { applyWatchSummary, buildActivityFromPoints, type WatchSummary } from './gpxParser';
 import { ActivityRecord, CoachRecommendation, SportId } from '../types/altyo';
+import { errorText } from './errorText';
 
 export const OAUTH_REDIRECT = 'com.altyo.outdoor://oauth-callback';
 
@@ -86,7 +87,7 @@ export async function syncGarminInbox(
     }
     return done({ stopped: 'Import partiel (200 séances) : relance la synchronisation pour continuer.' });
   } catch (e: any) {
-    return done({ stopped: `${e?.message ?? e} — relance la synchronisation plus tard, elle reprendra là où elle s’est arrêtée.` });
+    return done({ stopped: `${errorText(e).replace(/\.$/, '')} — relance la synchronisation plus tard, elle reprendra là où elle s’est arrêtée.` });
   }
 }
 
@@ -125,7 +126,7 @@ export async function openProviderSignIn(provider: 'google' | 'apple') {
     // select_account : Google affiche toujours le choix du compte au lieu de reprendre le dernier utilisé
     options: { redirectTo: OAUTH_REDIRECT, skipBrowserRedirect: true, ...(provider === 'google' ? { queryParams: { prompt: 'select_account' } } : {}) }
   });
-  if (error || !data?.url) throw new Error(error?.message ?? 'Adresse de connexion absente');
+  if (error || !data?.url) throw new Error(error ? errorText(error) : 'Adresse de connexion absente');
   await Browser.open({ url: data.url });
 }
 
@@ -139,7 +140,7 @@ export function listenSignInCallback(onResult: (user: { id: string; email?: stri
     if (state === 'strava') return; // connexion de Strava pour la synchro : géré par listenStravaCallback
     await Browser.close().catch(() => {});
     const code = params.get('code');
-    if (!code || !supabase) return onResult(null, params.get('error_description') ?? params.get('error') ?? 'Connexion annulée');
+    if (!code || !supabase) return onResult(null, params.has('error') ? errorText({ code: params.get('error'), message: params.get('error_description') }) : 'Connexion annulée');
     try {
       if (state.startsWith('strava_login.')) {
         const expected = localStorage.getItem(STRAVA_LOGIN_STATE_KEY);
@@ -148,12 +149,12 @@ export function listenSignInCallback(onResult: (user: { id: string; email?: stri
         const { token_hash } = await invoke<{ token_hash: string }>('strava-login', { code });
         const { data, error } = await supabase.auth.verifyOtp({ token_hash, type: 'magiclink' });
         if (data?.user) localStorage.setItem(stravaConnectedKey(data.user.id), '1'); // synchro Strava automatique
-        return onResult(data?.user ?? null, error?.message);
+        return onResult(data?.user ?? null, error ? errorText(error) : undefined);
       }
       const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-      onResult(data?.user ?? null, error?.message);
+      onResult(data?.user ?? null, error ? errorText(error) : undefined);
     } catch (e: any) {
-      onResult(null, e?.message ?? String(e));
+      onResult(null, errorText(e));
     }
   });
   return () => { handle.then((h) => h.remove()); };
@@ -173,11 +174,11 @@ async function invoke<T>(name: string, body?: unknown): Promise<T> {
 
 /** Erreur d'appel d'une fonction serveur, en clair : la cause et quoi faire. */
 export function functionErrorMessage(name: string, status: number | undefined, detail: string | undefined, errorName: string, raw: string): string {
-  if (detail) return detail;
+  if (detail) return errorText(detail);
   if (status === 404) return `Fonction serveur « ${name} » introuvable : elle n’est pas déployée (supabase functions deploy ${name}).`;
   if (status === 401) return 'Session expirée : reconnecte-toi.';
   if (errorName === 'FunctionsFetchError') return 'Serveur injoignable : vérifie la connexion internet.';
-  return raw;
+  return errorText(raw).replace('par une erreur', status ? `par une erreur (${status})` : 'par une erreur');
 }
 
 /** Bulletin avalanche Météo-France du massif de la position (arrondie à 0,1° avant l'envoi), mémorisé pour la session. */
@@ -247,7 +248,7 @@ export async function fetchNewStravaActivities(
     }
     return done('Import partiel (200 activités) : relance la synchronisation pour continuer.');
   } catch (e: any) {
-    return done(`${e?.message ?? e} — ${RESUME}`);
+    return done(`${errorText(e).replace(/\.$/, '')} — ${RESUME}`);
   }
 }
 

@@ -38,6 +38,7 @@ import { poiMarker } from '../lib/poiMarker';
 import { poisFromGpx } from '../lib/poiImport';
 import { toIso } from '../domain/planCalendar';
 import { pluriel } from '../lib/pluriel';
+import { errorText } from '../lib/errorText';
 
 const GUIDE_COLOR = '#f472b6';
 const EMPTY = { type: 'FeatureCollection' as const, features: [] };
@@ -182,7 +183,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
       onFix({ lat: p.lat, lon: p.lon, accuracy: p.accuracy, heading: null } as NavFix);
       setLocAcc(p.accuracy); window.setTimeout(() => setLocAcc(undefined), 20000);
       map.easeTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 13), duration: 600 });
-    } catch (e: any) { setMsg(e?.message ?? 'Position introuvable.'); }
+    } catch (e: any) { setMsg(errorText(e)); }
     finally { setLocating(false); }
   };
 
@@ -352,7 +353,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
         return setMsg(points);
       }
       add(buildGuide(text));
-    } catch (e: any) { setMsg(e?.message ?? 'Fichier illisible.'); }
+    } catch (e: any) { setMsg(errorText(e)); }
     if (points) setMsg((m) => `${m} ${points}`);
   };
   const remove = (id: string) => {
@@ -649,7 +650,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
               if (!add(buildGuide(gpx))) return guides.length >= GUIDE_MAX ? `${GUIDE_MAX} parcours au maximum : supprimes-en un d’abord.` : undefined;
               setPlanning(false);
               plan.clear();
-            } catch (e: any) { return e?.message ?? 'Tracé illisible.'; }
+            } catch (e: any) { return errorText(e); }
           }}
         />
       )}

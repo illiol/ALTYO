@@ -18,6 +18,7 @@ import { idbDelete, idbGet, idbPut } from '../data/storage';
 import { liveTelemetry } from '../lib/altyoMapData';
 import { NO_REC, recordingBridge, type RecCommand } from '../lib/recordingBridge';
 import { formatClock, formatNumber } from '../lib/format';
+import { errorText } from '../lib/errorText';
 
 // Chargée à la demande : MapLibre n'est téléchargé que pour l'enregistrement en direct
 const LiveSplitHud = lazy(() => import('./map/LiveSplitHud').then((m) => ({ default: m.LiveSplitHud })));
@@ -87,7 +88,7 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
       );
       return true;
     } catch (e: any) {
-      setError({ message: `GPS indisponible : ${e?.message ?? e}` });
+      setError({ message: `GPS indisponible : ${errorText(e)}` });
       return false;
     }
   };
@@ -134,7 +135,7 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
       setDraft(null);
       save(null);
     } catch (e: any) {
-      setError({ message: e?.message ?? String(e) });
+      setError({ message: errorText(e) });
     }
   };
 
@@ -163,7 +164,7 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
     else if (c.type === 'resume') { if (d) handleResume(); }
     else if (c.type === 'finish') {
       try { if (d) { const activity = finishRecording(d); stopWatching(); external.current = false; setExtState(false); onFinish(activity); setDraft(null); save(null); } }
-      catch (e: any) { setBusError(e?.message ?? String(e)); }
+      catch (e: any) { setBusError(errorText(e)); }
     } else if (c.type === 'nav-ended') {
       if (!external.current) return;
       external.current = false; setExtState(false);

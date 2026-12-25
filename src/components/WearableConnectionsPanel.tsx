@@ -5,6 +5,7 @@ import { parseActivityUpload } from '../lib/fitParser';
 import { importActivityArchive } from '../lib/archiveImport';
 import { pluriel } from '../lib/pluriel';
 import { GarminPersonalPanel } from './GarminPersonalPanel';
+import { errorText } from '../lib/errorText';
 
 interface Props {
   userId: string;
@@ -96,7 +97,7 @@ export const WearableConnectionsPanel: React.FC<Props> = ({ userId, primarySport
       setArchiveStatus(msg);
       addLog(brand.label, msg, res.imported, res.duplicates);
     } catch (err: any) {
-      setArchiveStatus(`Échec de l’import de l’export : ${err?.message ?? err}`);
+      setArchiveStatus(`Échec de l’import de l’export : ${errorText(err)}`);
     }
   };
 

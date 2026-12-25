@@ -4,6 +4,7 @@ import { H, W, canvasToPng, downloadBlob } from '../lib/exportMedia';
 import pictogramme from '../assets/brand/pictogramme.png';
 import { addDays, toIso, weekStart } from '../domain/planCalendar';
 import { READINESS_LABEL, buildWeeklySummary, drawWeekly } from '../domain/weeklySummary';
+import { errorText } from '../lib/errorText';
 
 /** Bilan de la semaine en image 9:16 (PNG), créée sur le téléphone ; sans séance, rien n'est proposé. */
 export function WeeklySharePanel({ activities, readiness }: { activities: ActivityRecord[]; readiness: string }) {
@@ -21,7 +22,7 @@ export function WeeklySharePanel({ activities, readiness }: { activities: Activi
   const save = async () => {
     setMsg('');
     try { const c = document.createElement('canvas'); paint(c); downloadBlob(await canvasToPng(c), `altyo-bilan-${start}-9x16.png`); setMsg('Image enregistrée.'); }
-    catch (e: any) { setMsg(e?.message ?? 'Export impossible.'); }
+    catch (e: any) { setMsg(errorText(e)); }
   };
 
   return (

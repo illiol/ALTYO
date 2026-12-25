@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ActivityRecord } from '../types/altyo';
 import { getSportById } from '../data/sportsCatalog';
 import { MASK_CHOICES_M, buildExportModel, canvasToPng, downloadBlob, mediaFileName, recordVideo, renderToCanvas } from '../lib/exportMedia';
+import { errorText } from '../lib/errorText';
 
 /** Export 9:16 d'une séance (image ou vidéo de la trace, sans fond de carte), avec masquage du départ et de l'arrivée. */
 export function MediaExportPanel({ activity }: { activity: ActivityRecord }) {
@@ -33,7 +34,7 @@ export function MediaExportPanel({ activity }: { activity: ActivityRecord }) {
       renderToCanvas(c, model, 1);
       downloadBlob(await canvasToPng(c), mediaFileName(activity, 'png'));
       setMsg('Image enregistrée.');
-    } catch (e: any) { setMsg(e?.message ?? 'Export impossible.'); }
+    } catch (e: any) { setMsg(errorText(e)); }
     setBusy(false);
   };
   const exportVideo = async () => {
@@ -43,7 +44,7 @@ export function MediaExportPanel({ activity }: { activity: ActivityRecord }) {
       const { blob, ext } = await recordVideo(model, 12, setProgress);
       downloadBlob(blob, mediaFileName(activity, ext));
       setMsg(`Vidéo enregistrée (${ext}).`);
-    } catch (e: any) { setMsg(e?.message ?? 'Export impossible.'); }
+    } catch (e: any) { setMsg(errorText(e)); }
     setBusy(false);
   };
 

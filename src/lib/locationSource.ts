@@ -1,3 +1,4 @@
+import { errorText } from './errorText';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { BackgroundGeolocationPlugin } from '@capacitor-community/background-geolocation';
 import { Fix } from './gpsRecorder';
@@ -29,7 +30,7 @@ export async function watchLocation(
         distanceFilter: 5
       },
       (loc, err) => {
-        if (err) return onError(err.code === 'NOT_AUTHORIZED' ? 'Localisation refusée : autorise-la dans les réglages.' : err.message, err.code === 'NOT_AUTHORIZED');
+        if (err) return onError(err.code === 'NOT_AUTHORIZED' ? 'Localisation refusée : autorise-la dans les réglages.' : errorText(err), err.code === 'NOT_AUTHORIZED');
         if (loc) onFix({ lat: loc.latitude, lon: loc.longitude, alt: loc.altitude, accuracy: loc.accuracy, time: loc.time ?? Date.now() });
       }
     );
@@ -42,7 +43,7 @@ export async function watchLocation(
   }
   const id = navigator.geolocation.watchPosition(
     (p) => onFix({ lat: p.coords.latitude, lon: p.coords.longitude, alt: p.coords.altitude, accuracy: p.coords.accuracy, time: p.timestamp }),
-    (e) => onError(e.code === e.PERMISSION_DENIED ? 'Localisation refusée par le navigateur.' : e.message),
+    (e) => onError(e.code === e.PERMISSION_DENIED ? 'Localisation refusée par le navigateur.' : 'Position introuvable : sors à l’air libre et réessaie.'),
     { enableHighAccuracy: true, maximumAge: 0 }
   );
   return () => navigator.geolocation.clearWatch(id);

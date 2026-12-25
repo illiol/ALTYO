@@ -6,6 +6,7 @@ import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import type { ActivityRecord, SportId } from '../types/altyo';
 import { HISTORY_MAX_POINTS, importActivityArchive } from '../lib/archiveImport';
 import { decimateTrackPoints } from '../lib/replay3d';
+import { errorText } from '../lib/errorText';
 
 export const GARMIN_PERSONAL_HOST = 'https://personal.connectapi.garmin.com';
 export const garminPersonalKeyStore = (userId: string) => `altyo_garmin_personal_key_${userId}`;
@@ -118,7 +119,7 @@ export async function syncGarminPersonal(o: GarminPersonalOptions): Promise<Garm
       if (items.length < limit) break;
     }
   } catch (e: any) {
-    r.stopped = e?.message ?? String(e); // on garde ce qui est déjà converti
+    r.stopped = errorText(e); // on garde ce qui est déjà converti
   }
   return r;
 }

@@ -12,6 +12,7 @@ import { pluriel } from '../../lib/pluriel';
 import type { ActivityRecord, DaySlot, PlannedSession, Progression, SportId, TrainingProgram } from '../../types/altyo';
 import { formatNumber } from '../../lib/format';
 import { toIso } from '../../domain/planCalendar';
+import { errorText } from '../../lib/errorText';
 
 const KM_RANGE: Partial<Record<SportId, { min: number; max: number; step: number; def: number }>> = {
   running: { min: 10, max: 120, step: 5, def: 40 },
@@ -63,7 +64,7 @@ export function ProgramForm({ form, userId, activities, onDraft }: Props) {
       setProgGoalDp(race.gainM !== null ? String(Math.round(race.gainM)) : '');
       setProgGpxMsg(race.gainM !== null ? `Tracé « ${race.name} » : ${formatNumber(km)} km, ${formatNumber(race.gainM, 0)} m D+.` : `Tracé « ${race.name} » : ${formatNumber(km)} km. Ce fichier n’a pas d’altitudes : D+ indisponible, saisis-le si tu le connais.`);
     } catch (e: any) {
-      setProgGpxMsg(e?.message ?? 'Import impossible.');
+      setProgGpxMsg(errorText(e));
     }
   };
 

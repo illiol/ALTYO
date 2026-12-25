@@ -4,6 +4,7 @@ import { CONSENT_KEY, RISK_COLOR, RISK_LABEL, loadConditions, weatherLabel, type
 import { fetchBera } from '../lib/cloudServices';
 import { isCloudConfigured } from '../lib/supabase';
 import { formatTime } from '../lib/format';
+import { errorText } from '../lib/errorText';
 
 const when = (iso: string) => (iso ? new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
 
@@ -13,7 +14,7 @@ export function BeraBlock({ position }: { position: { lat: number; lon: number }
   const [error, setError] = useState('');
   useEffect(() => {
     let alive = true;
-    fetchBera(position.lat, position.lon).then((r) => alive && setRes(r)).catch((e) => alive && setError(String(e?.message ?? e)));
+    fetchBera(position.lat, position.lon).then((r) => alive && setRes(r)).catch((e) => alive && setError(errorText(e)));
     return () => { alive = false; };
   }, [position.lat, position.lon]);
   if (error) return <p className="text-sm text-amber-300">Bulletin avalanche indisponible : {error}</p>;
@@ -56,7 +57,7 @@ export function ConditionsCard({ position, where = 'de ta dernière position' }:
     setError('');
     loadConditions(position.lat, position.lon)
       .then((d) => alive && setData(d))
-      .catch((e) => alive && setError(`Conditions indisponibles (${e?.message ?? e}). Vérifie la connexion.`));
+      .catch((e) => alive && setError(`Conditions indisponibles : ${errorText(e)}`));
     return () => { alive = false; };
   }, [ok, position?.lat, position?.lon]);
 

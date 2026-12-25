@@ -8,6 +8,7 @@ import { canSyncCloud } from '../sync/cloudSync';
 import { testGemini } from '../lib/cloudServices';
 import type { AthleteProfile } from '../types/altyo';
 import { formatNumber } from '../lib/format';
+import { errorText } from '../lib/errorText';
 
 const SWATCH: Record<ThemeChoice, string> = {
   tech: 'linear-gradient(135deg,#0B0F14 55%,#00D4FF 55%)',
@@ -41,7 +42,7 @@ function Diagnostic({ profile, card }: { profile: AthleteProfile; card: string }
   const run = async () => {
     setTest({ busy: true });
     try { const { ms } = await testGemini(); setTest({ ok: `Coach IA opérationnel (réponse en ${formatNumber(ms / 1000, 1, 1)} s)` }); }
-    catch (e: any) { setTest({ error: e?.message ?? String(e) }); }
+    catch (e: any) { setTest({ error: errorText(e) }); }
   };
   return (
     <details className={card}>

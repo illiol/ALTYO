@@ -86,7 +86,7 @@ export async function walkArchive(
   if (!(allBytes.length >= 4 && allBytes[0] === 0x50 && allBytes[1] === 0x4b && (allBytes[2] === 3 || allBytes[2] === 5)))
     throw new Error('Ce fichier n’est pas une archive .zip.');
   root.push(allBytes, true);
-  if (failure) throw new Error(`Archive illisible : ${(failure as Error).message ?? failure}`);
+  if (failure) throw new Error('Archive .zip abîmée ou incomplète : télécharge-la à nouveau.');
   while (ready.length) {
     const f = ready.shift()!;
     await onFile(f.name, f.bytes);

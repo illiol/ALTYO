@@ -5,6 +5,7 @@ import { AthleteProfile } from '../types/altyo';
 import { supabase, isCloudConfigured } from '../lib/supabase';
 import { loadLocalProfiles, saveLocalProfile, checkLocalPin } from '../lib/account';
 import { appleSignInEnabled, listenSignInCallback, openProviderSignIn, openStravaAuthorization, stravaClientId } from '../lib/cloudServices';
+import { errorText } from '../lib/errorText';
 
 interface Props {
   onAuthenticated: (profile: AthleteProfile) => void;
@@ -55,7 +56,7 @@ export const AuthGate: React.FC<Props> = ({ onAuthenticated, onEnterDemo }) => {
       else await openProviderSignIn(provider);
       setInfo(`Termine la connexion dans la page ${name} qui vient de s’ouvrir.`);
     } catch (e: any) {
-      setError(`Connexion ${name} impossible : ${e?.message ?? e}`);
+      setError(`Connexion ${name} impossible : ${errorText(e)}`);
     } finally {
       setLoading(false);
     }
@@ -152,7 +153,7 @@ export const AuthGate: React.FC<Props> = ({ onAuthenticated, onEnterDemo }) => {
         }
       }
     } catch (err: any) {
-      setError(err?.message || 'Erreur lors de l’authentification.');
+      setError(errorText(err));
     } finally {
       setLoading(false);
     }

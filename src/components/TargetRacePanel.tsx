@@ -4,6 +4,7 @@ import type { GoalItem, PlannedSession, SportId } from '../types/altyo';
 import { SPORTS_CATALOG } from '../data/sportsCatalog';
 import { NEED_SESSION, analyseRoute, parseRouteGpx, raceNeeds, type RaceNeed, type TargetRace } from '../domain/targetRace';
 import { formatNumber } from '../lib/format';
+import { errorText } from '../lib/errorText';
 
 const KIND_LABEL = { montee: 'Montée', descente: 'Descente', plat: 'Plat' } as const;
 const dash = (v: number | null, unit = '') => (v == null ? 'indisponible' : `${v}${unit}`);
@@ -126,7 +127,7 @@ export function TargetRacePanel({ goals, userId, onAddGoal, onUpdateGoal, onAddS
       const race = analyseRoute(parseRouteGpx(await file.text()));
       onAddGoal({ id: `goal_${Date.now()}`, userId, category: 'competition', sport, title: race.name, targetValue: 1, currentValue: 0, unit: 'course', deadline: date, completed: false, race });
     } catch (e: any) {
-      setError(e?.message ?? 'Import impossible.');
+      setError(errorText(e));
     }
   };
 

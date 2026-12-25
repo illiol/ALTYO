@@ -4,6 +4,7 @@ import type { TrainingMetricsSummary } from '../domain/coachingEngine';
 import { buildSessionFacts, type SessionAnalysis } from './sessionAnalysis';
 import { askCoachChat } from './cloudServices';
 import { getLocal, removeLocal, setLocal } from './localStore';
+import { errorText } from './errorText';
 
 const KEY = 'altyo.coachChat.v1';
 const MAX_STORED = 60; // messages conservés sur l'appareil
@@ -66,7 +67,7 @@ export async function retryChat(ctx: Record<string, unknown>, coachStyle: string
     if (!reply?.trim()) throw new Error('Réponse vide du coach. Réessaie.');
     write([...read(), { id: `c${Date.now()}`, role: 'coach', text: reply.trim(), at: new Date().toISOString() }]);
   } catch (e: any) {
-    lastError = e?.message ?? String(e);
+    lastError = errorText(e);
   }
   pending = false; emit();
 }

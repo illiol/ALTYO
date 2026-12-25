@@ -8,6 +8,7 @@ import { canvasToPng, downloadBlob } from '../../lib/exportMedia';
 import type { PointOfInterest } from '../../lib/mapLayers';
 import { SHARE_W, drawShareOverlay, fmtInt, fmtKm, glMaxSide, poiPinColor, poisNearRoute, safePixelRatio, trimEnds, type OverlayModel, type Pin, type ShareSource } from '../../lib/shareCard';
 import { chip } from '../../lib/chip';
+import { errorText } from '../../lib/errorText';
 
 const RATIO = { '9:16': 16 / 9, '4:5': 5 / 4 } as const;
 type Fmt = keyof typeof RATIO;
@@ -120,7 +121,7 @@ export default function ShareCardModal({ source, pois, onClose }: { source: Shar
         downloadBlob(blob, name);
         setMsg(share ? 'Le partage direct n’est pas disponible ici : l’image a été enregistrée.' : 'Image enregistrée.');
       }
-    } catch (e: any) { setMsg(`Export impossible : ${e?.message ?? 'erreur inconnue'}`); }
+    } catch (e: any) { setMsg(`Export impossible : ${errorText(e)}`); }
     setBusy(false);
   };
 

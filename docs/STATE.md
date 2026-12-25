@@ -76,6 +76,7 @@ Mis à jour le 24 décembre 2026 · version 4.42.0 · refonte UX sur la branche 
 - **Données justes (branche `donnees-justes`)** : dates en jour local, calories de la montre seulement, bien-être sans valeur supposée, date demandée pour un fichier qui n'en a pas (défauts G1, G8, G13, G14).
 - **Suppressions (branche `suppressions`)** : supprimer une sortie, une séance prévue ou un programme ; confirmation avant toute suppression ; nouveau programme : remplacer ou garder l'ancien ; sport lu dans le GPX ou le TCX (défauts G2, G4, G5, G9). Contrôle : `tests-e2e/suppressions.cjs`.
 - **Saisie et messages (branche `saisie-et-messages`)** : séance saisie à la main sans valeur inventée, dénivelé « indisponible » sans altitude, messages d'erreur en français (défauts G3, G11, G12). Contrôle : `tests-e2e/saisie-messages.cjs`.
+- **Confidentialité (branche `confidentialite`)** : données personnelles rangées par compte, suppression complète, texte unique, pas de sauvegarde Google. Contrôle : `tests-e2e/confidentialite.cjs`. **À savoir** : la copie en ligne des sorties ne marche pas encore (droits manquants dans Supabase, voir `AUDIT.md`).
 - **Import GPX (branche `doublons`)** : les points (`wpt`) sont gardés à chaque endroit où l'on choisit un fichier (Carte › Parcours, « + », Journal, Montres, Maquette 3D), même sans nom ou sans trace ; un itinéraire sans trace (`rte`) devient un parcours à suivre. Sur la carte, toucher un point affiche son nom. Contrôlé par `tests-e2e/waypoints.cjs`.
 
 ## Reste à faire (prompt « ALTYO premium »)

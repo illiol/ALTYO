@@ -81,6 +81,8 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-25 | Programme remplacé ou supprimé : seules les séances à venir partent ; une séance passée non faite devient « manquée » | l'historique d'entraînement ne se réécrit pas | `deleted.ts` (`withoutPrograms`) |
 | 2026-12-25 | Altitude inconnue = 0 partout dans les données, affichée « indisponible » ; un 0 isolé à plus de 30 m de son voisin est un trou, comblé avec l'altitude précédente | un « +0 m » ou une montée de 1 200 m sortie de nulle part sont des valeurs inventées ; pas de nouveau champ à synchroniser | `elevation.ts` |
 | 2026-12-25 | Messages d'erreur : une seule fonction ; un texte non reconnu comme français est annoncé « erreur inattendue » avec son détail | 40 écrans affichaient l'anglais du navigateur ou de Supabase ; le détail sert au dépannage | `errorText.ts` |
+| 2026-12-25 | Données personnelles du téléphone (discussion, analyses, position, cartes hors ligne) : rangées par compte, mises de côté quand on en change | un second compte lisait la conversation du premier | `localStore.ts` (`openLocalFor`) |
+| 2026-12-25 | Pas de sauvegarde automatique d'Android | elle copiait des données de santé dans Google Drive alors que le texte promettait le contraire ; l'export ALTYO la remplace | `AndroidManifest.xml` |
 | 2026-12-25 | Retour pendant la navigation : confirmation toujours demandée | un appui involontaire en montagne ne doit pas couper le guidage | `NavigationView.tsx` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 

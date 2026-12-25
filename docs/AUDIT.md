@@ -2,6 +2,20 @@
 
 Fait le 25 décembre 2026 sur la branche `defauts-mineurs`. Aucun code n'a été modifié pour cet audit.
 
+## Suite donnée (25 décembre 2026, branche `confidentialite`)
+
+- **P1 à P4 corrigés.** Les données personnelles changent avec le compte ouvert, la suppression efface tout (un test échoue si une clé est oubliée), un seul texte de confidentialité, sauvegarde automatique d'Android désactivée. L'accord est redemandé une fois, car le texte a changé sur un point important.
+- **Rectification de P3** : `PRIVACY_POLICY.md` est dans l'APK mais n'était pas affiché. Santé Connect montre un texte à part, correct.
+- **Supabase vérifié en lecture seule** (réglages, règles d'accès, nombre de lignes, aucune donnée lue) :
+
+| Constat | Gravité | À faire |
+|---|---|---|
+| **P0. Les sorties, séances, objectifs et profils ne sont jamais arrivés en ligne** : 3 comptes, 0 ligne. Les comptes connectés n'ont aucun droit sur ces tables (Supabase ne l'accorde plus tout seul), et l'appli annonce quand même « Gardé en ligne » | **Bloquant** pour qui compte dessus | donner les droits, ajouter la colonne `extra` à `altyo_activities`, envoyer par petits lots, renvoyer l'historique une fois, dire la vérité dans Paramètres |
+| « Confirmer l'e-mail » est désactivé (V1) : quelqu'un peut créer un compte avec l'adresse d'un autre et un mot de passe à lui, avant que le vrai propriétaire arrive avec Google | Important avant d'ouvrir l'appli à d'autres | activer le réglage. Le lien de confirmation rouvre désormais ALTYO ; il faut une version de cette branche ou plus récente |
+| Aucune des fonctions Strava n'est déployée (`strava-login`, `strava-oauth`, `strava-sync`, `strava-webhook`) : la connexion Strava ne peut pas marcher | Moyen | les déployer, ou masquer le bouton |
+| `altyo_extras` existe et ses droits sont corrects (V3 fait) ; chaque table est isolée par compte ; 0 erreur au conseiller de sécurité | Bon | rien |
+
+
 **Verdict : l'appli est stable, mais ne la diffuse pas encore à d'autres personnes.** Deux défauts exposent des données personnelles (P1, P2) et la version ne serait pas acceptée sur le Play Store (P5). Pour ton usage personnel, avec un seul compte sur ton téléphone, tu peux l'utiliser.
 
 | Domaine | Note | En une phrase |
@@ -29,7 +43,7 @@ Fait le 25 décembre 2026 sur la branche `defauts-mineurs`. Aucun code n'a été
 ### P3. Le texte de confidentialité ne dit pas tout
 - Il annonce que la mémoire du coach reste sur l'appareil. Elle est envoyée à Gemini avec chaque question, et avec le mot du jour ou l'explication d'une proposition.
 - Il dit que Gemini n'est appelé « que quand tu appuies ». L'option « Analyser automatiquement mes nouvelles sorties », désactivée par défaut, l'appelle seule.
-- Le fichier `PRIVACY_POLICY.md`, embarqué dans l'APK et montré par Santé Connect, est un brouillon : la date, l'adresse de contact et la région du serveur y sont encore à remplir (« [RÉGION DU PROJET, ex. Europe – Francfort] »).
+- Le fichier `PRIVACY_POLICY.md`, embarqué dans l'APK, est un brouillon : la date, l'adresse de contact et la région du serveur y sont encore à remplir (« [RÉGION DU PROJET, ex. Europe – Francfort] »).
 
 **Correction :** un seul texte, à jour, utilisé partout.
 

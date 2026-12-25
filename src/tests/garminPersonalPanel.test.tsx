@@ -52,7 +52,7 @@ describe('Assistant historique Garmin (clé personnelle)', () => {
     await act(async () => (el.querySelector('input[name="garmin-period"][type=radio]:not(:checked)') as HTMLInputElement).click());
     await click('Lancer l’import');
     expect(h.sync.mock.calls[0][0]).toMatchObject({ key: KEY, userId: 'u1' });
-    expect(imported).toHaveBeenCalledWith(expect.any(Array), { history: true });
+    expect(imported).toHaveBeenCalledWith(expect.any(Array), { history: true, auto: true });
     expect(localStorage.getItem('altyo_garmin_personal_last_u1')).toBeTruthy();
     await click('Suivant');
     expect(el.textContent).toContain('2 séances ajoutées');

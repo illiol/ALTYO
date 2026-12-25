@@ -21,6 +21,7 @@ interface Props {
   detail: (s: PlannedSession) => React.ReactNode;
   /** Valide (avec l'avis éventuel) ou annule la validation */
   onToggle: (id: string, feedback?: SessionFeedback, felt?: SessionFelt) => void;
+  onDelete: (s: PlannedSession) => void;
   onNewProgram: () => void;
 }
 
@@ -44,7 +45,7 @@ const ZoneChip: React.FC<{ zone: PlannedSession['intensityZone']; done?: boolean
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Onglet Plan › Agenda : séances à venir (une ligne chacune), calendrier semaine / mois / année, et le détail du jour touché. */
-export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sportLabel, detail, onToggle, onNewProgram }) => {
+export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sportLabel, detail, onToggle, onDelete, onNewProgram }) => {
   const [view, setViewState] = useState<CalView>(readView);
   const [anchor, setAnchor] = useState(today);
   const [selected, setSelected] = useState<string | null>(null);
@@ -135,6 +136,7 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
                 )}
                 <p className="text-sm text-slate-500">{s.targetDurationMin} min · charge {s.targetLoad} · {phaseLabel(s.phase)}</p>
                 <ValidateSession done={done} feedback={s.feedback} rpe={s.rpe} onValidate={(fb, felt) => onToggle(s.id, fb, felt)} className="w-full" />
+                <button type="button" onClick={() => onDelete(s)} className="min-h-[44px] text-xs text-slate-400 underline underline-offset-2 hover:text-rose-400">Supprimer cette séance</button>
               </div>
             );
           })

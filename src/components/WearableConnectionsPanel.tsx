@@ -13,7 +13,7 @@ interface Props {
   /** Séances déjà présentes (pour ne pas les retélécharger) */
   activities: ActivityRecord[];
   /** history : séances d'un export complet (n'avancent pas les objectifs en cours) */
-  onActivitiesImported: (activities: ActivityRecord[], opts?: { history?: boolean }) => { imported: number; duplicates: number; undated: number };
+  onActivitiesImported: (activities: ActivityRecord[], opts?: { history?: boolean; auto?: boolean }) => { imported: number; duplicates: number; undated: number };
   /** Points et itinéraire d'un GPX, en plus de la sortie : bilan à afficher, vide s'il n'y a rien. */
   onGpxExtras: (file: File) => Promise<string>;
   /** Une action absente veut dire : impossible dans cette version ou sur cet appareil. */

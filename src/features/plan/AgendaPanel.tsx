@@ -14,7 +14,7 @@ import type { PlannedSession, SessionFeedback, TrainingProgram } from '../../typ
 type Toggle = (id: string, feedback?: SessionFeedback, felt?: SessionFelt) => void;
 type Detail = (session: PlannedSession) => ReactNode;
 
-function PlannedCard({ s, detail, onToggle }: { s: PlannedSession; detail: Detail; onToggle: Toggle }) {
+function PlannedCard({ s, detail, onToggle, onDelete }: { s: PlannedSession; detail: Detail; onToggle: Toggle; onDelete: (s: PlannedSession) => void }) {
   return (
     <div
       className="rounded-2xl bg-slate-900 border border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
@@ -38,6 +38,7 @@ function PlannedCard({ s, detail, onToggle }: { s: PlannedSession; detail: Detai
             <ul className="text-xs text-slate-300 list-disc pl-4 space-y-0.5">{s.exercises.map((ex, i) => <li key={i}>{ex}</li>)}</ul>
           </details>
         )}
+        <button type="button" onClick={() => onDelete(s)} className="min-h-[44px] text-xs text-slate-400 underline underline-offset-2 hover:text-rose-400">Supprimer cette séance</button>
       </div>
 
       <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
@@ -72,10 +73,11 @@ interface Props {
   onCreate: () => void;
   onRecalibrate: (sessions: PlannedSession[]) => void;
   onToggle: Toggle;
+  onDelete: (s: PlannedSession) => void;
 }
 
 /** Plan › Agenda : objectif, recalage, calendrier et séances passées. */
-export function AgendaPanel({ program, sessions, today, history, detail, onExport, onCreate, onRecalibrate, onToggle }: Props) {
+export function AgendaPanel({ program, sessions, today, history, detail, onExport, onCreate, onRecalibrate, onToggle, onDelete }: Props) {
   const agenda = splitAgenda(sessions, today);
   return (
     <div className="space-y-3">
@@ -124,6 +126,7 @@ export function AgendaPanel({ program, sessions, today, history, detail, onExpor
             sportLabel={(sp) => getSportById(sp).label}
             detail={detail}
             onToggle={onToggle}
+            onDelete={onDelete}
             onNewProgram={onCreate}
           />
           {agenda.past.length > 0 && (
@@ -131,7 +134,7 @@ export function AgendaPanel({ program, sessions, today, history, detail, onExpor
               <summary className="cursor-pointer text-xs text-slate-400 py-2 min-h-[44px] flex items-center">
                 Séances passées ({agenda.past.length}{agenda.missed ? pluriel(`, dont ${agenda.missed} non validée(s)`) : ''})
               </summary>
-              <div className="space-y-2.5 pt-2">{agenda.past.map((s) => <PlannedCard key={s.id} s={s} detail={detail} onToggle={onToggle} />)}</div>
+              <div className="space-y-2.5 pt-2">{agenda.past.map((s) => <PlannedCard key={s.id} s={s} detail={detail} onToggle={onToggle} onDelete={onDelete} />)}</div>
             </details>
           )}
         </div>

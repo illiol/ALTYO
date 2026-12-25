@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Trash2 } from 'lucide-react';
 import { GearSelect } from '../../components/GearPanel';
 import { MediaExportPanel } from '../../components/MediaExportPanel';
 import { SessionAnalysisPanel, type AnalysisContext } from '../../components/SessionAnalysisPanel';
@@ -23,10 +23,11 @@ interface Props {
   onAsk: () => void;
   onFetchRoute: () => void;
   onChange: (activity: ActivityRecord) => void;
+  onDelete: () => void;
 }
 
 /** Journal : fiche d'une sortie (trace, chiffres, analyse, données de la montre, actions). */
-export function ActivitySheet({ activity: a, hrRef, gear, ctx, onBack, onReplay, onAsk, onFetchRoute, onChange }: Props) {
+export function ActivitySheet({ activity: a, hrRef, gear, ctx, onBack, onReplay, onAsk, onFetchRoute, onChange, onDelete }: Props) {
   const zones = hrZoneSeconds(a, hrRef);
   const kcal = measuredCalories(a);
   const items = [
@@ -114,6 +115,7 @@ export function ActivitySheet({ activity: a, hrRef, gear, ctx, onBack, onReplay,
           {a.sport === 'ski_touring' && <SkiPhasesPanel activity={a} onChange={onChange} />}
         </div>
       </details>
+      <button type="button" onClick={onDelete} className="min-h-[44px] px-4 text-sm text-rose-400 underline underline-offset-2 flex items-center gap-2"><Trash2 className="w-4 h-4" aria-hidden="true" /> Supprimer cette sortie</button>
     </div>
   );
 }

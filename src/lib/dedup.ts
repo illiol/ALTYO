@@ -3,9 +3,13 @@ import { ActivityRecord } from '../types/altyo';
 const START_TOLERANCE_MS = 2 * 60 * 1000;
 const DISTANCE_TOLERANCE = 0.05;
 
-function startMs(a: ActivityRecord): number {
-  const t = a.points[0]?.time ?? a.startTime;
-  return t ? Date.parse(t) : NaN;
+export const activityStart = (a: ActivityRecord): string | undefined => a.points[0]?.time ?? a.startTime;
+
+/** Départ à ±2 min et distance à ±5 %. */
+export function sameOuting(startA: string, kmA: number, startB: string, kmB: number): boolean {
+  if (!(Math.abs(Date.parse(startA) - Date.parse(startB)) <= START_TOLERANCE_MS)) return false;
+  const maxDist = Math.max(kmA, kmB);
+  return maxDist <= 0.1 || Math.abs(kmA - kmB) / maxDist <= DISTANCE_TOLERANCE;
 }
 
 /**
@@ -14,14 +18,11 @@ function startMs(a: ActivityRecord): number {
  * car le sport d'un GPX est deviné (sport principal du profil) et peut différer de celui de Strava.
  */
 export function isSameActivity(a: ActivityRecord, b: ActivityRecord): boolean {
-  const sa = startMs(a);
-  const sb = startMs(b);
+  const sa = activityStart(a), sb = activityStart(b);
   // Sans heure de départ, seule l'empreinte V4.6 est utilisable. Avec, elle ne suffit pas :
   // elle ignore l'heure (deux boucles identiques le même jour avaient la même empreinte).
-  if (Number.isNaN(sa) || Number.isNaN(sb)) return a.hash === b.hash;
-  if (Math.abs(sa - sb) > START_TOLERANCE_MS) return false;
-  const maxDist = Math.max(a.distanceKm, b.distanceKm);
-  if (maxDist > 0.1 && Math.abs(a.distanceKm - b.distanceKm) / maxDist > DISTANCE_TOLERANCE) return false;
+  if (!sa || !sb || Number.isNaN(Date.parse(sa)) || Number.isNaN(Date.parse(sb))) return a.hash === b.hash;
+  if (!sameOuting(sa, a.distanceKm, sb, b.distanceKm)) return false;
   return a.sport === b.sport || (a.points.length > 1 && b.points.length > 1);
 }
 

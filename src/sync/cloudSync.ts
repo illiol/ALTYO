@@ -83,6 +83,7 @@ export async function pushActivitiesToCloud(
   if (!canSyncCloud(profile) || !supabase || (activities.length === 0 && obsoleteHashes.length === 0)) return;
   // Marqués « à envoyer » avant l'envoi, retirés seulement s'il réussit (file rejouée au démarrage et au retour du réseau)
   markPending(profile.id, { activities: activities.map((a) => a.id), obsoleteHashes });
+  clearPending(profile.id, { obsoleteHashes: activities.map((a) => a.hash) }); // supprimée puis réimportée : plus rien à supprimer
   try {
     const rows = activities.map((a) => ({
       user_id: profile.id,
@@ -155,6 +156,18 @@ export async function pushSessionsToCloud(profile: AthleteProfile, sessions: Pla
   }
 }
 
+/** Supprime des séances du compte en ligne ; en cas d'échec, elles restent dans la file. */
+export async function deleteSessionsFromCloud(profile: AthleteProfile, ids: string[]): Promise<void> {
+  const uuids = ids.filter((id) => UUID_RE.test(id));
+  if (!canSyncCloud(profile) || !supabase || !uuids.length) return;
+  markPending(profile.id, { deletedSessions: uuids });
+  clearPending(profile.id, { sessions: uuids });
+  try {
+    check(await supabase.from('altyo_sessions').delete().eq('user_id', profile.id).in('id', uuids), 'Suppression séances');
+    clearPending(profile.id, { deletedSessions: uuids });
+  } catch (e) { console.warn(e); }
+}
+
 /**
  * Rejoue la file d'attente : renvoie la version actuelle de chaque élément encore « à envoyer ». Un élément supprimé
  * entre-temps sort de la file. Renvoie le nombre d'éléments qui restent à envoyer (0 : tout est parti).
@@ -168,6 +181,7 @@ export async function flushPendingToCloud(profile: AthleteProfile, ws: { activit
   clearPending(profile.id, { activities: p.activities.filter((id) => !acts.some((a) => a.id === id)), sessions: p.sessions.filter((id) => !sess.some((s) => s.id === id)) });
   if (acts.length || p.obsoleteHashes.length) await pushActivitiesToCloud(profile, acts, p.obsoleteHashes);
   if (sess.length) await pushSessionsToCloud(profile, sess);
+  await deleteSessionsFromCloud(profile, p.deletedSessions);
   return pendingCount(profile.id);
 }
 

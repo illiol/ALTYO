@@ -34,7 +34,7 @@ type Period = 'all' | '12m' | 'date';
 /** Assistant « Récupérer mon historique Garmin » (clé API personnelle) : la clé reste sur ce téléphone, jamais envoyée à ALTYO. */
 export function GarminPersonalPanel({ userId, primarySport, activities, onActivitiesImported, onKey }: {
   userId: string; primarySport: SportId; activities: ActivityRecord[];
-  onActivitiesImported: (a: ActivityRecord[], opts?: { history?: boolean }) => { imported: number; duplicates: number };
+  onActivitiesImported: (a: ActivityRecord[], opts?: { history?: boolean; auto?: boolean }) => { imported: number; duplicates: number };
   onKey?: (has: boolean) => void; // état affiché par la carte Garmin
 }) {
   const keyStore = garminPersonalKeyStore(userId), lastStore = garminPersonalLastStore(userId), expStore = garminPersonalExpStore(userId);
@@ -68,7 +68,7 @@ export function GarminPersonalPanel({ userId, primarySport, activities, onActivi
       const r = await syncGarminPersonal({
         key, userId, fallbackSport: primarySport, sinceDay: since ?? garminSinceDay(last), isKnown: knownStarts(activities), onProgress: setMsg, signal: signal.current
       });
-      const res = r.activities.length ? onActivitiesImported(r.activities, { history: !last }) : { imported: 0, duplicates: 0 };
+      const res = r.activities.length ? onActivitiesImported(r.activities, { history: !last, auto: true }) : { imported: 0, duplicates: 0 };
       if (!r.stopped) localStorage.setItem(lastStore, new Date().toISOString());
       const text = pluriel(
         `Garmin : ${res.imported} séance(s) ajoutée(s)` + (r.skippedKnown + res.duplicates ? `, ${r.skippedKnown + res.duplicates} déjà présente(s)` : '') +

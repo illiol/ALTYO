@@ -1,15 +1,17 @@
 import { pluriel } from '../lib/pluriel';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { chip } from '../lib/chip';
 import { fmtDateFr, phaseLabel } from '../lib/agenda';
 import { planAlerts, previewWeeks, removeSession, shiftSession } from '../lib/planPreview';
 import type { PlannedSession, SportId } from '../types/altyo';
 import { formatDuration } from '../lib/format';
 
 /** Plan généré, pas encore enregistré : on peut décaler ou retirer des séances, puis valider. */
-export function PlanPreview({ title, sessions, sportLabel, onChange, onConfirm, onCancel }: {
-  title: string; sessions: PlannedSession[]; sportLabel: (s: SportId) => string;
-  onChange: (s: PlannedSession[]) => void; onConfirm: () => void; onCancel: () => void;
+export function PlanPreview({ title, sessions, current = 0, sportLabel, onChange, onConfirm, onCancel }: {
+  title: string; sessions: PlannedSession[]; /** séances encore à venir du plan déjà en place */ current?: number; sportLabel: (s: SportId) => string;
+  onChange: (s: PlannedSession[]) => void; onConfirm: (replace: boolean) => void; onCancel: () => void;
 }) {
+  const [replace, setReplace] = useState<boolean | null>(null);
   const weeks = useMemo(() => previewWeeks(sessions), [sessions]);
   const alerts = useMemo(() => planAlerts(sessions), [sessions]);
   const totalMin = sessions.reduce((t, s) => t + s.targetDurationMin, 0);
@@ -47,9 +49,20 @@ export function PlanPreview({ title, sessions, sportLabel, onChange, onConfirm, 
         </div>
       ))}
       {sessions.length === 0 && <p className="text-amber-300">Plus aucune séance : annule pour modifier les réglages.</p>}
+      {current > 0 && (
+        <fieldset className="rounded-xl border border-amber-500/40 p-3 space-y-2">
+          <legend className="px-1 text-sm font-semibold text-amber-300">Que faire du plan actuel ?</legend>
+          <p className="text-sm text-slate-300">{pluriel(`Il reste ${current} séance(s) à venir`)} dans ton agenda.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" aria-pressed={replace === true} onClick={() => setReplace(true)} className={chip(replace === true)}>Le remplacer</button>
+            <button type="button" aria-pressed={replace === false} onClick={() => setReplace(false)} className={chip(replace === false)}>Garder les deux</button>
+          </div>
+          {replace && <p className="text-sm text-slate-400">Ces séances seront supprimées. Les séances passées restent.</p>}
+        </fieldset>
+      )}
       <div className="flex gap-2 justify-end pt-1">
         <button type="button" onClick={onCancel} className={`${btn} bg-slate-800 text-slate-300`}>Modifier les réglages</button>
-        <button type="button" disabled={!sessions.length} onClick={onConfirm} className={`${btn} bg-emerald-500 text-slate-950 disabled:opacity-50`}>Valider le plan</button>
+        <button type="button" disabled={!sessions.length || (current > 0 && replace === null)} onClick={() => onConfirm(!!replace)} className={`${btn} bg-emerald-500 text-slate-950 disabled:opacity-50`}>Valider le plan</button>
       </div>
     </section>
   );

@@ -73,6 +73,7 @@ import type { ChatInputs } from './lib/coachChat';
 import { poiTypeFromText, type PointOfInterest } from './lib/mapLayers';
 import {
   canSyncCloud,
+  deleteSessionsFromCloud,
   pullWorkspaceFromCloud,
   flushPendingToCloud,
   pushActivitiesToCloud,
@@ -102,6 +103,11 @@ import { ActiveGoalsCard } from './features/aujourdhui/ActiveGoalsCard';
 import { AgendaPanel } from './features/plan/AgendaPanel';
 import { MapScreen, type CartesMode } from './features/carte/MapScreen';
 import { ProgramForm, useProgramForm } from './features/plan/ProgramForm';
+import { ProgramList } from './features/plan/ProgramList';
+import { loadPending } from './sync/pendingQueue';
+import { acceptRemote, deletedOuting, dropDeleted, sessionsToCome, wasDeleted, withoutPrograms, type Deleted } from './lib/deleted';
+import { forgetAnalysis } from './lib/analysisStore';
+import { fmtDateFr } from './lib/agenda';
 import { SessionLibrary } from './features/plan/SessionLibrary';
 import { WellnessForm, useWellnessForm } from './features/coach/WellnessForm';
 import { GoalsPanel, useGoalForm } from './features/moi/GoalsPanel';
@@ -158,6 +164,7 @@ interface UserWorkspace {
   activities: ActivityRecord[];
   sessions: PlannedSession[];
   programs: TrainingProgram[];
+  deleted?: Deleted[]; // suppressions, pour que la synchro ne ramène rien
   goals: GoalItem[];
   recommendations: CoachRecommendation[];
   wellness: WellnessEntry[];
@@ -269,11 +276,11 @@ export function App() {
     const t = setTimeout(() => syncExtras(userId, sent).then((merged) => {
       setExtrasState('ok');
       // Modifié ici pendant l'envoi : on garde la version du téléphone, l'effet repart avec elle
-      setWorkspace((prev) => (prev && prev.profile.id === userId && EXTRAS_KEYS.every((k) => (prev[k] ?? sent[k]) === sent[k]) && EXTRAS_KEYS.some((k) => merged[k] !== sent[k]) ? { ...prev, ...(merged as Partial<UserWorkspace>) } : prev));
+      setWorkspace((prev) => (prev && prev.profile.id === userId && EXTRAS_KEYS.every((k) => (prev[k] ?? sent[k]) === sent[k]) && EXTRAS_KEYS.some((k) => merged[k] !== sent[k]) ? dropDeleted({ ...prev, ...(merged as unknown as Partial<UserWorkspace>) }, prev.deleted) : prev));
     }).catch((e) => { console.warn('Objectifs et parcours non envoyés', e); setExtrasState('pending'); }), 1500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspace?.profile.id, workspace?.goals, workspace?.programs, workspace?.guides, workspace?.pois, workspace?.gear, online, cloudStatus]);
+  }, [workspace?.profile.id, workspace?.goals, workspace?.programs, workspace?.guides, workspace?.pois, workspace?.gear, workspace?.deleted, online, cloudStatus]);
 
   // Manual Activity Modal
   const [showManualModal, setShowManualModal] = useState(false);
@@ -356,18 +363,20 @@ export function App() {
     if (canSyncCloud(currentUser)) {
       setCloudStatus('syncing');
       // Profil modifié ici et pas encore envoyé, ou modifié pendant la lecture : le téléphone fait foi
+      const pendingAtStart = loadPending(currentUser.id);
       const localProfileWins = isProfileDirty(currentUser.id), edits = profileEdits.current;
       pullWorkspaceFromCloud(currentUser)
         .then((remote) => {
           if (remote) {
             setWorkspace((prev) => {
               if (!prev) return prev;
-              const mergedActivities = mergeActivities(prev.activities, remote.activities).activities;
+              const kept = acceptRemote(remote, pendingAtStart, prev.deleted, initialWs.deleted);
+              const mergedActivities = mergeActivities(prev.activities, kept.activities).activities;
 
               const existingSessionIds = new Set(prev.sessions.map((s) => s.id));
               const mergedSessions = [
                 ...prev.sessions,
-                ...remote.sessions.filter((s) => !existingSessionIds.has(s.id))
+                ...kept.sessions.filter((s) => !existingSessionIds.has(s.id))
               ].sort((a, b) => a.date.localeCompare(b.date));
 
               return {
@@ -375,6 +384,7 @@ export function App() {
                 profile: localProfileWins || profileEdits.current !== edits ? prev.profile : { ...prev.profile, ...remote.profile },
                 activities: mergedActivities,
                 sessions: mergedSessions,
+                deleted: prev.deleted && kept.deleted.length < prev.deleted.length ? kept.deleted : prev.deleted,
                 goals: remote.goals.length > 0 ? remote.goals : prev.goals
               };
             });
@@ -573,6 +583,7 @@ export function App() {
     }
     if (toDate.length) setUndated((prev) => [...prev, ...toDate]);
     if (toDate.length && !parsedFiles.length && !failed.length && !extras.length) return; // la question suffit
+    forgetDeleted(parsedFiles);
     const merge = mergeActivities(workspace.activities, parsedFiles);
     const { added } = merge;
     const skipped = merge.duplicates;
@@ -602,12 +613,19 @@ export function App() {
     setTimeout(() => setImportBanner(''), extras.length ? 9000 : 5000);
   };
 
+  /** Réimportée à la main : la sortie n'est plus « supprimée ». */
+  const forgetDeleted = (acts: ActivityRecord[]) =>
+    setWorkspace((prev) => (prev?.deleted?.some((d) => acts.some((a) => wasDeleted(a, [d]))) ? { ...prev, deleted: prev.deleted.filter((d) => !acts.some((a) => wasDeleted(a, [d]))) } : prev));
+
   const handleWearableActivitiesImported = (
     incoming: ActivityRecord[],
-    opts?: { history?: boolean }
+    opts?: { history?: boolean; auto?: boolean }
   ): { imported: number; duplicates: number; undated: number } => {
     if (!workspace) return { imported: 0, duplicates: 0, undated: 0 };
+    // Synchro ou historique complet : une sortie supprimée ne revient pas. Un fichier choisi à la main, si.
+    if (opts?.auto || opts?.history) incoming = incoming.filter((a) => !wasDeleted(a, workspace.deleted));
     const newActs = incoming.filter((a) => !hasNoDate(a));
+    if (!opts?.auto && !opts?.history) forgetDeleted(newActs);
     // Historique : des centaines de questions n'auraient pas de sens, l'écran dit combien de fichiers manquent
     if (!opts?.history && newActs.length < incoming.length) setUndated((prev) => [...prev, ...incoming.filter(hasNoDate)]);
     const merge = mergeActivities(workspace.activities, newActs);
@@ -665,7 +683,7 @@ export function App() {
         setStravaStatus(pluriel(`Import Strava : ${n} activité(s)…`))
       );
       // Un seul import groupé : les objectifs et recommandations sont calculés une fois sur l'ensemble
-      const { imported, duplicates } = acts.length ? importActivitiesRef.current(acts) : { imported: 0, duplicates: 0 };
+      const { imported, duplicates } = acts.length ? importActivitiesRef.current(acts, { auto: true }) : { imported: 0, duplicates: 0 };
       const summary = pluriel(`${imported} nouvelle(s) activité(s)` + (duplicates ? `, ${duplicates} déjà présente(s)` : ''));
       if (stopped && /non connecté/i.test(stopped)) localStorage.removeItem(stravaConnectedKey(profile.id));
       setStravaStatus((stopped ? `Import Strava interrompu après ${summary}. ${stopped}` : `Strava synchronisé : ${summary}.`) + unreadableText(unreadable));
@@ -680,7 +698,7 @@ export function App() {
     if (!profile) return;
     try {
       setGarminStatus('Réception des séances Garmin…');
-      const { imported, duplicates, stopped, unreadable } = await syncGarminInbox(profile.id, (acts) => importActivitiesRef.current(acts));
+      const { imported, duplicates, stopped, unreadable } = await syncGarminInbox(profile.id, (acts) => importActivitiesRef.current(acts, { auto: true }));
       const summary = pluriel(`${imported} nouvelle(s) séance(s)` + (duplicates ? `, ${duplicates} déjà présente(s)` : ''));
       if (stopped && /non connecté/i.test(stopped)) {
         localStorage.removeItem(garminConnectedKey(profile.id));
@@ -703,7 +721,7 @@ export function App() {
       fetchHealthConnectBiometrics()
         .then((r) => { setHcReadings(r); if (r.length) setHcStatus((st) => `${st} · FC de repos / HRV : ${pluriel(`${r.length} jour(s) lu(s)`)}`); })
         .catch(() => {});
-      const { imported, duplicates } = acts.length ? importActivitiesRef.current(acts) : { imported: 0, duplicates: 0 };
+      const { imported, duplicates } = acts.length ? importActivitiesRef.current(acts, { auto: true }) : { imported: 0, duplicates: 0 };
       const pending = acts.filter((a) => a.hcRoutePending).length;
       setHcStatus(pluriel(
         `Health Connect synchronisé : ${imported} nouvelle(s) séance(s)` +
@@ -736,6 +754,50 @@ export function App() {
   };
   const handleActivityUpdate = (updated: ActivityRecord) => handleActivitiesUpdate([updated]);
 
+  const banner = (text: string) => { setImportBanner(text); setTimeout(() => setImportBanner(''), 4000); };
+  const handleDeleteActivity = (a: ActivityRecord) => {
+    if (!window.confirm(`Supprimer « ${activityTitle(a)} » du ${fullDate(a.date)} ? Sa trace et son analyse seront effacées, et elle ne comptera plus dans tes statistiques ni tes objectifs.`)) return;
+    setFicheOpen(false);
+    setSelectedActivityId((id) => (id === a.id ? '' : id));
+    setReplayActivityId((id) => (id === a.id ? '' : id));
+    setCoachFocusId((id) => (id === a.id ? null : id));
+    setWorkspace((prev) => (prev ? {
+      ...prev,
+      activities: prev.activities.filter((x) => x.id !== a.id),
+      sessions: prev.sessions.map((s) => (s.completedActivityId === a.id ? { ...s, completedActivityId: undefined } : s)),
+      deleted: [...(prev.deleted ?? []), deletedOuting(a)]
+    } : prev));
+    forgetAnalysis(a.id);
+    if (workspace && canSyncCloud(workspace.profile)) pushActivitiesToCloud(workspace.profile, [], [a.hash]);
+    banner('Sortie supprimée.');
+  };
+
+  /** Retire des séances partout : agenda, propositions du coach qui les visent, compte en ligne. */
+  const removeSessions = (gone: PlannedSession[], patch: Partial<UserWorkspace> = {}) => {
+    const ids = new Set(gone.map((s) => s.id));
+    setWorkspace((prev) => (prev ? {
+      ...prev,
+      sessions: prev.sessions.filter((s) => !ids.has(s.id)),
+      recommendations: prev.recommendations.filter((r) => r.status !== 'pending' || !r.proposedAction.targetSessionId || !ids.has(r.proposedAction.targetSessionId)),
+      ...patch,
+      deleted: [...(prev.deleted ?? []), ...gone.map((s) => ({ id: s.id }))]
+    } : prev));
+    if (workspace) deleteSessionsFromCloud(workspace.profile, [...ids]);
+  };
+  const handleDeleteSession = (s: PlannedSession) => {
+    if (!window.confirm(`Supprimer la séance « ${s.title} » du ${fmtDateFr(s.date)} ?`)) return;
+    removeSessions([s]);
+    banner('Séance supprimée.');
+  };
+  const handleDeleteProgram = (p: TrainingProgram) => {
+    if (!workspace) return;
+    const { programs, sessions, gone, missed } = withoutPrograms(workspace, [p.id], todayStr);
+    if (!window.confirm(pluriel(`Supprimer le programme « ${p.title} »${gone.length ? ` et ses ${gone.length} séance(s) à venir` : ''} ? Les séances passées et tes sorties restent.`))) return;
+    removeSessions(gone, { programs, sessions });
+    if (canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, missed);
+    banner('Programme supprimé.');
+  };
+
   const handleFetchHcRoute = async (act: ActivityRecord) => {
     try {
       const full = await fetchHealthConnectRoute(act);
@@ -766,7 +828,7 @@ export function App() {
     if (!last) return;
     try {
       const r = await syncGarminPersonal({ key, userId: p.id, fallbackSport: p.primarySport, sinceDay: garminSinceDay(last), isKnown: knownStarts(activitiesRef.current) });
-      const res = r.activities.length ? importActivitiesRef.current(r.activities) : { imported: 0 };
+      const res = r.activities.length ? importActivitiesRef.current(r.activities, { auto: true }) : { imported: 0 };
       if (!r.stopped) localStorage.setItem(garminPersonalLastStore(p.id), new Date().toISOString());
       if (res.imported) { setImportBanner(pluriel(`Garmin : ${res.imported} nouvelle(s) séance(s).`)); setTimeout(() => setImportBanner(''), 5000); }
     } catch (e: any) {
@@ -907,9 +969,14 @@ export function App() {
     if (canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, [session]);
   };
 
-  const handleConfirmDraft = () => {
+  const handleConfirmDraft = (replace: boolean) => {
     if (!workspace || !draftPlan) return;
     const { program, sessions } = draftPlan;
+    if (replace) {
+      const old = withoutPrograms(workspace, currentPlanIds, todayStr);
+      removeSessions(old.gone, { programs: old.programs, sessions: old.sessions });
+      if (canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, old.missed);
+    }
     setWorkspace((prev) =>
       prev
         ? {
@@ -1060,6 +1127,7 @@ export function App() {
               activities: parsed.activities || prev.activities,
               sessions: parsed.sessions || prev.sessions,
               programs: parsed.programs || prev.programs,
+              deleted: parsed.deleted, // la sauvegarde fait foi : ce qu'elle contient n'est pas supprimé
               goals: parsed.goals || prev.goals,
               wellness: parsed.wellness || prev.wellness,
               pois: parsed.pois || prev.pois,
@@ -1154,6 +1222,7 @@ export function App() {
   const pendingRecs = workspace.recommendations.filter((r) => r.status === 'pending');
   const startRecording = () => { haptic(); setActiveTab('activites'); setFicheOpen(false); setActivitesSubView('gps'); };
   const todayStr = toIso(); // date locale : en UTC, la journée changeait à 1 h du matin en hiver
+  const currentPlanIds = [...new Set(workspace.sessions.filter((s) => s.status === 'planned' && s.date >= todayStr).flatMap((s) => s.programId ?? []))]; // programmes encore en cours
   // la plus proche dans le temps (la liste n'est pas triée à la source)
   const nextSession =
     splitAgenda(workspace.sessions, todayStr).upcoming.find((s) => s.status === 'planned') ||
@@ -1409,6 +1478,7 @@ export function App() {
                 onCreate={() => setPlanSubView('generateur')}
                 onRecalibrate={handleRecalibrate}
                 onToggle={handleToggleSessionStatus}
+                onDelete={handleDeleteSession}
               />
             )}
 
@@ -1416,6 +1486,7 @@ export function App() {
               <PlanPreview
                 title={draftPlan.program.title}
                 sessions={draftPlan.sessions}
+                current={sessionsToCome(workspace.sessions, todayStr, currentPlanIds).length}
                 sportLabel={(sp) => getSportById(sp).label}
                 onChange={(s) => setDraftPlan((d) => (d ? { ...d, sessions: s } : d))}
                 onConfirm={handleConfirmDraft}
@@ -1424,7 +1495,10 @@ export function App() {
             )}
 
             {planSubView === 'generateur' && !draftPlan && (
-              <ProgramForm form={programForm} userId={workspace.profile.id} activities={workspace.activities} onDraft={setDraftPlan} />
+              <>
+                <ProgramForm form={programForm} userId={workspace.profile.id} activities={workspace.activities} onDraft={setDraftPlan} />
+                <ProgramList programs={workspace.programs} sessions={workspace.sessions} today={todayStr} onDelete={handleDeleteProgram} />
+              </>
             )}
 
             {planSubView === 'bibliotheque' && (
@@ -1486,6 +1560,7 @@ export function App() {
                     onAsk={() => { setCoachFocusId(selectedActivity.id); openCoach(); }}
                     onFetchRoute={() => handleFetchHcRoute(selectedActivity)}
                     onChange={handleActivityUpdate}
+                    onDelete={() => handleDeleteActivity(selectedActivity)}
                   />
                 )}
               </div>

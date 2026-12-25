@@ -70,5 +70,8 @@ export const useAutoAnalysis = (): boolean => {
   return autoAnalysisEnabled();
 };
 
+/** Une sortie supprimée emporte son analyse. */
+export const forgetAnalysis = (id: string) => { const m = read(); if (m[id]) { delete m[id]; write(m); emit(); } };
+
 /** Efface les analyses gardées sur l'appareil (réglage Paramètres) ; les séances elles-mêmes ne sont pas touchées. */
 export const clearAnalyses = () => { removeLocal(KEY); emit(); };

@@ -1,10 +1,10 @@
-// Compte en ligne : objectifs, programmes, parcours, points marqués et matériel, dans un seul document par compte (table altyo_extras).
+// Compte en ligne : objectifs, programmes, parcours, points marqués, matériel et liste des suppressions, dans un seul document par compte (table altyo_extras).
 // Le journal bien-être et la mémoire du coach (données de santé) n'y sont pas : ils restent sur le téléphone.
 // Testé par src/tests/extrasSync.test.ts.
 import { supabase } from '../lib/supabase';
 import { getLocal, setLocal } from '../lib/localStore';
 
-export const EXTRAS_KEYS = ['goals', 'programs', 'guides', 'pois', 'gear'] as const;
+export const EXTRAS_KEYS = ['goals', 'programs', 'guides', 'pois', 'gear', 'deleted'] as const;
 type Item = { id: string };
 export type Extras = Record<(typeof EXTRAS_KEYS)[number], Item[]>;
 

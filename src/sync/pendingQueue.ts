@@ -7,8 +7,9 @@
 
 import { idbDelete, idbGet, idbPut } from '../data/storage';
 
-export interface Pending { activities: string[]; sessions: string[]; obsoleteHashes: string[] }
-const EMPTY: Pending = { activities: [], sessions: [], obsoleteHashes: [] };
+/** `obsoleteHashes` et `deletedSessions` : à supprimer du serveur. */
+export interface Pending { activities: string[]; sessions: string[]; obsoleteHashes: string[]; deletedSessions: string[] }
+const EMPTY: Pending = { activities: [], sessions: [], obsoleteHashes: [], deletedSessions: [] };
 const key = (userId: string) => `altyo.syncQueue.v1.${userId}`;
 // Stockage local plein (environ 5 Mo) : la file vit en mémoire, avec une copie en IndexedDB (bien plus grand) reprise au prochain rejeu
 const memory = new Map<string, Pending>();
@@ -18,13 +19,13 @@ export function loadPending(userId: string): Pending {
   if (m) return { ...m };
   try {
     const v = JSON.parse(localStorage.getItem(key(userId)) || 'null');
-    return v ? { activities: v.activities ?? [], sessions: v.sessions ?? [], obsoleteHashes: v.obsoleteHashes ?? [] } : { ...EMPTY };
+    return v ? { activities: v.activities ?? [], sessions: v.sessions ?? [], obsoleteHashes: v.obsoleteHashes ?? [], deletedSessions: v.deletedSessions ?? [] } : { ...EMPTY };
   } catch { return { ...EMPTY }; }
 }
 
 function save(userId: string, p: Pending) {
   try {
-    if (!p.activities.length && !p.sessions.length && !p.obsoleteHashes.length) localStorage.removeItem(key(userId));
+    if (!Object.values(p).some((l) => l.length)) localStorage.removeItem(key(userId));
     else localStorage.setItem(key(userId), JSON.stringify(p));
     memory.delete(userId);
   } catch {

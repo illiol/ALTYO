@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run --dir src && node --experimental-strip-types --no-warnings supabase/functions/_shared/strava.test.mjs && node --experimental-strip-types --no-warnings supabase/functions/_shared/garmin.test.mjs && node --experimental-strip-types --no-warnings supabase/functions/_shared/garminPush.test.mjs && node --experimental-strip-types --no-warnings supabase/functions/_shared/analysis.test.mjs && node --experimental-strip-types --no-warnings supabase/functions/_shared/gemini.test.mjs && node --experimental-strip-types --no-warnings supabase/functions/_shared/bera.test.mjs",
-    "test:e2e": "node tests-e2e/non-regression.cjs && node tests-e2e/stockage-500.cjs && node tests-e2e/gps.cjs && node tests-e2e/donnees-sures.cjs && node tests-e2e/trace-sentiers.cjs && node tests-e2e/bloquants.cjs && node tests-e2e/waypoints.cjs",
+    "test:e2e": "node tests-e2e/non-regression.cjs && node tests-e2e/stockage-500.cjs && node tests-e2e/gps.cjs && node tests-e2e/donnees-sures.cjs && node tests-e2e/trace-sentiers.cjs && node tests-e2e/bloquants.cjs && node tests-e2e/waypoints.cjs && node tests-e2e/suppressions.cjs",
     "size": "node scripts/bundle-size.mjs"
   },
   "dependencies": {

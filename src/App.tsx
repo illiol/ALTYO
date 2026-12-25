@@ -80,6 +80,7 @@ import {
   pushSessionsToCloud,
   syncProfileToCloud
 } from './sync/cloudSync';
+import { EXTRAS_KEYS, extrasOf, extrasPending, syncExtras } from './sync/extrasSync';
 import { mergeActivities, MergeResult } from './lib/dedup';
 import { loadWorkspace, saveWorkspace } from './data/storage';
 import { mergeWorkspaces } from './lib/mergeWorkspace';
@@ -252,6 +253,22 @@ export function App() {
     const t = setTimeout(() => flushProfile(profile, syncProfileToCloud).then(() => setProfilePending(isProfileDirty(profile.id))), 1500);
     return () => clearTimeout(t);
   }, [workspace?.profile, online, cloudStatus]);
+
+  // Objectifs, programmes, parcours, points, matériel : envoyés au compte en ligne 1,5 s après un changement, relus à l'ouverture
+  const [extrasState, setExtrasState] = useState<'ok' | 'pending'>('pending');
+  useEffect(() => {
+    if (!workspace || !canSyncCloud(workspace.profile) || cloudStatus !== 'synced') return;
+    const userId = workspace.profile.id, sent = extrasOf(workspace);
+    if (extrasPending(userId, sent)) setExtrasState('pending');
+    if (!online) return;
+    const t = setTimeout(() => syncExtras(userId, sent).then((merged) => {
+      setExtrasState('ok');
+      // Modifié ici pendant l'envoi : on garde la version du téléphone, l'effet repart avec elle
+      setWorkspace((prev) => (prev && prev.profile.id === userId && EXTRAS_KEYS.every((k) => (prev[k] ?? sent[k]) === sent[k]) && EXTRAS_KEYS.some((k) => merged[k] !== sent[k]) ? { ...prev, ...(merged as Partial<UserWorkspace>) } : prev));
+    }).catch((e) => { console.warn('Objectifs et parcours non envoyés', e); setExtrasState('pending'); }), 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspace?.profile.id, workspace?.goals, workspace?.programs, workspace?.guides, workspace?.pois, workspace?.gear, online, cloudStatus]);
 
   // Manual Activity Modal
   const [showManualModal, setShowManualModal] = useState(false);
@@ -1545,6 +1562,7 @@ export function App() {
                 {canSyncCloud(workspace.profile) && <LocalAccountImport onImport={handleImportLocalAccount} />}
               <SettingsPanel
                 profile={workspace.profile}
+                extrasSaved={extrasState === 'ok'}
                 onPrivacy={() => setShowPrivacyModal(true)}
                 onLogout={handleLogout}
                 onDelete={() => setShowDeleteModal(true)}

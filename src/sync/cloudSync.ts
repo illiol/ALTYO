@@ -142,9 +142,13 @@ export async function pushSessionsToCloud(profile: AthleteProfile, sessions: Pla
       target_distance_km: s.targetDistanceKm ?? null,
       intensity_zone: s.intensityZone,
       target_load: s.targetLoad,
-      status: s.status
+      status: s.status,
+      extra: { description: s.description, exercises: s.exercises, startTime: s.startTime, programId: s.programId, completedActivityId: s.completedActivityId }
     }));
-    if (rows.length) check(await supabase.from('altyo_sessions').upsert(rows), 'Synchro séances');
+    let res = rows.length ? await supabase.from('altyo_sessions').upsert(rows) : { error: null };
+    // Migration 20261225 pas encore exécutée : la séance part sans son détail plutôt que pas du tout
+    if (res.error && /extra/i.test(res.error.message)) res = await supabase.from('altyo_sessions').upsert(rows.map(({ extra, ...r }) => r));
+    check(res, 'Synchro séances');
     clearPending(profile.id, { sessions: ids });
   } catch (e) {
     console.warn(e); // hors-ligne : les données restent en local et dans la file d'attente
@@ -213,8 +217,9 @@ export async function pullWorkspaceFromCloud(profile: AthleteProfile): Promise<C
       targetDistanceKm: row.target_distance_km ? Number(row.target_distance_km) : undefined,
       intensityZone: row.intensity_zone || 'Z2',
       targetLoad: Number(row.target_load || 40),
-      description: row.title,
-      status: row.status || 'planned'
+      status: row.status || 'planned',
+      ...(row.extra && typeof row.extra === 'object' ? row.extra : {}),
+      description: row.extra?.description ?? row.title // sans la migration 20261225, la consigne n'est pas connue
     }));
 
     const mappedGoals: GoalItem[] = (goalRes.data || []).map((row: any) => ({

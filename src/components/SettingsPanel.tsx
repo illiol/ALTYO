@@ -67,6 +67,7 @@ function Diagnostic({ profile, card }: { profile: AthleteProfile; card: string }
 
 interface Props {
   profile: AthleteProfile;
+  extrasSaved: boolean; // objectifs, programmes, parcours, points et matériel reçus par le compte en ligne
   reminder: ReactNode;
   onPrivacy: () => void;
   onLogout: () => void;
@@ -74,7 +75,7 @@ interface Props {
 }
 
 /** Moi › Paramètres : apparence, rappel, coach IA, compte et diagnostic. */
-export function SettingsPanel({ profile, reminder, onPrivacy, onLogout, onDelete }: Props) {
+export function SettingsPanel({ profile, extrasSaved, reminder, onPrivacy, onLogout, onDelete }: Props) {
   const [theme, setT] = useState<ThemeChoice>(getTheme());
   const auto = useAutoAnalysis();
   const { messages } = useChat();
@@ -136,6 +137,13 @@ export function SettingsPanel({ profile, reminder, onPrivacy, onLogout, onDelete
       <section aria-label="Compte" className={card}>
         <h2 className="text-base font-bold">Compte</h2>
         <p className="text-slate-300">{profile.isDemo ? 'Mode Démo : rien n’est enregistré.' : <>{canSyncCloud(profile) ? 'Compte en ligne' : 'Compte local, sur ce téléphone uniquement'} : <span className="break-all">{profile.email}</span></>}</p>
+        {canSyncCloud(profile) && (
+          <div className="space-y-1 text-slate-300">
+            <p>Gardé en ligne : profil, sorties et séances prévues{extrasSaved ? ', objectifs, programmes, parcours, points marqués et matériel.' : '.'}</p>
+            {!extrasSaved && <p role="status" className="text-amber-300">Objectifs, programmes, parcours, points marqués et matériel : pas encore envoyés, ils ne sont que sur ce téléphone. Exporte ta sauvegarde pour ne pas les perdre.</p>}
+            <p className="text-slate-400">Reste sur ce téléphone : journal bien-être, avis et douleurs notés sur les séances, mémoire du coach, cartes hors ligne. Seule la sauvegarde exportée garde les trois premiers.</p>
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={onLogout} className="min-h-[44px] px-4 rounded-xl border border-slate-700 text-slate-200 font-semibold flex items-center gap-2"><LogOut className="w-4 h-4" aria-hidden="true" /> Changer de compte / Déconnexion</button>
           <button type="button" onClick={onPrivacy} className="min-h-[44px] px-4 rounded-xl border border-slate-700 text-slate-200 flex items-center gap-2"><Shield className="w-4 h-4" aria-hidden="true" /> Politique de confidentialité</button>

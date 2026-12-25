@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
-import { Play, Pause, Upload, RotateCcw, Locate } from 'lucide-react';
+import { Play, Pause, RotateCcw, Locate } from 'lucide-react';
 import { ActivityRecord } from '../types/altyo';
 import {
   buildReplaySamples,
@@ -15,13 +15,8 @@ import {
 import { evaluateGhost, formatGap, gapMs } from '../lib/ghost';
 import { POI_LABEL, type PoiType, type PointOfInterest } from '../lib/mapLayers';
 import { BASE_LABEL, inFrance, isPlan, isBaseError, loadBaseChoice, mapOptionsOf, rasterOf, resolveBase, saveBaseChoice, styleOf, type BaseChoice } from '../lib/basemaps';
-import { GUIDE_ACCEPT, addGuide, buildGuide, type GuideRoute } from '../lib/guide';
 import { detectClimbs, kmMarks, summitIndex } from '../lib/trackInsights';
 import { TrackInsightsPanel } from './TrackInsightsPanel';
-import { GuideNavPanel } from './GuideNavPanel';
-import { RoutePlannerPanel } from './RoutePlannerPanel';
-import { useRoutePlan } from '../hooks/useRoutePlan';
-import { nodePinClass } from '../lib/pathSnap';
 import { enableTerrain } from '../lib/mapProtocol';
 import { MapControlsOverlay } from './MapControlsOverlay';
 import { MapStatusBar } from './MapStatusBar';
@@ -29,7 +24,6 @@ import { useEcoGuard } from '../lib/ecoMode';
 import { coverageAt, statusChips, useOnline } from '../lib/mapStatus';
 import { loadZones } from '../lib/offlineTiles';
 import { initialView, locateOnce } from '../lib/lastPosition';
-import { typicalSpeedKmh } from '../lib/guideNav';
 import { activityTitle, fullDate, kmText } from '../lib/journal';
 import { OVERLAYS, loadOverlays, overlayAvailable, saveOverlays, type OverlayPrefs } from '../lib/mapOverlays';
 
@@ -46,19 +40,13 @@ interface Props {
   /** Choix de la vue, posé sous la carte. */
   views?: React.ReactNode;
   onRemovePoi?: (id: string) => void;
-  /** Parcours de guidage importés ou tracés (GPX), conservés sur l'appareil. */
-  guides?: GuideRoute[];
-  onChangeGuides?: (g: GuideRoute[]) => void;
   /** FTP de l'athlète (W) : sert à colorer la trace par zones de puissance. */
   ftpWatts?: number;
-  /** Onglet actif depuis MapHub ('prepare' = Préparer, 'replay' = Historique, 'navigate' = Navigation). */
-  activeTab?: 'prepare' | 'replay' | 'navigate';
 }
 
 const EXAGGERATION = 1.35;
 const PITCH = 62;
 const BEARING = 20;
-const GUIDE_COLOR = '#f472b6';
 
 
 const METRICS: { id: ColorMetric3D; label: string; legend: { color: string; text: string }[] }[] = [
@@ -152,10 +140,7 @@ export const Map2D3DView: React.FC<Props> = ({
   onAddPoi,
   views,
   onRemovePoi,
-  guides = [],
-  onChangeGuides,
-  ftpWatts,
-  activeTab = 'replay'
+  ftpWatts
 }) => {
   const gpsActivities = useMemo(() => activities.filter((a) => a.points.length >= 2), [activities]);
   const [primaryId, setPrimaryId] = useState<string>(selectedActivityId || gpsActivities[0]?.id || '');
@@ -180,23 +165,6 @@ export const Map2D3DView: React.FC<Props> = ({
   const [poiType, setPoiType] = useState<PoiType>('sommet');
   const [poiName, setPoiName] = useState('');
   const [poiNote, setPoiNote] = useState('');
-
-  const [guideId, setGuideId] = useState<string>(guides[0]?.id ?? '');
-  const [guideMsg, setGuideMsg] = useState('');
-  const guideInputRef = useRef<HTMLInputElement | null>(null);
-  const guideFitRef = useRef('');
-
-  useEffect(() => {
-    if (!guides.length) {
-      setGuideId('');
-      return;
-    }
-    if (!guideId || !guides.some((g) => g.id === guideId)) {
-      setGuideId(guides[0].id);
-    }
-  }, [guides, guideId]);
-
-  const guide = useMemo(() => guides.find((g) => g.id === guideId) ?? null, [guides, guideId]);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<maplibregl.Map | null>(null);
@@ -244,34 +212,18 @@ export const Map2D3DView: React.FC<Props> = ({
   const metricRef = colorMetric === 'power' ? ftpWatts : primaryTrack?.avgSpeedKmh;
   const climbs = useMemo(() => detectClimbs(samples, 'montee', ['road_cycling', 'mtb', 'gravel'].includes(primaryTrack?.sport ?? '') ? 30 : 40), [samples, primaryTrack?.sport]);
   const [showMarks, setShowMarks] = useState(true);
-  const [following, setFollowing] = useState(false);
-  const [planning, setPlanning] = useState(false);
-  const plan = useRoutePlan();
-  const planningRef = useRef(false);
-  planningRef.current = planning && activeTab === 'prepare';
   const posMarkerRef = useRef<maplibregl.Marker | null>(null);
   const posMapRef = useRef<maplibregl.Map | null>(null);
   const [overlays, setOverlays] = useState<OverlayPrefs>(loadOverlays);
   const overlaysRef = useRef(overlays);
   overlaysRef.current = overlays;
 
-  // Ouvrir l'onglet Préparer active directement le tracé sur la carte
-  useEffect(() => {
-    setLayersOpen(false);
-    if (activeTab === 'prepare') setPlanning(true);
-    else setPlanning(false);
-  }, [activeTab]);
-
   const fallbackView = useMemo(() => initialView({}), []); // dernière position connue, sinon la France
-  const where =
-    activeTab === 'navigate' && guide?.line.length
-      ? { lon: guide.line[0][0], lat: guide.line[0][1] }
-      : samples[0] ?? (guide?.line.length ? { lon: guide.line[0][0], lat: guide.line[0][1] } : fallbackView);
-  const whereLon = 'lon' in where ? where.lon : 0;
-  const resolvedBase = resolveBase(baseChoice, where.lat, whereLon);
-  const france = inFrance(where.lat, whereLon);
+  const where = samples[0] ?? fallbackView;
+  const resolvedBase = resolveBase(baseChoice, where.lat, where.lon);
+  const france = inFrance(where.lat, where.lon);
   const online = useOnline();
-  const statusLine = statusChips({ online, gps: 'off', coverage: coverageAt(loadZones(), whereLon, where.lat) });
+  const statusLine = statusChips({ online, gps: 'off', coverage: coverageAt(loadZones(), where.lon, where.lat) });
 
   const ghost = useMemo(
     () => (primaryTrack && compareTrack && samples.length ? evaluateGhost(primaryTrack, samples, compareTrack) : null),
@@ -344,7 +296,7 @@ export const Map2D3DView: React.FC<Props> = ({
         : styleOf(resolvedBase),
       ...mapOptionsOf(resolvedBase),
       center: [start.lon, start.lat],
-      zoom: samples[0] || guide?.line.length ? 13.2 : fallbackView.zoom,
+      zoom: samples[0] ? 13.2 : fallbackView.zoom,
       pitch: viewMode === '3d' ? PITCH : 0,
       bearing: viewMode === '3d' ? BEARING : 0,
       maxPitch: 75
@@ -388,7 +340,6 @@ export const Map2D3DView: React.FC<Props> = ({
     }
 
     map.on('click', (e) => {
-      if (planningRef.current) { plan.add([e.lngLat.lng, e.lngLat.lat]); return; }
       const i = nearestSampleIndex(samples, e.lngLat.lng, e.lngLat.lat);
       if (i < 0) return;
       const p = map.project([samples[i].lon, samples[i].lat]);
@@ -508,7 +459,7 @@ export const Map2D3DView: React.FC<Props> = ({
 
   useEffect(() => {
     const map = mapInstanceRef.current;
-    if (!map || !activeSample || !mapLoadedRef.current || activeTab !== 'replay') return;
+    if (!map || !activeSample || !mapLoadedRef.current) return;
     markerInstanceRef.current?.setLngLat([activeSample.lon, activeSample.lat]);
 
     if (cameraMode === 'follow') {
@@ -528,49 +479,7 @@ export const Map2D3DView: React.FC<Props> = ({
         duration: 250
       });
     }
-  }, [activeSample, cameraMode, viewMode, samples, activeTab]);
-
-  useEffect(() => {
-    const map = mapInstanceRef.current;
-    if (!map) return;
-    const apply = () => {
-      for (const id of ['guide-route-line', 'guide-route-casing']) if (map.getLayer(id)) map.removeLayer(id);
-      if (map.getSource('guide-route')) map.removeSource('guide-route');
-      if (!guide || guide.line.length < 2) return;
-      map.addSource('guide-route', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: guide.line } } });
-      map.addLayer({ id: 'guide-route-casing', type: 'line', source: 'guide-route', paint: { 'line-color': '#ffffff', 'line-width': 8, 'line-opacity': 0.85 } });
-      map.addLayer({ id: 'guide-route-line', type: 'line', source: 'guide-route', paint: { 'line-color': GUIDE_COLOR, 'line-width': 4, 'line-dasharray': [2, 1.5] } });
-      if (guideFitRef.current !== guide.id) {
-        guideFitRef.current = guide.id;
-        setCameraMode('free');
-        map.fitBounds(bounds(guide.line), { padding: 40, duration: 500 });
-      }
-    };
-    if (mapLoadedRef.current) apply();
-    else map.once('load', apply);
-  }, [guide, resolvedBase, primaryTrack, compareTrack]);
-
-  useEffect(() => {
-    const map = mapInstanceRef.current;
-    if (!map) return;
-    const ms: maplibregl.Marker[] = [];
-    const apply = () => {
-      for (const id of ['plan-route-line', 'plan-route-casing']) if (map.getLayer(id)) map.removeLayer(id);
-      if (map.getSource('plan-route')) map.removeSource('plan-route');
-      if (plan.line.length < 2) return;
-      map.addSource('plan-route', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: plan.line } } });
-      map.addLayer({ id: 'plan-route-casing', type: 'line', source: 'plan-route', paint: { 'line-color': '#ffffff', 'line-width': 8, 'line-opacity': 0.85 } });
-      map.addLayer({ id: 'plan-route-line', type: 'line', source: 'plan-route', paint: { 'line-color': '#22c55e', 'line-width': 4 } });
-    };
-    if (mapLoadedRef.current) apply(); else map.once('load', apply);
-    plan.nodes.forEach((n, i) => {
-      const el = document.createElement('div');
-      el.className = `w-5 h-5 rounded-full border-2 border-white text-xs font-bold flex items-center justify-center pointer-events-none ${nodePinClass(n)}`;
-      el.textContent = i === 0 ? 'D' : String(i);
-      ms.push(new maplibregl.Marker({ element: el }).setLngLat(n.pt).addTo(map));
-    });
-    return () => ms.forEach((m) => m.remove());
-  }, [plan.nodes, plan.line, resolvedBase, primaryTrack, compareTrack]);
+  }, [activeSample, cameraMode, viewMode, samples]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -635,8 +544,6 @@ export const Map2D3DView: React.FC<Props> = ({
     } else posMarkerRef.current.setLngLat([lon, lat]);
     if (center) { setCameraMode('free'); map.easeTo({ center: [lon, lat], duration: 400 }); }
   };
-  const stopFollowing = () => { setFollowing(false); posMarkerRef.current?.remove(); posMarkerRef.current = null; };
-  useEffect(() => { if (!guide) stopFollowing(); }, [guide]);
   useEffect(() => () => { posMarkerRef.current?.remove(); }, []);
 
   const handleAddPoi = () => {
@@ -647,21 +554,6 @@ export const Map2D3DView: React.FC<Props> = ({
     });
     setPoiName('');
     setPoiNote('');
-  };
-
-  const handleGuideFile = async (file: File | undefined) => {
-    if (!file || !onChangeGuides) return;
-    setGuideMsg('');
-    try {
-      const g = buildGuide(await file.text());
-      const r = addGuide(guides, g);
-      if (r.error) return setGuideMsg(r.error);
-      onChangeGuides(r.list);
-      setGuideId(g.id);
-      setGuideMsg(`« ${g.name} » ajouté : ${g.distanceKm} km${g.gainM != null ? `, dénivelé positif ${Math.round(g.gainM)} m` : ', altitudes absentes du fichier'}.`);
-    } catch (e: any) {
-      setGuideMsg(e?.message ?? 'Fichier illisible.');
-    }
   };
 
   const elevationChart = useMemo(() => {
@@ -717,19 +609,12 @@ export const Map2D3DView: React.FC<Props> = ({
     `px-3 py-2 rounded-lg text-xs border ${on ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300' : 'border-slate-700 bg-slate-950 text-slate-300'}`;
   const metric = METRICS.find((m) => m.id === colorMetric) ?? METRICS[0];
 
-  const tabDescription =
-    activeTab === 'prepare'
-      ? 'Touche la carte pour poser les points du parcours, puis enregistre-le pour le retrouver en Navigation.'
-      : activeTab === 'navigate'
-      ? 'Choisis ou importe un parcours enregistré, puis lance le guidage pour suivre ta trace.'
-      : 'Choisis une sortie pour lire ses informations, rejouer la trace et toucher le profil d’altitude.';
-
   return (
     <div className="space-y-3">
       <div className="relative rounded-2xl overflow-hidden border border-slate-800 bg-slate-900">
         <div ref={mapContainerRef} className="w-full h-[58vh] min-h-[340px] max-h-[620px]" />
 
-        {activeTab === 'replay' && gpsActivities.length > 0 && (
+        {gpsActivities.length > 0 && (
           <select
             aria-label="Choisir une sortie"
             value={primaryTrack?.id || ''}
@@ -749,29 +634,22 @@ export const Map2D3DView: React.FC<Props> = ({
           onToggleLayers={() => setLayersOpen((o) => !o)}
           onCloseLayers={() => setLayersOpen(false)}
           lat={where.lat}
-          lon={whereLon}
+          lon={where.lon}
           france={france}
           baseChoice={baseChoice}
           resolvedBase={resolvedBase}
           onSelectBase={setBaseChoice}
           overlays={overlays}
           onChangeOverlays={setOverlays}
-          activeTab={activeTab}
-          canEditGuides={!!onChangeGuides}
-          planning={planning}
-          onTogglePlanning={() => setPlanning((v) => !v)}
-          onTriggerImport={() => guideInputRef.current?.click()}
           onLocate={() => locateOnce().then((p) => handlePosition(p.lat, p.lon, true), (e) => setTileError(e?.message ?? 'Position introuvable.'))}
         />
 
-        <input ref={guideInputRef} type="file" accept={GUIDE_ACCEPT} className="hidden" onChange={(e) => { handleGuideFile(e.target.files?.[0]); e.target.value = ''; }} />
-
-        {activeTab === 'replay' && gpsActivities.length === 0 && !guide && (
+        {gpsActivities.length === 0 && (
           <p className="absolute left-3 right-24 bottom-3 z-10 rounded-lg bg-slate-950/90 border border-slate-700 text-sm text-slate-300 p-2">
-            Aucune trace GPS pour l’instant. Importe une sortie (GPX, TCX ou FIT) ou prépare un parcours dans l’onglet Préparer.
+            Aucune trace GPS pour l’instant. Importe une sortie (GPX, TCX ou FIT) depuis « + ».
           </p>
         )}
-        {activeTab === 'replay' && totalDurationMs > 0 && (
+        {totalDurationMs > 0 && (
           <button
             type="button"
             onClick={togglePlay}
@@ -791,93 +669,9 @@ export const Map2D3DView: React.FC<Props> = ({
       </div>
 
       {views}
-      <p className="text-sm text-slate-400">{tabDescription}</p>
+      <p className="text-sm text-slate-400">Choisis une sortie pour lire ses informations, rejouer la trace et toucher le profil d’altitude.</p>
 
-      {/* MODE PRÉPARER */}
-      {activeTab === 'prepare' && planning && onChangeGuides && (
-        <RoutePlannerPanel
-          plan={plan}
-          activities={activities}
-          defaultSport={primaryTrack?.sport ?? 'trail'}
-          onClose={() => setPlanning(false)}
-          onSave={(gpx) => {
-            try {
-              const g = buildGuide(gpx);
-              const r = addGuide(guides, g);
-              if (r.error) return r.error;
-              onChangeGuides(r.list);
-              setGuideId(g.id);
-              setGuideMsg(`« ${g.name} » enregistré (${g.distanceKm} km${g.gainM != null ? `, +${Math.round(g.gainM)} m D+` : ''}). Retrouve-le dans Navigation.`);
-              setPlanning(false);
-              plan.clear();
-            } catch (e: any) { return e?.message ?? 'Tracé illisible.'; }
-          }}
-        />
-      )}
-
-      {/* MODE NAVIGATION */}
-      {activeTab === 'navigate' && (
-        <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold">Parcours de guidage</h3>
-            {onChangeGuides && (
-              <button
-                type="button"
-                onClick={() => guideInputRef.current?.click()}
-                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5"
-              >
-                <Upload className="w-3.5 h-3.5 text-emerald-400" /> Importer un parcours
-              </button>
-            )}
-          </div>
-
-          {guides.length > 0 ? (
-            <select
-              aria-label="Choisir un parcours à suivre"
-              value={guideId}
-              onChange={(e) => {
-                setGuideId(e.target.value);
-                stopFollowing();
-              }}
-              className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100"
-            >
-              {guides.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name} — {g.distanceKm} km{g.gainM != null ? ` · +${Math.round(g.gainM)} m` : ''}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <p className="text-sm text-slate-300">
-              Aucun parcours enregistré pour le moment. Traces-en un dans l’onglet <strong className="text-slate-200">Préparer</strong> ou importe un fichier GPX/KML/TCX.
-            </p>
-          )}
-
-          {guide && !following && (
-            <button
-              type="button"
-              onClick={() => setFollowing(true)}
-              className="w-full min-h-[48px] rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold flex items-center justify-center gap-2"
-            >
-              <Locate className="w-4 h-4" aria-hidden="true" /> Me guider sur « {guide.name} »
-            </button>
-          )}
-
-          {guide && following && (
-            <GuideNavPanel
-              guide={guide}
-              speedKmh={typicalSpeedKmh(activities, primaryTrack?.sport ?? 'trail')}
-              onPosition={handlePosition}
-              onStop={stopFollowing}
-            />
-          )}
-        </div>
-      )}
-
-      {guideMsg && <p className="text-sm text-emerald-300" role="status">{guideMsg}</p>}
-
-      {/* MODE HISTORIQUE (rejeu + informations complètes de la sortie) */}
-      {activeTab === 'replay' && primaryTrack && (
+      {primaryTrack && (
         <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
           <div>
             <h3 className="text-sm font-semibold nom">{activityTitle(primaryTrack)}</h3>
@@ -949,11 +743,10 @@ export const Map2D3DView: React.FC<Props> = ({
         </div>
       )}
 
-      {activeTab === 'replay' && primaryTrack && samples.length >= 5 && (
+      {primaryTrack && samples.length >= 5 && (
         <TrackInsightsPanel samples={samples} activity={primaryTrack} onSeek={(i) => { setPlaying(false); setElapsedMs(samples[i].tMs); }} />
       )}
 
-      {activeTab === 'replay' && (
         <details className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-xs [&>*:not(summary)]:mt-3">
           <summary className="cursor-pointer text-sm font-semibold">Options de la trace et comparaison</summary>
 
@@ -1013,9 +806,8 @@ export const Map2D3DView: React.FC<Props> = ({
             )}
           </div>
         </details>
-      )}
 
-      {activeTab === 'replay' && primaryTrack && compareTrack && (
+      {primaryTrack && compareTrack && (
         <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2 text-xs">
           <h4 className="font-semibold text-slate-200">Comparaison de deux sorties</h4>
           <div className="grid grid-cols-4 gap-2 text-slate-300 border-b border-slate-800 pb-1">

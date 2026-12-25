@@ -1,5 +1,5 @@
 import React from 'react';
-import { Layers, LocateFixed, Route as RouteIcon, Upload } from 'lucide-react';
+import { Layers, LocateFixed } from 'lucide-react';
 import { BASE_LABEL, type BaseChoice, type MapBase } from '../lib/basemaps';
 import { OVERLAYS, overlayAvailable } from '../lib/mapOverlays';
 import { SunModeButton } from './SunModeButton';
@@ -20,11 +20,6 @@ interface Props {
   onSelectBase: (choice: BaseChoice) => void;
   overlays: OverlayPrefs;
   onChangeOverlays: React.Dispatch<React.SetStateAction<OverlayPrefs>>;
-  activeTab: 'prepare' | 'replay' | 'navigate';
-  canEditGuides: boolean;
-  planning: boolean;
-  onTogglePlanning: () => void;
-  onTriggerImport: () => void;
   onLocate?: () => void;
 }
 
@@ -45,11 +40,6 @@ export const MapControlsOverlay: React.FC<Props> = ({
   onSelectBase,
   overlays,
   onChangeOverlays,
-  activeTab,
-  canEditGuides,
-  planning,
-  onTogglePlanning,
-  onTriggerImport,
   onLocate
 }) => {
   const activeOverlays = OVERLAYS.filter((o) => overlays.on[o.id] && overlayAvailable(o, resolvedBase, france)).length;
@@ -100,31 +90,6 @@ export const MapControlsOverlay: React.FC<Props> = ({
         overlays={overlays}
         onChangeOverlays={onChangeOverlays}
       />
-
-      {activeTab === 'prepare' && canEditGuides && (
-        <button
-          type="button"
-          onClick={onTogglePlanning}
-          aria-pressed={planning}
-          className={`${OVERLAY_BTN_CLASS} ${planning ? 'ring-2 ring-emerald-400' : ''}`}
-          aria-label="Tracer un parcours sur la carte"
-        >
-          <RouteIcon className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Tracé</span>
-        </button>
-      )}
-
-      {activeTab === 'navigate' && canEditGuides && (
-        <button
-          type="button"
-          onClick={onTriggerImport}
-          className={OVERLAY_BTN_CLASS}
-          aria-label="Importer un parcours (GPX, KML, TCX ou GeoJSON)"
-        >
-          <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Importer</span>
-        </button>
-      )}
     </div>
   );
 };

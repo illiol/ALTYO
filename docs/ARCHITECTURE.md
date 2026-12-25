@@ -26,12 +26,12 @@ src/
   components/        58 composants (cartes, calendrier, coach, profil…) ; map/, share/
   domain/            calculs purs testés : charge et zones (loadEngine), conseil du jour (coachAdvice), plan (coachingEngine,
                      planCalendar, planSlots, planLevel, planRecalibrate), séances (sessionSteps, sessionTips, strengthSessions),
-                     avis (feedbackAdjust), accueil (homeSummary, weeklySummary, formeVerdict), allure (pacingEngine), objectif (targetRace)
+                     avis (feedbackAdjust), accueil (homeSummary, weeklySummary, formeVerdict), objectif (targetRace)
   data/              stockage local IndexedDB (storage), catalogue des sports et séances types, compte de démonstration
   sync/              synchro en ligne (cloudSync) et sa file d'attente (pendingQueue), Garmin personnel (garminPersonal),
                      secrets dans le coffre-fort du téléphone (secureStore)
   lib/               le reste : carte, fichiers GPX/FIT, services en ligne (cloudServices : Gemini, Strava, bulletin), utilitaires
-  hooks/             useRacePlan
+  hooks/             useRoutePlan
   tests/             tests unitaires et de composants
 supabase/
   functions/         13 fonctions Edge (Gemini ×3, Strava ×5, Garmin ×2, montres ×2, suppression de compte)
@@ -82,7 +82,7 @@ Le journal bien-être, la FC de repos et l'HRV ne sont **pas** envoyés en ligne
 ## Calculs déterministes (testés, dans `src/domain`)
 `loadEngine` (zones FC, TRIMP d'Edwards, CTL/ATL/TSB, ACWR, monotonie, état de forme avec FC de repos et HRV),
 `coachingEngine` (plan, propositions d'adaptation), `homeSummary`, `sessionSteps` (déroulé et cibles), `feedbackAdjust`,
-`performance` (VMA, seuil, FTP), `pacingEngine`, `planRecalibrate`, `skiTouring`, `multisport`.
+`performance` (VMA, seuil, FTP), `planRecalibrate`, `skiTouring`, `multisport`.
 L'IA ne fait que reformuler (prompts qui interdisent d'ajouter des chiffres).
 
 ## Points faibles

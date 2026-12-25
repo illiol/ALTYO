@@ -80,15 +80,12 @@ export function MapScreen({ mode, onMode, workspace, onChange, racePois, guideId
       ) : mode === 'replay' ? (
         <Suspense fallback={MAP_SKELETON}>
           <Map2D3DView views={mapViews}
-            activeTab="replay"
             activities={activities}
             selectedActivityId={replayId}
             pois={pois}
             racePois={racePois}
             onAddPoi={(p) => onChange((prev) => ({ pois: [...(prev.pois ?? []), p] }))}
             onRemovePoi={(id) => onChange((prev) => ({ pois: (prev.pois ?? []).filter((x) => x.id !== id) }))}
-            guides={guides}
-            onChangeGuides={(guides) => onChange(() => ({ guides }))}
             ftpWatts={profile.ftpWatts}
           />
         </Suspense>

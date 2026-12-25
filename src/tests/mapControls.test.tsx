@@ -130,16 +130,9 @@ afterEach(() => {
 });
 
 describe('Map2D3DView, MapControlsOverlay et MapLayersSheet', () => {
-  it('affiche les contrôles adaptés à chaque contenu (tracer / importer), plus de barre de modes interne', async () => {
-    await act(async () => { root.render(<Map2D3DView activities={[SAMPLE_ACT]} guides={[]} onChangeGuides={() => {}} activeTab="replay" />); });
-    expect(container.querySelector('[role="tablist"]')).toBeNull(); // un seul jeu d'onglets : celui de l'écran Carte
-    expect(container.querySelector('button[aria-label="Tracer un parcours sur la carte"]')).toBeNull();
-
-    await act(async () => { root.render(<Map2D3DView activities={[SAMPLE_ACT]} guides={[]} onChangeGuides={() => {}} activeTab="prepare" />); });
-    expect(container.querySelector('button[aria-label="Tracer un parcours sur la carte"]')).toBeTruthy();
-
-    await act(async () => { root.render(<Map2D3DView activities={[SAMPLE_ACT]} guides={[]} onChangeGuides={() => {}} activeTab="navigate" />); });
-    expect(container.querySelector('button[aria-label="Importer un parcours (GPX, KML, TCX ou GeoJSON)"]')).toBeTruthy();
+  it('n’a pas d’onglets internes : un seul jeu, celui de l’écran Carte', async () => {
+    await act(async () => { root.render(<Map2D3DView activities={[SAMPLE_ACT]} />); });
+    expect(container.querySelector('[role="tablist"]')).toBeNull();
   });
 
   it('2D | 3D : contrôle segmenté, la valeur active est exposée', async () => {

@@ -21,9 +21,6 @@ import { useBack } from '../lib/backStack';
 import { RoutePlannerPanel } from './RoutePlannerPanel';
 import { useRoutePlan } from '../hooks/useRoutePlan';
 import { nodePinClass } from '../lib/pathSnap';
-import { useRacePlan } from '../hooks/useRacePlan';
-import { RacePlanCockpitPanel } from './RacePlanCockpitPanel';
-import type { TrackPoint } from '../types/racePlan';
 import { ElevationProfile } from './ElevationProfile';
 import { SunModeButton } from './SunModeButton';
 import { MapLayersSheet, SlopeLegend } from './MapLayersSheet';
@@ -150,21 +147,6 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
   const france = inFrance(where.lat, where.lon);
   const speed = typicalSpeedKmh(activities, gpsActivities[0]?.sport ?? 'trail');
   const profile = useProfile(guide);
-  const racePlanPoints: TrackPoint[] = useMemo(() => {
-    if (!guide?.line?.length) return [];
-    const n = guide.line.length;
-    return guide.line.map(([lon, lat], i) => {
-      const ratio = i / Math.max(n - 1, 1);
-      const rawEle = profile?.length
-        ? profile[Math.min(profile.length - 1, Math.round(ratio * (profile.length - 1)))]?.ele
-        : null;
-      const elevationM = typeof rawEle === 'number' && Number.isFinite(rawEle) ? rawEle : null;
-      return { lat, lon, elevationM, timestampMs: i * 1000 };
-    });
-  }, [guide?.line, profile]);
-  const racePlan = useRacePlan(racePlanPoints, [], guide?.profile?.length ? 'trace' : 'mnt');
-
-
   useEffect(() => { const s = gpsActivities[0]?.sport; if (s && PLAN_SPORTS.some((p) => p.id === s)) setSportId(s); }, [gpsActivities]);
 
   // ---------- Navigation en direct ----------
@@ -598,19 +580,6 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
             <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2"><div className="text-xs text-slate-300">D−</div><div className="font-display text-base font-bold">{lossM != null ? `${Math.round(lossM)} m` : '—'}</div></div>
             <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2"><div className="text-xs text-slate-300">Durée</div><div className="font-display text-base font-bold">{dur ? fmtDuration(dur) : '—'}</div></div>
           </div>
-          <RacePlanCockpitPanel
-            plans={racePlan.plans}
-            activePlan={racePlan.activePlan}
-            onSelectPlan={racePlan.setActivePlanId}
-            pacingPlan={racePlan.pacingPlan}
-            waypointCount={pois.length}
-            conflicts={racePlan.conflicts}
-            syncing={racePlan.syncing}
-            syncError={racePlan.syncError}
-            onSyncNow={racePlan.syncNow}
-            onUpdatePacingParams={racePlan.updateActivePacingParams}
-            onResolveConflict={racePlan.resolveConflict}
-          />
           {profile ? <ElevationProfile profile={profile} /> : <p className="text-slate-300">Profil d’altitude indisponible{guide.profile === null ? ' (fichier sans altitudes)' : ' pour l’instant (réseau ?)'}.</p>}
           <label className="block text-slate-300">Sport pour l’estimation de durée
             <select value={sportId} onChange={(e) => setSportId(e.target.value)} className="mt-1 w-full min-h-[44px] rounded-xl bg-slate-950 border border-slate-700 px-3 text-slate-100">{PLAN_SPORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>

@@ -4,16 +4,16 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { RaceList } from '../features/plan/RaceList';
 import { GoalsPanel, useGoalForm } from '../features/moi/GoalsPanel';
 import { ActiveGoalsCard } from '../features/aujourdhui/ActiveGoalsCard';
-import { withRace } from '../domain/goalProgress';
+import { shiftedProgram, withRace } from '../domain/goalProgress';
 import { analyseRoute } from '../domain/targetRace';
-import type { GoalItem } from '../types/altyo';
+import type { GoalItem, TrainingProgram } from '../types/altyo';
 
 const pts = Array.from({ length: 200 }, (_, i) => ({ lat: 45 + i * 0.0005, lon: 6, ele: 1000 + Math.min(i, 100) * 6 - Math.max(0, i - 100) * 6 }));
 const goal = (race: ReturnType<typeof analyseRoute>): GoalItem => ({
   id: 'g', userId: 'u', category: 'competition', sport: 'trail', title: 'Ma course', targetValue: 1, currentValue: 0, unit: 'course', deadline: '2027-07-01', completed: false, race
 });
 const noop = () => {};
-const list = (goals: GoalItem[]) => renderToStaticMarkup(<RaceList goals={goals} today="2027-06-21" onPrepare={noop} onUpdate={noop} onDelete={noop} onAddSession={noop} />);
+const list = (goals: GoalItem[]) => renderToStaticMarkup(<RaceList goals={goals} programs={[]} today="2027-06-21" onPrepare={noop} onUpdate={noop} onDelete={noop} onAddSession={noop} />);
 
 describe('Plan › Programme : mes courses', () => {
   it('sans course : rien ; une course créée sans GPX reste visible', () => {
@@ -76,5 +76,25 @@ describe('Courses et défis : chacun à un seul endroit', () => {
   it('valider un programme met la course à jour sans la créer deux fois ni toucher aux défis', () => {
     expect(withRace([race, defi], { ...race, deadline: '2027-08-01' })).toEqual([{ ...race, deadline: '2027-08-01' }, defi]);
     expect(withRace([defi], race)).toEqual([race, defi]);
+  });
+});
+
+describe('Date de la course et programme', () => {
+  const race = goal(undefined as never); // 1er juillet 2027
+  const prog = (goalDate: string, raceId: string | undefined = 'g') => ({ id: goalDate, title: 'Plan', goalDate, raceId }) as TrainingProgram;
+  const late = (...p: TrainingProgram[]) => shiftedProgram(race, p, '2027-05-01')?.goalDate ?? null;
+
+  it('prévient quand le programme en cours vise une autre date', () => {
+    expect(late(prog('2027-07-08'))).toBe('2027-07-08');
+    expect(late(prog('2027-07-01'))).toBeNull();
+  });
+  it('ne dit rien pour un programme fini, d’une autre course, sans lien connu, ou une course sans date', () => {
+    expect(late(prog('2027-04-01'))).toBeNull();
+    expect(late(prog('2027-07-08', 'autre'))).toBeNull();
+    expect(late({ ...prog('2027-07-08'), raceId: undefined })).toBeNull();
+    expect(shiftedProgram({ ...race, deadline: '' }, [prog('2027-07-08')], '2027-05-01')).toBeNull();
+  });
+  it('programme refait à la bonne date, ancien gardé : plus d’avertissement', () => {
+    expect(late(prog('2027-07-01'), prog('2027-07-08'))).toBeNull();
   });
 });

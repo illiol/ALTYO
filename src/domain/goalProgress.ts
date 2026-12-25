@@ -1,4 +1,4 @@
-import type { ActivityRecord, GoalItem } from '../types/altyo';
+import type { ActivityRecord, GoalItem, TrainingProgram } from '../types/altyo';
 import { toIso } from './planCalendar';
 
 /** Une course se prépare (Plan › Programme) ; un défi se cumule (Moi › Défis). Les deux sont rangés dans `goals`. */
@@ -6,6 +6,12 @@ export const isRace = (g: GoalItem) => !!g.race || g.category === 'competition';
 
 /** Ajoute la course, ou la met à jour si elle est déjà là. */
 export const withRace = (goals: GoalItem[], race: GoalItem) => (goals.some((g) => g.id === race.id) ? goals.map((g) => (g.id === race.id ? race : g)) : [race, ...goals]);
+
+/** Programme en cours fait pour cette course mais calé sur une autre date. Seul le plus récent compte (le premier de la liste). */
+export function shiftedProgram(race: GoalItem, programs: TrainingProgram[], today: string): TrainingProgram | null {
+  const p = programs.find((x) => x.raceId === race.id);
+  return p && race.deadline && p.goalDate >= today && p.goalDate !== race.deadline ? p : null;
+}
 
 /** Jour de création, lu dans l'identifiant (`goal_<ms>`, posé à la création depuis toujours). */
 function goalStart(g: GoalItem): string | null {

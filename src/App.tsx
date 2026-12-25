@@ -1514,7 +1514,7 @@ export function App() {
 
             {planSubView === 'generateur' && !draftPlan && (
               <>
-                <RaceList goals={goals} today={todayStr} onPrepare={(g) => { prepareRace(programForm, g, todayStr); document.getElementById('programme')?.scrollIntoView(); }} onUpdate={saveRace} onDelete={handleDeleteRace} onAddSession={handleAddAdvised} />
+                <RaceList goals={goals} programs={workspace.programs} today={todayStr} onPrepare={(g) => { prepareRace(programForm, g, todayStr); document.getElementById('programme')?.scrollIntoView(); }} onUpdate={saveRace} onDelete={handleDeleteRace} onAddSession={handleAddAdvised} />
                 <ProgramForm form={programForm} userId={workspace.profile.id} activities={workspace.activities} savedRaces={goals} onKeepRace={(g) => { saveRace(g); banner(`Course « ${g.title} » gardée dans « Mes courses ».`); }} onDraft={setDraftPlan} />
                 <ProgramList programs={workspace.programs} sessions={workspace.sessions} today={todayStr} onDelete={handleDeleteProgram} />
               </>

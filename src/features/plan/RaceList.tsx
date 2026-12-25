@@ -2,10 +2,11 @@ import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { daysUntil } from '../../components/ObjectiveCard';
 import { getSportById } from '../../data/sportsCatalog';
-import { isRace } from '../../domain/goalProgress';
+import { isRace, shiftedProgram } from '../../domain/goalProgress';
 import { NEED_SESSION, raceNeeds, type RaceNeed, type TargetRace } from '../../domain/targetRace';
 import { formatNumber } from '../../lib/format';
-import type { GoalItem, PlannedSession } from '../../types/altyo';
+import { fullDate } from '../../lib/journal';
+import type { GoalItem, PlannedSession, TrainingProgram } from '../../types/altyo';
 
 const KIND_LABEL = { montee: 'Montée', descente: 'Descente', plat: 'Plat' } as const;
 const dash = (v: number | null, unit = '') => (v == null ? 'indisponible' : `${v}${unit}`);
@@ -115,8 +116,8 @@ const when = (date: string, today: string) => {
 };
 
 /** Plan › Programme : les courses à préparer. Une course vient du GPX lu dans le formulaire, avec ou sans programme. */
-export function RaceList({ goals, today, onPrepare, onUpdate, onDelete, onAddSession }: {
-  goals: GoalItem[]; today: string; onPrepare: (g: GoalItem) => void; onUpdate: (g: GoalItem) => void; onDelete: (g: GoalItem) => void; onAddSession: (s: PlannedSession) => void;
+export function RaceList({ goals, programs, today, onPrepare, onUpdate, onDelete, onAddSession }: {
+  goals: GoalItem[]; programs: TrainingProgram[]; today: string; onPrepare: (g: GoalItem) => void; onUpdate: (g: GoalItem) => void; onDelete: (g: GoalItem) => void; onAddSession: (s: PlannedSession) => void;
 }) {
   const races = goals.filter(isRace).sort((a, b) => (a.deadline || '9').localeCompare(b.deadline || '9'));
   if (!races.length) return null;
@@ -124,7 +125,9 @@ export function RaceList({ goals, today, onPrepare, onUpdate, onDelete, onAddSes
     <section aria-label="Mes courses" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2 text-sm">
       <h2 className="text-base font-bold">Mes courses</h2>
       <ul className="space-y-2">
-        {races.map((g) => (
+        {races.map((g) => {
+          const late = shiftedProgram(g, programs, today);
+          return (
           <li key={g.id} className="rounded-xl border border-slate-700 p-3 space-y-2">
             <div className="flex items-start gap-2">
               <div className="flex-1 min-w-0">
@@ -137,8 +140,13 @@ export function RaceList({ goals, today, onPrepare, onUpdate, onDelete, onAddSes
               <label className="flex-1 min-w-[9rem] text-slate-400">Date de la course
                 <input type="date" value={g.deadline} onChange={(e) => onUpdate({ ...g, deadline: e.target.value })} className="mt-1 w-full min-h-[44px] px-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-100" />
               </label>
-              <button type="button" onClick={() => onPrepare(g)} className="min-h-[44px] px-4 rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold">Préparer cette course</button>
+              <button type="button" onClick={() => onPrepare(g)} className="min-h-[44px] px-4 rounded-xl border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold">{late ? 'Refaire le programme' : 'Préparer cette course'}</button>
             </div>
+            {late && (
+              <p role="status" className="text-amber-300">
+                Ton programme « <span className="nom">{late.title}</span> » vise encore le {fullDate(late.goalDate)}, pas le {fullDate(g.deadline)}. Refais-le pour que l’affûtage tombe au bon moment : tu choisiras de remplacer l’ancien ou de le garder.
+              </p>
+            )}
             {g.race && (
               <details>
                 <summary className="cursor-pointer py-3 text-sky-300">Profil, montées et entraînement conseillé</summary>
@@ -146,7 +154,8 @@ export function RaceList({ goals, today, onPrepare, onUpdate, onDelete, onAddSes
               </details>
             )}
           </li>
-        ))}
+          );
+        })}
       </ul>
     </section>
   );

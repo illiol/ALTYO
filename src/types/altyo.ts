@@ -148,6 +148,7 @@ export interface TrainingProgram {
   sport: SportId;
   level?: string;
   experienceYears?: number; // anciens programmes : valeur jamais saisie par l'utilisateur
+  raceId?: string; // course préparée (`GoalItem.id`) ; absent : programme sans course, ou créé avant ce lien
   goalDescription: string;
   goalDate: string;
   daysPerWeek: number;

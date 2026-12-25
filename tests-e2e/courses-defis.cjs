@@ -54,6 +54,8 @@ const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return
   await races.getByRole('button', { name: 'Préparer cette course' }).click(); await p.waitForTimeout(300);
   report(await form.locator('input[type=date]').inputValue() === inDays(70) && /Elle est dans « Mes courses »/.test(await form.innerText()), '« Préparer cette course » remplit le formulaire');
   await races.locator('input[type=date]').first().fill(inDays(40)); await p.waitForTimeout(300);
+  report(/vise encore le/.test(await races.innerText()), 'date changée : ALTYO prévient que le programme vise l’ancienne');
+  await shot('decalage');
 
   // Aujourd'hui et Défis
   await nav('Aujourd');
@@ -66,6 +68,15 @@ const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return
   await p.getByRole('button', { name: 'Créer le défi' }).click(); await p.waitForTimeout(300);
   await shot('defis');
   report(await p.evaluate(() => document.documentElement.scrollWidth) === 360, 'écran de 360 px : rien ne dépasse');
+
+  // Refaire le programme à la nouvelle date fait disparaître l'avertissement
+  await nav('Plan'); await sub('Programme');
+  await races.getByRole('button', { name: 'Refaire le programme' }).click(); await p.waitForTimeout(300);
+  report(await form.locator('input[type=date]').inputValue() === inDays(40), '« Refaire le programme » reprend la nouvelle date');
+  await form.locator('button[type=submit]').click(); await p.waitForTimeout(600);
+  await p.getByRole('button', { name: 'Le remplacer' }).click(); await p.getByRole('button', { name: 'Valider le plan' }).click(); await p.waitForTimeout(600);
+  await sub('Programme');
+  report(!/vise encore le/.test(await races.innerText()) && await p.getByRole('button', { name: /Supprimer le programme/ }).count() === 1, 'programme remplacé : plus d’avertissement');
 
   // Tout est gardé après fermeture ; suppression d'une course seule
   await p.waitForTimeout(1500); await p.reload(); await p.waitForTimeout(1200);

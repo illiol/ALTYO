@@ -114,7 +114,7 @@ export function ProgramForm({ form, userId, activities, savedRaces, onKeepRace, 
       constraints: progSlots.length ? describeSlots(progSlots) : 'Jours choisis par le générateur'
     });
 
-    onDraft({ program, sessions, race: raceNow }); // rien n'est enregistré avant la validation de l'aperçu
+    onDraft({ program: raceNow ? { ...program, raceId: raceNow.id } : program, sessions, race: raceNow }); // rien n'est enregistré avant la validation de l'aperçu
   };
 
   return (

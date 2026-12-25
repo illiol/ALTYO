@@ -2,6 +2,7 @@ import { Plus, Upload } from 'lucide-react';
 import { Suspense, lazy } from 'react';
 import { TrackThumb } from '../../components/ActivityJournal';
 import { SegmentedTabs } from '../../components/SegmentedTabs';
+import { ScrollCue } from '../../components/ScrollCue';
 import { SportIconBadge } from '../../components/SportIconBadge';
 import { hrRefOf } from '../../domain/loadEngine';
 import type { GuideRoute } from '../../lib/guide';
@@ -128,6 +129,7 @@ export function MapScreen({ mode, onMode, workspace, onChange, racePois, guideId
           </section>
         );
       })()}
+      <ScrollCue key={mode} />
     </div>
   );
 }

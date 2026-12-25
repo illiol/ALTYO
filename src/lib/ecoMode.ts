@@ -49,8 +49,9 @@ function watchBattery() {
 /**
  * Surveille la carte MapLibre tant que `active` (relief 3D affiché) : mesure les images par seconde pendant les mouvements,
  * lit la batterie, et appelle `onDegrade(raison)` une seule fois par activation du 3D.
+ * `replaying` : pendant un replay, la lenteur ne coupe plus le relief (la lecture se règle elle-même) ; batterie et mémoire comptent toujours.
  */
-export function useEcoGuard(getMap: () => maplibregl.Map | null, active: boolean, onDegrade: (reason: string) => void) {
+export function useEcoGuard(getMap: () => maplibregl.Map | null, active: boolean, onDegrade: (reason: string) => void, replaying?: { current: boolean }) {
   const cb = useRef(onDegrade); cb.current = onDegrade;
   const degraded = useRef(false);
   const graceUntil = useRef(0);
@@ -60,7 +61,7 @@ export function useEcoGuard(getMap: () => maplibregl.Map | null, active: boolean
     watchBattery();
     const stamps: number[] = [];
     let attached: maplibregl.Map | null = null;
-    const onRender = () => { const t = performance.now(); stamps.push(t); if (stamps.length > 90) stamps.shift(); };
+    const onRender = () => { if (replaying?.current) { stamps.length = 0; return; } const t = performance.now(); stamps.push(t); if (stamps.length > 90) stamps.shift(); };
     const tick = () => {
       const m = getMap();
       if (m && m !== attached) { attached?.off('render', onRender); m.on('render', onRender); attached = m; }

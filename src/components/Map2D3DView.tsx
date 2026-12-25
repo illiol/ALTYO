@@ -52,6 +52,7 @@ interface Props {
 
 const EXAGGERATION = 1.35;
 const PITCH = 62;
+const REPLAY_PITCH = 50; // moins de relief lointain à dessiner que dans la vue d'ensemble
 const BEARING = 20;
 
 
@@ -104,22 +105,26 @@ export function metricsFor(sport: string, hasPower: boolean, hasFtp: boolean): C
 const SKI_BANDS: [number, number, number] = [47, 58, 70];
 const SKI_LEGEND = [{ color: '#00D2FF', text: 'moins de 25°' }, { color: '#FF9500', text: '25 à 30°' }, { color: '#FF6B00', text: '30 à 35°' }, { color: '#ef4444', text: '35° et plus (montée ou descente)' }];
 
+/** Un trait par suite de points de même couleur : bien moins d'objets à dessiner qu'un trait par segment. */
 function buildColoredGeoJson(samples: ReplaySample[], metric: ColorMetric3D, ref?: number, bands?: [number, number, number]) {
-  const features = samples.slice(1).map((curr, idx) => {
-    const prev = samples[idx];
-    return {
-      type: 'Feature' as const,
-      properties: { color: getMetricColor(curr, metric, bands, ref) },
-      geometry: {
-        type: 'LineString' as const,
-        coordinates: [
-          [prev.lon, prev.lat, prev.ele],
-          [curr.lon, curr.lat, curr.ele]
-        ]
-      }
-    };
+  const features: { type: 'Feature'; properties: { color: string }; geometry: { type: 'LineString'; coordinates: number[][] } }[] = [];
+  samples.forEach((s, i) => {
+    if (!i) return;
+    const color = getMetricColor(s, metric, bands, ref), last = features[features.length - 1], at = [s.lon, s.lat, s.ele], prev = samples[i - 1];
+    if (last?.properties.color === color) last.geometry.coordinates.push(at);
+    else features.push({ type: 'Feature', properties: { color }, geometry: { type: 'LineString', coordinates: [[prev.lon, prev.lat, prev.ele], at] } });
   });
   return { type: 'FeatureCollection' as const, features };
+}
+
+/**
+ * En relief, MapLibre relit la carte graphique 10 fois par seconde et par repère pour savoir s'il est caché par une montagne :
+ * avec 20 repères, la lecture saccade. Le contrôle est suspendu pendant le replay et reprend à la pause.
+ */
+function calmMarker(m: maplibregl.Marker, playing: { current: boolean }): maplibregl.Marker {
+  const x = m as unknown as { _updateOpacity?: (force?: boolean) => void }, check = x._updateOpacity;
+  if (check) x._updateOpacity = (force) => { if (!playing.current) check.call(m, force); };
+  return m;
 }
 
 const bounds = (coords: [number, number][]): [[number, number], [number, number]] => {
@@ -142,9 +147,11 @@ export const Map2D3DView: React.FC<Props> = ({
   const [compareId, setCompareId] = useState<string>('');
   const [viewMode, setViewMode] = useState<'3d' | '2d'>('3d');
   const viewModeRef = useRef(viewMode); viewModeRef.current = viewMode;
+  const [playing, setPlaying] = useState<boolean>(false);
+  const playingRef = useRef(playing); playingRef.current = playing;
   const [ecoNotice, setEcoNotice] = useState('');
   useEffect(() => { if (viewMode === '3d') setEcoNotice(''); }, [viewMode]);
-  useEcoGuard(() => mapInstanceRef.current, viewMode === '3d', (why) => { setViewMode('2d'); setEcoNotice(why); });
+  useEcoGuard(() => mapInstanceRef.current, viewMode === '3d', (why) => { setViewMode('2d'); setEcoNotice(why); }, playingRef);
   const [baseChoice, setBaseChoice] = useState<BaseChoice>(loadBaseChoice);
   useEffect(() => { saveBaseChoice(baseChoice); }, [baseChoice]);
   const [layersOpen, setLayersOpen] = useState(false);
@@ -154,7 +161,9 @@ export const Map2D3DView: React.FC<Props> = ({
   const [colorMetric, setColorMetric] = useState<ColorMetric3D>('slope');
   const [speedMultiplier, setSpeedMultiplier] = useState<number>(10);
   const [elapsedMs, setElapsedMs] = useState<number>(0);
-  const [playing, setPlaying] = useState<boolean>(false);
+  // Pendant la lecture, la position avance ici à chaque image ; React n'est prévenu que 8 fois par seconde (textes, profil)
+  const elapsedRef = useRef(0);
+  const seek = (ms: number) => { elapsedRef.current = ms; setElapsedMs(ms); };
 
   const [showPois, setShowPois] = useState(true);
   const [poiType, setPoiType] = useState<PoiType>('sommet');
@@ -166,13 +175,7 @@ export const Map2D3DView: React.FC<Props> = ({
   const mapLoadedRef = useRef<boolean>(false);
   const markerInstanceRef = useRef<maplibregl.Marker | null>(null);
   const ghostMarkerRef = useRef<maplibregl.Marker | null>(null);
-  const bearingRef = useRef(BEARING);
-  const smoothBearing = (target?: number) => {
-    if (target === undefined || Number.isNaN(target)) return bearingRef.current;
-    const diff = ((target - bearingRef.current + 540) % 360) - 180;
-    bearingRef.current = (bearingRef.current + diff * 0.15 + 360) % 360;
-    return bearingRef.current;
-  };
+  const progressIdxRef = useRef(0);
   const cameraModeRef = useRef<Camera3DMode>(cameraMode);
   cameraModeRef.current = cameraMode;
 
@@ -234,30 +237,50 @@ export const Map2D3DView: React.FC<Props> = ({
   }, [gpsActivities, primaryTrack]);
 
   useEffect(() => {
-    setElapsedMs(0);
+    seek(0);
     setPlaying(false);
   }, [primaryTrack?.id]);
 
   useEffect(() => {
     if (!playing || totalDurationMs <= 0) return;
-    let rafId = 0;
-    let lastFrameTime = performance.now();
+    let rafId = 0, last = performance.now(), told = last;
     const step = (now: number) => {
-      const dt = Math.min(250, now - lastFrameTime);
-      lastFrameTime = now;
-      setElapsedMs((prev) => {
-        const next = prev + dt * speedMultiplier;
-        if (next >= totalDurationMs) {
-          setPlaying(false);
-          return totalDurationMs;
+      const dt = Math.min(250, now - last), ms = Math.min(totalDurationMs, elapsedRef.current + dt * speedMultiplier);
+      last = now;
+      elapsedRef.current = ms;
+      const s = getSampleAtElapsedMs(samples, ms), map = mapInstanceRef.current;
+      if (s && map && mapLoadedRef.current) {
+        progressIdxRef.current = s.index;
+        markerInstanceRef.current?.setLngLat([s.lon, s.lat]);
+        const g = ghostRef.current?.ok ? getSampleAtElapsedMs(ghostRef.current.samples, ms) : null;
+        if (g) ghostMarkerRef.current?.setLngLat([g.lon, g.lat]);
+        if (cameraModeRef.current === 'follow') {
+          const flat = viewModeRef.current === '2d', c = map.getCenter(), k = 1 - Math.exp(-dt / 180), to = (from: number, target: number) => from + (target - from) * k;
+          const turn = ((s.bearingDeg - map.getBearing() + 540) % 360) - 180;
+          map.jumpTo({
+            center: [to(c.lng, s.lon), to(c.lat, s.lat)],
+            // lecture rapide : un cran plus large, trois fois moins de carte et de relief à charger en route
+            zoom: to(map.getZoom(), Math.max(map.getZoom(), speedMultiplier >= 50 ? 13.4 : 14.2)),
+            pitch: to(map.getPitch(), flat ? 0 : REPLAY_PITCH),
+            bearing: flat ? to(map.getBearing(), 0) : map.getBearing() + turn * (1 - Math.exp(-dt / 600))
+          });
         }
-        return next;
-      });
-      rafId = requestAnimationFrame(step);
+      }
+      if (ms >= totalDurationMs || now - told >= 125) { told = now; setElapsedMs(ms); }
+      if (ms >= totalDurationMs) setPlaying(false);
+      else rafId = requestAnimationFrame(step);
     };
     rafId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(rafId);
-  }, [playing, speedMultiplier, totalDurationMs]);
+    return () => { cancelAnimationFrame(rafId); setElapsedMs(elapsedRef.current); };
+  }, [playing, speedMultiplier, totalDurationMs, samples]);
+
+  // Pendant la lecture : image moins fine (l'écran d'un téléphone a 3 points par pixel, 1,5 suffit en mouvement)
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!playing || !map || window.devicePixelRatio <= 1.5) return;
+    map.setPixelRatio(1.5);
+    return () => { if (mapInstanceRef.current === map) map.setPixelRatio(window.devicePixelRatio); };
+  }, [playing]);
 
   useEffect(() => {
     if (!mapContainerRef.current) return;
@@ -316,7 +339,7 @@ export const Map2D3DView: React.FC<Props> = ({
     const el = document.createElement('div');
     el.className = 'relative w-7 h-7 flex items-center justify-center';
     el.innerHTML = '<span class="absolute inset-0 rounded-full bg-amber-400/50 motion-safe:animate-ping"></span><span class="relative w-5 h-5 rounded-full bg-amber-400 border-2 border-white shadow-[0_0_18px_rgba(251,191,36,0.95)]"></span>';
-    markerInstanceRef.current = samples.length ? new maplibregl.Marker({ element: el }).setLngLat([start.lon, start.lat]).addTo(map) : null;
+    markerInstanceRef.current = samples.length ? calmMarker(new maplibregl.Marker({ element: el }), playingRef).setLngLat([start.lon, start.lat]).addTo(map) : null;
     if (samples.length >= 2) {
       const pin = (txt: string, title: string, cls: string) => {
         const e = document.createElement('div');
@@ -325,13 +348,13 @@ export const Map2D3DView: React.FC<Props> = ({
         return e;
       };
       const end = samples[samples.length - 1];
-      new maplibregl.Marker({ element: pin('D', 'Départ', 'bg-emerald-400 text-slate-950') }).setLngLat([start.lon, start.lat]).addTo(map);
-      new maplibregl.Marker({ element: pin('A', 'Arrivée', 'bg-rose-500 text-white') }).setLngLat([end.lon, end.lat]).addTo(map);
+      calmMarker(new maplibregl.Marker({ element: pin('D', 'Départ', 'bg-emerald-400 text-slate-950') }), playingRef).setLngLat([start.lon, start.lat]).addTo(map);
+      calmMarker(new maplibregl.Marker({ element: pin('A', 'Arrivée', 'bg-rose-500 text-white') }), playingRef).setLngLat([end.lon, end.lat]).addTo(map);
     }
     if (ghostRef.current?.ok) {
       const gEl = document.createElement('div');
       gEl.className = 'w-4 h-4 rounded-full bg-sky-400 border-2 border-white shadow-[0_0_16px_rgba(56,189,248,0.95)]';
-      ghostMarkerRef.current = new maplibregl.Marker({ element: gEl }).setLngLat([ghostRef.current.samples[0].lon, ghostRef.current.samples[0].lat]).addTo(map);
+      ghostMarkerRef.current = calmMarker(new maplibregl.Marker({ element: gEl }), playingRef).setLngLat([ghostRef.current.samples[0].lon, ghostRef.current.samples[0].lat]).addTo(map);
     }
 
     map.on('click', (e) => {
@@ -340,7 +363,7 @@ export const Map2D3DView: React.FC<Props> = ({
       const p = map.project([samples[i].lon, samples[i].lat]);
       if (Math.hypot(p.x - e.point.x, p.y - e.point.y) > 40) return;
       setPlaying(false);
-      setElapsedMs(samples[i].tMs);
+      seek(samples[i].tMs);
     });
 
     map.on('load', () => {
@@ -399,10 +422,10 @@ export const Map2D3DView: React.FC<Props> = ({
   }, [resolvedBase, primaryTrack, compareTrack]);
 
   useEffect(() => {
-    if (!ghost?.ok) return;
+    if (playing || !ghost?.ok) return;
     const g = getSampleAtElapsedMs(ghost.samples, elapsedMs);
     if (g) ghostMarkerRef.current?.setLngLat([g.lon, g.lat]);
-  }, [elapsedMs, ghost]);
+  }, [elapsedMs, ghost, playing]);
 
   useEffect(() => {
     saveOverlays(overlays);
@@ -435,8 +458,7 @@ export const Map2D3DView: React.FC<Props> = ({
     if (src) src.setData(buildColoredGeoJson(samples, colorMetric, metricRef, bands));
   }, [colorMetric, samples, metricRef, isSki]);
 
-  const progressIdxRef = useRef(0);
-  progressIdxRef.current = activeSample?.index ?? 0;
+  if (!playing) progressIdxRef.current = activeSample?.index ?? 0;
   useEffect(() => {
     if (samples.length < 2) return;
     let shown = -1;
@@ -448,23 +470,22 @@ export const Map2D3DView: React.FC<Props> = ({
       src.setData(buildColoredGeoJson(samples.slice(0, i + 1), colorMetric, metricRef, bands));
     };
     tick();
-    const id = setInterval(tick, 150);
+    const id = setInterval(tick, 1000); // chaque ajout redessine tout le relief sous la trace : une fois par seconde
     return () => clearInterval(id);
   }, [samples, colorMetric, metricRef, isSki, resolvedBase, primaryTrack, compareTrack]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
-    if (!map || !activeSample || !mapLoadedRef.current) return;
+    if (playing || !map || !activeSample || !mapLoadedRef.current) return; // en lecture, la boucle d'images s'en charge
     markerInstanceRef.current?.setLngLat([activeSample.lon, activeSample.lat]);
 
     if (cameraMode === 'follow') {
       map.easeTo({
         center: [activeSample.lon, activeSample.lat],
-        bearing: viewMode === '3d' ? smoothBearing(activeSample.bearingDeg) : 0,
-        pitch: viewMode === '3d' ? PITCH : 0,
-        zoom: Math.max(map.getZoom(), 14.2),
-        duration: 100,
-        easing: (t) => t
+        bearing: viewMode === '3d' ? activeSample.bearingDeg : 0,
+        pitch: viewMode === '3d' ? REPLAY_PITCH : 0,
+        zoom: Math.max(map.getZoom(), 13.4),
+        duration: 250
       });
     } else if (cameraMode === 'overview' && samples.length >= 2) {
       map.fitBounds(bounds(samples.map((s) => [s.lon, s.lat])), {
@@ -474,12 +495,12 @@ export const Map2D3DView: React.FC<Props> = ({
         duration: 250
       });
     }
-  }, [activeSample, cameraMode, viewMode, samples]);
+  }, [activeSample, cameraMode, viewMode, samples, playing]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map || !showMarks || samples.length < 2) return;
-    const mk = (el: HTMLElement, i: number) => new maplibregl.Marker({ element: el }).setLngLat([samples[i].lon, samples[i].lat]).addTo(map);
+    const mk = (el: HTMLElement, i: number) => calmMarker(new maplibregl.Marker({ element: el }), playingRef).setLngLat([samples[i].lon, samples[i].lat]).addTo(map);
     const ms: maplibregl.Marker[] = [];
     for (const { km, idx } of kmMarks(samples)) {
       const el = document.createElement('div');
@@ -506,7 +527,7 @@ export const Map2D3DView: React.FC<Props> = ({
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map || !showPois) return;
-    const markers = [...racePois, ...pois].map((p) => poiMarker(p).addTo(map));
+    const markers = [...racePois, ...pois].map((p) => calmMarker(poiMarker(p), playingRef).addTo(map));
     return () => markers.forEach((m) => m.remove());
   }, [pois, racePois, showPois, resolvedBase, primaryTrack, compareTrack]);
 
@@ -518,7 +539,7 @@ export const Map2D3DView: React.FC<Props> = ({
       const el = document.createElement('div');
       el.className = 'w-4 h-4 rounded-full bg-blue-500 border-2 border-white shadow-[0_0_0_6px_rgba(59,130,246,0.3)]';
       el.setAttribute('aria-label', 'Ma position');
-      posMarkerRef.current = new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(map);
+      posMarkerRef.current = calmMarker(new maplibregl.Marker({ element: el }), playingRef).setLngLat([lon, lat]).addTo(map);
       posMapRef.current = map;
     } else posMarkerRef.current.setLngLat([lon, lat]);
     if (center) { setCameraMode('free'); map.easeTo({ center: [lon, lat], duration: 400 }); }
@@ -575,11 +596,11 @@ export const Map2D3DView: React.FC<Props> = ({
     if (samples.length < 2) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
-    setElapsedMs(samples[Math.round(ratio * (samples.length - 1))].tMs);
+    seek(samples[Math.round(ratio * (samples.length - 1))].tMs);
   };
 
   const togglePlay = () => {
-    if (elapsedMs >= totalDurationMs) setElapsedMs(0);
+    if (elapsedMs >= totalDurationMs) seek(0);
     if (!playing) setCameraMode('follow');
     setPlaying((p) => !p);
   };
@@ -631,7 +652,7 @@ export const Map2D3DView: React.FC<Props> = ({
             type="button"
             onClick={togglePlay}
             aria-label={playing ? 'Mettre le replay en pause' : 'Lancer le replay'}
-            className="absolute top-14 left-2 z-10 h-12 min-w-[48px] px-4 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm shadow-lg shadow-black/50 flex items-center justify-center gap-2 active:scale-95 transition"
+            className="absolute top-16 left-2 z-10 h-12 min-w-[48px] px-4 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm shadow-lg shadow-black/50 flex items-center justify-center gap-2 active:scale-95 transition"
           >
             {playing ? <Pause className="w-5 h-5" /> : <><Play className="w-5 h-5" />{elapsedMs === 0 && <span>Rejouer</span>}</>}
           </button>
@@ -680,7 +701,7 @@ export const Map2D3DView: React.FC<Props> = ({
                   >
                     {playing ? <><Pause className="w-3.5 h-3.5" /> Pause</> : <><Play className="w-3.5 h-3.5" /> Rejouer</>}
                   </button>
-                  <button type="button" onClick={() => { setPlaying(false); setElapsedMs(0); }} className="w-12 h-12 flex items-center justify-center rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300" aria-label="Revenir au départ">
+                  <button type="button" onClick={() => { setPlaying(false); seek(0); }} className="w-12 h-12 flex items-center justify-center rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300" aria-label="Revenir au départ">
                     <RotateCcw className="w-3.5 h-3.5" />
                   </button>
                   <button type="button" onClick={() => { setPlaying(false); setCameraMode('overview'); }} className="w-12 h-12 flex items-center justify-center rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300" aria-label="Voir toute la sortie">
@@ -695,7 +716,7 @@ export const Map2D3DView: React.FC<Props> = ({
                 <div className="text-xs font-mono text-slate-300">{timeKnown ? `${formatClock(elapsedMs / 1000)} / ${formatClock(totalDurationMs / 1000)}` : 'Fichier sans heures'}</div>
               </div>
 
-              <input type="range" aria-label="Position dans la sortie" min={0} max={totalDurationMs} step={250} value={elapsedMs} onChange={(e) => setElapsedMs(Number(e.target.value))} className="w-full accent-emerald-500" />
+              <input type="range" aria-label="Position dans la sortie" min={0} max={totalDurationMs} step={250} value={elapsedMs} onChange={(e) => seek(Number(e.target.value))} className="w-full accent-emerald-500" />
 
               {elevationChart && (
                 <div className="space-y-1">
@@ -721,7 +742,7 @@ export const Map2D3DView: React.FC<Props> = ({
       )}
 
       {primaryTrack && samples.length >= 5 && (
-        <TrackInsightsPanel samples={samples} activity={primaryTrack} onSeek={(i) => { setPlaying(false); setElapsedMs(samples[i].tMs); }} />
+        <TrackInsightsPanel samples={samples} activity={primaryTrack} onSeek={(i) => { setPlaying(false); seek(samples[i].tMs); }} />
       )}
 
         <details className="rounded-2xl bg-slate-900 border border-slate-800 p-4 text-xs [&>*:not(summary)]:mt-3">

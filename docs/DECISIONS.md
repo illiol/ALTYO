@@ -83,6 +83,9 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-25 | Messages d'erreur : une seule fonction ; un texte non reconnu comme français est annoncé « erreur inattendue » avec son détail | 40 écrans affichaient l'anglais du navigateur ou de Supabase ; le détail sert au dépannage | `errorText.ts` |
 | 2026-12-25 | Données personnelles du téléphone (discussion, analyses, position, cartes hors ligne) : rangées par compte, mises de côté quand on en change | un second compte lisait la conversation du premier | `localStore.ts` (`openLocalFor`) |
 | 2026-12-25 | Pas de sauvegarde automatique d'Android | elle copiait des données de santé dans Google Drive alors que le texte promettait le contraire ; l'export ALTYO la remplace | `AndroidManifest.xml` |
+| 2026-12-25 | Compte en ligne : envoi par lots de 10 sorties, lecture des seules sorties absentes du téléphone, historique renvoyé une fois | une seule requête de dizaines de Mo est refusée ; tout relire à chaque ouverture coûterait autant en réseau | `cloudSync.ts` |
+| 2026-12-25 | Un échec d'envoi s'affiche dans Paramètres, avec sa raison | pendant des semaines, l'appli a annoncé « Gardé en ligne » alors que le serveur refusait tout | `useCloudState` |
+| 2026-12-25 | Un module Capacitor n'est jamais rendu tel quel par une promesse | il répond à `then` : la promesse attend sans fin (clé Garmin bloquée du 21 au 25/12) | `secureStore.ts` |
 | 2026-12-25 | Retour pendant la navigation : confirmation toujours demandée | un appui involontaire en montagne ne doit pas couper le guidage | `NavigationView.tsx` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 

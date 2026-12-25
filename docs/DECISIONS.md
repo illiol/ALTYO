@@ -75,8 +75,10 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-25 | Durées, allures et nombres : un seul fichier de formats. Lecture « 1 h 59 », chronomètre « 1:59:50 » (enregistrement, replay, records de temps, carte de partage) | 15 versions, dont trois affichaient « 1 h 60 » | `format.ts` |
 | 2026-12-25 | Durée inconnue = 0, affichée « indisponible » ; ni allure ni charge supposées | règle « ne jamais inventer de donnée » | `gpxParser.ts` |
 | 2026-12-25 | L'avancement d'un objectif est calculé, plus additionné ; une course ne s'additionne pas | un import ou une correction faussait le compteur pour toujours | `goalProgress.ts` |
-| 2026-12-25 | En ligne : un document par compte pour objectifs, programmes, parcours, points et matériel. Modifié sur deux téléphones : réunion, le téléphone gagne sur un même élément | rien n'est perdu ; au pire un élément supprimé réapparaît | `extrasSync.ts` |
+| 2026-12-25 | En ligne : un document par compte pour objectifs, programmes, parcours, points et matériel. Modifié sur deux téléphones : réunion, le téléphone gagne sur un même élément | rien n'est perdu ; au pire un parcours, un point ou un objectif supprimé réapparaît (sorties et séances : voir « Suppressions ») | `extrasSync.ts` |
 | 2026-12-25 | Bien-être, douleurs et mémoire du coach ne partent pas en ligne | données de santé : il faudrait un accord explicite | `extrasSync.ts` |
+| 2026-12-25 | Suppressions : une liste (identifiant, date de départ, distance) suit le compte. Montre, Strava et Santé Connect ne ramènent pas une sortie supprimée ; un import à la main, si | sans cette liste, la synchronisation suivante ramène tout ; un fichier choisi à la main est une demande claire | `deleted.ts`, `pendingQueue.ts` |
+| 2026-12-25 | Programme remplacé ou supprimé : seules les séances à venir partent ; une séance passée non faite devient « manquée » | l'historique d'entraînement ne se réécrit pas | `deleted.ts` (`withoutPrograms`) |
 | 2026-12-25 | Retour pendant la navigation : confirmation toujours demandée | un appui involontaire en montagne ne doit pas couper le guidage | `NavigationView.tsx` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 

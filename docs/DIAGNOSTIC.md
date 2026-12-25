@@ -69,6 +69,13 @@ Corrigés ensuite sur la branche `donnees-justes` :
 - **G13** : calories de la montre ou rien. Les anciennes calories calculées sont reconnues à leur formule et masquées, pas effacées.
 - **G14** : un fichier sans date demande le jour de la sortie, ou devient un parcours à suivre. Les sorties déjà datées du jour de l'import sont listées dans le Journal. Dans une archive `.zip`, ces fichiers sont laissés de côté et comptés.
 
+Corrigés ensuite sur la branche `suppressions` :
+
+- **G2** : le sport est lu dans le GPX (`trk > type`) ou le TCX (`Activity Sport`) ; s'il manque ou n'est pas reconnu, sport principal du profil. Les sorties déjà importées ne changent pas.
+- **G4** : supprimer une sortie (sa fiche), une séance prévue (Agenda), un programme (Plan › Programme › Mes programmes). Une sortie supprimée ne revient ni par le compte en ligne ni par la montre ; un import à la main la ramène.
+- **G5** : confirmation avant chaque suppression.
+- **G9** : s'il reste des séances à venir, un nouveau programme demande de remplacer l'ancien ou de garder les deux.
+
 ## Fonctions testées
 
 | Écran | Fonction | État |
@@ -88,7 +95,7 @@ Corrigés ensuite sur la branche `donnees-justes` :
 | Plan | Calendrier semaine, mois, année | marche |
 | Plan | Export .ics | marche (fichier relu, 49 événements) |
 | Plan | Recaler mon plan | marche |
-| Plan | Créer un programme sur des créneaux | en partie (G1, G9) |
+| Plan | Créer un programme sur des créneaux | oui (G1 et G9 corrigés) |
 | Plan | Aperçu : avancer, reculer, retirer, valider | marche |
 | Plan | Séance type ajoutée au lendemain | marche |
 | Plan | Calculateurs VMA, seuil, FTP | marche (16,5 km/h ; 5:00 /km ; 238 W) |
@@ -96,12 +103,12 @@ Corrigés ensuite sur la branche `donnees-justes` :
 | Enregistrer | GPS refusé | marche, message clair |
 | Journal | Recherche, filtre, fiche | marche |
 | Journal | Import FIT, ZIP Garmin, doublons, fichiers abîmés ou vides | marche |
-| Journal | Import GPX | en partie (B2, G2, G11) |
+| Journal | Import GPX | en partie (G11 ; B2 et G2 corrigés) |
 | Journal | Séance manuelle | en partie (G3) |
 | Journal | Changer le sport d'une sortie | marche |
 | Journal | Image et vidéo 9:16 | marche (vidéo lisible, 720 × 1280) |
 | Journal | Progrès, records, bilan partagé, statistiques, aides | marche (M5) |
-| Journal | Supprimer une sortie | **absente** (G4) |
+| Journal | Supprimer une sortie | oui (ajouté, G4) |
 | Carte | Import GPX, KML, GeoJSON, TCX, fichier abîmé ; refaire une sortie | marche |
 | Carte | Planifier avec suivi des sentiers, ligne droite, panne | marche avec un faux serveur IGN |
 | Carte | Navigation : avancement, hors tracé, point marqué, verrou, fin | marche (M4) |

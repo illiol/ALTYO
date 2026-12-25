@@ -44,7 +44,8 @@ import { AutoAnalysis, type AnalysisContext } from './components/SessionAnalysis
 import pictogramme from './assets/brand/pictogramme.png';
 import motAltyo from './assets/brand/mot-altyo.png';
 import { GearAlerts } from './components/GearPanel';
-import type { GuideRoute } from './lib/guide';
+import { addGuide, buildGuide, type GuideRoute } from './lib/guide';
+import { importedPoisText, isRouteOnlyGpx, mergePois, poisFromGpx } from './lib/poiImport';
 import { homePhrase, sessionAdvice, type HomeVersion } from './domain/homeSummary';
 import { needsRef } from './lib/performance';
 import { ActivityList } from './components/ActivityJournal';
@@ -533,15 +534,36 @@ export function App() {
     }
   };
 
+  /** Ce qu'un GPX contient en plus d'une sortie : points marqués (wpt) et itinéraire à suivre (rtept). Renvoie le bilan, vide s'il n'y a rien. */
+  const importGpxExtras = async (file: File): Promise<string> => {
+    if (!workspace || /\.fit$/i.test(file.name)) return '';
+    const text = await file.text(), out: string[] = [];
+    try {
+      const found = poisFromGpx(text, file.name);
+      if (found.length) {
+        setWorkspace((prev) => (prev ? { ...prev, pois: mergePois(prev.pois ?? [], found).list } : prev));
+        out.push(importedPoisText(mergePois(workspace.pois ?? [], found)));
+      }
+      if (isRouteOnlyGpx(text)) {
+        const g = buildGuide(text), r = addGuide(workspace.guides ?? [], g);
+        if (!r.error) setWorkspace((prev) => (prev ? { ...prev, guides: addGuide(prev.guides ?? [], g).list } : prev));
+        out.push(r.error ?? `« ${g.name} » ajouté aux parcours à suivre (Carte › Parcours).`);
+      }
+    } catch { /* illisible : signalé par l'import de la sortie */ }
+    return out.join(' ');
+  };
+
   const handleGpxFilesUpload = async (files: FileList | null) => {
     if (!files || !workspace) return;
     const parsedFiles: ActivityRecord[] = [];
-
+    const extras: string[] = [];
     const failed: string[] = [];
     for (const file of Array.from(files)) {
       const parsed = await parseActivityUpload(file, workspace.profile.id, workspace.profile.primarySport);
+      const extra = await importGpxExtras(file);
+      if (extra) extras.push(extra);
       if (parsed) parsedFiles.push(parsed);
-      else failed.push(file.name);
+      else if (!extra) failed.push(file.name);
     }
     const merge = mergeActivities(workspace.activities, parsedFiles);
     const { added } = merge;
@@ -565,10 +587,11 @@ export function App() {
       setReplayActivityId(added[0].id);
     }
 
-    setImportBanner(pluriel(
+    const nothingElse = extras.length > 0 && !parsedFiles.length && !failed.length; // que des points ou un itinéraire : pas de « 0 activité »
+    setImportBanner(nothingElse ? extras.join(' ') : pluriel(
       `${added.length} activité(s) importée(s)${skipped > 0 ? ` • ${skipped} doublon(s) détecté(s)${merge.replaced.length ? `, dont ${merge.replaced.length} remplacé(s) par une trace plus précise` : ''}` : ''}${failed.length ? ` • ${failed.length} illisible(s) ou sans GPS` : ''}`
-    ) + (failed.length ? ` : ${failed.join(', ')}.` : '.'));
-    setTimeout(() => setImportBanner(''), 5000);
+    ) + (failed.length ? ` : ${failed.join(', ')}.` : '.') + (extras.length ? ` ${extras.join(' ')}` : ''));
+    setTimeout(() => setImportBanner(''), extras.length ? 9000 : 5000);
   };
 
   const handleWearableActivitiesImported = (
@@ -1214,7 +1237,7 @@ export function App() {
               accept=".gpx,.tcx,.fit"
               multiple
               className="hidden"
-              onChange={(e) => handleGpxFilesUpload(e.target.files)}
+              onChange={(e) => { void handleGpxFilesUpload(e.target.files); e.target.value = ''; /* le même fichier peut être rechoisi */ }}
             />
             {/* Recherche globale : sommets, itinéraires, sorties */}
             <button
@@ -1585,6 +1608,7 @@ export function App() {
                 primarySport={workspace.profile.primarySport}
                 activities={workspace.activities}
                 onActivitiesImported={handleWearableActivitiesImported}
+                onGpxExtras={importGpxExtras}
                 strava={{
                   connected: !!localStorage.getItem(stravaConnectedKey(workspace.profile.id)),
                   status: stravaStatus,

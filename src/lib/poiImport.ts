@@ -1,21 +1,24 @@
 import { poiTypeFromText, type PointOfInterest } from './mapLayers';
 import { haversineKm } from './gpxParser';
+import { pluriel } from './pluriel';
+import { toIso } from '../domain/planCalendar';
 
 export const POI_MAX = 300; // au-delà, la carte et la sauvegarde s'alourdissent : l'utilisateur en supprime
 
-/** Points nommés (balises <wpt>) d'un GPX : refuges, ravitaillements, points d'eau… Les traces du fichier sont ignorées. */
+/** Points (balises <wpt>) d'un GPX : refuges, ravitaillements, points d'eau… Un point sans nom prend sa description, son symbole ou son numéro. */
 export function poisFromGpx(xml: string, fileName: string): PointOfInterest[] {
+  if (!/<wpt\b/.test(xml)) return [];
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   if (doc.querySelector('parsererror')) throw new Error('Fichier GPX illisible.');
-  const today = new Date().toISOString().slice(0, 10);
+  const today = toIso();
   const out: PointOfInterest[] = [];
   doc.querySelectorAll('wpt').forEach((el, i) => {
-    const lat = Number(el.getAttribute('lat')), lon = Number(el.getAttribute('lon'));
-    const name = el.querySelector('name')?.textContent?.trim();
-    if (!name || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return;
-    const hint = [el.querySelector('type')?.textContent, el.querySelector('sym')?.textContent, name].join(' ');
-    const note = el.querySelector('desc, cmt')?.textContent?.trim();
-    out.push({ id: `poi_${Date.now()}_${i}`, name: name.slice(0, 60), type: poiTypeFromText(hint) ?? 'autre', lat, lon, note: note ? note.slice(0, 200) : undefined, source: `Import GPX : ${fileName}`, date: today });
+    const lat = parseFloat(el.getAttribute('lat') ?? ''), lon = parseFloat(el.getAttribute('lon') ?? '');
+    if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return; // NaN compris
+    const text = (tag: string) => el.querySelector(tag)?.textContent?.trim() || '';
+    const note = text('desc') || text('cmt');
+    const name = text('name') || note || text('sym') || `Point ${i + 1}`;
+    out.push({ id: `poi_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, name: name.slice(0, 60), type: poiTypeFromText([text('type'), text('sym'), name].join(' ')) ?? 'autre', lat, lon, note: note && note !== name ? note.slice(0, 200) : undefined, source: `Import GPX : ${fileName}`, date: today });
   });
   return out;
 }
@@ -31,3 +34,10 @@ export function mergePois(existing: PointOfInterest[], incoming: PointOfInterest
   }
   return { list, added, skipped, full };
 }
+
+/** Bilan d'un import de points, en une phrase. */
+export const importedPoisText = (r: { added: number; skipped: number; full: number }) =>
+  pluriel(`${r.added} point(s) ajouté(s) à la carte${r.skipped ? `, ${r.skipped} déjà présent(s)` : ''}${r.full ? `, ${r.full} refusé(s) : limite de ${POI_MAX} atteinte` : ''}.`);
+
+/** Un GPX sans trace enregistrée mais avec un itinéraire (<rtept>) : un parcours à suivre, pas une sortie. */
+export const isRouteOnlyGpx = (xml: string) => !/<trkpt\b/.test(xml) && (xml.match(/<rtept\b/g)?.length ?? 0) >= 2;

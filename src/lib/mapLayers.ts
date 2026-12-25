@@ -7,6 +7,9 @@ export const POI_LABEL: Record<PoiType, string> = {
   sommet: 'Sommet', col: 'Col', refuge: 'Refuge', eau: 'Point d’eau', ravitaillement: 'Ravitaillement', barriere: 'Barrière horaire', danger: 'Zone de danger', autre: 'Autre point'
 };
 
+/** Lettre de la pastille ; « Autre point » a un rond : un A se lirait « arrivée ». */
+export const poiLetter = (t: PoiType) => (t === 'autre' ? '•' : POI_LABEL[t][0]);
+
 /** Point d'intérêt : toujours avec sa source et sa date de saisie ; rien n'est importé d'une base externe. */
 export interface PointOfInterest {
   id: string;

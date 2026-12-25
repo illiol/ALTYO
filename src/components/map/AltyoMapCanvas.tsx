@@ -4,7 +4,7 @@ import type { AltyoMapMode, MapLayerVariant } from '../../types/altyoMap';
 import { TILE_LAYERS, inFrance } from '../../lib/basemaps';
 import { OVERLAYS } from '../../lib/mapOverlays';
 import { enableTerrain, ensureTileProtocol, tileSrc } from '../../lib/mapProtocol';
-import { POI_COLOR, POI_LABEL, type PoiType } from '../../lib/mapLayers';
+import { POI_COLOR, POI_LABEL, poiLetter, type PoiType } from '../../lib/mapLayers';
 
 type LngLat = [number, number];
 export interface AltyoMapHandle {
@@ -195,7 +195,7 @@ export const AltyoMapCanvas = forwardRef<AltyoMapHandle, Props>(function AltyoMa
     const markers = (props.pois ?? []).slice(0, 200).map((p) => {
       const el = document.createElement('div');
       el.title = `${POI_LABEL[p.type]} : ${p.name}`;
-      el.textContent = POI_LABEL[p.type][0];
+      el.textContent = poiLetter(p.type);
       el.style.cssText = `width:22px;height:22px;border-radius:50%;background:${POI_COLOR[p.type]};border:2px solid #fff;color:#fff;font:700 11px system-ui;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.4)`;
       return new maplibregl.Marker({ element: el }).setLngLat([p.lon, p.lat]).addTo(map);
     });

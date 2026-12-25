@@ -170,7 +170,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   await check('17b', 'Replay : vitesses ×50 et ×200', async () => {
     await p.getByRole('button', { name: '×200', exact: true }).click();
     await p.getByRole('button', { name: '×50', exact: true }).click();
-    assert((await p.getByRole('button', { name: '×50', exact: true }).getAttribute('class')).includes('emerald'), '×50 non sélectionné');
+    assert((await p.getByRole('button', { name: '×50', exact: true }).getAttribute('aria-pressed')) === 'true', '×50 non sélectionné');
   });
   await check(18, 'Fonds de carte (6 choix en France)', async () => {
     await p.getByRole('button', { name: /^Couches/ }).first().click(); await p.waitForTimeout(300);

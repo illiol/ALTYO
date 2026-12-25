@@ -8,7 +8,7 @@ import { useEcoGuard } from '../../lib/ecoMode';
 import { lastPosition } from '../../lib/lastPosition';
 import { AltyoMapCanvas, CLAY_COLOR, type AltyoMapHandle } from './AltyoMapCanvas';
 import { POI_LABEL, type PointOfInterest, type PoiType } from '../../lib/mapLayers';
-import { POI_MAX, mergePois, poisFromGpx } from '../../lib/poiImport';
+import { POI_MAX, importedPoisText, mergePois, poisFromGpx } from '../../lib/poiImport';
 import { shareFromActivity, shareFromGuide } from '../../lib/shareCard';
 import { activityTitle, fullDate } from '../../lib/journal';
 import { ShareCardButton } from '../share/ShareCardButton';
@@ -62,10 +62,10 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
     if (!file) return;
     try {
       const found = poisFromGpx(await file.text(), file.name);
-      if (!found.length) return setPoiMsg('Aucun point nommé (waypoint) dans ce fichier. Les traces seules ne contiennent pas de points remarquables.');
+      if (!found.length) return setPoiMsg('Aucun point (waypoint) dans ce fichier : il ne contient qu’un tracé.');
       const r = mergePois(pois, found);
       onChangePois(r.list);
-      setPoiMsg(pluriel(`${r.added} point(s) importé(s)${r.skipped ? `, ${r.skipped} déjà présent(s) ignoré(s)` : ''}${r.full ? `, ${r.full} refusé(s) : limite de ${POI_MAX} atteinte` : ''}.`));
+      setPoiMsg(importedPoisText(r));
     } catch (e: any) { setPoiMsg(e?.message ?? 'Import impossible.'); }
   };
 
@@ -104,7 +104,7 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
       </section>
       <section aria-label="Points remarquables" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3 text-xs">
         <h3 className="text-sm font-semibold">Points remarquables ({pois.length}/{POI_MAX})</h3>
-        <p className="text-slate-300">Refuges, ravitaillements, points d’eau, cols… Ils s’affichent sur la carte, sur l’image de partage et dans le guidage (alerte à l’approche). Ils restent sur ce téléphone.</p>
+        <p className="text-slate-300">Refuges, ravitaillements, points d’eau, cols… Ils s’affichent sur la carte, sur l’image de partage et dans le guidage (alerte à l’approche). Avec un compte en ligne, ils y sont aussi sauvegardés.</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" aria-pressed={adding} onClick={() => { setAdding((v) => !v); setPending(null); setPoiMsg(''); }} className={chip(adding)}>{adding ? 'Touche la carte…' : 'Ajouter sur la carte'}</button>
           <label className="px-3 min-h-[44px] rounded-xl border border-slate-600 text-slate-200 font-semibold flex items-center cursor-pointer">Importer un GPX

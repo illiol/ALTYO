@@ -28,6 +28,7 @@ import { activityTitle, fullDate, kmText } from '../lib/journal';
 import { OVERLAYS, loadOverlays, overlayAvailable, saveOverlays, type OverlayPrefs } from '../lib/mapOverlays';
 import { formatClock, formatDuration, formatNumber } from '../lib/format';
 import { chip } from '../lib/chip';
+import { poiMarker } from '../lib/poiMarker';
 
 export { TILE_LAYERS } from '../lib/basemaps';
 export type { BaseLayerId } from '../lib/basemaps';
@@ -502,23 +503,7 @@ export const Map2D3DView: React.FC<Props> = ({
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map || !showPois) return;
-    const markers = [...racePois, ...pois].map((p) => {
-      const el = document.createElement('div');
-      el.className = `w-5 h-5 rounded-full border-2 border-white text-xs font-bold flex items-center justify-center ${p.type === 'danger' ? 'bg-rose-500 text-white' : 'bg-sky-400 text-slate-950'}`;
-      el.textContent = POI_LABEL[p.type][0];
-      el.title = p.name;
-      const box = document.createElement('div');
-      [`${p.name}`, `${POI_LABEL[p.type]}`, `Source : ${p.source}`, `Date : ${p.date ?? 'non renseignée'}`, p.note ?? ''].filter(Boolean).forEach((line, i) => {
-        const row = document.createElement(i === 0 ? 'strong' : 'div');
-        row.textContent = line;
-        row.style.color = '#0B1120';
-        box.appendChild(row);
-      });
-      return new maplibregl.Marker({ element: el })
-        .setLngLat([p.lon, p.lat])
-        .setPopup(new maplibregl.Popup({ offset: 14 }).setDOMContent(box))
-        .addTo(map);
-    });
+    const markers = [...racePois, ...pois].map((p) => poiMarker(p).addTo(map));
     return () => markers.forEach((m) => m.remove());
   }, [pois, racePois, showPois, resolvedBase, primaryTrack, compareTrack]);
 

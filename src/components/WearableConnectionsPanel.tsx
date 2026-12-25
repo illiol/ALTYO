@@ -14,6 +14,8 @@ interface Props {
   activities: ActivityRecord[];
   /** history : séances d'un export complet (n'avancent pas les objectifs en cours) */
   onActivitiesImported: (activities: ActivityRecord[], opts?: { history?: boolean }) => { imported: number; duplicates: number };
+  /** Points et itinéraire d'un GPX, en plus de la sortie : bilan à afficher, vide s'il n'y a rien. */
+  onGpxExtras: (file: File) => Promise<string>;
   /** Une action absente veut dire : impossible dans cette version ou sur cet appareil. */
   strava: { connected: boolean; status?: string; onConnect?: () => void; onSync?: () => void };
   garmin: { connected: boolean; status?: string; onToggle?: () => void; onSync?: () => void };
@@ -51,7 +53,7 @@ const btn = 'min-h-[44px] px-4 rounded-xl border border-sky-500/50 text-sky-300 
 const Status = ({ text }: { text?: string }) => (text ? <p role="status" className="text-sky-300">{text}</p> : null);
 
 /** Moi › Montres : les trois connexions qui marchent, l'état réel de chacune, et l'import de fichiers pour toutes les autres marques. */
-export const WearableConnectionsPanel: React.FC<Props> = ({ userId, primarySport, isDemo, activities, onActivitiesImported, strava, garmin, healthConnect }) => {
+export const WearableConnectionsPanel: React.FC<Props> = ({ userId, primarySport, isDemo, activities, onActivitiesImported, onGpxExtras, strava, garmin, healthConnect }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [brandId, setBrandId] = useState<(typeof BRANDS)[number]['id']>('autre');
   const [garminKey, setGarminKey] = useState(false);
@@ -107,12 +109,15 @@ export const WearableConnectionsPanel: React.FC<Props> = ({ userId, primarySport
 
     const parsedList: ActivityRecord[] = [];
     const failed: string[] = [];
+    const extras: string[] = [];
     for (const file of files) {
       const act = await parseActivityUpload(file, userId, primarySport);
-      if (act) { tagSource(act); parsedList.push(act); } else failed.push(file.name);
+      const extra = await onGpxExtras(file);
+      if (extra) extras.push(extra);
+      if (act) { tagSource(act); parsedList.push(act); } else if (!extra) failed.push(file.name);
     }
     const res = parsedList.length ? onActivitiesImported(parsedList) : { imported: 0, duplicates: 0 };
-    const text = pluriel(`${res.imported} activité(s) importée(s)${res.duplicates > 0 ? `, ${res.duplicates} doublon(s) ignoré(s)` : ''}.`) + (failed.length ? ` Illisible ou sans GPS : ${failed.join(', ')}.` : '');
+    const text = extras.length && !parsedList.length && !failed.length ? extras.join(' ') : pluriel(`${res.imported} activité(s) importée(s)${res.duplicates > 0 ? `, ${res.duplicates} doublon(s) ignoré(s)` : ''}.`) + (failed.length ? ` Illisible ou sans GPS : ${failed.join(', ')}.` : '') + (extras.length ? ` ${extras.join(' ')}` : '');
     setArchiveStatus(text);
     addLog(brand.label, text, res.imported, res.duplicates);
   };

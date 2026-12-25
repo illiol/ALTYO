@@ -86,7 +86,7 @@ export function parseRouteGpx(xml: string): { name: string; points: RoutePoint[]
       waypoints.push({ name, type, ...p });
     }
   }
-  const name = doc.querySelector('trk > name')?.textContent?.trim() || doc.querySelector('metadata > name')?.textContent?.trim() || 'Course cible';
+  const name = doc.querySelector('trk > name')?.textContent?.trim() || doc.querySelector('rte > name')?.textContent?.trim() || doc.querySelector('metadata > name')?.textContent?.trim() || 'Course cible';
   return { name, points, waypoints };
 }
 

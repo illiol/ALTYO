@@ -34,6 +34,8 @@ import { activityTitle, fullDate, kmText } from '../lib/journal';
 import { initialView, locateOnce } from '../lib/lastPosition';
 import { formatClock, formatDuration, formatNumber, formatTime } from '../lib/format';
 import { chip } from '../lib/chip';
+import { poiMarker } from '../lib/poiMarker';
+import { poisFromGpx } from '../lib/poiImport';
 
 const GUIDE_COLOR = '#f472b6';
 const EMPTY = { type: 'FeatureCollection' as const, features: [] };
@@ -56,6 +58,8 @@ interface Props {
   onChangeGuides: (g: GuideRoute[]) => void;
   /** « Marquer ici » en marche : ajoute un point d'intérêt à la position courante. */
   onAddPoi?: (p: PointOfInterest) => void;
+  /** Points d'un GPX importé : les ajoute et renvoie le bilan à afficher. */
+  onImportPois?: (found: PointOfInterest[]) => string;
   /** Choix de la vue, posé sous la carte. */
   views?: React.ReactNode;
   /** Parcours à ouvrir directement (depuis la recherche globale) */
@@ -86,7 +90,7 @@ function useProfile(guide: GuideRoute | null) {
 const REC_KEY = 'altyo.nav.record';
 const MARK_TYPES: PoiType[] = ['danger', 'eau', 'refuge', 'col', 'sommet', 'ravitaillement', 'autre'];
 
-export function NavigationView({ activities, guides, pois = [], onChangeGuides, onAddPoi, initialGuideId, views }: Props) {
+export function NavigationView({ activities, guides, pois = [], onChangeGuides, onAddPoi, onImportPois, initialGuideId, views }: Props) {
   const [guideId, setGuideId] = useState(initialGuideId ?? guides[0]?.id ?? '');
   const guide = guides.find((g) => g.id === guideId) ?? null;
   const [baseChoice, setBaseChoice] = useState<BaseChoice>(loadBaseChoice);
@@ -317,7 +321,9 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
       pin('bg-emerald-500 text-white', 'D', guide.line[0][0], guide.line[0][1]);
       const e = guide.line[guide.line.length - 1];
       pin('bg-rose-500 text-white', 'A', e[0], e[1]);
-      for (const p of pois) pin(p.type === 'danger' ? 'bg-rose-500 text-white' : 'bg-sky-400 text-slate-950', POI_LABEL[p.type][0], p.lon, p.lat, p.name);
+    }
+    if (!planning) {
+      for (const p of pois) ms.push(poiMarker(p).addTo(map));
     }
     plan.nodes.forEach((n, i) => pin(nodePinClass(n), i === 0 ? 'D' : String(i), n.pt[0], n.pt[1]));
     return () => ms.forEach((m) => m.remove());
@@ -334,7 +340,18 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
   };
   const importFile = async (file: File | undefined) => {
     if (!file) return;
-    try { add(buildGuide(await file.text())); } catch (e: any) { setMsg(e?.message ?? 'Fichier illisible.'); }
+    let points = '';
+    try {
+      const text = await file.text();
+      const found = poisFromGpx(text, file.name);
+      if (found.length && onImportPois) points = onImportPois(found);
+      if (points && !/<(trkpt|rtept)\b/.test(text)) { // des points, sans tracé à suivre : on les montre
+        mapRef.current?.fitBounds(boundsOf(found.map((p) => [p.lon, p.lat])), { padding: 60, maxZoom: 14, duration: 500 });
+        return setMsg(points);
+      }
+      add(buildGuide(text));
+    } catch (e: any) { setMsg(e?.message ?? 'Fichier illisible.'); }
+    if (points) setMsg((m) => `${m} ${points}`);
   };
   const remove = (id: string) => {
     if (guideId === id) { setGuideId(''); stopFollowing(); }

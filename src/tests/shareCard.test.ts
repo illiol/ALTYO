@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { safePixelRatio, poisNearRoute, trimEnds, fmtInt } from '../lib/shareCard';
-import { mergePois, poisFromGpx } from '../lib/poiImport';
+import { mergePois, poisFromGpx, isRouteOnlyGpx } from '../lib/poiImport';
 
 const line: [number, number][] = Array.from({ length: 41 }, (_, i) => [6 + i * 0.001, 45]); // ≈ 3,1 km vers l'est
 
@@ -25,13 +25,26 @@ describe('carte de partage', () => {
 
 describe('import de points', () => {
   const gpx = `<gpx><wpt lat="45.1" lon="6.1"><name>Refuge du Col</name><type>hut</type></wpt><wpt lat="45.2" lon="6.2"><name>Ravito 1</name></wpt><wpt lat="200" lon="6"><name>Faux</name></wpt><wpt lat="45" lon="6"/></gpx>`;
-  it('lit les points nommés valides et devine le type', () => {
+  it('lit tous les points valides, nommés ou non, et devine le type', () => {
     const l = poisFromGpx(gpx, 'x.gpx');
-    expect(l.map((p) => [p.name, p.type])).toEqual([['Refuge du Col', 'refuge'], ['Ravito 1', 'ravitaillement']]);
+    expect(l.map((p) => [p.name, p.type])).toEqual([['Refuge du Col', 'refuge'], ['Ravito 1', 'ravitaillement'], ['Point 4', 'autre']]); // lat 200 : refusé
+    expect(new Set(l.map((p) => p.id)).size).toBe(3);
+  });
+  it('point sans nom : description, puis symbole ; coordonnées absentes : ignoré, jamais posé en 0,0', () => {
+    const l = poisFromGpx('<gpx><wpt lat="45" lon="6"><desc>Source sous le rocher</desc></wpt><wpt lat="45" lon="6.1"><sym>Summit</sym></wpt><wpt lon="6"><name>Bancal</name></wpt></gpx>', 'x.gpx');
+    expect(l.map((p) => [p.name, p.type, p.note])).toEqual([['Source sous le rocher', 'eau', undefined], ['Summit', 'sommet', undefined]]);
+  });
+  it('fichier sans point (trace, TCX, GeoJSON) : rien, sans erreur', () => {
+    expect(poisFromGpx('{"type":"FeatureCollection"}', 'x')).toEqual([]);
+    expect(poisFromGpx('<gpx><trk/></gpx>', 'x')).toEqual([]);
+  });
+  it('itinéraire sans trace : reconnu comme parcours', () => {
+    const rt = (n: number) => '<rtept lat="45" lon="6"/>'.repeat(n);
+    expect([isRouteOnlyGpx(`<gpx><rte>${rt(2)}</rte></gpx>`), isRouteOnlyGpx(`<gpx><rte>${rt(1)}</rte></gpx>`), isRouteOnlyGpx(`<gpx><rte>${rt(2)}</rte><trk><trkseg><trkpt lat="45" lon="6"/></trkseg></trk></gpx>`)]).toEqual([true, false, false]);
   });
   it('ignore les doublons', () => {
     const l = poisFromGpx(gpx, 'x.gpx');
     const r = mergePois(l, l);
-    expect(r.added).toBe(0); expect(r.skipped).toBe(2);
+    expect(r.added).toBe(0); expect(r.skipped).toBe(3);
   });
 });

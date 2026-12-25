@@ -14,7 +14,11 @@ Sur la branche `doublons`, après ton accord du 25/12/2026 :
 - **C3** : dans l'Agenda, la prochaine séance tient en une ligne ; la toucher ouvre le détail, le plan B et la validation.
 - **C4** : « Montée de charge » et « Monotonie » partout. **C5** : « Records récents » retiré ; un point signale les sports qui ont un nouveau record.
 - **B1, B4** : retirés de la feuille « + » de la Carte et de Paramètres.
-- Restent à choisir : A4 à A6, B3, D3 à D5.
+- **A4** : dates dans `planCalendar.ts`, heures dans `format.ts`, distances dans `gpxParser.ts` et `guideNav.ts`. Laissés à part : `median` (arrondi voulu) et `norm` (les sommets ignorent aussi les tirets).
+- **A5** : une seule fonction, `estimatedLoad`. **Correction du constat** : une sortie Santé Connect avec trace comptait déjà son dénivelé. Sans trace, Santé Connect n'en transmet pas : rien à ajouter, aucune charge ne change.
+- **A6** : un seul style, `src/lib/chip.ts`.
+- **D3, D4, D5** : retirés, sauf `testGarminKey`, qui sert bien au panneau Garmin (erreur de l'inventaire).
+- Reste : B3 (l'import de parcours à trois endroits), qui serait une nouveauté.
 
 Gardés à part volontairement : l'export tableur (`exportFiles.ts`) et les champs de saisie (`profileRefs.ts`), qu'un séparateur de milliers casserait.
 

@@ -7,6 +7,7 @@ import { hrRefOf } from '../../domain/loadEngine';
 import type { GuideRoute } from '../../lib/guide';
 import { activityTitle, fullDate, kmText } from '../../lib/journal';
 import type { PointOfInterest } from '../../lib/mapLayers';
+import { importedPoisText, mergePois } from '../../lib/poiImport';
 import type { ActivityRecord, AthleteProfile } from '../../types/altyo';
 
 // Chargées à la demande : MapLibre et les vues cartographiques ne pèsent pas sur l'ouverture de l'appli
@@ -74,6 +75,7 @@ export function MapScreen({ mode, onMode, workspace, onChange, racePois, guideId
             guides={guides}
             pois={[...racePois, ...pois]}
             onAddPoi={(p) => onChange((prev) => ({ pois: [...(prev.pois ?? []), p] }))}
+            onImportPois={(found) => { onChange((prev) => ({ pois: mergePois(prev.pois ?? [], found).list })); return importedPoisText(mergePois(pois, found)); }}
             onChangeGuides={(guides) => onChange(() => ({ guides }))}
           />
         </Suspense>

@@ -1,3 +1,4 @@
+import { gainText, hasAltitude } from '../../lib/elevation';
 import { ArrowLeft, Trash2 } from 'lucide-react';
 import { GearSelect } from '../../components/GearPanel';
 import { MediaExportPanel } from '../../components/MediaExportPanel';
@@ -55,7 +56,7 @@ export function ActivitySheet({ activity: a, hrRef, gear, ctx, onBack, onReplay,
         <h2 className="text-base font-bold nom">{activityTitle(a)}</h2>
       </div>
       <div className="grid grid-cols-3 gap-2">
-        {[['Distance', a.distanceKm ? `${formatNumber(a.distanceKm)} km` : 'indisponible'], ['Durée', a.durationSec ? formatDuration(a.durationSec) : 'indisponible'], ['Dénivelé positif', `+${formatNumber(a.elevationGainM || 0, 0)} m`]].map(([l, v]) => (
+        {[['Distance', a.distanceKm ? `${formatNumber(a.distanceKm)} km` : 'indisponible'], ['Durée', a.durationSec ? formatDuration(a.durationSec) : 'indisponible'], ['Dénivelé positif', gainText(a).replace('dénivelé ', '')]].map(([l, v]) => (
           <div key={l} className="rounded-xl bg-slate-900 border border-slate-800 p-3">
             <div className="text-xs text-slate-400">{l}</div>
             <div className={`font-display font-bold ${v === 'indisponible' ? 'text-sm' : 'text-lg'}`}>{v}</div>
@@ -97,8 +98,8 @@ export function ActivitySheet({ activity: a, hrRef, gear, ctx, onBack, onReplay,
                   <tr key={sp.km}>
                     <td className="py-1.5 font-mono">{sp.km}</td>
                     <td className="py-1.5">{formatPace(sp.paceMinPerKm)} /km</td>
-                    <td className="py-1.5 text-emerald-400">{formatPace(sp.effortPaceMinPerKm)} /km</td>
-                    <td className="py-1.5">{sp.elevDiffM > 0 ? `+${sp.elevDiffM} m` : `${sp.elevDiffM} m`}</td>
+                    <td className="py-1.5 text-emerald-400">{hasAltitude(a) ? `${formatPace(sp.effortPaceMinPerKm)} /km` : '—'}</td>
+                    <td className="py-1.5">{!hasAltitude(a) ? '—' : sp.elevDiffM > 0 ? `+${sp.elevDiffM} m` : `${sp.elevDiffM} m`}</td>
                   </tr>
                 ))}
               </tbody>

@@ -98,9 +98,9 @@ export function LiveSplitHud({ draft, tele, onPause, onResume, onStop, onClose }
           {snap !== 'PEEK' && (
             <>
               <div className="grid grid-cols-3 gap-2">
-                <Stat label="D+" value={String(tele.elevationGainM)} unit="m" />
+                <Stat label="D+" value={tele.elevationGainM !== null ? String(tele.elevationGainM) : '—'} unit="m" />
                 <Stat label="VAM" value={tele.vamMh !== null ? String(tele.vamMh) : '—'} unit="m/h" />
-                <Stat label="Pente" value={formatNumber(tele.gradePct, 1, 1)} unit="%" />
+                <Stat label="Pente" value={tele.elevationGainM !== null ? formatNumber(tele.gradePct, 1, 1) : '—'} unit="%" />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <Stat label="Allure mesurée /km" value={formatPace(tele.paceSecPerKm / 60)} />

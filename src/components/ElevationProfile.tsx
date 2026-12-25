@@ -14,6 +14,7 @@ interface Props {
 export function ElevationProfile({ profile, cursorKm, height = 72, label = 'Profil d’altitude du parcours', onScrub, slopeColors }: Props) {
   const scrub = useRef<SVGLineElement>(null);
   if (profile.length < 2) return null;
+  if (profile.every((p) => p.ele === 0)) return <p className="text-sm text-slate-400">Pas d’altitude dans cette trace.</p>;
   const W = 400, H = height;
   const maxKm = profile[profile.length - 1].km || 1;
   const eles = profile.map((p) => p.ele), lo = Math.min(...eles), hi = Math.max(...eles), span = Math.max(1, hi - lo);

@@ -1,4 +1,5 @@
 // Exports de l'utilisateur : agenda (.ics) et sorties (.csv). Fonctions pures, testées par src/tests/exportFiles.test.ts.
+import { isManual, knownGain, knownLoss } from './elevation';
 import type { ActivityRecord, PlannedSession, SportId } from '../types/altyo';
 import { formatNumber } from './format';
 
@@ -49,6 +50,8 @@ const cell = (v: string | number | undefined): string => {
 };
 const dec = (n: number | undefined, d = 1) => (n === undefined || !Number.isFinite(n) ? '' : n.toFixed(d).replace('.', ',')); // virgule : Excel français
 
+const whole = (n: number | null) => (n === null ? '' : Math.round(n));
+
 const HEADER = ['Date', 'Heure', 'Sport', 'Titre', 'Durée (min)', 'Distance (km)', 'D+ (m)', 'D- (m)', 'Allure moy. (min/km)', 'FC moy. (bpm)', 'FC max (bpm)', 'Puissance moy. (W)', 'Charge', 'Source'];
 
 /** Toutes les sorties, la plus récente d'abord. Séparateur « ; » et BOM UTF-8 : s'ouvre directement dans Excel en français. Donnée absente : cellule vide. */
@@ -56,8 +59,8 @@ export function activitiesToCsv(activities: ActivityRecord[], sportLabel: (s: Sp
   const rows = [...activities].sort((a, b) => b.date.localeCompare(a.date)).map((a) => [
     a.date.slice(0, 10),
     (a.startTime ?? (a.date.length > 10 ? a.date : '')).slice(11, 16),
-    sportLabel(a.sport), a.title, a.durationSec ? Math.round(a.durationSec / 60) : '', dec(a.distanceKm, 2), Math.round(a.elevationGainM), Math.round(a.elevationLossM),
-    a.avgPaceMinPerKm ? dec(a.avgPaceMinPerKm, 2) : '', a.avgHr, a.maxHr, a.avgPower, a.durationSec ? Math.round(a.trainingLoad) : '', a.source
+    sportLabel(a.sport), a.title, a.durationSec ? Math.round(a.durationSec / 60) : '', dec(a.distanceKm, 2), whole(knownGain(a)), whole(knownLoss(a)),
+    a.avgPaceMinPerKm ? dec(a.avgPaceMinPerKm, 2) : '', a.avgHr, a.maxHr, a.avgPower, a.durationSec ? Math.round(a.trainingLoad) : '', isManual(a) ? 'manual' : a.source
   ].map(cell));
   return '\uFEFF' + [HEADER.join(';'), ...rows.map((r) => r.join(';'))].join(CRLF) + CRLF;
 }

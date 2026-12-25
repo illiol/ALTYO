@@ -2,6 +2,7 @@
 // Sommets : nœuds OpenStreetMap natural=peak nommés autour de la dernière position (Overpass), chargés à la demande,
 // gardés 30 jours sur l'appareil. Tout le reste est calculé sur les données de l'utilisateur, sans rien inventer :
 // une altitude ou un dénivelé inconnu reste « inconnu ». Testé par src/tests/summits.test.ts.
+import { knownGain } from './elevation';
 import type { ActivityRecord } from '../types/altyo';
 import type { GuideRoute } from './guide';
 import { haversineKm } from './gpxParser';
@@ -67,7 +68,7 @@ export function summitVisits(peak: Pick<Peak, 'lat' | 'lon'>, activities: Activi
     .map((a) => ({ activity: a, start: { lat: a.points[0].lat, lon: a.points[0].lon, ele: Number.isFinite(a.points[0].ele) ? Math.round(a.points[0].ele as number) : null } }));
 }
 
-export interface UsualStart { label: string; count: number; startEle: number | null; climbM: number | null; medianGainM: number }
+export interface UsualStart { label: string; count: number; startEle: number | null; climbM: number | null; medianGainM: number | null }
 
 const median = (v: number[]) => { const s = [...v].sort((a, b) => a - b); const m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
 
@@ -84,13 +85,14 @@ export function usualStarts(peak: Pick<Peak, 'ele'>, visits: Visit[]): UsualStar
   return groups
     .map((g) => {
       const eles = g.map((v) => v.start.ele).filter((e): e is number => e != null);
+      const gains = g.map((v) => knownGain(v.activity)).filter((x): x is number => x !== null).map(Math.round);
       const startEle = eles.length ? median(eles) : null;
       return {
         label: `Départ de « ${g[g.length - 1].activity.title} »`, // la plus ancienne sortie du groupe nomme le départ
         count: g.length,
         startEle,
         climbM: peak.ele != null && startEle != null ? peak.ele - startEle : null,
-        medianGainM: median(g.map((v) => Math.round(v.activity.elevationGainM || 0)))
+        medianGainM: gains.length ? median(gains) : null
       };
     })
     .sort((a, b) => b.count - a.count);

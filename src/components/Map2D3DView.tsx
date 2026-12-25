@@ -1,3 +1,4 @@
+import { gainText, hasAltitude, knownGain } from '../lib/elevation';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import { Play, Pause, RotateCcw, Locate } from 'lucide-react';
@@ -30,6 +31,7 @@ import { formatClock, formatDuration, formatNumber } from '../lib/format';
 import { chip } from '../lib/chip';
 import { poiMarker } from '../lib/poiMarker';
 import { toIso } from '../domain/planCalendar';
+import { errorText } from '../lib/errorText';
 
 export { TILE_LAYERS } from '../lib/basemaps';
 export type { BaseLayerId } from '../lib/basemaps';
@@ -616,7 +618,7 @@ export const Map2D3DView: React.FC<Props> = ({
           onSelectBase={setBaseChoice}
           overlays={overlays}
           onChangeOverlays={setOverlays}
-          onLocate={() => locateOnce().then((p) => handlePosition(p.lat, p.lon, true), (e) => setTileError(e?.message ?? 'Position introuvable.'))}
+          onLocate={() => locateOnce().then((p) => handlePosition(p.lat, p.lon, true), (e) => setTileError(errorText(e)))}
         />
 
         {gpsActivities.length === 0 && (
@@ -651,7 +653,7 @@ export const Map2D3DView: React.FC<Props> = ({
           <div>
             <h3 className="text-sm font-semibold nom">{activityTitle(primaryTrack)}</h3>
             <p className="text-sm text-slate-300">
-              {fullDate(primaryTrack.date)} · {kmText(primaryTrack.distanceKm) ?? 'sans distance'} · dénivelé positif +{formatNumber(primaryTrack.elevationGainM, 0)} m · {primaryTrack.durationSec ? formatDuration(primaryTrack.durationSec) : 'durée indisponible'}
+              {fullDate(primaryTrack.date)} · {kmText(primaryTrack.distanceKm) ?? 'sans distance'} · {knownGain(primaryTrack) !== null && 'dénivelé positif '}{gainText(primaryTrack)} · {primaryTrack.durationSec ? formatDuration(primaryTrack.durationSec) : 'durée indisponible'}
               {primaryTrack.avgSpeedKmh ? ` · moy ${formatNumber(primaryTrack.avgSpeedKmh)} km/h` : ''}
               {primaryTrack.trainingLoad ? ` · charge ${primaryTrack.trainingLoad}` : ''}
             </p>
@@ -659,8 +661,8 @@ export const Map2D3DView: React.FC<Props> = ({
 
           {activeSample && (
             <dl className="grid grid-cols-2 sm:grid-cols-5 gap-x-3 gap-y-1 text-xs">
-              <div><dt className="text-slate-300">Altitude</dt><dd className="font-semibold">{formatNumber(activeSample.ele, 0)} m</dd></div>
-              <div><dt className="text-slate-300">Pente</dt><dd className="font-semibold">{activeSample.slopePct > 0 && '+'}{formatNumber(activeSample.slopePct)} %</dd></div>
+              <div><dt className="text-slate-300">Altitude</dt><dd className="font-semibold">{hasAltitude(primaryTrack) ? `${formatNumber(activeSample.ele, 0)} m` : 'indisponible'}</dd></div>
+              <div><dt className="text-slate-300">Pente</dt><dd className="font-semibold">{hasAltitude(primaryTrack) ? `${activeSample.slopePct > 0 ? '+' : ''}${formatNumber(activeSample.slopePct)} %` : 'indisponible'}</dd></div>
               <div><dt className="text-slate-300">Distance parcourue</dt><dd className="font-semibold">{formatNumber(activeSample.distKm)} km</dd></div>
               <div><dt className="text-slate-300">Vitesse</dt><dd className="font-semibold">{timeKnown ? `${formatNumber(activeSample.speedKmh)} km/h` : 'indisponible'}</dd></div>
               <div><dt className="text-slate-300">Fréquence cardiaque</dt><dd className="font-semibold">{activeSample.hr ? `${activeSample.hr} battements/min` : 'indisponible'}</dd></div>
@@ -698,8 +700,8 @@ export const Map2D3DView: React.FC<Props> = ({
               {elevationChart && (
                 <div className="space-y-1">
                   <div className="flex justify-between text-xs text-slate-300">
-                    <span>Profil d’altitude (touche le graphique pour déplacer le curseur)</span>
-                    <span>de {elevationChart.minE} à {formatNumber(elevationChart.maxE, 0)} m</span>
+                    <span>{hasAltitude(primaryTrack) ? 'Profil d’altitude (touche le graphique pour déplacer le curseur)' : 'Pas d’altitude dans cette trace'}</span>
+                    {hasAltitude(primaryTrack) && <span>de {elevationChart.minE} à {formatNumber(elevationChart.maxE, 0)} m</span>}
                   </div>
                   {elevationChart.metricMissing && <p className="text-sm text-slate-400">Fréquence cardiaque indisponible pour cette trace.</p>}
                   <svg viewBox="0 0 400 72" onClick={handleProfileClick} className="w-full h-20 rounded-xl bg-slate-950 border border-slate-800 cursor-crosshair">
@@ -746,7 +748,7 @@ export const Map2D3DView: React.FC<Props> = ({
               <select value={compareId} onChange={(e) => setCompareId(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
                 <option value="">Aucune</option>
                 {gpsActivities.filter((a) => a.id !== primaryTrack.id).map((a) => (
-                  <option key={a.id} value={a.id}>{a.title} ({formatNumber(a.distanceKm)} km, +{formatNumber(a.elevationGainM, 0)} m)</option>
+                  <option key={a.id} value={a.id}>{a.title} ({formatNumber(a.distanceKm)} km, {gainText(a)})</option>
                 ))}
               </select>
             </label>
@@ -799,9 +801,9 @@ export const Map2D3DView: React.FC<Props> = ({
           </div>
           <div className="grid grid-cols-4 gap-2">
             <span>Dénivelé positif</span>
-            <span>+{formatNumber(primaryTrack.elevationGainM, 0)} m</span>
-            <span>+{formatNumber(compareTrack.elevationGainM, 0)} m</span>
-            <span>{primaryTrack.elevationGainM - compareTrack.elevationGainM} m</span>
+            <span>{gainText(primaryTrack).replace('dénivelé ', '')}</span>
+            <span>{gainText(compareTrack).replace('dénivelé ', '')}</span>
+            <span>{knownGain(primaryTrack) !== null && knownGain(compareTrack) !== null ? `${primaryTrack.elevationGainM - compareTrack.elevationGainM} m` : '—'}</span>
           </div>
           <div className="grid grid-cols-4 gap-2">
             <span>Vitesse moyenne</span>

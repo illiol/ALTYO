@@ -1,3 +1,4 @@
+import { fillAltitudeGaps } from './elevation';
 import { ActivityRecord, KmSplit, SportId, TrackPoint } from '../types/altyo';
 import { toIso } from '../domain/planCalendar';
 
@@ -124,6 +125,7 @@ export function buildActivityFromPoints(
     throw new Error('La trace ne contient pas assez de points GPS exploitables (minimum 2).');
   }
 
+  points = fillAltitudeGaps(points);
   let distanceKm = 0;
   let elevationGainM = 0;
   let elevationLossM = 0;

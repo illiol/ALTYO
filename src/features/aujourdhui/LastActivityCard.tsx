@@ -1,3 +1,4 @@
+import { gainText, hasAltitude, knownGain } from '../../lib/elevation';
 import { Play, Upload } from 'lucide-react';
 import { LastAnalysisButton, type AnalysisContext } from '../../components/SessionAnalysisPanel';
 import { hrZoneSeconds } from '../../domain/coachingEngine';
@@ -31,7 +32,7 @@ interface Props {
 
 /** Aujourd'hui › Dernière activité : profil de dénivelé, chiffres et temps par zone de FC. */
 export function LastActivityCard({ activity, hrRef, ctx, onHistory, onOpen, onReplay, onImport }: Props) {
-  const elevation = activity ? elevationSparkline(activity.points) : null;
+  const elevation = activity && hasAltitude(activity) ? elevationSparkline(activity.points) : null;
   const zoneSec = activity ? hrZoneSeconds(activity, hrRef) : null;
   const total = zoneSec ? Object.values(zoneSec).reduce((a, b) => a + b, 0) : 0;
   const zones = zoneSec && total
@@ -69,7 +70,7 @@ export function LastActivityCard({ activity, hrRef, ctx, onHistory, onOpen, onRe
           )}
           <div className="grid grid-cols-4 gap-2 text-xs text-slate-400">
             <span><strong className="block font-display text-base text-slate-100">{kmText(activity.distanceKm) ?? '—'}</strong>distance</span>
-            <span><strong className="block font-display text-base text-slate-100">+{formatNumber(activity.elevationGainM || 0, 0)} m</strong>D+</span>
+            <span><strong className="block font-display text-base text-slate-100">{knownGain(activity) !== null ? gainText(activity) : '—'}</strong>D+</span>
             <span><strong className="block font-display text-base text-slate-100">{activity.durationSec ? formatDuration(activity.durationSec) : '—'}</strong>durée</span>
             <span><strong className="block font-display text-base text-slate-100">{activity.durationSec ? activity.trainingLoad : '—'}</strong>Charge</span>
           </div>

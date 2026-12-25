@@ -47,7 +47,7 @@ export const ActivityList: React.FC<{
         shown += rows.length;
         return (
           <section key={g.key} aria-label={g.label} className="space-y-1.5">
-            <h3 className="text-xs text-slate-400 pt-2 tabular-nums">{g.label} · {g.items.length} sortie{g.items.length > 1 ? 's' : ''} · {formatNumber(g.km)} km · +{formatNumber(g.gainM)} m</h3>
+            <h3 className="text-xs text-slate-400 pt-2 tabular-nums">{g.label} · {g.items.length} sortie{g.items.length > 1 ? 's' : ''} · {formatNumber(g.km)} km{g.gainM > 0 && ` · +${formatNumber(g.gainM)} m`}</h3>
             {rows.map((a) => {
               const facts = [shortDate(a.date), kmText(a.distanceKm), a.elevationGainM ? `+${formatNumber(a.elevationGainM, 0)} m` : null].filter(Boolean).join(' · ');
               return (

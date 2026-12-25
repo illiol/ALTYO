@@ -1,3 +1,4 @@
+import { gainText, knownGain } from '../lib/elevation';
 import { spaceHardSessions } from './coachAdvice';
 import { hrAt, type HrRef } from './loadEngine';
 import { SPORTS_CATALOG } from '../data/sportsCatalog';
@@ -176,7 +177,7 @@ export function analyzeCompletedActivity(
   const isOverreaching = activity.trainingLoad > Math.max(95, avgRecentLoad * 1.35);
   const isUnderTarget = matchingSession && activity.durationSec > 0 && activity.durationSec / 60 < matchingSession.targetDurationMin * 0.7;
 
-  let coreSummary = `Séance ${activity.title} (${formatNumber(activity.distanceKm)} km, +${formatNumber(activity.elevationGainM, 0)} m D+, ${activity.durationSec ? `charge ${activity.trainingLoad}` : 'durée inconnue : pas de charge'}) analysée.`;
+  let coreSummary = `Séance ${activity.title} (${formatNumber(activity.distanceKm)} km, ${knownGain(activity) !== null ? `${gainText(activity)} D+` : gainText(activity)}, ${activity.durationSec ? `charge ${activity.trainingLoad}` : 'durée inconnue : pas de charge'}) analysée.`;
   let rationale = matchingSession
     ? `Comparaison avec la séance prévue « ${matchingSession.title} » (${matchingSession.targetDurationMin} min) effectuée.`
     : `Séance libre intégrée au calcul de charge hebdomadaire.`;

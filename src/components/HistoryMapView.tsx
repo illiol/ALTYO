@@ -1,3 +1,4 @@
+import { gainText, hasAltitude } from '../lib/elevation';
 import { pluriel } from '../lib/pluriel';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
@@ -128,7 +129,7 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
     setPicked(nearestActivity(filtered.filter((a) => a.points.length >= 2), lon, lat, (24 * mPerPx) / 1000));
   };
   const pickedPts = useMemo(() => (picked ? buildActivitySummary(picked).points : []), [picked]);
-  const pickedProfile = useMemo(() => profileOf(pickedPts), [pickedPts]);
+  const pickedProfile = useMemo(() => (picked && hasAltitude(picked) ? profileOf(pickedPts) : []), [picked, pickedPts]);
   // Trace choisie : surlignée ; le repère du profil est retiré quand on ferme le panneau
   useEffect(() => {
     const map = mapRef.current;
@@ -222,7 +223,7 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
               <button type="button" onClick={togglePlay} disabled={timeline.lastDay <= timeline.firstDay} className="px-3 py-1.5 rounded-lg border border-sky-500/50 text-sky-300 hover:bg-sky-500/10 font-semibold disabled:opacity-40">{playing ? 'Pause' : 'Lecture'}</button>
               <input type="range" aria-label="Date" className="flex-1" min={timeline.firstDay} max={timeline.lastDay} step={1} value={Math.min(timeline.lastDay, Math.max(timeline.firstDay, Math.round(cursor)))} disabled={timeline.lastDay <= timeline.firstDay} onChange={(e) => { setPlaying(false); setCursor(Number(e.target.value)); }} />
             </div>
-            <p className="text-slate-300" role="status">{summaryAt(timeline, Math.round(cursor)).label} · {pluriel(`${summary.count} sortie(s)`)} · {formatNumber(summary.km)} km · +{formatNumber(summary.gainM, 0)} m cumulés. En rouge : les {RECENT_DAYS} derniers jours ; en bleu : les plus anciennes.</p>
+            <p className="text-slate-300" role="status">{summaryAt(timeline, Math.round(cursor)).label} · {pluriel(`${summary.count} sortie(s)`)} · {formatNumber(summary.km)} km{summary.gainM > 0 && ` · +${formatNumber(summary.gainM, 0)} m cumulés`}. En rouge : les {RECENT_DAYS} derniers jours ; en bleu : les plus anciennes.</p>
           </div>
         )}
         {hasData && <p className="text-slate-400">Touche une trace pour voir son profil.</p>}
@@ -234,7 +235,7 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
             <div>
               <h2 className="text-lg font-bold leading-tight nom">{activityTitle(picked)}</h2>
               <p className="text-slate-300 tabular-nums">
-                {new Date(picked.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} · {formatNumber(picked.distanceKm, 1, 1)} km · +{formatNumber(picked.elevationGainM || 0, 0)} m · {picked.durationSec ? formatDuration(picked.durationSec) : 'durée indisponible'}
+                {new Date(picked.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} · {formatNumber(picked.distanceKm, 1, 1)} km · {gainText(picked)} · {picked.durationSec ? formatDuration(picked.durationSec) : 'durée indisponible'}
               </p>
             </div>
             {pickedProfile.length > 1

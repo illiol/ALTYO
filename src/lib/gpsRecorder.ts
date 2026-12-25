@@ -1,3 +1,4 @@
+import { fillAltitudeGaps } from './elevation';
 import { ActivityRecord, SportId, TrackPoint } from '../types/altyo';
 import { buildActivityFromPoints, haversineKm } from './gpxParser';
 
@@ -88,5 +89,5 @@ function smoothElevation(points: TrackPoint[], half = 5): TrackPoint[] {
 
 export function finishRecording(d: RecordingDraft): ActivityRecord {
   if (d.points.length < 2) throw new Error('Pas assez de points GPS enregistrés pour créer une activité.');
-  return buildActivityFromPoints(smoothElevation(d.points), d.title, d.userId, d.sport, 'gps', 3);
+  return buildActivityFromPoints(smoothElevation(fillAltitudeGaps(d.points)), d.title, d.userId, d.sport, 'gps', 3);
 }

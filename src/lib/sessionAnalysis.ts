@@ -1,3 +1,4 @@
+import { knownGain } from './elevation';
 import type { HrRef } from '../domain/loadEngine';
 import type { ActivityRecord, PlannedSession } from '../types/altyo';
 import { hrZoneSeconds } from '../domain/loadEngine';
@@ -10,7 +11,7 @@ export interface SessionFacts {
   date: string;
   distanceKm: number;
   durationMin: number;
-  elevGainM: number;
+  elevGainM?: number;
   avgPace?: string; // m:ss /km
   avgHr?: number;
   maxHr?: HrRef;
@@ -40,8 +41,9 @@ export function buildSessionFacts(a: ActivityRecord, all: ActivityRecord[], sess
   const pace = paceOf(a);
   const f: SessionFacts = {
     title: a.title, sport: a.sport, date: day, distanceKm: a.distanceKm, durationMin: Math.round(a.durationSec / 60),
-    elevGainM: a.elevationGainM, load: a.trainingLoad, missing
+    elevGainM: knownGain(a) ?? undefined, load: a.trainingLoad, missing
   };
+  if (f.elevGainM === undefined) missing.push('dénivelé');
   if (!a.durationSec) missing.push('durée');
   if (pace > 0 && a.distanceKm > 0) f.avgPace = formatPace(pace); else missing.push('allure');
   if (a.avgHr) { f.avgHr = a.avgHr; if (a.maxHr) f.maxHr = a.maxHr; } else missing.push('fréquence cardiaque');

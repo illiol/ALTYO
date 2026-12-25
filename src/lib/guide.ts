@@ -110,5 +110,5 @@ export function guideFromActivity(a: { title: string; points: { lat: number; lon
   const line = a.points.filter((_, i) => i % step === 0 || i === a.points.length - 1).map((p) => [Math.round(p.lon * 1e6) / 1e6, Math.round(p.lat * 1e6) / 1e6] as [number, number]);
   // Profil recalculé comme pour un fichier importé (même lissage) ; sans altitudes, il reste absent
   const r = analyseRoute({ name: 'sortie', points: a.points.map((p) => ({ lat: p.lat, lon: p.lon, ele: p.ele ?? null })), waypoints: [] });
-  return { id: `guide_${now.getTime()}`, name: a.title?.trim() || 'Sortie sans titre', addedAt: toIso(now), distanceKm: Math.round(a.distanceKm * 100) / 100, gainM: a.elevationGainM ?? r.gainM, lossM: r.lossM, profile: r.profile, line };
+  return { id: `guide_${now.getTime()}`, name: a.title?.trim() || 'Sortie sans titre', addedAt: toIso(now), distanceKm: Math.round(a.distanceKm * 100) / 100, gainM: a.elevationGainM || r.gainM, lossM: r.lossM, profile: r.profile, line };
 }

@@ -1,6 +1,7 @@
 // Adaptateurs entre les données d'ALTYO (sorties, enregistrement GPS) et la carte unifiée.
 // Les calculs de montée, de VAM, de zones de FC et de D+ viennent des moteurs existants ; seul le VAP (allure ajustée à la pente)
 // est nouveau : il n'existait nulle part dans le dépôt.
+import { fillAltitudeGaps, gainText, hasAltitude } from './elevation';
 import type { HrRef } from '../domain/loadEngine';
 import type { ActivityRecord } from '../types/altyo';
 import type { ActivitySummary, AscentSplit, LiveTelemetry, TrackPoint } from '../types/altyoMap';
@@ -49,9 +50,9 @@ export function buildActivitySummary(a: ActivityRecord, maxHr?: HrRef): Activity
   return {
     id: a.id, title: a.title,
     dateLabel: new Date(a.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }),
-    totalDistanceKm: a.distanceKm, totalElevationGainM: a.elevationGainM, totalDurationSec: a.durationSec,
+    totalDistanceKm: a.distanceKm, gainText: gainText(a), totalDurationSec: a.durationSec,
     trainingLoadScore: a.trainingLoad, recoveryHours: null,
-    avgVapSecPerKm: eqKm > 0 ? Math.round(a.durationSec / eqKm) : 0,
+    avgVapSecPerKm: eqKm > 0 && hasAltitude(a) ? Math.round(a.durationSec / eqKm) : 0,
     avgVamMh: timed && climbSec > 0 ? Math.round((ascents.reduce((t, x) => t + x.elevationGainM, 0) / climbSec) * 3600) : null,
     zoneDistributionSec: z ? [z.Z1, z.Z2, z.Z3, z.Z4, z.Z5].map(Math.round) as [number, number, number, number, number] : null,
     points, ascents
@@ -80,7 +81,7 @@ const smoothEle = (ps: RecordingDraft['points'], i: number, r = 2) => {
 /** Mesures en direct d'un brouillon d'enregistrement. D+ : altitude lissée puis seuil de 3 m (comme à l'enregistrement final). */
 export function liveTelemetry(d: RecordingDraft, now: number, maxHr?: HrRef): LiveTelemetry {
   const st = liveStats(d, now);
-  const ps = d.points;
+  const ps = fillAltitudeGaps(d.points), known = ps.some((p) => p.ele !== 0); // altitude
   const last = ps.length - 1;
   const t = (i: number) => Date.parse(ps[i].time ?? '');
   let gain = 0, ref = ps.length ? smoothEle(ps, 0) : 0, low = ref, high = ref;
@@ -112,8 +113,8 @@ export function liveTelemetry(d: RecordingDraft, now: number, maxHr?: HrRef): Li
   }
   const hr = ps[last]?.hr;
   return {
-    elapsedSec: st.elapsedSec, movingSec: st.movingSec, distanceKm: st.distanceKm, elevationGainM: Math.round(gain),
-    paceSecPerKm: Math.round(pace), vapSecPerKm: Math.round(adjust(d.sport, pace, grade)), vamMh: vam, gradePct: Math.round(grade * 10) / 10,
+    elapsedSec: st.elapsedSec, movingSec: st.movingSec, distanceKm: st.distanceKm, elevationGainM: known ? Math.round(gain) : null,
+    paceSecPerKm: Math.round(pace), vapSecPerKm: Math.round(adjust(d.sport, pace, grade)), vamMh: known ? vam : null, gradePct: Math.round(grade * 10) / 10,
     heartRateBpm: hr, hrZone: hr && maxHr ? (Number(hrZoneOf(hr, maxHr)[1]) as 1 | 2 | 3 | 4 | 5) : undefined,
     currentAscentGainM: climb, signalLost: d.status === 'recording' && now - (d.lastFixAt ?? d.startedAt) > 30_000
   };

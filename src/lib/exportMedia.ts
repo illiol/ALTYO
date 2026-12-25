@@ -3,6 +3,7 @@
 // R mètres du départ ou de l'arrivée sont retirés AVANT le dessin, et les bornes du cadrage ne tiennent compte que des points
 // conservés. Le calcul (masquage, projection, dessin) est pur et testé ; l'enregistrement vidéo dépend du navigateur de
 // l'appareil (MediaRecorder). Testé par src/tests/exportMedia.test.ts.
+import { knownGain } from './elevation';
 import type { ActivityRecord } from '../types/altyo';
 import { haversineKm } from './gpxParser';
 import { decimateTrackPoints } from './replay3d';
@@ -16,7 +17,7 @@ export interface ProjPoint { x: number; y: number; ele: number; cumKm: number }
 export interface ExportModel {
   segments: ProjPoint[][]; // plusieurs segments si le tracé repasse par une zone masquée
   totalKm: number;         // longueur du tracé conservé
-  stats: { distanceKm: number; gainM: number; durationSec: number };
+  stats: { distanceKm: number; gainM: number | null; durationSec: number };
   sportLabel: string;
   date: string;
   maskRadiusM: number | null;
@@ -66,7 +67,7 @@ export function buildExportModel(a: ActivityRecord, opts: { maskRadiusM: number 
   );
   return {
     segments, totalKm: cum,
-    stats: { distanceKm: a.distanceKm, gainM: a.elevationGainM, durationSec: a.durationSec },
+    stats: { distanceKm: a.distanceKm, gainM: knownGain(a), durationSec: a.durationSec },
     sportLabel: opts.sportLabel, date: a.date.slice(0, 10), maskRadiusM: opts.maskRadiusM
   };
 }
@@ -115,7 +116,7 @@ export function drawFrame(ctx: Ctx, m: ExportModel, progress: number) {
   if (head && p < 1) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(head.x, head.y, 11, 0, Math.PI * 2); ctx.fill(); }
 
   // chiffres (totaux de la séance : ils ne révèlent aucun lieu)
-  const cols = [[formatNumber(m.stats.distanceKm, 1, 1), 'km'], [`${Math.round(m.stats.gainM)}`, 'm D+'], [m.stats.durationSec ? formatDuration(m.stats.durationSec) : '—', 'durée']];
+  const cols = [[formatNumber(m.stats.distanceKm, 1, 1), 'km'], [m.stats.gainM !== null ? `${Math.round(m.stats.gainM)}` : '—', 'm D+'], [m.stats.durationSec ? formatDuration(m.stats.durationSec) : '—', 'durée']];
   cols.forEach(([v, label], i) => {
     const x = 48 + i * 216;
     ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 64px sans-serif'; ctx.fillText(v, x, 920);

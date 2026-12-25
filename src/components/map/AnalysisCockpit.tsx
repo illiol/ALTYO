@@ -1,3 +1,4 @@
+import { hasAltitude } from '../../lib/elevation';
 import { ZONE_COLOR as ZONES } from '../../domain/planCalendar';
 import type { HrRef } from '../../domain/loadEngine';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
@@ -63,7 +64,7 @@ export function AnalysisCockpit({ activities, maxHr, pois = [], views }: { activ
 
       <div className={card}>
         <ElevationProfile profile={profile} height={96} onScrub={scrub} label="Profil d’altitude de la sortie" />
-        <div ref={readout} className="mt-1 min-h-[18px] text-xs font-mono text-slate-300" aria-live="off">Glisse le doigt sur le graphique pour suivre le tracé.</div>
+        {hasAltitude(act) && <div ref={readout} className="mt-1 min-h-[18px] text-xs font-mono text-slate-300" aria-live="off">Glisse le doigt sur le graphique pour suivre le tracé.</div>}
       </div>
 
       <ShareCardButton source={share} pois={pois} />
@@ -72,7 +73,7 @@ export function AnalysisCockpit({ activities, maxHr, pois = [], views }: { activ
         <div className={card}>
           <div className="text-slate-300">{s.dateLabel}</div>
           <div className="font-display text-xl font-bold">{formatNumber(s.totalDistanceKm, 1, 1)} km</div>
-          <div className="text-slate-300">+{formatNumber(s.totalElevationGainM, 0)} m · {s.totalDurationSec ? formatDuration(s.totalDurationSec) : 'durée indisponible'}</div>
+          <div className="text-slate-300">{s.gainText} · {s.totalDurationSec ? formatDuration(s.totalDurationSec) : 'durée indisponible'}</div>
         </div>
         <div className={card}>
           <div className="text-slate-300">Charge d’entraînement</div>
@@ -97,7 +98,7 @@ export function AnalysisCockpit({ activities, maxHr, pois = [], views }: { activ
         </div>
         <div className={`${card} col-span-2`}>
           <div className="text-slate-300 mb-1">Splits par ascension</div>
-          {s.ascents.length === 0 ? <p className="text-slate-400">Aucune montée d’au moins 40 m détectée.</p> : (
+          {s.ascents.length === 0 ? <p className="text-slate-400">{hasAltitude(act) ? 'Aucune montée d’au moins 40 m détectée.' : 'Indisponible : pas d’altitude dans cette trace.'}</p> : (
             <ul className="space-y-1">
               {s.ascents.map((a) => (
                 <li key={a.id}>

@@ -35,7 +35,7 @@ export interface ActivitySummary {
   title: string;
   dateLabel: string;
   totalDistanceKm: number;
-  totalElevationGainM: number;
+  gainText: string;
   totalDurationSec: number;
   trainingLoadScore: number;
   /** Aucune source de récupération en heures dans ALTYO : null. */
@@ -53,7 +53,8 @@ export interface LiveTelemetry {
   elapsedSec: number;
   movingSec: number;
   distanceKm: number;
-  elevationGainM: number;
+  /** null : le téléphone ne donne pas d'altitude. */
+  elevationGainM: number | null;
   /** Allure sur ~1 min ; 0 si inconnue. */
   paceSecPerKm: number;
   vapSecPerKm: number;

@@ -1,5 +1,6 @@
 // Carte de partage « maquette » : modèle (pur, testé) et dessin 2D des surimpressions (en-tête, repères, bandeau, profil).
 // Le relief 3D vient de la carte MapLibre ; ce fichier ne dessine que par-dessus.
+import { knownGain } from './elevation';
 import type { ActivityRecord } from '../types/altyo';
 import type { GuideRoute } from './guide';
 import { POI_COLOR, type PointOfInterest } from './mapLayers';
@@ -66,7 +67,7 @@ export function shareFromActivity(a: ActivityRecord): ShareSource | null {
   const hi = pts.reduce((b, p, i) => (p.ele > pts[b].ele ? i : b), 0);
   return {
     mode: 'COMPLETED', name: a.title, route: pts.map((p) => [p.lon, p.lat] as LngLat), profile: hasEle ? profile : null,
-    distanceKm: a.distanceKm, gainM: hasEle ? a.elevationGainM : null, maxEleM: hasEle ? a.maxEleM : null,
+    distanceKm: a.distanceKm, gainM: knownGain(a), maxEleM: hasEle ? a.maxEleM : null,
     summit: hasEle ? [pts[hi].lon, pts[hi].lat] : null, startEleM: hasEle ? pts[0].ele : null, timeValue: a.durationSec > 0 ? formatClock(a.durationSec) : 'indisponible'
   };
 }

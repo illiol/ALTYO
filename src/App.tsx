@@ -158,6 +158,7 @@ import {
 } from './lib/healthConnect';
 import { formatNumber } from './lib/format';
 import { activityTitle, fullDate } from './lib/journal';
+import { errorText } from './lib/errorText';
 
 interface UserWorkspace {
   profile: AthleteProfile;
@@ -449,7 +450,7 @@ export function App() {
     try {
       if (canSyncCloud(currentUser)) await deleteCloudAccount();
     } catch (e: any) {
-      setDeleteStatus(`Échec de la suppression sur le serveur : ${e?.message ?? e}. Rien n’a été effacé.`);
+      setDeleteStatus(`Échec de la suppression sur le serveur : ${errorText(e).replace(/\.$/, '')}. Rien n’a été effacé.`);
       return;
     }
     await deleteLocalUserData(currentUser);
@@ -505,7 +506,7 @@ export function App() {
       setWorkspace((prev) => prev && { ...prev, recommendations: prev.recommendations.map((r) => (r.id === rec.id ? { ...r, aiExplanation: text } : r)) });
       setExplain(null);
     } catch (e: any) {
-      setExplain({ id: rec.id, error: `Explication indisponible : ${e?.message ?? e}` });
+      setExplain({ id: rec.id, error: `Explication indisponible : ${errorText(e)}` });
     }
   };
 
@@ -525,7 +526,7 @@ export function App() {
       setCoachDay(v);
       try { localStorage.setItem(COACH_DAY_KEY, JSON.stringify(v)); } catch { /* stockage indisponible : vaut pour cette ouverture */ }
     } catch (e: any) {
-      setCoachDay({ date, rule, error: `Coach Gemini indisponible : ${e?.message ?? e}` });
+      setCoachDay({ date, rule, error: `Coach Gemini indisponible : ${errorText(e)}` });
     }
   };
 
@@ -689,7 +690,7 @@ export function App() {
       setStravaStatus((stopped ? `Import Strava interrompu après ${summary}. ${stopped}` : `Strava synchronisé : ${summary}.`) + unreadableText(unreadable));
       if (unreadable) setImportBanner(`Strava :${unreadableText(unreadable)}`);
     } catch (e: any) {
-      setStravaStatus(`Échec import Strava : ${e?.message ?? e}`);
+      setStravaStatus(`Échec import Strava : ${errorText(e)}`);
     }
   };
 
@@ -707,7 +708,7 @@ export function App() {
       setGarminStatus((stopped ? `Réception Garmin interrompue après ${summary}. ${stopped}` : `Garmin synchronisé : ${summary}.`) + unreadableText(unreadable));
       if (unreadable) setImportBanner(`Garmin :${unreadableText(unreadable)}`);
     } catch (e: any) {
-      setGarminStatus(`Échec de la réception Garmin : ${e?.message ?? e}`);
+      setGarminStatus(`Échec de la réception Garmin : ${errorText(e)}`);
     }
   };
 
@@ -729,7 +730,7 @@ export function App() {
           (pending ? `. ${pending} trace(s) GPS à autoriser : ouvre l’activité dans le Journal.` : '')
       ));
     } catch (e: any) {
-      setHcStatus(`Échec Health Connect : ${e?.message ?? e}`);
+      setHcStatus(`Échec Health Connect : ${errorText(e)}`);
     }
   };
 
@@ -741,7 +742,7 @@ export function App() {
       if (problem) return setHcStatus(problem);
       await syncHealthConnect();
     } catch (e: any) {
-      setHcStatus(`Échec Health Connect : ${e?.message ?? e}`);
+      setHcStatus(`Échec Health Connect : ${errorText(e)}`);
     }
   };
 
@@ -808,7 +809,7 @@ export function App() {
       if (profile && canSyncCloud(profile)) pushActivitiesToCloud(profile, [full], [act.hash]);
       setImportBanner(`Trace GPS récupérée : ${formatNumber(full.distanceKm)} km.`);
     } catch (e: any) {
-      setImportBanner(`Échec de la récupération de la trace : ${e?.message ?? e}`);
+      setImportBanner(`Échec de la récupération de la trace : ${errorText(e)}`);
     }
     setTimeout(() => setImportBanner(''), 5000);
   };
@@ -862,15 +863,15 @@ export function App() {
 
   useEffect(
     () =>
-      listenStravaCallback(async (code, error) => {
-        if (!code) return setStravaStatus(`Connexion Strava annulée${error ? ` (${error})` : ''}`);
+      listenStravaCallback(async (code) => {
+        if (!code) return setStravaStatus('Connexion Strava annulée.');
         try {
           setStravaStatus('Connexion à Strava…');
           await exchangeStravaCode(code);
           if (profileRef.current) localStorage.setItem(stravaConnectedKey(profileRef.current.id), '1');
           await syncStrava();
         } catch (e: any) {
-          setStravaStatus(`Échec connexion Strava : ${e?.message ?? e}`);
+          setStravaStatus(`Échec connexion Strava : ${errorText(e)}`);
         }
       }),
     []
@@ -907,7 +908,7 @@ export function App() {
     try {
       await openGarminAuthorization();
     } catch (e: any) {
-      setGarminStatus(`Garmin indisponible : ${e?.message ?? e}`);
+      setGarminStatus(`Garmin indisponible : ${errorText(e)}`);
     }
   };
 
@@ -918,7 +919,7 @@ export function App() {
       setGarminConnected(false);
       setGarminStatus('Garmin déconnecté.');
     } catch (e: any) {
-      setGarminStatus(`Échec de la déconnexion Garmin : ${e?.message ?? e}`);
+      setGarminStatus(`Échec de la déconnexion Garmin : ${errorText(e)}`);
     }
   };
 
@@ -930,7 +931,7 @@ export function App() {
     try {
       await openStravaAuthorization();
     } catch (e: any) {
-      setStravaStatus(e?.message ?? String(e));
+      setStravaStatus(errorText(e));
     }
   };
 
@@ -958,7 +959,7 @@ export function App() {
       pushActivitiesToCloud(workspace.profile, [newAct]);
     }
     setShowManualModal(false);
-    setImportBanner('Séance manuelle ajoutée et analysée par le coach.');
+    setImportBanner('Séance ajoutée au journal.');
     setTimeout(() => setImportBanner(''), 4000);
   };
 

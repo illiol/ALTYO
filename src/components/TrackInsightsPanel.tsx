@@ -1,3 +1,4 @@
+import { hasAltitude } from '../lib/elevation';
 import { useMemo } from 'react';
 import { Mountain, Sun } from 'lucide-react';
 import type { ActivityRecord } from '../types/altyo';
@@ -42,6 +43,7 @@ function ClimbRow({ c, i, samples, onSeek, bike }: { c: Climb; i: number; sample
 /** Lecture de la sortie : montées et descentes, km par km, arrêts, lever et coucher du soleil. Tout est calculé sur la trace ; une donnée absente est dite absente. */
 export function TrackInsightsPanel({ samples, activity, onSeek }: Props) {
   const bike = BIKE.includes(activity.sport);
+  const alt = hasAltitude(activity);
   const ski = SKI.includes(activity.sport);
   const climbs = useMemo(() => detectClimbs(samples, 'montee', bike ? 30 : 40), [samples, bike]);
   const descents = useMemo(() => (bike ? [] : detectClimbs(samples, 'descente', 40)), [samples, bike]);
@@ -60,13 +62,13 @@ export function TrackInsightsPanel({ samples, activity, onSeek }: Props) {
 
       <Section title={ski ? 'Montées' : 'Montées'} count={climbs.length}>
         {climbs.length ? <ul className="space-y-1.5">{climbs.map((c, i) => <ClimbRow key={c.startIdx} c={c} i={i} samples={samples} onSeek={onSeek} bike={bike} />)}</ul>
-          : <p className="text-slate-400">Aucune montée marquée (au moins {bike ? 30 : 40} m de dénivelé continu).</p>}
+          : <p className="text-slate-400">{alt ? `Aucune montée marquée (au moins ${bike ? 30 : 40} m de dénivelé continu).` : 'Indisponible : pas d’altitude dans cette trace.'}</p>}
       </Section>
 
       {!bike && (
         <Section title="Descentes" count={descents.length}>
           {descents.length ? <ul className="space-y-1.5">{descents.map((c, i) => <ClimbRow key={c.startIdx} c={c} i={i} samples={samples} onSeek={onSeek} bike={false} />)}</ul>
-            : <p className="text-slate-400">Aucune descente marquée.</p>}
+            : <p className="text-slate-400">{alt ? 'Aucune descente marquée.' : 'Indisponible : pas d’altitude dans cette trace.'}</p>}
         </Section>
       )}
 
@@ -79,11 +81,11 @@ export function TrackInsightsPanel({ samples, activity, onSeek }: Props) {
               const color = rel <= 0.93 ? 'bg-sky-500' : rel >= 1.07 ? 'bg-amber-500' : 'bg-emerald-500';
               return (
                 <li key={s.km}>
-                  <button type="button" onClick={() => seekKm(s.km)} className="w-full min-h-[32px] flex items-center gap-2 text-left" aria-label={`Kilomètre ${s.km} : ${formatPace(s.paceMinPerKm)} par km, dénivelé ${s.elevDiffM > 0 ? '+' : ''}${s.elevDiffM} m`}>
+                  <button type="button" onClick={() => seekKm(s.km)} className="w-full min-h-[32px] flex items-center gap-2 text-left" aria-label={`Kilomètre ${s.km} : ${formatPace(s.paceMinPerKm)} par km${alt ? `, dénivelé ${s.elevDiffM > 0 ? '+' : ''}${s.elevDiffM} m` : ''}`}>
                     <span className="w-7 text-slate-400 shrink-0">{s.km}</span>
                     <span className="flex-1 h-4 rounded bg-slate-950 overflow-hidden"><span className={`block h-full rounded ${color}`} style={{ width: `${Math.min(100, w)}%` }} /></span>
                     <span className="w-24 shrink-0 text-right text-slate-200 font-mono">{formatPace(s.paceMinPerKm)} /km</span>
-                    <span className="w-14 shrink-0 text-right text-slate-400">{s.elevDiffM > 0 ? '+' : ''}{s.elevDiffM} m</span>
+                    <span className="w-14 shrink-0 text-right text-slate-400">{alt ? `${s.elevDiffM > 0 ? '+' : ''}${s.elevDiffM} m` : '—'}</span>
                   </button>
                 </li>
               );

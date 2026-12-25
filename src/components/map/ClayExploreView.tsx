@@ -1,3 +1,4 @@
+import { knownGain } from '../../lib/elevation';
 import { pluriel } from '../../lib/pluriel';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ActivityRecord } from '../../types/altyo';
@@ -15,6 +16,7 @@ import { ShareCardButton } from '../share/ShareCardButton';
 import { formatNumber } from '../../lib/format';
 import { chip } from '../../lib/chip';
 import { toIso } from '../../domain/planCalendar';
+import { errorText } from '../../lib/errorText';
 
 const VARIANTS: { id: MapLayerVariant; label: string }[] = [
   { id: 'CLAY_3D', label: 'Maquette' }, { id: 'SATELLITE', label: 'Satellite' }, { id: 'IGN_SCAN25', label: 'Plan IGN' }, { id: 'TOPO_DARK', label: 'Sombre' }
@@ -44,7 +46,7 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
     const [kind, id] = [key.slice(0, 1), key.slice(2)];
     if (kind === 'g') { const g = guides.find((x) => x.id === id); return g ? { name: g.name, route: g.line as [number, number][], km: g.distanceKm, gain: g.gainM } : null; }
     const a = gps.find((x) => x.id === id);
-    return a ? { name: a.title, route: decimateTrackPoints(a.points, 1500).map((p) => [p.lon, p.lat] as [number, number]), km: a.distanceKm, gain: a.elevationGainM } : null;
+    return a ? { name: a.title, route: decimateTrackPoints(a.points, 1500).map((p) => [p.lon, p.lat] as [number, number]), km: a.distanceKm, gain: knownGain(a) } : null;
   }, [key, guides, gps]);
 
   const source = useMemo(() => {
@@ -67,7 +69,7 @@ export function ClayExploreView({ activities, guides, pois, racePois, onChangePo
       const r = mergePois(pois, found);
       onChangePois(r.list);
       setPoiMsg(importedPoisText(r));
-    } catch (e: any) { setPoiMsg(e?.message ?? 'Import impossible.'); }
+    } catch (e: any) { setPoiMsg(errorText(e)); }
   };
 
   return (

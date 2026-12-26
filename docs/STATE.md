@@ -53,7 +53,7 @@ Mis à jour le 26 décembre 2026 · version 4.43.0 · refonte UX sur la branche 
   - accueil : plus de « Rythme régulier » sans séance depuis 7 jours. Contrôle : `tests-e2e/donnees-sures.cjs`.
 - **Découpage d'`App.tsx` (branche `decoupage-app`)** : 3 374 → 1 670 lignes environ. Tous les écrans sont dans `src/features/{aujourdhui,plan,journal,carte,coach,moi}`.
   Le HTML de 99 écrans et états de formulaire est identique avant et après.
-  Restent dans `App.tsx` : l'état du compte, la navigation, les imports et la synchro des montres (à déplacer seulement avec un test sur un vrai compte Garmin / Strava).
+  Restent dans `App.tsx` : la navigation, l'import de fichiers et les actions sur le plan.
   Corrigé au passage : année de naissance, taille et poids se saisissent dans Profil ; séance manuelle sans valeurs proposées (FC 145, 8 km, 120 m D+) ; confirmation avant de remplacer
   ses données par une sauvegarde ; saisies faites après minuit datées du bon jour ; objectifs à jour même si deux imports arrivent ensemble.
 - **Moi revu (branche `profil-parametres`, à valider sur le téléphone)** :
@@ -108,6 +108,10 @@ Mis à jour le 26 décembre 2026 · version 4.43.0 · refonte UX sur la branche 
   - suite du lot 4 (E2, E3, E7 à E12) : « Terminer » en deux temps (`FinishChoice.tsx`) ; onglets de 44 px ; `useModal` (`backStack.ts`) rend la page inerte derrière chaque fenêtre ;
     « Séances types » sur le sport principal, une ligne par séance ; statistiques sans sigle ni chiffre avant 28 jours, d'accord avec l'accueil ; « La même montée » (`climbProgress.ts`) ;
     « Plutôt à vélo / à pied » (`dayChoice.ts`). Parcours : `tests-e2e/suite-lot4.cjs`. Non vérifié : TalkBack et gants sur un vrai téléphone.
+- **Fondations (branche `fondations`)** : traces rangées à part (`storage.ts`), un clic écrit 0,19 Mo au lieu de 49,4 Mo avec 600 sorties de 1 000 points ;
+  ouverture 0,8 → 0,5 s sur l'ordinateur de test. L'ancien format se range tout seul au premier lancement, tout ou rien. Contrôlé par `tests-e2e/traces-a-part.cjs`.
+  Attention : une version plus ancienne réinstallée par-dessus afficherait les sorties sans leur trace (elles restent dans la base).
+  `App.tsx` : 1 992 → 1 490 lignes, code déplacé tel quel dans `src/hooks/`. Non vérifié : vraies connexions Strava, Garmin et Santé Connect.
 - **Import GPX (branche `doublons`)** : les points (`wpt`) sont gardés à chaque endroit où l'on choisit un fichier (Carte › Parcours, « + », Journal, Montres, Maquette 3D), même sans nom ou sans trace ; un itinéraire sans trace (`rte`) devient un parcours à suivre. Sur la carte, toucher un point affiche son nom. Contrôlé par `tests-e2e/waypoints.cjs`.
 
 ## Reste à faire (prompt « ALTYO premium »)

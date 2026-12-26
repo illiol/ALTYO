@@ -21,7 +21,8 @@ Dépendances d'exécution : `@supabase/supabase-js`, `maplibre-gl`, `fit-file-pa
 
 ```
 src/
-  App.tsx            état du compte, navigation, imports et synchro des montres
+  App.tsx            navigation, écrans et actions sur le plan et le journal
+  hooks/             compte et données (useAccount), compte en ligne (useCloudSync), montres et services (useWatchImports), tracé d'itinéraire (useRoutePlan)
   features/          les écrans : aujourdhui, plan, journal, carte, coach, moi (l'état des formulaires reste appelé par App)
   components/        58 composants (cartes, calendrier, coach, profil…) ; map/, share/
   domain/            calculs purs testés : charge et zones (loadEngine), conseil du jour (coachAdvice), plan (coachingEngine,
@@ -62,7 +63,8 @@ Le coach se rejoint depuis Aujourd'hui (« Demander au coach »).
 
 ### Sur l'appareil
 IndexedDB (base `altyo`, `storage.ts`) : l'espace de travail complet (profil, activités, séances, objectifs, journal
-bien-être, propositions du coach), migré depuis localStorage. IndexedDB aussi pour l'enregistrement GPS en cours.
+bien-être, propositions du coach), migré depuis localStorage. Les traces sont à part, une fiche par sortie sous la clé `[compte, sortie]`,
+réécrites seulement si elles changent, dans la même transaction que la fiche du compte. IndexedDB aussi pour l'enregistrement GPS en cours.
 localStorage : réglages et petits caches (thème, carte, zones hors ligne, discussion et mémoire du coach, analyses,
 conditions du jour). Mot de passe des comptes locaux : PBKDF2 (100 000 itérations). Rien d'autre n'est chiffré.
 
@@ -87,7 +89,7 @@ L'IA ne fait que reformuler (prompts qui interdisent d'ajouter des chiffres).
 
 ## Points faibles
 
-1. **`App.tsx` fait encore 1 670 lignes** : état du compte, imports et synchro des montres (les écrans sont dans `src/features/`).
+1. **`App.tsx` fait encore 1 490 lignes** : navigation, import de fichiers, actions sur le plan (les écrans sont dans `src/features/`, le compte, la synchro et les montres dans `src/hooks/`).
 2. ~~Copie morte `App.tsx` à la racine~~ : supprimée le 24 décembre 2026, avec tout le dossier inutilisé `src/wearables/`.
 3. **Lisibilité en extérieur** : 87 textes sous 12 px (`text-[10px]` ×12, `text-[11px]` ×75) — corrigé au lot 1.
 4. **Pas de météo, d'isotherme, de bulletin avalanche ni d'heure du coucher du soleil** dans les données : le prompt premium les demande pour « Aujourd'hui » et le coach (seul le texte des consignes mentionne le BERA).

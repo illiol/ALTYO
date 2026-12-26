@@ -101,6 +101,8 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-26 | Compteur du coach illisible : la demande passe | une panne ou un script oublié ne doit pas couper le coach | `coachLimit.ts` |
 | 2026-12-26 | Ancien compte local : nouveau mot de passe au lieu de l'ancien | l'ancien n'était jamais demandé, donc souvent oublié : l'exiger ferait perdre les données | `LocalUnlock.tsx` |
 | 2026-12-26 | « Fatigué » en une touche suffit à passer en prudence, même sans historique | un signal seul ne prouve pas que tout va bien, mais il suffit pour lever le pied | `loadEngine.ts` |
+| 2026-12-26 | Traces à part dans la même base, sans changer son numéro de version | une base plus récente refuserait de s'ouvrir avec un APK plus ancien ; là, il s'ouvre, sans les traces | `storage.ts` |
+| 2026-12-26 | Le nettoyage du code d'`App.tsx` déplace sans réécrire | un défaut introduit en chemin serait introuvable au milieu d'une réécriture | `src/hooks/` |
 | 2026-12-26 | « Terminer » pose une question au lieu d'un appui long | un appui long est difficile avec TalkBack ; le guidage demandait déjà de confirmer | `FinishChoice.tsx` |
 | 2026-12-26 | Même montée : on compare au passage le plus ancien, sur la plus grande montée récente | choisir le meilleur écart inventerait des progrès | `climbProgress.ts` |
 | 2026-12-26 | Deuxième option à vélo ou à pied, jamais en ski ou en montagne, ni un jour de prudence | proposer un sport de neige demanderait les conditions du jour | `dayChoice.ts` |

@@ -1,4 +1,4 @@
-import { localOwner, openLocalFor } from './lib/localStore';
+import { localOwner } from './lib/localStore';
 import { pluriel } from './lib/pluriel';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import {
   ActivityRecord,
-  AthleteProfile,
   CoachRecommendation,
   GoalItem,
   NavTab,
@@ -27,7 +26,6 @@ import {
   WellnessEntry
 } from './types/altyo';
 import { getSportById } from './data/sportsCatalog';
-import { buildDemoWorkspace } from './data/demoAccount';
 import { parseActivityUpload } from './lib/fitParser';
 import {
   applyProposalToSession,
@@ -35,7 +33,7 @@ import {
   generateAdaptiveRecommendation,
   generateSessionLibrary
 } from './domain/coachingEngine';
-import { formHistory, hrMax, hrRefOf, mergeReadings, readinessOf, type PhysioReading } from './domain/loadEngine';
+import { formHistory, hrMax, hrRefOf, mergeReadings, readinessOf } from './domain/loadEngine';
 import { ReadinessCard } from './components/ReadinessCard';
 import { FormeEnClair } from './components/FormeEnClair';
 import { WeekStrip } from './components/WeekStrip';
@@ -47,9 +45,9 @@ import { AutoAnalysis, type AnalysisContext } from './components/SessionAnalysis
 import pictogramme from './assets/brand/pictogramme.png';
 import motAltyo from './assets/brand/mot-altyo.png';
 import { GearAlerts } from './components/GearPanel';
-import { addGuide, buildGuide, guideFromActivity, type GuideRoute } from './lib/guide';
+import { addGuide, buildGuide, guideFromActivity } from './lib/guide';
 import { importedPoisText, isRouteOnlyGpx, mergePois, poisFromGpx } from './lib/poiImport';
-import { homePhrase, sessionAdvice, type HomeVersion } from './domain/homeSummary';
+import { homePhrase, sessionAdvice } from './domain/homeSummary';
 import { needsRef } from './lib/performance';
 import { ActivityList } from './components/ActivityJournal';
 import { PlanPreview } from './components/PlanPreview';
@@ -65,28 +63,24 @@ import { feedbackProposal } from './domain/feedbackAdjust';
 import { activitiesToCsv, planToIcs } from './lib/exportFiles';
 import { downloadBlob } from './lib/exportMedia';
 import { BodyProfileScreen } from './components/BodyProfileScreen';
-import { splitAgenda } from './lib/agenda';
 import { ReminderPanel } from './components/ReminderPanel';
 import { backupText, backupStatus, markBackup, readBackupState, type BackupState } from './lib/backupReminder';
 import { readReminder, saveReminder, syncReminders, type ReminderSettings, type ReminderStatus } from './lib/dailyReminder';
 import { Capacitor } from '@capacitor/core';
-import type { GearItem } from './lib/gear';
-import { memoryForAi, type CoachMemoryItem } from './lib/coachMemory';
+import { memoryForAi } from './lib/coachMemory';
 import type { ChatInputs } from './lib/coachChat';
 import { poiTypeFromText, type PointOfInterest } from './lib/mapLayers';
 import {
   canSyncCloud,
   deleteSessionsFromCloud,
-  pullWorkspaceFromCloud,
-  flushPendingToCloud,
-  queueMissing,
   pushActivitiesToCloud,
-  pushSessionsToCloud,
-  syncProfileToCloud
+  pushSessionsToCloud
 } from './sync/cloudSync';
-import { EXTRAS_KEYS, WORKSPACE_KEYS, extrasOf, extrasPending, syncExtras } from './sync/extrasSync';
 import { mergeActivities, MergeResult } from './lib/dedup';
-import { loadWorkspace, saveWorkspace } from './data/storage';
+import { loadWorkspace } from './data/storage';
+import { useAccount, type UserWorkspace } from './hooks/useAccount';
+import { useCloudSync } from './hooks/useCloudSync';
+import { useWatchImports } from './hooks/useWatchImports';
 import { mergeWorkspaces } from './lib/mergeWorkspace';
 import { LocalAccountImport } from './components/LocalAccountImport';
 import { AthletePanel } from './features/moi/AthletePanel';
@@ -115,8 +109,7 @@ import { MapScreen, type CartesMode } from './features/carte/MapScreen';
 import { ProgramForm, prepareRace, useProgramForm, startProgram } from './features/plan/ProgramForm';
 import { ProgramList } from './features/plan/ProgramList';
 import { RaceList } from './features/plan/RaceList';
-import { loadPending } from './sync/pendingQueue';
-import { acceptRemote, deletedOuting, dropDeleted, sessionsToCome, wasDeleted, withoutPrograms, type Deleted } from './lib/deleted';
+import { deletedOuting, sessionsToCome, wasDeleted, withoutPrograms } from './lib/deleted';
 import { forgetAnalysis } from './lib/analysisStore';
 import { fmtDateFr } from './lib/agenda';
 import { SessionLibrary } from './features/plan/SessionLibrary';
@@ -126,33 +119,18 @@ import { DeleteAccountDialog, PrivacyDialog } from './features/moi/AccountDialog
 import { ManualActivityDialog, useManualForm } from './features/journal/ManualActivityDialog';
 import { AuthGate } from './components/AuthGate';
 import { ConsentScreen } from './components/ConsentScreen';
-import { SESSION_USER_KEY, hasConsent, recordConsent, deleteLocalUserData } from './lib/account';
 import { BottomNav } from './components/BottomNav';
 import { TemplateHero } from './components/TemplateHero';
 import { currentTemplate } from './lib/theme';
 import { weekHours } from './domain/weekRidge';
 import { toIso, weekStart } from './domain/planCalendar';
 import { buildWeeklySummary, weeksSoFar } from './domain/weeklySummary';
-import { flushProfile, isProfileDirty, markProfileDirty } from './sync/profileQueue';
 import { WearableConnectionsPanel } from './components/WearableConnectionsPanel';
 import { ProgressPanel } from './components/ProgressPanel';
-import { getSecret } from './sync/secureStore';
-import { expiryWarning, garminPersonalExpStore, garminPersonalKeyStore, garminPersonalLastStore, garminSinceDay, knownStarts, syncGarminPersonal } from './sync/garminPersonal';
 import { GpsRecorderPanel } from './components/GpsRecorderPanel';
-import { isCloudConfigured, supabase } from './lib/supabase';
+import { isCloudConfigured } from './lib/supabase';
 import {
-  deleteCloudAccount,
-  disconnectGarmin,
-  exchangeStravaCode,
-  fetchNewStravaActivities,
-  garminConnectedKey,
   garminEnabled,
-  listenGarminCallback,
-  listenStravaCallback,
-  openGarminAuthorization,
-  openStravaAuthorization,
-  syncGarminInbox,
-  unreadableText,
   stravaClientId,
   stravaConnectedKey,
   explainProposalWithGemini,
@@ -160,10 +138,6 @@ import {
 } from './lib/cloudServices';
 import { App as CapApp } from '@capacitor/app';
 import {
-  connectHealthConnect,
-  fetchHealthConnectActivities,
-  fetchHealthConnectBiometrics,
-  fetchHealthConnectRoute,
   hcEnabledKey,
   isHealthConnectPlatform
 } from './lib/healthConnect';
@@ -171,70 +145,28 @@ import { formatDuration, formatNumber } from './lib/format';
 import { kmText, activityTitle, fullDate } from './lib/journal';
 import { errorText } from './lib/errorText';
 import { linkOutings } from './domain/planMatch';
-import { fetchSettings, profileFromBackup, settingsOf, settingsPatch } from './lib/accountSettings';
+import { profileFromBackup } from './lib/accountSettings';
 import { getTheme, setTheme } from './lib/theme';
 import { planWarnings } from './domain/planShape';
-import { adoptActivity, adoptSession, changedElsewhere } from './sync/versions';
-interface UserWorkspace {
-  profile: AthleteProfile;
-  activities: ActivityRecord[];
-  sessions: PlannedSession[];
-  programs: TrainingProgram[];
-  deleted?: Deleted[]; // suppressions, pour que la synchro ne ramène rien
-  goals: GoalItem[];
-  recommendations: CoachRecommendation[];
-  wellness: WellnessEntry[];
-  pois?: PointOfInterest[]; // points d'intérêt saisis sur la carte (locaux, inclus dans la sauvegarde JSON)
-  coachMemory?: CoachMemoryItem[]; // mémoire du coach (locale, jamais synchronisée)
-  gear?: GearItem[]; // matériel et usure (local, inclus dans la sauvegarde JSON)
-  guides?: GuideRoute[]; // parcours de guidage importés (GPX), locaux, inclus dans la sauvegarde JSON
-  homeVersion?: HomeVersion; // phrase d'accueil : 'neutre' (B) ou 'coach' (C), local, inclus dans la sauvegarde JSON
-}
-
-const AUTO_SYNC_EVERY_MS = 5 * 60_000;
-/** Squelette pendant le chargement du module carte (chargé à la demande) */
-
-function createEmptyWorkspace(profile: AthleteProfile): UserWorkspace {
-  return {
-    profile,
-    activities: [],
-    sessions: [],
-    programs: [],
-    goals: [],
-    recommendations: [],
-    wellness: [] // aucun ressenti inventé : le journal reste vide jusqu'à la première saisie
-  };
-}
 
 const COACH_DAY_KEY = 'altyo.coachDay.v1';
 interface CoachDay { date: string; rule: string; text?: string; error?: string; loading?: boolean }
 const readCoachDay = (): CoachDay | null => { try { return JSON.parse(localStorage.getItem(COACH_DAY_KEY) || 'null'); } catch { return null; } };
 
 export function App() {
-  const [storedUser] = useState<AthleteProfile | null>(() => {
-    try {
-      const raw = localStorage.getItem(SESSION_USER_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
+  const [activeTab, setActiveTab] = useState<NavTab>('accueil');
+  const account = useAccount({
+    goHome: () => setActiveTab('accueil'),
+    onOpen: (user, ws, stopped) => {
+      setCoachDay(readCoachDay());
+      if (ws.activities[0]) { setSelectedActivityId(ws.activities[0].id); setReplayActivityId(ws.activities[0].id); }
+      openCloud(user, ws, stopped);
     }
   });
-  // Compte réel sans consentement (nouveau compte, ou politique modifiée) : rien n'est chargé avant l'accord
-  const needsConsent = (p: AthleteProfile | null) => !!p && !p.isDemo && !hasConsent(p.id);
-  const [currentUser, setCurrentUser] = useState<AthleteProfile | null>(() => (needsConsent(storedUser) ? null : storedUser));
-  const [pendingUser, setPendingUser] = useState<AthleteProfile | null>(() => (needsConsent(storedUser) ? storedUser : null));
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [deleteConfirm, setDeleteConfirm] = useState('');
-  const [deleteStatus, setDeleteStatus] = useState('');
-  const closeDelete = () => { setShowDeleteModal(false); setDeleteConfirm(''); setDeleteStatus(''); };
-
-  const [workspace, setWorkspace] = useState<UserWorkspace | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false); // base du téléphone illisible : on n'ouvre pas un compte vide à la place
-  const [saveFailed, setSaveFailed] = useState(false);
+  const { currentUser, pendingUser, workspace, setWorkspace, wsRef, loadFailed, saveFailed, closeDelete } = account;
   const [backupState, setBackupState] = useState<BackupState>(readBackupState);
   const [reminder, setReminder] = useState<ReminderSettings>(readReminder);
   const [reminderStatus, setReminderStatus] = useState<ReminderStatus | null>(null);
-  const [activeTab, setActiveTab] = useState<NavTab>('accueil');
   // Changer d'onglet ramène en haut de page (sinon l'écran s'ouvre au milieu, là où on défilait avant)
   useEffect(() => { window.scrollTo(0, 0); }, [activeTab]);
 
@@ -261,57 +193,13 @@ export function App() {
   const [selectedActivityId, setSelectedActivityId] = useState<string>('');
   const [replayActivityId, setReplayActivityId] = useState<string>('');
   const [importBanner, setImportBanner] = useState<string>('');
-  const [cloudStatus, setCloudStatus] = useState<'local' | 'syncing' | 'synced'>('local');
-  // File d'attente de synchro : rejouée après chaque lecture réussie du compte. Lire d'abord évite d'écraser une modification plus récente faite sur un autre téléphone.
-  const wsRef = useRef(workspace); wsRef.current = workspace;
-  const [cloudReads, setCloudReads] = useState(0);
-  useEffect(() => {
-    const ws = wsRef.current;
-    if (cloudReads && ws) flushPendingToCloud(ws.profile, ws).catch(() => { /* reste dans la file */ });
-  }, [cloudReads]);
-
-  // Profil : chaque changement est gardé sur le téléphone, puis envoyé tout seul au compte en ligne (1,5 s après la dernière frappe)
-  const profileEdits = useRef(0);
-  const [profilePending, setProfilePending] = useState(false);
-  const updateProfile = (patch: Partial<AthleteProfile>) => {
-    if (!workspace) return;
-    profileEdits.current++;
-    if (canSyncCloud(workspace.profile)) markProfileDirty(workspace.profile.id);
-    setWorkspace((prev) => (prev ? { ...prev, profile: { ...prev.profile, ...patch } } : prev));
-  };
-  useEffect(() => {
-    const profile = workspace?.profile;
-    if (!profile || !canSyncCloud(profile)) return;
-    setProfilePending(isProfileDirty(profile.id));
-    if (!online || !isProfileDirty(profile.id)) return;
-    const t = setTimeout(() => flushProfile(profile, syncProfileToCloud).then(() => setProfilePending(isProfileDirty(profile.id))), 1500);
-    return () => clearTimeout(t);
-  }, [workspace?.profile, online, cloudStatus]);
+  const { cloudStatus, setCloudStatus, restoring, profilePending, extrasState, updateProfile, openCloud } = useCloudSync({ workspace, setWorkspace, wsRef, online });
+  const watches = useWatchImports({ profile: workspace?.profile, wsRef, setWorkspace, onImport: (acts, opts) => handleWearableActivitiesImported(acts, opts), setImportBanner });
+  const { hcReadings } = watches;
 
   // Le thème suit le compte ; « Plein soleil », réglé sur le terrain, n'est pas remplacé
   const theme = workspace?.profile.theme;
   useEffect(() => { if (theme && getTheme() !== theme && getTheme() !== 'soleil') setTheme(theme); }, [theme]);
-
-  // Objectifs, programmes, parcours, points, matériel, réglages : envoyés au compte en ligne 1,5 s après un changement, relus à l'ouverture
-  const [extrasState, setExtrasState] = useState<'ok' | 'pending'>('pending');
-  useEffect(() => {
-    if (!workspace || !canSyncCloud(workspace.profile) || cloudStatus !== 'synced') return;
-    const userId = workspace.profile.id, settings = settingsOf(workspace.profile), sent = extrasOf({ ...workspace, settings });
-    if (extrasPending(userId, sent)) setExtrasState('pending');
-    if (!online) return;
-    const t = setTimeout(() => syncExtras(userId, sent).then((merged) => {
-      setExtrasState('ok');
-      // Modifié ici pendant l'envoi : on garde la version du téléphone, l'effet repart avec elle
-      setWorkspace((prev) => {
-        if (!prev || prev.profile.id !== userId || !WORKSPACE_KEYS.every((k) => (prev[k] ?? sent[k]) === sent[k]) || !EXTRAS_KEYS.some((k) => merged[k] !== sent[k])) return prev;
-        const { settings: got, ...data } = merged;
-        const profile = JSON.stringify(settingsOf(prev.profile)) === JSON.stringify(settings) ? { ...prev.profile, ...settingsPatch(got) } : prev.profile;
-        return dropDeleted({ ...prev, ...(data as unknown as Partial<UserWorkspace>), profile }, prev.deleted);
-      });
-    }).catch((e) => { console.warn('Objectifs et parcours non envoyés', e); setExtrasState('pending'); }), 1500);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspace?.profile, workspace?.goals, workspace?.programs, workspace?.guides, workspace?.pois, workspace?.gear, workspace?.deleted, online, cloudStatus]);
 
   // Manual Activity Modal
   const [showManualModal, setShowManualModal] = useState(false);
@@ -329,12 +217,6 @@ export function App() {
   // Privacy modal
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
 
-  // Strava (OAuth + import serveur) et Coach Gemini
-  const [stravaStatus, setStravaStatus] = useState('');
-  const [garminStatus, setGarminStatus] = useState('');
-  const [garminConnected, setGarminConnected] = useState(false);
-  const [hcStatus, setHcStatus] = useState('');
-  const [hcReadings, setHcReadings] = useState<PhysioReading[]>([]); // FC de repos / HRV lues dans Health Connect (relues à chaque synchro, non stockées)
   const [coachFocusId, setCoachFocusId] = useState<string | null>(null); // sortie dont on parle au coach (depuis son rapport)
 
   // Bouton Retour d'Android : ferme ce qui est ouvert, sinon revient à Aujourd'hui, sinon réduit l'appli (un enregistrement continue)
@@ -342,7 +224,7 @@ export function App() {
   const quickAddBox = useModal(showQuickAdd);
   useBack(showQuickAdd, () => setShowQuickAdd(false));
   useBack(showManualModal, () => setShowManualModal(false));
-  useBack(showDeleteModal, closeDelete);
+  useBack(account.showDeleteModal, closeDelete);
   useBack(showPrivacyModal, () => setShowPrivacyModal(false));
   const tabRef = useRef(activeTab); tabRef.current = activeTab;
   useEffect(() => {
@@ -354,181 +236,8 @@ export function App() {
   }, []);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [restoring, setRestoring] = useState(false);
   const [undated, setUndated] = useState<ActivityRecord[]>([]); // fichiers sans date : ajoutés une fois le jour donné
   const backupInputRef = useRef<HTMLInputElement | null>(null);
-
-  /** Lit le compte en ligne et réunit : ce qui manque ici, et ce qui a été modifié ailleurs. `opened` : contenu du téléphone au début de la lecture. */
-  const reading = useRef(0), lastRead = useRef(0);
-  const readCloud = (user: AthleteProfile, opened: UserWorkspace, stopped: () => boolean) => {
-    const turn = ++reading.current; // une lecture plus récente remplace celle en cours
-    lastRead.current = Date.now();
-    setCloudStatus('syncing');
-    // Profil modifié ici et pas encore envoyé, ou modifié pendant la lecture : le téléphone fait foi
-    const pendingAtStart = loadPending(user.id);
-    const localProfileWins = isProfileDirty(user.id), edits = profileEdits.current;
-    pullWorkspaceFromCloud(user, new Set(opened.activities.map((a) => a.hash)))
-      .then((remote) => {
-        if (stopped() || turn !== reading.current) return;
-        if (remote) {
-          queueMissing(user, opened, remote);
-          const idByHash = new Map((wsRef.current ?? opened).activities.map((a) => [a.hash, a.id]));
-          const newer = changedElsewhere(user.id, remote, (k) => idByHash.get(k) ?? k);
-          setWorkspace((prev) => {
-            if (!prev) return prev;
-            const kept = acceptRemote(remote, pendingAtStart, prev.deleted, opened.deleted);
-            const changed = new Map(remote.changed.filter((a) => newer.has(a.hash)).map((a) => [a.hash, a]));
-            const mine = changed.size ? prev.activities.map((a) => (changed.has(a.hash) ? adoptActivity(a, changed.get(a.hash)!) : a)).sort((a, b) => b.date.localeCompare(a.date)) : prev.activities;
-            const mergedActivities = mergeActivities(mine, kept.activities).activities;
-
-            const there = new Map(kept.sessions.map((s) => [s.id, s])), here = new Set(prev.sessions.map((s) => s.id));
-            const mergedSessions = [
-              ...prev.sessions.map((s) => (newer.has(s.id) && there.has(s.id) ? adoptSession(s, there.get(s.id)!) : s)),
-              ...kept.sessions.filter((s) => !here.has(s.id))
-            ].sort((a, b) => a.date.localeCompare(b.date));
-
-            return {
-              ...prev,
-              profile: localProfileWins || profileEdits.current !== edits ? prev.profile : { ...prev.profile, ...remote.profile },
-              activities: mergedActivities,
-              sessions: mergedSessions,
-              deleted: prev.deleted && kept.deleted.length < prev.deleted.length ? kept.deleted : prev.deleted
-            };
-          });
-          setCloudReads((n) => n + 1);
-        }
-        setCloudStatus('synced');
-      })
-      .catch(() => { if (turn === reading.current) setCloudStatus('local'); });
-  };
-  // Appli rouverte (Android la garde en mémoire, parfois des jours) ou réseau revenu : relire, sinon l'autre téléphone n'est jamais vu
-  useEffect(() => {
-    const again = () => {
-      const ws = wsRef.current;
-      if (ws && canSyncCloud(ws.profile) && navigator.onLine) readCloud(ws.profile, ws, () => wsRef.current?.profile.id !== ws.profile.id);
-    };
-    const shown = () => { if (document.visibilityState === 'visible' && Date.now() - lastRead.current > 60_000) again(); };
-    window.addEventListener('online', again); document.addEventListener('visibilitychange', shown);
-    return () => { window.removeEventListener('online', again); document.removeEventListener('visibilitychange', shown); };
-  }, []);
-
-  // Load workspace when user changes + pull cloud if configured
-  useEffect(() => {
-    if (!currentUser) {
-      setWorkspace(null);
-      return;
-    }
-    localStorage.setItem(SESSION_USER_KEY, JSON.stringify(currentUser));
-    openLocalFor(currentUser.id);
-    setCoachDay(readCoachDay());
-    setWorkspace(null); // évite d'écrire l'espace du compte précédent sous l'identifiant du nouveau
-    setLoadFailed(false); setSaveFailed(false); setRestoring(false);
-    let cancelled = false;
-
-    (async () => {
-    let initialWs: UserWorkspace;
-    if (currentUser.isDemo) {
-      const demo = buildDemoWorkspace();
-      initialWs = {
-        profile: demo.profile,
-        activities: demo.activities,
-        sessions: demo.sessions,
-        programs: demo.programs,
-        goals: demo.goals,
-        recommendations: demo.recommendations,
-        wellness: demo.wellness
-      };
-    } else {
-      initialWs = (await loadWorkspace<UserWorkspace>(currentUser.id)) ?? createEmptyWorkspace(currentUser);
-    }
-    if (cancelled) return;
-
-    setWorkspace(initialWs);
-    if (initialWs.activities[0]) {
-      setSelectedActivityId(initialWs.activities[0].id);
-      setReplayActivityId(initialWs.activities[0].id);
-    }
-
-    // Téléphone neuf ou appli réinstallée : les réglages du compte d'abord, sinon ALTYO reposerait ses questions
-    if (canSyncCloud(currentUser) && !initialWs.profile.bodyAsked) {
-      setRestoring(true);
-      fetchSettings(currentUser.id).then((items) => {
-        if (cancelled) return;
-        setWorkspace((prev) => (prev ? { ...prev, profile: { ...prev.profile, ...settingsPatch(items) } } : prev));
-        setRestoring(false);
-      });
-    }
-
-    if (canSyncCloud(currentUser)) {
-      readCloud(currentUser, initialWs, () => cancelled);
-    } else {
-      setCloudStatus('local');
-    }
-    })().catch((e) => { console.error('Données illisibles', e); if (!cancelled) setLoadFailed(true); });
-    return () => {
-      cancelled = true;
-    };
-  }, [currentUser]);
-
-  // Persist workspace locally for real accounts
-  useEffect(() => {
-    if (!workspace || !currentUser || currentUser.isDemo) return;
-    if (workspace.profile.id !== currentUser.id) return;
-    saveWorkspace(currentUser.id, workspace).then((ok) => setSaveFailed(!ok));
-  }, [workspace, currentUser]);
-
-  const handleEnterDemo = () => {
-    const demo = buildDemoWorkspace();
-    setCurrentUser(demo.profile);
-    setActiveTab('accueil');
-  };
-
-  const handleAuthenticated = (profile: AthleteProfile) => {
-    if (needsConsent(profile)) return setPendingUser(profile);
-    setCurrentUser(profile);
-    setActiveTab('accueil');
-  };
-
-  const handleLogout = async () => {
-    if (supabase && currentUser && !currentUser.isDemo) {
-      await supabase.auth.signOut().catch(() => {});
-    }
-    localStorage.removeItem(SESSION_USER_KEY);
-    setCurrentUser(null);
-    setWorkspace(null);
-  };
-
-  const handleConsent = (accepted: boolean) => {
-    if (!pendingUser) return;
-    if (accepted) {
-      recordConsent(pendingUser.id);
-      setCurrentUser(pendingUser);
-      setActiveTab('accueil');
-    } else {
-      supabase?.auth.signOut().catch(() => {});
-      localStorage.removeItem(SESSION_USER_KEY);
-    }
-    setPendingUser(null);
-  };
-
-  // Effacement du compte : serveur d'abord (si compte en ligne), puis téléphone ; en cas d'échec serveur, rien n'est effacé
-  const handleDeleteAccount = async () => {
-    if (!currentUser || currentUser.isDemo) return;
-    setDeleteStatus('Suppression en cours…');
-    try {
-      if (canSyncCloud(currentUser)) await deleteCloudAccount();
-    } catch (e: any) {
-      setDeleteStatus(`Échec de la suppression sur le serveur : ${errorText(e).replace(/\.$/, '')}. Rien n’a été effacé.`);
-      return;
-    }
-    await deleteLocalUserData(currentUser);
-    await supabase?.auth.signOut().catch(() => {});
-    setShowDeleteModal(false);
-    setDeleteConfirm('');
-    setDeleteStatus('');
-    setCurrentUser(null);
-    setWorkspace(null);
-  };
 
   const goals = useMemo(() => withProgress(workspace?.goals ?? [], workspace?.activities ?? []), [workspace?.goals, workspace?.activities]);
   const metrics = useMemo(() => {
@@ -748,88 +457,11 @@ export function App() {
     setTimeout(() => setImportBanner(''), 5000);
   };
 
-  // L'écouteur Strava est installé une seule fois : il passe par ces refs pour voir l'état à jour
-  const importActivitiesRef = useRef(handleWearableActivitiesImported);
-  importActivitiesRef.current = handleWearableActivitiesImported;
-  const profileRef = useRef(workspace?.profile);
-  profileRef.current = workspace?.profile;
-
-  const syncStrava = async () => {
-    const profile = profileRef.current;
-    if (!profile) return;
-    try {
-      setStravaStatus('Import des activités Strava…');
-      const { activities: acts, stopped, unreadable } = await fetchNewStravaActivities(profile.id, (n) =>
-        setStravaStatus(pluriel(`Import Strava : ${n} activité(s)…`))
-      );
-      // Un seul import groupé : les objectifs et recommandations sont calculés une fois sur l'ensemble
-      const { imported, duplicates } = acts.length ? importActivitiesRef.current(acts, { auto: true }) : { imported: 0, duplicates: 0 };
-      const summary = pluriel(`${imported} nouvelle(s) activité(s)` + (duplicates ? `, ${duplicates} déjà présente(s)` : ''));
-      if (stopped && /non connecté/i.test(stopped)) localStorage.removeItem(stravaConnectedKey(profile.id));
-      setStravaStatus((stopped ? `Import Strava interrompu après ${summary}. ${stopped}` : `Strava synchronisé : ${summary}.`) + unreadableText(unreadable));
-      if (unreadable) setImportBanner(`Strava :${unreadableText(unreadable)}`);
-    } catch (e: any) {
-      setStravaStatus(`Échec import Strava : ${errorText(e)}`);
-    }
-  };
-
-  const syncGarmin = async () => {
-    const profile = profileRef.current;
-    if (!profile) return;
-    try {
-      setGarminStatus('Réception des séances Garmin…');
-      const { imported, duplicates, stopped, unreadable } = await syncGarminInbox(profile.id, (acts) => importActivitiesRef.current(acts, { auto: true }));
-      const summary = pluriel(`${imported} nouvelle(s) séance(s)` + (duplicates ? `, ${duplicates} déjà présente(s)` : ''));
-      if (stopped && /non connecté/i.test(stopped)) {
-        localStorage.removeItem(garminConnectedKey(profile.id));
-        setGarminConnected(false);
-      }
-      setGarminStatus((stopped ? `Réception Garmin interrompue après ${summary}. ${stopped}` : `Garmin synchronisé : ${summary}.`) + unreadableText(unreadable));
-      if (unreadable) setImportBanner(`Garmin :${unreadableText(unreadable)}`);
-    } catch (e: any) {
-      setGarminStatus(`Échec de la réception Garmin : ${errorText(e)}`);
-    }
-  };
-
-  const syncHealthConnect = async () => {
-    const profile = profileRef.current;
-    if (!profile) return;
-    try {
-      setHcStatus('Lecture de Health Connect…');
-      const acts = await fetchHealthConnectActivities(profile.id, profile.primarySport);
-      // Facultatif : un refus ou un échec n'affecte pas les séances ; le nombre de jours lus permet de vérifier sur le téléphone
-      fetchHealthConnectBiometrics()
-        .then((r) => { setHcReadings(r); if (r.length) setHcStatus((st) => `${st} · FC de repos / HRV : ${pluriel(`${r.length} jour(s) lu(s)`)}`); })
-        .catch(() => {});
-      const { imported, duplicates } = acts.length ? importActivitiesRef.current(acts, { auto: true }) : { imported: 0, duplicates: 0 };
-      const pending = acts.filter((a) => a.hcRoutePending).length;
-      setHcStatus(pluriel(
-        `Health Connect synchronisé : ${imported} nouvelle(s) séance(s)` +
-          (duplicates ? `, ${duplicates} déjà présente(s)` : '') +
-          (pending ? `. ${pending} trace(s) GPS à autoriser : ouvre l’activité dans le Journal.` : '')
-      ));
-    } catch (e: any) {
-      setHcStatus(`Échec Health Connect : ${errorText(e)}`);
-    }
-  };
-
-  const handleConnectHealthConnect = async () => {
-    const profile = profileRef.current;
-    if (!profile) return;
-    try {
-      const problem = await connectHealthConnect(profile.id);
-      if (problem) return setHcStatus(problem);
-      await syncHealthConnect();
-    } catch (e: any) {
-      setHcStatus(`Échec Health Connect : ${errorText(e)}`);
-    }
-  };
-
   // Modification d'une séance (sport, phases de ski corrigées) : état local puis cloud (même clé track_hash : mise à jour)
   const handleActivitiesUpdate = (updated: ActivityRecord[]) => {
     const byId = new Map(updated.map((a) => [a.id, a]));
     setWorkspace((prev) => (prev ? { ...prev, activities: prev.activities.map((a) => byId.get(a.id) ?? a).sort((a, b) => b.date.localeCompare(a.date)) } : prev));
-    const profile = profileRef.current;
+    const profile = wsRef.current?.profile;
     if (profile && canSyncCloud(profile)) pushActivitiesToCloud(profile, updated);
   };
   const handleActivityUpdate = (updated: ActivityRecord) => handleActivitiesUpdate([updated]);
@@ -882,142 +514,6 @@ export function App() {
     removeSessions(gone, { programs, sessions });
     if (canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, missed);
     banner('Programme supprimé.');
-  };
-
-  const handleFetchHcRoute = async (act: ActivityRecord) => {
-    try {
-      const full = await fetchHealthConnectRoute(act);
-      if (!full) return setImportBanner('Trace GPS non autorisée ou indisponible dans Health Connect.');
-      // Remplacement explicite : la distance du résumé peut différer de plus de 5 % de celle de la trace
-      setWorkspace((prev) => (prev ? { ...prev, activities: prev.activities.map((a) => (a.id === act.id ? full : a)) } : prev));
-      const profile = profileRef.current;
-      if (profile && canSyncCloud(profile)) pushActivitiesToCloud(profile, [full], [act.hash]);
-      setImportBanner(`Trace GPS récupérée : ${formatNumber(full.distanceKm)} km.`);
-    } catch (e: any) {
-      setImportBanner(`Échec de la récupération de la trace : ${errorText(e)}`);
-    }
-    setTimeout(() => setImportBanner(''), 5000);
-  };
-
-  // Clé personnelle Garmin : seulement les nouvelles séances (après un premier import complet), en silence sauf nouveauté ou clé refusée
-  const activitiesRef = useRef(workspace?.activities ?? []);
-  activitiesRef.current = workspace?.activities ?? [];
-  const expiryShown = useRef(false); // rappel d'expiration : une fois par ouverture de l'appli
-  const syncGarminPersonalAuto = async () => {
-    const p = profileRef.current;
-    if (!p) return;
-    const key = await getSecret(garminPersonalKeyStore(p.id)); // coffre-fort du téléphone (lot 5)
-    const last = localStorage.getItem(garminPersonalLastStore(p.id));
-    if (!key) return;
-    const warn = expiryWarning(localStorage.getItem(garminPersonalExpStore(p.id)));
-    if (warn && !expiryShown.current) { expiryShown.current = true; setImportBanner(warn); setTimeout(() => setImportBanner(''), 8000); }
-    if (!last) return;
-    try {
-      const r = await syncGarminPersonal({ key, userId: p.id, fallbackSport: p.primarySport, sinceDay: garminSinceDay(last), isKnown: knownStarts(activitiesRef.current) });
-      const res = r.activities.length ? importActivitiesRef.current(r.activities, { auto: true }) : { imported: 0 };
-      if (!r.stopped) localStorage.setItem(garminPersonalLastStore(p.id), new Date().toISOString());
-      if (res.imported) { setImportBanner(pluriel(`Garmin : ${res.imported} nouvelle(s) séance(s).`)); setTimeout(() => setImportBanner(''), 5000); }
-    } catch (e: any) {
-      if (/refusé/.test(e?.message ?? '')) { setImportBanner(e.message); setTimeout(() => setImportBanner(''), 8000); }
-    }
-  };
-
-  // Synchro automatique (Strava si connecté, Health Connect si autorisé) : à l'ouverture et au retour dans l'appli
-  const lastAutoSync = useRef(0);
-  const autoSyncRef = useRef<() => void>(() => undefined);
-  autoSyncRef.current = () => {
-    const p = profileRef.current;
-    if (!p || p.isDemo || Date.now() - lastAutoSync.current < AUTO_SYNC_EVERY_MS) return;
-    lastAutoSync.current = Date.now();
-    if (stravaClientId && canSyncCloud(p) && localStorage.getItem(stravaConnectedKey(p.id))) syncStrava();
-    if (garminEnabled && canSyncCloud(p) && localStorage.getItem(garminConnectedKey(p.id))) syncGarmin();
-    if (isHealthConnectPlatform() && localStorage.getItem(hcEnabledKey(p.id))) syncHealthConnect();
-    syncGarminPersonalAuto();
-  };
-  useEffect(() => {
-    if (workspace?.profile.id) autoSyncRef.current();
-  }, [workspace?.profile.id]);
-  useEffect(() => {
-    const handle = CapApp.addListener('appStateChange', ({ isActive }) => {
-      if (isActive) autoSyncRef.current();
-    });
-    return () => {
-      handle.then((h) => h.remove());
-    };
-  }, []);
-
-  useEffect(
-    () =>
-      listenStravaCallback(async (code, error) => {
-        if (!code) return setStravaStatus(error && error !== 'access_denied' ? errorText(error) : 'Connexion Strava annulée.');
-        try {
-          setStravaStatus('Connexion à Strava…');
-          await exchangeStravaCode(code);
-          if (profileRef.current) localStorage.setItem(stravaConnectedKey(profileRef.current.id), '1');
-          await syncStrava();
-        } catch (e: any) {
-          setStravaStatus(`Échec connexion Strava : ${errorText(e)}`);
-        }
-      }),
-    []
-  );
-
-  useEffect(
-    () =>
-      listenGarminCallback((result) => {
-        const id = profileRef.current?.id;
-        if (result === 'connected') {
-          if (id) localStorage.setItem(garminConnectedKey(id), '1');
-          setGarminConnected(true);
-          // Pas d'historique en niveau Starter : seules les séances terminées après la connexion arrivent
-          setGarminStatus('Garmin connecté. Tes prochaines séances (avec GPS) arriveront ici après leur synchronisation dans Garmin Connect. L’historique s’importe par fichier (.zip d’export, .fit, GPX/TCX).');
-        } else {
-          setGarminStatus(
-            result === 'denied' ? 'Connexion Garmin refusée.' :
-            result === 'expired' ? 'Connexion Garmin expirée (10 min) : recommence.' :
-            'Échec de la connexion Garmin : recommence, ou vérifie la configuration (fiche de mise en service).'
-          );
-        }
-      }),
-    []
-  );
-  useEffect(() => {
-    setGarminConnected(Boolean(workspace?.profile.id && localStorage.getItem(garminConnectedKey(workspace.profile.id))));
-  }, [workspace?.profile.id]);
-
-  const handleConnectGarmin = async () => {
-    if (!workspace || !canSyncCloud(workspace.profile)) {
-      setGarminStatus('La connexion Garmin demande un compte en ligne (pas le mode Démo ni un compte local).');
-      return;
-    }
-    try {
-      await openGarminAuthorization();
-    } catch (e: any) {
-      setGarminStatus(`Garmin indisponible : ${errorText(e)}`);
-    }
-  };
-
-  const handleDisconnectGarmin = async () => {
-    try {
-      await disconnectGarmin();
-      if (profileRef.current) localStorage.removeItem(garminConnectedKey(profileRef.current.id));
-      setGarminConnected(false);
-      setGarminStatus('Garmin déconnecté.');
-    } catch (e: any) {
-      setGarminStatus(`Échec de la déconnexion Garmin : ${errorText(e)}`);
-    }
-  };
-
-  const handleConnectStrava = async () => {
-    if (!workspace || !canSyncCloud(workspace.profile)) {
-      setStravaStatus('La connexion Strava demande un compte en ligne (pas le mode Démo ni un compte local).');
-      return;
-    }
-    try {
-      await openStravaAuthorization();
-    } catch (e: any) {
-      setStravaStatus(errorText(e));
-    }
   };
 
   const handleAddManualActivity = (newAct: ActivityRecord) => {
@@ -1294,7 +790,7 @@ export function App() {
   }
 
   if (pendingUser) {
-    return <ConsentScreen fullName={pendingUser.fullName} onAccept={() => handleConsent(true)} onRefuse={() => handleConsent(false)} />;
+    return <ConsentScreen fullName={pendingUser.fullName} onAccept={() => account.handleConsent(true)} onRefuse={() => account.handleConsent(false)} />;
   }
 
   // Déjà connecté, données en cours de lecture : squelette au lieu d'un éclair de l'écran de connexion
@@ -1309,7 +805,7 @@ export function App() {
     );
   }
   if (!currentUser || !workspace || !metrics) {
-    return <AuthGate onAuthenticated={handleAuthenticated} onEnterDemo={handleEnterDemo} />;
+    return <AuthGate onAuthenticated={account.handleAuthenticated} onEnterDemo={account.handleEnterDemo} />;
   }
 
   // Première connexion : quatre questions facultatives, une seule fois (jamais en démo)
@@ -1714,7 +1210,7 @@ export function App() {
                     onBack={() => setFicheOpen(false)}
                     onReplay={() => openReplay(selectedActivity.id)}
                     onAsk={() => { setCoachFocusId(selectedActivity.id); openCoach(); }}
-                    onFetchRoute={() => handleFetchHcRoute(selectedActivity)}
+                    onFetchRoute={() => watches.handleFetchHcRoute(selectedActivity)}
                     onChange={handleActivityUpdate}
                     onDelete={() => handleDeleteActivity(selectedActivity)}
                   />
@@ -1847,8 +1343,8 @@ export function App() {
                 extrasSaved={extrasState === 'ok'}
                 onTheme={(theme) => updateProfile({ theme })}
                   onPrivacy={() => setShowPrivacyModal(true)}
-                onLogout={handleLogout}
-                onDelete={() => setShowDeleteModal(true)}
+                onLogout={account.handleLogout}
+                onDelete={() => account.setShowDeleteModal(true)}
                 reminder={
                   <ReminderPanel
                     settings={reminder}
@@ -1869,20 +1365,20 @@ export function App() {
                 onGpxExtras={importGpxExtras}
                 strava={{
                   connected: !!localStorage.getItem(stravaConnectedKey(workspace.profile.id)),
-                  status: stravaStatus,
-                  onConnect: stravaClientId && isCloudConfigured ? handleConnectStrava : undefined,
-                  onSync: stravaClientId && canSyncCloud(workspace.profile) ? syncStrava : undefined
+                  status: watches.stravaStatus,
+                  onConnect: stravaClientId && isCloudConfigured ? watches.handleConnectStrava : undefined,
+                  onSync: stravaClientId && canSyncCloud(workspace.profile) ? watches.syncStrava : undefined
                 }}
                 garmin={{
-                  connected: garminConnected,
-                  status: garminStatus,
-                  onToggle: garminEnabled ? (garminConnected ? handleDisconnectGarmin : handleConnectGarmin) : undefined,
-                  onSync: garminEnabled && garminConnected && canSyncCloud(workspace.profile) ? syncGarmin : undefined
+                  connected: watches.garminConnected,
+                  status: watches.garminStatus,
+                  onToggle: garminEnabled ? (watches.garminConnected ? watches.handleDisconnectGarmin : watches.handleConnectGarmin) : undefined,
+                  onSync: garminEnabled && watches.garminConnected && canSyncCloud(workspace.profile) ? watches.syncGarmin : undefined
                 }}
                 healthConnect={{
                   connected: !!localStorage.getItem(hcEnabledKey(workspace.profile.id)),
-                  status: hcStatus,
-                  onConnect: isHealthConnectPlatform() ? handleConnectHealthConnect : undefined
+                  status: watches.hcStatus,
+                  onConnect: isHealthConnectPlatform() ? watches.handleConnectHealthConnect : undefined
                 }}
                 isDemo={workspace.profile.isDemo}
               />
@@ -1974,14 +1470,14 @@ export function App() {
       {showManualModal && (
         <ManualActivityDialog form={manualForm} userId={workspace.profile.id} onAdd={handleAddManualActivity} onClose={() => setShowManualModal(false)} />
       )}
-      {showDeleteModal && (
+      {account.showDeleteModal && (
         <DeleteAccountDialog
           online={canSyncCloud(workspace.profile)}
-          confirm={deleteConfirm}
-          onConfirm={setDeleteConfirm}
-          status={deleteStatus}
-          onOpenBackup={() => { setShowDeleteModal(false); setActiveTab('profil'); setProfilSubView('reglages'); }}
-          onDelete={handleDeleteAccount}
+          confirm={account.deleteConfirm}
+          onConfirm={account.setDeleteConfirm}
+          status={account.deleteStatus}
+          onOpenBackup={() => { account.setShowDeleteModal(false); setActiveTab('profil'); setProfilSubView('reglages'); }}
+          onDelete={account.handleDeleteAccount}
           onClose={closeDelete}
         />
       )}

@@ -938,8 +938,8 @@ export function App() {
 
   useEffect(
     () =>
-      listenStravaCallback(async (code) => {
-        if (!code) return setStravaStatus('Connexion Strava annulée.');
+      listenStravaCallback(async (code, error) => {
+        if (!code) return setStravaStatus(error && error !== 'access_denied' ? errorText(error) : 'Connexion Strava annulée.');
         try {
           setStravaStatus('Connexion à Strava…');
           await exchangeStravaCode(code);

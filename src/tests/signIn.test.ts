@@ -23,7 +23,7 @@ vi.mock('../lib/supabase', () => ({
 }));
 vi.stubEnv('VITE_STRAVA_CLIENT_ID', '123');
 
-const { listenSignInCallback, openStravaAuthorization, openProviderSignIn, openGarminAuthorization, listenGarminCallback, OAUTH_REDIRECT } = await import('../lib/cloudServices');
+const { listenSignInCallback, listenStravaCallback, openStravaAuthorization, openProviderSignIn, openGarminAuthorization, listenGarminCallback, OAUTH_REDIRECT } = await import('../lib/cloudServices');
 
 const back = (q: string) => h.urlListener!({ url: `${OAUTH_REDIRECT}?${q}` });
 
@@ -57,9 +57,25 @@ describe('Connexion avec Google, Apple, Strava', () => {
     expect(result[0][0]).toBeNull();
   });
 
-  it('retour de la connexion Strava pour la synchro (state=strava) ignoré ici', async () => {
-    await back('code=abc&state=strava');
+  it('retour de la connexion Strava pour la synchro ignoré ici', async () => {
+    await back('code=abc&state=strava_connect.x');
     expect(result).toEqual([]);
+  });
+
+  it('liaison de Strava : code aléatoire exigé, utilisable une fois ; lien forgé ou ancien code fixe refusés', async () => {
+    const got: any[] = [];
+    listenStravaCallback((c, e) => got.push([c, e]));
+    await back('code=pirate&state=strava'); // code fixe d'avant : plus accepté
+    expect(got).toEqual([]);
+    result.length = 0;
+    await back('code=pirate&state=strava_connect.faux');
+    expect(got.pop()).toEqual([null, 'Retour Strava inattendu : recommence la connexion']);
+    await openStravaAuthorization();
+    const state = encodeURIComponent(new URL(h.opened.pop()!).searchParams.get('state')!);
+    await back(`code=abc&state=${state}`);
+    expect(got.pop()).toEqual(['abc', undefined]);
+    await back(`code=abc&state=${state}`);
+    expect(got.pop()[0]).toBeNull();
   });
 
   it('Garmin : le retour (?garmin=…) n’est jamais pris pour une connexion Google/Apple', async () => {

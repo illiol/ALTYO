@@ -34,6 +34,28 @@ const report = (c, m) => { console.log(`${c ? '✅' : '❌'} ${m}`); ok = ok && 
   report(!await coach(), 'Bob, sur le même téléphone, ne la voit pas');
   await logout(); await login('alice@test.local');
   report(await coach(), 'Alice la retrouve en revenant');
+  // Comptes locaux de l'écran de connexion : jamais ouverts sans mot de passe
+  await logout();
+  const open = async (pw) => { const f = p.getByRole('form', { name: /Compte local Alice/ }); if (!await f.count()) await p.getByRole('button', { name: 'Alice Test', exact: true }).click(); await f.locator('input').fill(pw); await f.getByRole('button', { name: 'Ouvrir' }).click(); await p.waitForTimeout(900); };
+  const opened = () => p.locator('header button[aria-label^="Moi"]').count();
+  await p.getByRole('button', { name: 'Alice Test', exact: true }).click(); await p.waitForTimeout(300);
+  report(!await opened(), 'toucher « Alice Test » demande le mot de passe');
+  await open('faux'); report(!await opened() && /Mot de passe incorrect/.test(await body()), 'mauvais mot de passe : refusé');
+  await open('1234'); report(!!await opened(), 'bon mot de passe : ouvert');
+  await logout(); // compte d'avant : aucun mot de passe exigé jusqu'ici, on en fait choisir un
+  await p.evaluate(() => { const k = 'altyo_v4_local_profiles', a = JSON.parse(localStorage.getItem(k)); delete a['alice@test.local'].asked; localStorage.setItem(k, JSON.stringify(a)); }); await p.reload(); await p.waitForTimeout(700);
+  await open('abc'); report(!await opened() && /au moins 4 caractères/.test(await body()), 'ancien compte : nouveau mot de passe trop court refusé');
+  await open('nouveau1'); report(!!await opened(), 'ancien compte : ouvert après le choix d’un mot de passe');
+  await logout(); await open('1234'); report(!await opened(), 'l’ancien mot de passe ne marche plus'); await open('nouveau1'); report(!!await opened(), 'le nouveau, si');
+  const injected = await p.evaluate(async () => {
+    window.pirate = 0;
+    const s = document.createElement('script'); s.textContent = 'window.pirate++'; document.body.append(s);
+    const d = document.createElement('div'); d.innerHTML = '<img src="data:," onerror="window.pirate++">'; document.body.append(d);
+    await new Promise((r) => setTimeout(r, 400)); // Playwright lève l'interdiction pendant le premier instant de son appel
+    let evaluated = true; try { evaluated = !!new Function('return 1')(); } catch { evaluated = false; }
+    return { pirate: window.pirate, evaluated };
+  });
+  report(injected.pirate === 0 && !injected.evaluated, `script glissé dans la page : bloqué ${JSON.stringify(injected)}`);
   await moi('Paramètres'); await p.getByRole('button', { name: /supprimer mon compte/i }).first().click();
   const box = p.getByRole('dialog').last(); await box.locator('input').first().fill('SUPPRIMER'); await box.getByRole('button', { name: /supprimer définitivement/i }).click(); await p.waitForTimeout(1200);
   const left = await p.evaluate(async () => {

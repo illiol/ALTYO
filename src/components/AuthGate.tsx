@@ -3,7 +3,8 @@ import lockup from '../assets/brand/lockup-principal.png';
 import { Play, LogIn, UserPlus, ShieldCheck, KeyRound } from 'lucide-react';
 import { AthleteProfile } from '../types/altyo';
 import { supabase, isCloudConfigured } from '../lib/supabase';
-import { loadLocalProfiles, saveLocalProfile, checkLocalPin } from '../lib/account';
+import { loadLocalProfiles, saveLocalProfile, checkLocalPin, type LocalProfileEntry } from '../lib/account';
+import { LocalUnlock } from './LocalUnlock';
 import { OAUTH_REDIRECT, appleSignInEnabled, listenSignInCallback, openProviderSignIn, openStravaAuthorization, stravaClientId } from '../lib/cloudServices';
 import { errorText } from '../lib/errorText';
 
@@ -20,11 +21,11 @@ export const AuthGate: React.FC<Props> = ({ onAuthenticated, onEnterDemo }) => {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
-  const [savedProfiles, setSavedProfiles] = useState<AthleteProfile[]>([]);
+  const [savedProfiles, setSavedProfiles] = useState<LocalProfileEntry[]>([]);
+  const [opening, setOpening] = useState<LocalProfileEntry | null>(null);
 
   useEffect(() => {
-    const localMap = loadLocalProfiles();
-    setSavedProfiles(Object.values(localMap).map((entry) => entry.profile));
+    setSavedProfiles(Object.values(loadLocalProfiles()));
   }, []);
 
   useEffect(
@@ -294,17 +295,18 @@ export const AuthGate: React.FC<Props> = ({ onAuthenticated, onEnterDemo }) => {
           {savedProfiles.length > 0 && (
             <div className="pt-2 border-t border-slate-800 space-y-2">
               <div className="text-xs text-slate-400 flex items-center gap-1">
-                <KeyRound className="w-3 h-3 text-emerald-400" /> Accès rapide profils locaux enregistrés :
+                <KeyRound className="w-3 h-3 text-emerald-400" /> Comptes locaux de ce téléphone :
               </div>
+              {opening && <LocalUnlock key={opening.profile.id} entry={opening} action="Ouvrir" onUnlocked={() => onAuthenticated(opening.profile)} onCancel={() => setOpening(null)} />}
               <div className="flex flex-wrap gap-1.5">
-                {savedProfiles.map((p) => (
+                {savedProfiles.map((entry) => (
                   <button
-                    key={p.id}
+                    key={entry.profile.id}
                     type="button"
-                    onClick={() => onAuthenticated(p)}
-                    className="px-2.5 py-1 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs text-slate-200"
+                    onClick={() => setOpening(entry)}
+                    className="min-h-[44px] px-3 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs text-slate-200"
                   >
-                    {p.fullName}
+                    {entry.profile.fullName}
                   </button>
                 ))}
               </div>

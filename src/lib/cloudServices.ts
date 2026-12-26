@@ -13,17 +13,20 @@ export const stravaClientId = (import.meta.env.VITE_STRAVA_CLIENT_ID as string |
 /** Bouton « Continuer avec Apple » : seulement si Apple est configuré dans Supabase (compte Apple Developer requis) */
 export const appleSignInEnabled = import.meta.env.VITE_APPLE_SIGNIN === '1';
 export const stravaConnectedKey = (userId: string) => `altyo_strava_connected_${userId}`;
-const STRAVA_LOGIN_STATE_KEY = 'altyo_strava_login_state';
+const STRAVA_STATE_KEY = 'altyo_strava_login_state';
+/** Code aléatoire tiré au départ, vérifié au retour et utilisable une fois : un lien forgé ne peut ni connecter l'appli au compte d'un autre, ni y relier son Strava. */
+const stravaStateOk = (state: string) => {
+  const expected = localStorage.getItem(STRAVA_STATE_KEY);
+  localStorage.removeItem(STRAVA_STATE_KEY);
+  return state === expected;
+};
+const STRAVA_UNEXPECTED = 'Retour Strava inattendu : recommence la connexion';
 
 /** Autorisation Strava : connexion du compte (synchro) ou connexion à ALTYO avec Strava. */
 export async function openStravaAuthorization(purpose: 'connect' | 'login' = 'connect') {
   if (!stravaClientId) throw new Error('VITE_STRAVA_CLIENT_ID manquant : Strava n’est pas configuré dans cette version de l’appli.');
-  let state = 'strava';
-  if (purpose === 'login') {
-    // Valeur aléatoire vérifiée au retour : un lien forgé ne peut pas connecter l'appli au compte d'un autre
-    state = `strava_login.${crypto.randomUUID()}`;
-    localStorage.setItem(STRAVA_LOGIN_STATE_KEY, state);
-  }
+  const state = `strava_${purpose}.${crypto.randomUUID()}`;
+  localStorage.setItem(STRAVA_STATE_KEY, state);
   const url = `https://www.strava.com/oauth/mobile/authorize?client_id=${encodeURIComponent(stravaClientId)}` +
     `&redirect_uri=${encodeURIComponent(OAUTH_REDIRECT)}&response_type=code&approval_prompt=auto` +
     `&scope=read,activity:read_all&state=${encodeURIComponent(state)}`;
@@ -110,9 +113,11 @@ export function listenGarminCallback(onResult: (result: GarminResult) => void): 
 export function listenStravaCallback(onCode: (code: string | null, error?: string) => void): () => void {
   const handle = CapApp.addListener('appUrlOpen', async ({ url }) => {
     if (!url.startsWith(OAUTH_REDIRECT)) return;
-    await Browser.close().catch(() => {}); // déjà fermé sur certains appareils
     const params = new URL(url.replace('com.altyo.outdoor://', 'https://altyo.local/')).searchParams;
-    if (params.get('state') !== 'strava') return;
+    const state = params.get('state') ?? '';
+    if (!state.startsWith('strava_connect.')) return;
+    await Browser.close().catch(() => {}); // déjà fermé sur certains appareils
+    if (!stravaStateOk(state)) return onCode(null, STRAVA_UNEXPECTED);
     onCode(params.get('code'), params.get('error') ?? undefined);
   });
   return () => { handle.then((h) => h.remove()); };
@@ -130,22 +135,20 @@ export async function openProviderSignIn(provider: 'google' | 'apple') {
   await Browser.open({ url: data.url });
 }
 
-/** Retour de la connexion Google, Apple ou Strava (hors state=strava, géré par listenStravaCallback). Retourne la fonction de nettoyage. */
+/** Retour de la connexion Google, Apple ou Strava (hors liaison de Strava, gérée par listenStravaCallback). Retourne la fonction de nettoyage. */
 export function listenSignInCallback(onResult: (user: { id: string; email?: string; user_metadata?: any } | null, error?: string) => void): () => void {
   const handle = CapApp.addListener('appUrlOpen', async ({ url }) => {
     if (!url.startsWith(OAUTH_REDIRECT)) return;
     const params = new URL(url.replace('com.altyo.outdoor://', 'https://altyo.local/')).searchParams;
     const state = params.get('state') ?? '';
     if (params.has('garmin')) return; // connexion de Garmin : géré par listenGarminCallback
-    if (state === 'strava') return; // connexion de Strava pour la synchro : géré par listenStravaCallback
+    if (state.startsWith('strava_connect.')) return; // connexion de Strava pour la synchro : géré par listenStravaCallback
     await Browser.close().catch(() => {});
     const code = params.get('code');
     if (!code || !supabase) return onResult(null, params.has('error') ? errorText({ code: params.get('error'), message: params.get('error_description') }) : 'Connexion annulée');
     try {
       if (state.startsWith('strava_login.')) {
-        const expected = localStorage.getItem(STRAVA_LOGIN_STATE_KEY);
-        localStorage.removeItem(STRAVA_LOGIN_STATE_KEY);
-        if (state !== expected) return onResult(null, 'Retour Strava inattendu : recommence la connexion');
+        if (!stravaStateOk(state)) return onResult(null, STRAVA_UNEXPECTED);
         const { token_hash } = await invoke<{ token_hash: string }>('strava-login', { code });
         const { data, error } = await supabase.auth.verifyOtp({ token_hash, type: 'magiclink' });
         if (data?.user) localStorage.setItem(stravaConnectedKey(data.user.id), '1'); // synchro Strava automatique

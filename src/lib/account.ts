@@ -14,11 +14,12 @@ export const SESSION_USER_KEY = 'altyo_v4_current_user';
 /** À augmenter quand la politique change sur un point important : le consentement est alors redemandé. */
 export const PRIVACY_VERSION = 3; // 2 : mémoire du coach envoyée à Gemini ; 3 : année de naissance et réglages copiés dans le compte en ligne
 
-interface LocalProfileEntry {
+export interface LocalProfileEntry {
   profile: AthleteProfile;
   pin?: string; // ancien format (PIN en clair), converti à la connexion suivante
   pinHash?: string;
   pinSalt?: string;
+  asked?: true; // mot de passe saisi depuis qu'il est exigé ; absent : à faire choisir de nouveau (LocalUnlock)
 }
 
 export function loadLocalProfiles(): Record<string, LocalProfileEntry> {
@@ -48,7 +49,7 @@ async function pbkdf2(pin: string, saltHex: string): Promise<string> {
 export async function saveLocalProfile(email: string, profile: AthleteProfile, pin?: string) {
   if (!pin) return saveLocalEntry(email, { profile });
   const pinSalt = toHex(crypto.getRandomValues(new Uint8Array(16)));
-  saveLocalEntry(email, { profile, pinSalt, pinHash: await pbkdf2(pin, pinSalt) });
+  saveLocalEntry(email, { profile, asked: true, pinSalt, pinHash: await pbkdf2(pin, pinSalt) });
 }
 
 /** Vérifie le PIN (sans PIN enregistré : accès libre, comme en V4.6) ; convertit un ancien PIN en clair. */

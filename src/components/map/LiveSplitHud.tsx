@@ -1,4 +1,5 @@
-import { useBack } from '../../lib/backStack';
+import { FinishChoice } from '../FinishChoice';
+import { useBack, useModal } from '../../lib/backStack';
 import { ZONE_COLOR as ZONES } from '../../domain/planCalendar';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Lock, Pause, Play, Square, Minimize2 } from 'lucide-react';
@@ -40,6 +41,8 @@ export function LiveSplitHud({ draft, tele, onPause, onResume, onStop, onClose }
   const [drag, setDrag] = useState<number | null>(null);
   const [locked, setLocked] = useState(false);
   const start = useRef({ y: 0, h: 0, moved: false });
+  const [asking, setAsking] = useState(false);
+  const box = useModal();
   useBack(true, onClose); // l'enregistrement continue
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
   const height = drag ?? RATIO[snap] * vh;
@@ -80,7 +83,7 @@ export function LiveSplitHud({ draft, tele, onPause, onResume, onStop, onClose }
   ) : <p className="text-sm text-slate-400">Fréquence cardiaque : aucun capteur relié, la sortie est suivie au GPS seul.</p>;
 
   return (
-    <div className="fixed inset-0 z-[100] bg-slate-950 text-slate-100" role="dialog" aria-label="Enregistrement en cours">
+    <div ref={box} className="fixed inset-0 z-[100] bg-slate-950 text-slate-100" role="dialog" aria-modal="true" aria-label="Enregistrement en cours">
       <AltyoMapCanvas ref={map} mode="LIVE_SPLIT" variant="TOPO_DARK" route={route} terrain3d={false} fitOnRoute={false} className="absolute inset-0" ariaLabel="Carte de la sortie en cours" />
       {tele.signal !== 'ok' && <p role="status" className={`absolute top-3 inset-x-3 rounded-lg ${tele.signal === 'perdu' ? 'bg-rose-600 text-white' : 'bg-amber-400 text-slate-950'} text-xs font-semibold p-2 pt-[max(env(safe-area-inset-top),8px)]`}>{SIGNAL_TEXT[tele.signal]}</p>}
       {!recording && <p role="status" className="absolute top-3 left-3 rounded-lg bg-amber-400 text-slate-950 text-xs font-bold px-3 py-1.5">EN PAUSE</p>}
@@ -120,15 +123,15 @@ export function LiveSplitHud({ draft, tele, onPause, onResume, onStop, onClose }
               <p className="text-sm text-slate-400">VAP : allure ramenée à plat d’après la pente des 60 dernières secondes (modèle de Minetti, course à pied).</p>
             </>
           )}
-          <div className="flex gap-2 pt-1">
+          {asking ? <FinishChoice onFinish={onStop} onContinue={() => setAsking(false)} /> : <div className="flex gap-2 pt-1">
             {recording
               ? <button type="button" onClick={onPause} className={`${btn} flex-1 bg-amber-400 text-slate-950`}><Pause className="w-5 h-5" aria-hidden="true" /> Pause</button>
               : <button type="button" onClick={onResume} className={`${btn} flex-1 bg-emerald-500 text-slate-950`}><Play className="w-5 h-5" aria-hidden="true" /> Reprendre</button>}
-            {snap !== 'PEEK' && <button type="button" onClick={onStop} className={`${btn} flex-1 bg-sky-500 text-slate-950`}><Square className="w-5 h-5" aria-hidden="true" /> Terminer</button>}
+            {snap !== 'PEEK' && <button type="button" onClick={() => setAsking(true)} className={`${btn} flex-1 bg-sky-500 text-slate-950`}><Square className="w-5 h-5" aria-hidden="true" /> Terminer</button>}
             <SunModeButton className="shrink-0" />
             <button type="button" onClick={() => setLocked(true)} aria-label="Verrouiller l’écran" className={`${btn} shrink-0 border border-slate-600`}><Lock className="w-5 h-5" aria-hidden="true" /></button>
             <button type="button" onClick={onClose} aria-label="Revenir à la vue classique" className={`${btn} shrink-0 border border-slate-600`}><Minimize2 className="w-5 h-5" aria-hidden="true" /></button>
-          </div>
+          </div>}
         </div>
       </div>
 

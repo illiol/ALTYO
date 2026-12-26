@@ -1,3 +1,4 @@
+import { FinishChoice } from './FinishChoice';
 import type { HrRef } from '../domain/loadEngine';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ActivityRecord, SportId } from '../types/altyo';
@@ -43,6 +44,7 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
   const [error, setError] = useState<{ message: string; settings?: boolean } | null>(null);
   const [restored, setRestored] = useState(false);
   const [hud, setHud] = useState(true); // carte plein écran avec tiroir ; « vue classique » la referme
+  const [asking, setAsking] = useState(false); // « Terminer » touché : on attend la réponse, la sortie continue
   const stopWatch = useRef<(() => void) | null>(null);
   const external = useRef(false); // « Naviguer + enregistrer » : les positions viennent du guidage, un seul GPS
   const [extState, setExtState] = useState(false);
@@ -128,6 +130,7 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
   };
 
   const handleStop = () => {
+    setAsking(false);
     try {
       const activity = finishRecording(draft!);
       stopWatching();
@@ -274,7 +277,7 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
               : 'Enregistrement en cours. Brouillon sauvegardé toutes les 30 s.'}
           </p>
 
-          <div className="flex flex-wrap gap-2">
+          {asking ? <FinishChoice onFinish={handleStop} onContinue={() => setAsking(false)} /> : <div className="flex flex-wrap gap-2">
             {!hud && <button type="button" onClick={() => setHud(true)} className="px-4 py-2.5 rounded-xl border border-sky-500 text-sky-300 text-sm font-semibold">Carte et tiroir</button>}
             {draft.status === 'recording' ? (
               <button type="button" onClick={handlePause} className="px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 text-sm font-semibold">
@@ -285,13 +288,13 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
                 Reprendre
               </button>
             )}
-            <button type="button" onClick={handleStop} className="px-4 py-2.5 rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold">
-              Terminer et enregistrer
+            <button type="button" onClick={() => setAsking(true)} className="px-4 py-2.5 rounded-xl bg-sky-500 text-slate-950 text-sm font-semibold">
+              Terminer
             </button>
             <button type="button" onClick={handleDiscard} className="px-4 py-2.5 rounded-xl border border-slate-700 text-xs text-slate-300">
               Supprimer
             </button>
-          </div>
+          </div>}
         </>
       )}
     </section>

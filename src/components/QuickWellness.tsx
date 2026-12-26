@@ -44,14 +44,14 @@ export function QuickWellness({ onSave, onMore }: { onSave: (q: Partial<Quick>) 
       {QUESTIONS.map(([key, label]) => (
         <fieldset key={key} className="space-y-1.5">
           <legend className="text-xs text-slate-400">{label}</legend>
-          <div className="grid grid-cols-5 gap-1.5">
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
             {QUICK_CHOICES[key].map(([text, value]) => (
               <button
                 key={text}
                 type="button"
                 aria-pressed={picked[key] === value}
                 onClick={() => setPicked((p) => ({ ...p, [key]: value }))}
-                className={`min-h-[44px] px-1 rounded-xl border text-xs font-semibold leading-tight transition ${
+                className={`min-h-[44px] px-2 rounded-xl border text-xs font-semibold leading-tight transition ${
                   picked[key] === value ? 'bg-sky-500/[0.14] text-sky-400 border-sky-500' : 'bg-slate-950 border-slate-700 text-slate-200 hover:border-slate-500'
                 }`}
               >

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { X } from 'lucide-react';
-import { useBack } from '../lib/backStack';
+import { useBack, useModal } from '../lib/backStack';
 
 // Panneau glissant depuis le bas (lot 4) : replié, à mi-hauteur ou plein écran. On le tire par la poignée ; une simple touche
 // sur la poignée passe à la position suivante ; Échap ou la croix le ferment. Au-dessus de la barre du bas sauf en plein écran.
@@ -24,6 +24,7 @@ export function BottomSheet({ title, onClose, initial = 'moitie', children }: { 
   const [navPx, setNavPx] = useState(64);
   useEffect(() => { const n = document.querySelector<HTMLElement>('[data-bottom-nav]'); if (n) setNavPx(n.offsetHeight); }, []);
   const full = snap === 'plein';
+  const box = useModal<HTMLElement>(full); // à mi-hauteur, la carte derrière reste utilisable
   useEffect(() => { setSnap(initial); }, [title, initial]);
 
   const down = (e: PointerEvent<HTMLButtonElement>) => { start.current = e.clientY; e.currentTarget.setPointerCapture?.(e.pointerId); };
@@ -38,7 +39,7 @@ export function BottomSheet({ title, onClose, initial = 'moitie', children }: { 
   const height = Math.max(120, snapHeight(snap, vh - (full ? 0 : navPx)) - drag);
 
   return (
-    <section role="dialog" aria-modal={full} aria-label={title}
+    <section ref={box} role="dialog" aria-modal={full} aria-label={title}
       className={`fixed inset-x-0 z-[60] bg-slate-900 border-t border-slate-700 shadow-2xl flex flex-col ${full ? 'top-0 bottom-0' : 'rounded-t-3xl'}`}
       style={full ? undefined : { bottom: navPx, height, transition: drag ? 'none' : 'height 0.2s ease' }}>
       <div className="flex items-center gap-2 px-3 pt-1">

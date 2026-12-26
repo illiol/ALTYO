@@ -17,7 +17,7 @@ import { shareFromGuide } from '../lib/shareCard';
 import { POI_LABEL, type PoiType, type PointOfInterest } from '../lib/mapLayers';
 import { recordingBridge } from '../lib/recordingBridge';
 import type { SportId } from '../types/altyo';
-import { useBack } from '../lib/backStack';
+import { useBack, useModal } from '../lib/backStack';
 import { RoutePlannerPanel } from './RoutePlannerPanel';
 import { useRoutePlan } from '../hooks/useRoutePlan';
 import { nodePinClass } from '../lib/pathSnap';
@@ -198,6 +198,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
   // Arrêter le guidage alors qu'on enregistre : l'utilisateur choisit (terminer la sortie ou continuer à l'enregistrer)
   const askStop = () => { if (rec.active) setConfirmStop(true); else stopFollowing(); };
   // Bouton Retour : jamais d'arrêt sans confirmation, l'appui peut être involontaire
+  const box = useModal(following);
   useBack(following, () => { if (rec.active) setConfirmStop(true); else if (window.confirm('Arrêter la navigation ?')) stopFollowing(); });
   useBack(confirmStop, () => setConfirmStop(false));
   useBack(markOpen, () => setMarkOpen(false));
@@ -458,7 +459,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
 
   return (
     <div className="space-y-3">
-      <div className={following ? 'fixed inset-0 z-[100] bg-slate-950' : 'relative rounded-2xl overflow-hidden border border-slate-800 bg-slate-900'}>
+      <div ref={box} className={following ? 'fixed inset-0 z-[100] bg-slate-950' : 'relative rounded-2xl overflow-hidden border border-slate-800 bg-slate-900'}>
         <div ref={containerRef} className={following ? 'absolute inset-0' : 'w-full h-[62vh] min-h-[340px]'} role="application" aria-label="Carte de navigation" />
         {overlays.on.pentes && NAV_OVERLAYS.some((o) => o.id === 'pentes' && overlayAvailable(o, base, france)) && (
           <div className={`absolute left-2 z-10 rounded-xl bg-slate-950/85 px-2.5 py-1.5 pointer-events-none ${following ? 'bottom-36' : 'bottom-2'}`}><SlopeLegend compact /></div>

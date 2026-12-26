@@ -71,8 +71,8 @@ main :is(input, select, textarea).bg-slate-950 { background-color: var(--bg-inpu
 .pli > section > h2:first-child, .pli > div > div:first-child > h3:first-child { display: none; } /* déjà écrit sur la ligne */
 
 /* Onglets segmentés (SegmentedTabs) */
-.seg-tab { position: relative; min-height: 30px; }
-.seg-tab::after { content: ''; position: absolute; inset: -10px -1px; }
+.seg-tab { position: relative; min-height: 44px; }
+.seg-tab::after { content: ''; position: absolute; inset: -2px -1px; }
 /* Texte agrandi du téléphone : une liste ne doit pas élargir la page */
 :where(#root) select { max-width: 100%; } /* :where : une largeur choisie à l'écran (max-w-…) l'emporte */
 
@@ -116,6 +116,7 @@ h1, h2, h3 { font-family: var(--altyo-display, Inter, system-ui, sans-serif); }
   outline: 2px solid rgb(var(--sky-400)) !important;
   outline-offset: 2px;
 }
+[role="dialog"]:focus-visible { outline: none; } /* fenêtre ouverte : le curseur y entre, sans cadre autour de l'écran */
 
 /* Templates (src/lib/theme.ts, TEMPLATES) : ce que la palette seule ne change pas. Les autres thèmes n'ont pas l'attribut. */
 :root[data-template] body { background-image: none; }

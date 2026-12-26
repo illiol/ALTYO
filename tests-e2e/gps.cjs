@@ -56,7 +56,9 @@ const report = (cond, msg) => { console.log(`${cond ? '✅' : '❌'} ${msg}`); o
 
   await p.getByRole('button', { name: 'Reprendre', exact: true }).first().click(); await move(10);
   if (await hud.isVisible()) await hud.getByRole('button', { name: 'Revenir à la vue classique' }).click();
-  await p.getByRole('button', { name: 'Terminer et enregistrer', exact: true }).click(); await p.waitForTimeout(800);
+  await p.getByRole('button', { name: 'Terminer', exact: true }).click(); await p.getByRole('button', { name: 'Continuer la sortie' }).click();
+  report(await p.getByRole('button', { name: 'Pause', exact: true }).isVisible(), 'un appui de trop sur « Terminer » n’arrête pas la sortie');
+  await p.getByRole('button', { name: 'Terminer', exact: true }).click(); await p.getByRole('button', { name: 'Terminer et enregistrer', exact: true }).click(); await p.waitForTimeout(800);
   const journal = await p.locator('body').innerText();
   report(/Sortie enregistrée : [\d.]+ km/.test(journal) || /du \d\d\/\d\d\/\d{4}/.test(journal), 'terminer : activité ajoutée au journal');
   report(errors.length === 0, errors.length ? `erreurs JS : ${errors.join(' | ')}` : 'aucune erreur JS');

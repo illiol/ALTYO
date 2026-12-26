@@ -1,4 +1,5 @@
 import { X } from 'lucide-react';
+import { useModal } from '../../lib/backStack';
 
 interface DeleteProps {
   online: boolean; // compte en ligne : le serveur est effacé aussi
@@ -12,8 +13,9 @@ interface DeleteProps {
 
 /** Suppression du compte (RGPD : droit à l'effacement). */
 export function DeleteAccountDialog({ online, confirm, onConfirm, status, onOpenBackup, onDelete, onClose }: DeleteProps) {
+  const box = useModal();
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+    <div ref={box} className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="delete-title">
       <div className="w-full max-w-lg rounded-2xl bg-slate-900 border border-rose-500/40 p-5 space-y-3 text-sm text-slate-300">
         <h3 id="delete-title" className="text-base font-bold text-white">Supprimer mon compte et mes données</h3>
         <p>Seront effacés définitivement, sans retour possible :</p>
@@ -61,12 +63,13 @@ export function DeleteAccountDialog({ online, confirm, onConfirm, status, onOpen
 }
 
 export function PrivacyDialog({ onClose }: { onClose: () => void }) {
+  const box = useModal();
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div ref={box} role="dialog" aria-modal="true" aria-labelledby="privacy-title" className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
       <div className="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-3 text-xs text-slate-300">
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-white">Politique de confidentialité ALTYO</h3>
-          <button type="button" onClick={onClose}>
+          <h3 id="privacy-title" className="text-base font-bold text-white">Politique de confidentialité ALTYO</h3>
+          <button type="button" onClick={onClose} aria-label="Fermer" className="w-11 h-11 -mr-2 flex items-center justify-center">
             <X className="w-4 h-4 text-slate-400" />
           </button>
         </div>

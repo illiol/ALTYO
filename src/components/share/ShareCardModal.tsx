@@ -1,4 +1,4 @@
-import { useBack } from '../../lib/backStack';
+import { useBack, useModal } from '../../lib/backStack';
 import { pluriel } from '../../lib/pluriel';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
@@ -40,6 +40,7 @@ export default function ShareCardModal({ source, pois, onClose }: { source: Shar
   const pixelRatio = useMemo(() => safePixelRatio(SHARE_W / (w || 1), w, (w * 16) / 9, glMaxSide()), [w]); // le plus haut format (9:16) fixe la limite
   useLayoutEffect(() => { setW(Math.floor(box.current?.clientWidth ?? 0)); }, []);
   useBack(true, onClose);
+  const win = useModal();
 
   const pinsOf = (): Pin[] => {
     const m = map.current?.getMap(), el = box.current;
@@ -127,7 +128,7 @@ export default function ShareCardModal({ source, pois, onClose }: { source: Shar
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Carte de partage 3D" className="fixed inset-0 z-[110] bg-slate-950/95 overflow-y-auto">
+    <div ref={win} role="dialog" aria-modal="true" aria-label="Carte de partage 3D" className="fixed inset-0 z-[110] bg-slate-950/95 overflow-y-auto">
       <div className="max-w-md mx-auto p-4 space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold">{source.mode === 'PLANNED' ? 'Carte du parcours' : 'Carte de la sortie'}</h2>

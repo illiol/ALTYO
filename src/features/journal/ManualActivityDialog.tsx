@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { SPORTS_CATALOG, getSportById } from '../../data/sportsCatalog';
 import { toIso } from '../../domain/planCalendar';
 import type { ActivityRecord, SportId } from '../../types/altyo';
+import { useModal } from '../../lib/backStack';
 import { estimatedLoad } from '../../lib/gpxParser';
 
 /** Saisie d’une séance manuelle. L'état vit dans App : la saisie en cours survit au changement d'onglet. */
@@ -27,6 +28,7 @@ interface Props {
 
 /** Journal : ajouter une séance sans fichier ni montre. */
 export function ManualActivityDialog({ form, userId, onAdd, onClose }: Props) {
+  const box = useModal();
   const { manualTitle, setManualTitle, manualSport, setManualSport, manualDate, setManualDate, manualDurationMin, setManualDurationMin, manualDistanceKm, setManualDistanceKm, manualElevGain, setManualElevGain, manualAvgHr, setManualAvgHr } = form;
 
   const submit = (e: FormEvent) => {
@@ -61,14 +63,14 @@ export function ManualActivityDialog({ form, userId, onAdd, onClose }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div ref={box} role="dialog" aria-modal="true" aria-labelledby="manual-title" className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
       <form
         onSubmit={submit}
         className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-4 text-xs"
       >
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold">Ajouter une séance manuelle</h3>
-          <button type="button" onClick={onClose}>
+          <h3 id="manual-title" className="text-base font-bold">Ajouter une séance manuelle</h3>
+          <button type="button" onClick={onClose} aria-label="Fermer" className="w-11 h-11 -mr-2 flex items-center justify-center">
             <X className="w-4 h-4 text-slate-400" />
           </button>
         </div>

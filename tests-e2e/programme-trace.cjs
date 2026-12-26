@@ -58,7 +58,7 @@ const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return
   await hud.getByRole('button', { name: 'Revenir à la vue classique' }).click();
   const points = Number(await p.getByTestId('gps-points').innerText()), [m, s] = (await p.getByTestId('gps-time').innerText()).split(':').map(Number);
   report(points >= 7, `trace gardée malgré le signal faible : ${points} points`);
-  await p.getByRole('button', { name: 'Terminer et enregistrer', exact: true }).click(); await p.waitForTimeout(800);
+  await p.getByRole('button', { name: 'Terminer', exact: true }).click(); await p.getByRole('button', { name: 'Terminer et enregistrer', exact: true }).click(); await p.waitForTimeout(800);
   const saved = await p.evaluate(async () => {
     const out = [];
     for (const { name } of await indexedDB.databases()) await new Promise((res) => { const r = indexedDB.open(name); r.onsuccess = () => { const db = r.result, st = [...db.objectStoreNames]; if (!st.length) return res(); const tx = db.transaction(st); st.forEach((n) => { tx.objectStore(n).getAll().onsuccess = (e) => out.push(...e.target.result); }); tx.oncomplete = () => { db.close(); res(); }; }; });

@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Lock } from 'lucide-react';
-import { useBack } from '../lib/backStack';
+import { useBack, useModal } from '../lib/backStack';
 
 const HOLD_MS = 1200;
 
@@ -8,11 +8,12 @@ const HOLD_MS = 1200;
 export function TouchLockOverlay({ children, onUnlock }: { children: ReactNode; onUnlock: () => void }) {
   const [holding, setHolding] = useState(false);
   const timer = useRef(0);
+  const box = useModal();
   useBack(true, () => { /* écran verrouillé : Retour ne fait rien, seul l'appui long rouvre */ });
   const start = () => { setHolding(true); timer.current = window.setTimeout(() => { setHolding(false); onUnlock(); }, HOLD_MS); };
   const end = () => { window.clearTimeout(timer.current); setHolding(false); };
   return (
-    <div className="absolute inset-0 z-[110] bg-black/80 flex flex-col items-center justify-center gap-4 touch-none select-none text-white" role="dialog" aria-label="Écran verrouillé" onPointerDown={(e) => e.stopPropagation()}>
+    <div ref={box} className="absolute inset-0 z-[110] bg-black/80 flex flex-col items-center justify-center gap-4 touch-none select-none text-white" role="dialog" aria-modal="true" aria-label="Écran verrouillé" onPointerDown={(e) => e.stopPropagation()}>
       <Lock className="w-10 h-10 text-slate-300" aria-hidden="true" />
       {children}
       <button type="button" onPointerDown={start} onPointerUp={end} onPointerLeave={end} onPointerCancel={end} onKeyDown={(e) => { if (e.key === 'Enter') onUnlock(); }}

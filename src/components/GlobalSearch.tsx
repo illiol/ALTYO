@@ -1,5 +1,5 @@
 import { gainText } from '../lib/elevation';
-import { useBack } from '../lib/backStack';
+import { useBack, useModal } from '../lib/backStack';
 import { pluriel } from '../lib/pluriel';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ExternalLink, MapPin, Mountain, Route, Search, X } from 'lucide-react';
@@ -33,6 +33,7 @@ export function GlobalSearch({ activities, guides, position, onOpenActivity, onO
   const [peak, setPeak] = useState<Peak | null>(null);
   const input = useRef<HTMLInputElement>(null);
   useBack(true, onClose);
+  const box = useModal(!peak);
 
   useEffect(() => { input.current?.focus(); }, []);
   // Plein écran : l'appli derrière ne défile plus tant que la recherche est ouverte
@@ -52,7 +53,7 @@ export function GlobalSearch({ activities, guides, position, onOpenActivity, onO
 
   const row = 'w-full min-h-[52px] px-3 rounded-xl bg-slate-900 border border-slate-800 hover:border-sky-500/50 flex items-center gap-3 text-left';
   return (
-    <div role="dialog" aria-label="Rechercher" className="fixed inset-0 z-50 bg-slate-950 overflow-y-auto">
+    <div ref={box} role="dialog" aria-modal="true" aria-label="Rechercher" className="fixed inset-0 z-50 bg-slate-950 overflow-y-auto">
       <div className="max-w-3xl mx-auto p-4 space-y-4">
         <div className="flex items-center gap-2">
           <div className="flex-1 flex items-center gap-2 px-3 min-h-[48px] rounded-xl bg-slate-900 border border-slate-700">
@@ -126,11 +127,12 @@ export function GlobalSearch({ activities, guides, position, onOpenActivity, onO
 /** Fiche sommet : vos traces autour, vos sorties passées, conditions du jour, dénivelé depuis vos départs habituels. */
 export function SummitSheet({ peak, activities, onOpenActivity, onGoal, onBack }: { peak: Peak; activities: ActivityRecord[]; onOpenActivity: (id: string) => void; onGoal?: (peak: Peak, gainM: number | null) => void; onBack: () => void }) {
   useBack(true, onBack);
+  const box = useModal();
   const visits = useMemo(() => summitVisits(peak, activities), [peak, activities]);
   const starts = useMemo(() => usualStarts(peak, visits), [peak, visits]);
   const geoportail = `https://www.geoportail.gouv.fr/carte?c=${peak.lon},${peak.lat}&z=15&permalink=yes`;
   return (
-    <div role="dialog" aria-label={`Fiche du sommet ${peak.name}`} className="fixed inset-0 z-50 bg-slate-950 overflow-y-auto">
+    <div ref={box} role="dialog" aria-modal="true" aria-label={`Fiche du sommet ${peak.name}`} className="fixed inset-0 z-50 bg-slate-950 overflow-y-auto">
       <div className="max-w-3xl mx-auto p-4 space-y-4">
         <button type="button" onClick={onBack} className="min-h-[44px] px-3 rounded-xl bg-slate-900 border border-slate-800 text-sm inline-flex items-center gap-2"><ArrowLeft className="w-4 h-4" aria-hidden="true" /> Recherche</button>
         <header>

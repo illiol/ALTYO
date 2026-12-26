@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { toIso } from '../../domain/planCalendar';
-import { useBack } from '../../lib/backStack';
+import { useBack, useModal } from '../../lib/backStack';
 import { hasNoDate, withDate } from '../../lib/gpxParser';
 import { activityTitle, fullDate, kmText } from '../../lib/journal';
 import type { ActivityRecord } from '../../types/altyo';
@@ -14,8 +14,9 @@ export function UndatedImport({ activity: a, twinDate, left, onSave, onRoute, on
   const [day, setDay] = useState('');
   const [error, setError] = useState('');
   useBack(true, onSkip);
+  const box = useModal();
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div ref={box} className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
       <form role="dialog" aria-modal="true" aria-labelledby="undated-title" onSubmit={(e) => { e.preventDefault(); if (day) onSave(withDate(a, day)); }}
         className="w-full max-w-md max-h-full overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-4 text-sm">
         <h2 id="undated-title" className="text-base font-bold">Quel jour as-tu fait cette sortie ?</h2>

@@ -144,11 +144,13 @@ export function buildActivityFromPoints(
   let splitStartTime = points[0].time ? Date.parse(points[0].time) : 0;
   let splitStartEle = points[0].ele;
   let refEle = points[0].ele;
+  let pausedMs = 0, splitPausedMs = 0; // pauses de l'enregistreur ALTYO
 
   for (let i = 1; i < points.length; i++) {
     const prev = points[i - 1];
     const curr = points[i];
-    const segDist = haversineKm(prev.lat, prev.lon, curr.lat, curr.lon);
+    if (curr.pausedMs) { pausedMs += curr.pausedMs; splitPausedMs += curr.pausedMs; refEle += curr.ele - prev.ele; }
+    const segDist = curr.pausedMs ? 0 : haversineKm(prev.lat, prev.lon, curr.lat, curr.lon);
     distanceKm += segDist;
     splitDist += segDist;
 
@@ -182,7 +184,7 @@ export function buildActivityFromPoints(
 
     if (splitDist >= 1.0 || i === points.length - 1) {
       const currTime = curr.time ? Date.parse(curr.time) : 0;
-      const durationSec = splitStartTime && currTime > splitStartTime ? Math.round((currTime - splitStartTime) / 1000) : 0; // 0 : inconnue
+      const durationSec = splitStartTime && currTime > splitStartTime ? Math.max(0, Math.round((currTime - splitStartTime - splitPausedMs) / 1000)) : 0; // 0 : inconnue
       const paceMinPerKm = splitDist > 0 ? durationSec / 60 / splitDist : 0;
       const elevDiffM = Math.round(curr.ele - splitStartEle);
       // Kilomètre-effort (ITRA/trail: +100m D+ équivaut à +1 km plat)
@@ -199,6 +201,7 @@ export function buildActivityFromPoints(
       });
 
       splitDist = 0;
+      splitPausedMs = 0;
       splitStartTime = currTime;
       splitStartEle = curr.ele;
     }
@@ -207,7 +210,7 @@ export function buildActivityFromPoints(
   const startTs = points[0].time ? Date.parse(points[0].time) : NaN;
   const endTs = points[points.length - 1].time ? Date.parse(points[points.length - 1].time) : NaN;
   // Fichier sans heures (parcours exporté, tracé dessiné) : 0 = durée inconnue, affichée « indisponible ». Jamais d'allure supposée.
-  const durationSec = !Number.isNaN(startTs) && !Number.isNaN(endTs) && endTs > startTs ? Math.round((endTs - startTs) / 1000) : 0;
+  const durationSec = !Number.isNaN(startTs) && !Number.isNaN(endTs) && endTs > startTs ? Math.max(0, Math.round((endTs - startTs - pausedMs) / 1000)) : 0;
 
   const date = !Number.isNaN(startTs)
     ? toIso(new Date(startTs)) // jour local : une course partie à minuit n'est pas datée de la veille

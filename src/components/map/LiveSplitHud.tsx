@@ -2,7 +2,7 @@ import { useBack } from '../../lib/backStack';
 import { ZONE_COLOR as ZONES } from '../../domain/planCalendar';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Lock, Pause, Play, Square, Minimize2 } from 'lucide-react';
-import type { RecordingDraft } from '../../lib/gpsRecorder';
+import { SIGNAL_TEXT, type RecordingDraft } from '../../lib/gpsRecorder';
 import { type LiveTelemetry } from '../../types/altyoMap';
 import { keepScreenOn } from '../../lib/keepAwake';
 import { AltyoMapCanvas, type AltyoMapHandle } from './AltyoMapCanvas';
@@ -82,7 +82,7 @@ export function LiveSplitHud({ draft, tele, onPause, onResume, onStop, onClose }
   return (
     <div className="fixed inset-0 z-[100] bg-slate-950 text-slate-100" role="dialog" aria-label="Enregistrement en cours">
       <AltyoMapCanvas ref={map} mode="LIVE_SPLIT" variant="TOPO_DARK" route={route} terrain3d={false} fitOnRoute={false} className="absolute inset-0" ariaLabel="Carte de la sortie en cours" />
-      {tele.signalLost && <p role="status" className="absolute top-3 inset-x-3 rounded-lg bg-rose-600 text-white text-xs font-semibold p-2 pt-[max(env(safe-area-inset-top),8px)]">Signal GPS perdu depuis plus de 30 s. L’enregistrement continue.</p>}
+      {tele.signal !== 'ok' && <p role="status" className={`absolute top-3 inset-x-3 rounded-lg ${tele.signal === 'perdu' ? 'bg-rose-600 text-white' : 'bg-amber-400 text-slate-950'} text-xs font-semibold p-2 pt-[max(env(safe-area-inset-top),8px)]`}>{SIGNAL_TEXT[tele.signal]}</p>}
       {!recording && <p role="status" className="absolute top-3 left-3 rounded-lg bg-amber-400 text-slate-950 text-xs font-bold px-3 py-1.5">EN PAUSE</p>}
 
       <div className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-slate-950/95 backdrop-blur border-t border-slate-700 flex flex-col" style={{ height, transition: drag === null ? 'height 200ms ease-out' : 'none' }}>

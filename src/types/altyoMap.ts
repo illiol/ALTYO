@@ -1,6 +1,8 @@
 // Cartographie unifiée d'ALTYO : trois expériences (live, analyse, exploration) autour d'une seule carte (AltyoMapCanvas).
 // Écarts voulus avec la spécification d'origine, pour ne jamais afficher une donnée inventée : recoveryHours, zoneDistributionSec
 // et avgVamMh peuvent être null (pas de source), et AscentSplit porte ses bornes (startKm / endKm) pour se repérer sur la carte.
+import type { SignalState } from '../lib/gpsRecorder';
+
 export type AltyoMapMode = 'LIVE_SPLIT' | 'ANALYSIS_COCKPIT' | 'EXPLORE_CLAY';
 export type MapLayerVariant = 'TOPO_DARK' | 'SATELLITE' | 'IGN_SCAN25' | 'CLAY_3D';
 
@@ -65,6 +67,6 @@ export interface LiveTelemetry {
   hrZone?: 1 | 2 | 3 | 4 | 5;
   /** Dénivelé gagné depuis le bas de la montée en cours ; null hors montée. */
   currentAscentGainM: number | null;
-  signalLost: boolean;
+  signal: SignalState;
 }
 

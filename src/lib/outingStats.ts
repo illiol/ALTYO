@@ -24,7 +24,7 @@ export function outingStats(a: ActivityRecord): OutingStats {
   let flatKm = 0, flatH = 0, best = 0, moving = 0, stopped = 0;
   let from = 0, km = 0, h = 0;
   for (let i = 1; i < pts.length; i++) {
-    const d = haversineKm(pts[i - 1].lat, pts[i - 1].lon, pts[i].lat, pts[i].lon), sec = Math.max(0, (t[i] - t[i - 1]) / 1000);
+    const pause = pts[i].pausedMs ?? 0, d = pause ? 0 : haversineKm(pts[i - 1].lat, pts[i - 1].lon, pts[i].lat, pts[i].lon), sec = Math.max(0, (t[i] - t[i - 1] - pause) / 1000);
     if (sec > 0 && d / (sec / 3600) >= STOPPED_KMH) { moving += sec; km += d; h += sec / 3600; } else stopped += sec;
     if (km < PIECE_KM) continue;
     const kmh = km / h;

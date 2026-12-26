@@ -61,6 +61,8 @@ export interface TrackPoint {
   cad?: number;
   power?: number;
   time?: string;
+  pausedMs?: number; // premier point après une pause : durée de la pause, à ne compter ni dans le temps ni dans la distance
+  acc?: number;      // position approximative (signal GPS faible) : précision en mètres
 }
 
 export type SkiPhaseKind = 'montee' | 'transition' | 'descente' | 'pause';

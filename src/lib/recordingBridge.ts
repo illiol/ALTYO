@@ -1,6 +1,6 @@
 // Pont entre le guidage (NavigationView) et l'enregistreur (GpsRecorderPanel, monté en permanence) :
 // « Naviguer + enregistrer » n'ouvre qu'UN SEUL suivi GPS, celui du guidage, qui alimente l'enregistrement.
-import type { Fix } from './gpsRecorder';
+import type { Fix, SignalState } from './gpsRecorder';
 import type { SportId } from '../types/altyo';
 
 export type RecCommand =
@@ -16,8 +16,9 @@ export interface RecState {
   movingSec: number;
   distanceKm: number;
   error: string;
+  signal: SignalState;
 }
-export const NO_REC: RecState = { active: false, status: null, external: false, movingSec: 0, distanceKm: 0, error: '' };
+export const NO_REC: RecState = { active: false, status: null, external: false, movingSec: 0, distanceKm: 0, error: '', signal: 'ok' };
 
 let state: RecState = NO_REC;
 const stateSubs = new Set<() => void>();
@@ -28,7 +29,7 @@ export const recordingBridge = {
   subscribe(fn: () => void) { stateSubs.add(fn); return () => { stateSubs.delete(fn); }; },
   /** Appelé par l'enregistreur : n'avertit que si quelque chose a changé (appelé chaque seconde). */
   publish(next: RecState) {
-    if (next.active === state.active && next.status === state.status && next.external === state.external && next.movingSec === state.movingSec && next.error === state.error && Math.abs(next.distanceKm - state.distanceKm) < 0.005) return;
+    if (next.active === state.active && next.status === state.status && next.external === state.external && next.movingSec === state.movingSec && next.error === state.error && next.signal === state.signal && Math.abs(next.distanceKm - state.distanceKm) < 0.005) return;
     state = next; stateSubs.forEach((f) => f());
   },
   onCommand(fn: (c: RecCommand) => void) { cmdSubs.add(fn); return () => { cmdSubs.delete(fn); }; },

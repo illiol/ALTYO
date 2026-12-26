@@ -34,6 +34,7 @@ export function ActivitySheet({ activity: a, hrRef, gear, ctx, onBack, onReplay,
   const zones = hrZoneSeconds(a, hrRef);
   const kcal = measuredCalories(a);
   const st = useMemo(() => outingStats(a), [a]);
+  const pausedSec = Math.round(a.points.reduce((t, p) => t + (p.pausedMs ?? 0), 0) / 1000), vague = a.points.filter((p) => p.acc).length;
   const kmh = (v: number | null | undefined) => (v ? `${formatNumber(v, 1, 1)} km/h` : null);
   const foot = ['running', 'trail', 'hiking'].includes(a.sport);
   // Tout ce que la montre, Strava ou le fichier ont donné ; ce qui manque n'est pas listé
@@ -43,6 +44,7 @@ export function ActivitySheet({ activity: a, hrRef, gear, ctx, onBack, onReplay,
     ['Vitesse sur les 100 m les plus rapides', kmh(st.fastestKmh)],
     ['Temps en mouvement', !a.watch?.total_moving_time && st.movingSec ? formatDuration(st.movingSec) : null],
     ['Temps à l’arrêt', st.stoppedSec ? formatDuration(st.stoppedSec) : null],
+    ['Pauses, non comptées dans la durée', pausedSec ? formatDuration(pausedSec) : null],
     ['Dénivelé négatif', hasAltitude(a) && a.elevationLossM ? `${formatNumber(a.elevationLossM, 0)} m` : null],
     ['Altitude', hasAltitude(a) && a.maxEleM ? `de ${formatNumber(a.minEleM, 0)} à ${formatNumber(a.maxEleM, 0)} m` : null],
     ['FC maximale', a.maxHr ? `${a.maxHr} bpm` : null],
@@ -71,6 +73,7 @@ export function ActivitySheet({ activity: a, hrRef, gear, ctx, onBack, onReplay,
       <div>
         <div className="text-xs text-slate-400">{fullDate(a.date)} · {getSportById(a.sport).label}</div>
         <h2 className="text-base font-bold nom">{activityTitle(a)}</h2>
+        {vague > 0 && <p className="text-sm text-amber-300">Signal GPS faible sur {Math.max(1, Math.round((vague / a.points.length) * 100))} % des points : tracé et distance approximatifs à ces endroits.</p>}
       </div>
       <div className="grid grid-cols-3 gap-2">
         {[['Distance', a.distanceKm ? `${formatNumber(a.distanceKm)} km` : 'indisponible'], ['Durée', a.durationSec ? formatDuration(a.durationSec) : 'indisponible'], ['Dénivelé positif', gainText(a).replace('dénivelé ', '')],

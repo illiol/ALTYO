@@ -8,7 +8,7 @@ import type { ActivitySummary, AscentSplit, LiveTelemetry, TrackPoint } from '..
 import { buildReplaySamples } from './replay3d';
 import { detectClimbs } from './trackInsights';
 import { hrZoneOf, hrZoneSeconds } from '../domain/loadEngine';
-import { liveStats, type RecordingDraft } from './gpsRecorder';
+import { liveStats, signalState, smoothElevation, type RecordingDraft } from './gpsRecorder';
 import { haversineKm } from './gpxParser';
 
 /** Coût énergétique de la course selon la pente g (fraction), J/kg/m : polynôme de Minetti et al. (2002), valable de -45 % à +45 %. */
@@ -72,28 +72,23 @@ export function indexAtKm(points: TrackPoint[], km: number): number {
   return lo > 0 && km - points[lo - 1].distanceKm < points[lo].distanceKm - km ? lo - 1 : lo;
 }
 
-const smoothEle = (ps: RecordingDraft['points'], i: number, r = 2) => {
-  let sum = 0, n = 0;
-  for (let k = Math.max(0, i - r); k <= Math.min(ps.length - 1, i + r); k++) { sum += ps[k].ele; n++; }
-  return sum / n;
-};
-
 /** Mesures en direct d'un brouillon d'enregistrement. D+ : altitude lissée puis seuil de 3 m (comme à l'enregistrement final). */
 export function liveTelemetry(d: RecordingDraft, now: number, maxHr?: HrRef): LiveTelemetry {
   const st = liveStats(d, now);
-  const ps = fillAltitudeGaps(d.points), known = ps.some((p) => p.ele !== 0); // altitude
+  const ps = fillAltitudeGaps(d.points), known = ps.some((p) => p.ele !== 0), sm = smoothElevation(ps, 2); // altitude
   const last = ps.length - 1;
   const t = (i: number) => Date.parse(ps[i].time ?? '');
-  let gain = 0, ref = ps.length ? smoothEle(ps, 0) : 0, low = ref, high = ref;
+  let gain = 0, ref = ps.length ? sm[0].ele : 0, low = ref, high = ref;
   let climb: number | null = null;
   for (let i = 1; i < ps.length; i++) {
-    const e = smoothEle(ps, i);
+    const e = sm[i].ele;
+    if (ps[i].pausedMs) { const jump = e - sm[i - 1].ele; ref += jump; low += jump; high += jump; continue; } // déplacé pendant la pause : pas de D+
     if (e - ref > 3) { gain += e - ref; ref = e; } else if (e - ref < -3) ref = e;
     if (e > high) high = e;
     if (e < low && high - e > 15) { low = e; high = e; } // descente d'au moins 15 m : une nouvelle montée repart de là
     else if (e < low) low = e;
   }
-  if (ps.length > 2) { const e = smoothEle(ps, last); if (high - low >= 10 && high - e < 15) climb = Math.round(high - low); }
+  if (ps.length > 2) { const e = sm[last].ele; if (high - low >= 10 && high - e < 15) climb = Math.round(high - low); }
   // Fenêtres glissantes : allure et pente sur ~60 s, VAM sur ~180 s
   const back = (sec: number) => { let j = last; while (j > 0 && t(last) - t(j) < sec * 1000) j--; return j; };
   let pace = 0, grade = 0, vam: number | null = null;
@@ -105,17 +100,17 @@ export function liveTelemetry(d: RecordingDraft, now: number, maxHr?: HrRef): Li
     for (let i = j + 1; i <= last; i++) path += haversineKm(ps[i - 1].lat, ps[i - 1].lon, ps[i].lat, ps[i].lon);
     if (path > 0.02 && dt >= 20) {
       pace = dt / path;
-      grade = Math.max(-45, Math.min(45, ((smoothEle(ps, last) - smoothEle(ps, j)) / (Math.max(km, path * 0.9) * 1000)) * 100));
+      grade = Math.max(-45, Math.min(45, ((sm[last].ele - sm[j].ele) / (Math.max(km, path * 0.9) * 1000)) * 100));
     }
     const k = back(180);
     const dk = (t(last) - t(k)) / 1000;
-    if (dk >= 60) vam = Math.round(((smoothEle(ps, last) - smoothEle(ps, k)) / dk) * 3600);
+    if (dk >= 60) vam = Math.round(((sm[last].ele - sm[k].ele) / dk) * 3600);
   }
   const hr = ps[last]?.hr;
   return {
     elapsedSec: st.elapsedSec, movingSec: st.movingSec, distanceKm: st.distanceKm, elevationGainM: known ? Math.round(gain) : null,
     paceSecPerKm: Math.round(pace), vapSecPerKm: Math.round(adjust(d.sport, pace, grade)), vamMh: known ? vam : null, gradePct: Math.round(grade * 10) / 10,
     heartRateBpm: hr, hrZone: hr && maxHr ? (Number(hrZoneOf(hr, maxHr)[1]) as 1 | 2 | 3 | 4 | 5) : undefined,
-    currentAscentGainM: climb, signalLost: d.status === 'recording' && now - (d.lastFixAt ?? d.startedAt) > 30_000
+    currentAscentGainM: climb, signal: signalState(d, now)
   };
 }

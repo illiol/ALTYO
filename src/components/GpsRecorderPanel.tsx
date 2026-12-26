@@ -5,12 +5,13 @@ import { SPORTS_CATALOG } from '../data/sportsCatalog';
 import {
   addFix,
   finishRecording,
-  isSignalLost,
   liveStats,
   pauseRecording,
   RecordingDraft,
   resumeRecording,
   SAVE_EVERY_MS,
+  SIGNAL_TEXT,
+  signalState,
   startRecording
 } from '../lib/gpsRecorder';
 import { isNativeGps, openLocationSettings, watchLocation } from '../lib/locationSource';
@@ -174,10 +175,10 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
   useEffect(() => recordingBridge.onCommand((c) => cmdRef.current(c)), []);
 
   const stats = draft ? liveStats(draft, now) : null;
+  const signal = draft ? signalState(draft, now) : 'ok';
   useEffect(() => {
-    recordingBridge.publish(draft && stats ? { active: true, status: draft.status, external: extState, movingSec: stats.movingSec, distanceKm: stats.distanceKm, error: busError } : NO_REC);
+    recordingBridge.publish(draft && stats ? { active: true, status: draft.status, external: extState, movingSec: stats.movingSec, distanceKm: stats.distanceKm, error: busError, signal } : NO_REC);
   });
-  const lost = draft ? isSignalLost(draft, now) : false;
   const tele = draft ? liveTelemetry(draft, now, maxHr) : null;
 
   if (!visible) {
@@ -265,11 +266,11 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
             </div>
           </div>
 
-          <p className={`text-sm ${lost ? 'text-rose-300' : 'text-slate-400'}`} role="status">
+          <p className={`text-sm ${signal === 'perdu' ? 'text-rose-300' : signal === 'faible' ? 'text-amber-300' : 'text-slate-400'}`} role="status">
             {draft.status === 'paused'
               ? 'En pause : les positions ne sont pas enregistrées.'
-              : lost
-              ? 'Aucune position depuis plus de 30 s (signal GPS perdu, ou arrêt : une nouvelle position n’arrive qu’après 5 m parcourus). L’enregistrement continue.'
+              : signal !== 'ok'
+              ? SIGNAL_TEXT[signal]
               : 'Enregistrement en cours. Brouillon sauvegardé toutes les 30 s.'}
           </p>
 

@@ -76,7 +76,7 @@ describe('liveTelemetry', () => {
     expect(tel.elevationGainM).toBeGreaterThan(200);
     expect(tel.paceSecPerKm).toBeGreaterThan(300);
     expect(tel.paceSecPerKm).toBeLessThan(500);
-    expect(tel.signalLost).toBe(false);
+    expect(tel.signal).toBe('ok');
     expect(tel.heartRateBpm).toBeUndefined();
     expect(tel.hrZone).toBeUndefined();
   });

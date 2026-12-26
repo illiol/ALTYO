@@ -39,7 +39,7 @@ import { poisFromGpx } from '../lib/poiImport';
 import { toIso } from '../domain/planCalendar';
 import { pluriel } from '../lib/pluriel';
 import { errorText } from '../lib/errorText';
-
+import { SIGNAL_TEXT } from '../lib/gpsRecorder';
 const GUIDE_COLOR = '#f472b6';
 const EMPTY = { type: 'FeatureCollection' as const, features: [] };
 const lineFeature = (c: [number, number][]) => ({ type: 'Feature' as const, properties: {}, geometry: { type: 'LineString' as const, coordinates: c } });
@@ -538,6 +538,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
                   <button type="button" onClick={() => recordingBridge.send({ type: rec.status === 'recording' ? 'pause' : 'resume' })} className="min-h-[44px] px-4 rounded-xl border border-slate-500 text-slate-100 font-semibold">{rec.status === 'recording' ? 'Pause' : 'Reprendre'}</button>
                 </div>
               )}
+              {rec.signal !== 'ok' && <p role="status" className="text-sm text-amber-300">{SIGNAL_TEXT[rec.signal]}</p>}
               {rec.error && <p role="alert" className="text-rose-300 text-xs">{rec.error}</p>}
               {confirmStop ? (
                 <div className="space-y-2" role="group" aria-label="Arrêter la navigation">

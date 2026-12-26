@@ -10,7 +10,7 @@ import type { FormHistory } from '../../domain/loadEngine';
 import { fmtDateFr, phaseLabel, splitAgenda } from '../../lib/agenda';
 import { pluriel } from '../../lib/pluriel';
 import type { ActivityRecord, PlannedSession, SessionFeedback, TrainingProgram } from '../../types/altyo';
-
+import { hasOldTrailLong } from '../../domain/planShape';
 type Toggle = (id: string, feedback?: SessionFeedback, felt?: SessionFelt) => void;
 type Detail = (session: PlannedSession) => ReactNode;
 
@@ -103,6 +103,12 @@ export function AgendaPanel({ program, sessions, activities, fresh, today, histo
           </button>
         </div>
       </div>
+      {hasOldTrailLong(sessions, today) && (
+        <div className="rounded-2xl bg-amber-500/10 border border-amber-500/40 p-3 space-y-2 text-sm text-amber-200">
+          <p>Ce programme date d’une ancienne version d’ALTYO : ses séances de côtes en Z4 y tiennent la place de la sortie longue. Refais-le pour avoir de vraies sorties longues faciles. Tes séances passées restent.</p>
+          <button type="button" onClick={onCreate} className="min-h-[44px] font-semibold underline underline-offset-2">Refaire mon programme</button>
+        </div>
+      )}
       <PlanRecalibrate sessions={sessions} activities={activities} fresh={fresh} today={today} onApply={onRecalibrate} />
 
       {sessions.length === 0 ? (

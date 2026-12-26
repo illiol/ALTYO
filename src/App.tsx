@@ -165,7 +165,7 @@ import { errorText } from './lib/errorText';
 import { linkOutings } from './domain/planMatch';
 import { fetchSettings, profileFromBackup, settingsOf, settingsPatch } from './lib/accountSettings';
 import { getTheme, setTheme } from './lib/theme';
-
+import { planWarnings } from './domain/planShape';
 interface UserWorkspace {
   profile: AthleteProfile;
   activities: ActivityRecord[];
@@ -1559,6 +1559,7 @@ export function App() {
               <PlanPreview
                 title={draftPlan.program.title}
                 sessions={draftPlan.sessions}
+                warnings={planWarnings(draftPlan.program, draftPlan.sessions, todayStr)}
                 current={sessionsToCome(workspace.sessions, todayStr, currentPlanIds).length}
                 sportLabel={(sp) => getSportById(sp).label}
                 onChange={(s) => setDraftPlan((d) => (d ? { ...d, sessions: s } : d))}

@@ -14,7 +14,7 @@ import { formatNumber } from '../../lib/format';
 import { toIso } from '../../domain/planCalendar';
 import { errorText } from '../../lib/errorText';
 import { fullDate } from '../../lib/journal';
-
+import { goalDateError } from '../../domain/planShape';
 const KM_RANGE: Partial<Record<SportId, { min: number; max: number; step: number; def: number }>> = {
   running: { min: 10, max: 120, step: 5, def: 40 },
   trail: { min: 10, max: 120, step: 5, def: 40 },
@@ -94,7 +94,8 @@ export function ProgramForm({ form, userId, activities, savedRaces, onKeepRace, 
   const handleGenerateProgram = (e: FormEvent) => {
     e.preventDefault();
     const slotError = validateSlots(progSlots);
-    if (slotError) return setProgError(slotError);
+    const refusal = slotError || goalDateError(progGoalDate, toIso());
+    if (refusal) return setProgError(refusal);
     setProgError('');
     const pace = paceMinPerKm(progSport);
     const { program, sessions } = generateMultiWeekProgram({
@@ -174,6 +175,7 @@ export function ProgramForm({ form, userId, activities, savedRaces, onKeepRace, 
           <span className="text-slate-300 font-medium">Date de la course ou de l’échéance</span>
           <input
             type="date"
+            required
             value={progGoalDate}
             onChange={(e) => setProgGoalDate(e.target.value)}
             className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800"
@@ -278,7 +280,7 @@ export function ProgramForm({ form, userId, activities, savedRaces, onKeepRace, 
         </label>
         <label className="flex items-start gap-2 min-h-[44px]">
           <input type="checkbox" checked={progJalons} onChange={(e) => setProgJalons(e.target.checked)} className="w-5 h-5 mt-0.5" />
-          <span className="text-slate-300">Ajouter des séances jalons : un test de forme à mi-parcours et une répétition générale l’avant-dernière semaine. Elles remplacent des séances existantes, sans changer la charge.</span>
+          <span className="text-slate-300">Ajouter des séances jalons : un test de forme à mi-parcours et une répétition générale à la dernière sortie longue avant l’allègement final. Elles remplacent des séances existantes, sans changer la charge.</span>
         </label>
         {!NO_STRENGTH_SPORTS.includes(progSport) && (
           <label className="flex items-start gap-2 min-h-[44px]">

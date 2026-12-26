@@ -91,6 +91,9 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-25 | Pendant un replay, le relief n'est jamais coupé pour lenteur | la qualité baisse d'abord ; couper en pleine lecture gênait plus qu'une image saccadée | `ecoMode.ts`, `Map2D3DView.tsx` |
 | 2026-12-25 | Année de naissance, seuils et thème copiés dans le compte en ligne | demande de Loïc : ne rien ressaisir après une installation ; texte de confidentialité mis à jour et accord redemandé | `accountSettings.ts` |
 | 2026-12-25 | Vitesse à plat : tronçons de 100 m entre −3 et +3 %, au moins 500 m au total | point par point, le bruit du GPS et de l'altitude fausse la pente | `outingStats.ts` |
+| 2026-12-26 | Affûtage d'une semaine, deux dès 2 h 30 de course ; sortie longue de 30 à 50 % de la semaine selon la course ; second jour long une semaine sur deux au-delà de 6 h | réglages initiaux, non tirés d'une source vérifiée : à ajuster avec l'expérience | `planShape.ts` |
+| 2026-12-26 | Les programmes déjà créés ne sont pas recalculés | ne rien écraser sans accord ; l'agenda propose de les refaire | `AgendaPanel.tsx` |
+| 2026-12-26 | Un déplacement pendant une pause ne compte ni en distance ni en D+ | voiture ou télécabine entre deux parties d'une sortie | `gpxParser.ts`, `gpsRecorder.ts` |
 | 2026-12-25 | Retour pendant la navigation : confirmation toujours demandée | un appui involontaire en montagne ne doit pas couper le guidage | `NavigationView.tsx` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 

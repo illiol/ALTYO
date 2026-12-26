@@ -11,7 +11,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 /** Jour local AAAA-MM-JJ. `toISOString()` donne le jour en temps universel : la veille entre minuit et 1 h (2 h en été). */
 export const toIso = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 // Midi : aucun fuseau ni changement d'heure ne décale le jour.
-const fromIso = (s: string) => new Date(`${s.slice(0, 10)}T12:00:00`);
+export const fromIso = (s: string) => new Date(`${s.slice(0, 10)}T12:00:00`);
 
 export function addDays(iso: string, n: number): string {
   const d = fromIso(iso);

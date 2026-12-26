@@ -12,6 +12,8 @@ export interface SportDefinition {
     defaultMin: number;
     description: string;
     exercises?: string[];
+    /** Place dans un programme : sortie longue, second jour long des courses de plus de 6 h, ou séance réservée aux objectifs avec du D+. */
+    role?: 'longue' | 'ultra' | 'denivele';
   }[];
 }
 
@@ -25,7 +27,7 @@ export const SPORTS_CATALOG: Record<SportId, SportDefinition> = {
       { type: 'EF', title: 'Endurance fondamentale', zone: 'Z2', defaultMin: 50, description: 'Footing souple en aisance respiratoire (65-75% FCmax).' },
       { type: 'VMA', title: 'Fractionné court VMA', zone: 'Z5', defaultMin: 55, description: '20 min échauffement + 12x30s/30s à 100% VMA + 10 min retour au calme.' },
       { type: 'Seuil', title: 'Travail au seuil lactique', zone: 'Z4', defaultMin: 60, description: '20 min EF + 3x8 min allure semi-marathon (r=2 min) + 10 min calme.' },
-      { type: 'Sortie longue', title: 'Sortie longue progressive', zone: 'Z2', defaultMin: 90, description: '75 min Z2 + 15 min allure cible.' },
+      { type: 'Sortie longue', title: 'Sortie longue progressive', role: 'longue', zone: 'Z2', defaultMin: 90, description: '75 min Z2 + 15 min allure cible.' },
       { type: 'Allure', title: 'Travail d’allure spécifique', zone: 'Z3', defaultMin: 65, description: '4x2000m allure objectif avec récupération 90s.' }
     ]
   },
@@ -37,8 +39,9 @@ export const SPORTS_CATALOG: Record<SportId, SportDefinition> = {
     sessionTypes: [
       { type: 'EF', title: 'Endurance vallonnée', zone: 'Z2', defaultMin: 65, description: 'Sortie souple sur sentiers techniques, gestion des appuis.' },
       { type: 'Cotes', title: 'Travail en côtes courtes & longues', zone: 'Z4', defaultMin: 70, description: '10x1 min30 en côte (8-12%) récupération descente trot.' },
-      { type: 'Rando-course', title: 'Rando-course & bâtons', zone: 'Z2', defaultMin: 150, description: 'Alternance marche rapide avec bâtons en montée >15% et relance sur crête.' },
-      { type: 'Ultra', title: 'Bloc week-end Ultra-trail', zone: 'Z2', defaultMin: 210, description: 'Sortie longue montagne avec ravitaillement toutes les 45 min (50g glucides/h).' }
+      { type: 'Rando-course', title: 'Rando-course & bâtons', role: 'denivele', zone: 'Z2', defaultMin: 150, description: 'Alternance marche rapide avec bâtons en montée >15% et relance sur crête.' },
+      { type: 'Sortie longue', title: 'Sortie longue en sentier', role: 'longue', zone: 'Z2', defaultMin: 150, description: 'Longue sortie vallonnée à allure facile : marche dans les raidillons, relance en douceur, mange et bois comme en course.' },
+      { type: 'Ultra', title: 'Bloc week-end Ultra-trail', role: 'ultra', zone: 'Z2', defaultMin: 210, description: 'Sortie longue montagne avec ravitaillement toutes les 45 min (50g glucides/h).' }
     ]
   },
   road_cycling: {
@@ -69,7 +72,7 @@ export const SPORTS_CATALOG: Record<SportId, SportDefinition> = {
     category: 'endurance',
     primaryMetric: 'Distance & D+ mixte',
     sessionTypes: [
-      { type: 'Sortie longue', title: 'Aventure Gravel endurance', zone: 'Z2', defaultMin: 150, description: 'Pistes roulantes et chemins forestiers à allure régulière.' },
+      { type: 'Sortie longue', title: 'Aventure Gravel endurance', role: 'longue', zone: 'Z2', defaultMin: 150, description: 'Pistes roulantes et chemins forestiers à allure régulière.' },
       { type: 'Seuil', title: 'Tempo Gravel sur piste', zone: 'Z3', defaultMin: 90, description: '3x15 min tempo soutenu en position aérodynamique.' }
     ]
   },
@@ -114,7 +117,7 @@ export const SPORTS_CATALOG: Record<SportId, SportDefinition> = {
       { type: 'Intervalles montée', title: 'Intervalles en montée', zone: 'Z4', defaultMin: 90, description: '5 x 8 min de montée soutenue (Z4), récupération 3 min en descente ou à plat.' },
       { type: 'Résistance musculaire', title: 'Résistance musculaire spécifique', zone: 'Z3', defaultMin: 60, description: 'Montée en peaux avec cadence de pas courte, puis séries de squats et fentes.', exercises: ['Squats 4x12', 'Fentes marchées 3x10', 'Gainage 3x45 s'] },
       { type: 'Descente', title: 'Technique de descente', zone: 'Z2', defaultMin: 75, description: 'Répétition de descentes en terrain varié : virages, gestion de la neige et de la fatigue des cuisses.' },
-      { type: 'Sortie longue', title: 'Sortie longue en montagne', zone: 'Z2', defaultMin: 240, description: 'Grande journée en peaux à allure régulière (1 200 à 1 800 m de D+), transitions courtes, ravitaillement toutes les 45 min. Consulte la météo et le bulletin d’avalanche avant de partir.' }
+      { type: 'Sortie longue', title: 'Sortie longue en montagne', role: 'longue', zone: 'Z2', defaultMin: 240, description: 'Grande journée en peaux à allure régulière (1 200 à 1 800 m de D+), transitions courtes, ravitaillement toutes les 45 min. Consulte la météo et le bulletin d’avalanche avant de partir.' }
     ]
   },
   ski_nordic: {
@@ -126,7 +129,7 @@ export const SPORTS_CATALOG: Record<SportId, SportDefinition> = {
       { type: 'Endurance', title: 'Endurance en ski de fond', zone: 'Z2', defaultMin: 90, description: 'Sortie continue en aisance respiratoire (65-75 % FCmax), en classique ou en skating, rythme régulier et poussée de bâtons relâchée.' },
       { type: 'Intervalles', title: 'Intervalles au seuil', zone: 'Z4', defaultMin: 60, description: '15 min d’échauffement, 5 x 6 min à allure soutenue (Z4) avec 3 min faciles entre les efforts, 10 min de retour au calme.' },
       { type: 'Technique', title: 'Travail technique', zone: 'Z2', defaultMin: 60, description: 'Ateliers à allure facile : transfert d’appui et glisse sur un ski (classique), poussée de jambe et placement du bassin (skating), 2 x 5 min aux bâtons seuls.' },
-      { type: 'Sortie longue', title: 'Sortie longue en ski de fond', zone: 'Z2', defaultMin: 150, description: '2 h 30 en endurance sur des boucles variées, ravitaillement toutes les 45 min, allure facile et régulière, en gardant la technique jusqu’à la fin.' },
+      { type: 'Sortie longue', title: 'Sortie longue en ski de fond', role: 'longue', zone: 'Z2', defaultMin: 150, description: '2 h 30 en endurance sur des boucles variées, ravitaillement toutes les 45 min, allure facile et régulière, en gardant la technique jusqu’à la fin.' },
       { type: 'Haut du corps', title: 'Poussée de bâtons et haut du corps', zone: 'Z3', defaultMin: 50, description: 'Force spécifique à la poussée de bâtons et au gainage, en salle ou à la maison.', exercises: ['Tirage vertical 3x10', 'Dips sur banc 3x10', 'Gainage planche 3x45 s', 'Rotation du tronc avec élastique 3x12 par côté'] }
     ]
   },

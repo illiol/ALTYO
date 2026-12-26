@@ -19,6 +19,7 @@ const TIPS: Partial<Record<SportId, Record<string, Tips>>> = {
     EF: { focus: ['En montée, raccourcis la foulée et reste en Z2, quitte à marcher', 'En descente, regard 3 à 4 m devant, pas courts et rapides'] },
     Cotes: { warmup: [EDUC_RUN], focus: ['Pente régulière de 6 à 10 %', 'Buste légèrement penché vers l’avant, bras actifs, appuis sur l’avant du pied', 'Redescends au trot, sans freiner'] },
     'Rando-course': { focus: ['Bâtons plantés à hauteur du pied, poussée vers l’arrière', 'Passe en marche active dès que la pente devient raide'] },
+    'Sortie longue': { focus: ['Pars plus lentement que tu n’en as envie : la fin doit rester facile', 'Teste la nutrition, le sac et les chaussures prévus pour la course'] },
     Ultra: { focus: ['Alterne course et marche dès le début', 'Mange et bois à heures fixes, selon ce que ton estomac tolère à l’entraînement'] }
   },
   road_cycling: {

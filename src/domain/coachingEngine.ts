@@ -6,7 +6,8 @@ import { SPORTS_CATALOG } from '../data/sportsCatalog';
 import { paceMinPerKm } from '../lib/performance';
 import { NO_STRENGTH_SPORTS, pickStrengthDay, strengthTemplate } from './strengthSessions';
 import { slotMinutes } from './planSlots';
-import { toIso } from './planCalendar';
+import { addDays, fromIso, toIso } from './planCalendar';
+import { dayDiff, defaultSlots, hardDays, hardPerWeek, longShare, maxLongMin, raceMinutes, taperWeeks, weeksToRace } from './planShape';
 import { HR_ZONES as ZONES, computeLoad, hrZoneSeconds, sumZones, type HrZone, type LoadSummary, type Readiness } from './loadEngine';
 import {
   ActivityRecord,
@@ -24,84 +25,126 @@ export const PROGRESSION = {
   ambitieuse: { step: 0.04, cap: 0.24, deloadEvery: 4 }
 } as const;
 
-export function generateTrainingPlan(program: TrainingProgram, existingSessions: PlannedSession[]): PlannedSession[] {
+const SHORTEST_MIN = 25; // en dessous, une séance ne vaut pas le déplacement
+
+/**
+ * Programme construit à rebours depuis la date de la course : rien la veille, le jour même ni après.
+ * Semaine type : une sortie longue en endurance, une ou deux séances intenses courtes, loin d'elle, et de l'endurance facile pour le reste.
+ */
+export function generateTrainingPlan(program: TrainingProgram): PlannedSession[] {
   const catalog = SPORTS_CATALOG[program.sport] || SPORTS_CATALOG.running;
-  const start = new Date();
-  const targetDate = new Date(program.goalDate);
-  const totalDays = Math.max(14, Math.min(112, Math.round((targetDate.getTime() - start.getTime()) / 86400000)));
-  const totalWeeks = Math.max(2, Math.ceil(totalDays / 7));
+  const today = toIso(), goal = program.goalDate.slice(0, 10);
+  const days = dayDiff(today, goal);
+  const totalWeeks = weeksToRace(today, goal) + 1;
   const pace = paceMinPerKm(program.sport); // min/km pour les sports avec distance
   const prog = PROGRESSION[program.progression ?? 'standard'];
+  const raceMin = raceMinutes(program), climb = program.goalDistanceKm && program.goalElevationGainM !== undefined ? program.goalElevationGainM / program.goalDistanceKm : null; // m de D+ par km
+  const taper = taperWeeks(raceMin, totalWeeks), lastFull = totalWeeks - 1 - taper;
 
   // Volume de la semaine en minutes : la distance visée, si elle est donnée, prime sur les heures
   const weeklyMin = program.weeklyDistanceKm && pace ? program.weeklyDistanceKm * pace : program.weeklyHours * 60;
 
-  // Jours et poids de chaque séance : créneaux exacts de l'utilisateur, sinon motif par défaut (comme avant)
-  interface Slot { day: number | null; offset: number; startTime?: string; capMin: number; weight: number }
-  let slots: Slot[];
-  if (program.availability?.length) {
-    const n = Math.max(1, Math.min(7, program.daysPerWeek, program.availability.length));
-    const chosen = [...program.availability].sort((a, b) => slotMinutes(b) - slotMinutes(a) || a.day - b.day).slice(0, n).sort((a, b) => a.day - b.day);
-    slots = chosen.map((s) => ({ day: s.day, offset: 0, startTime: s.start, capMin: slotMinutes(s), weight: slotMinutes(s) }));
-  } else {
-    const offsets = [1, 3, 5, 6, 2, 4, 0].slice(0, Math.max(1, Math.min(7, program.daysPerWeek)));
-    slots = offsets.map((o) => ({ day: null, offset: o, capMin: Infinity, weight: 1 }));
-  }
-  const weightSum = slots.reduce((t, s) => t + s.weight, 0);
-  // La séance la plus longue de la semaine reçoit la sortie longue du catalogue, quand il y en a une
-  const longIdx = catalog.sessionTypes.findIndex((s) => /longue|rando/i.test(s.type + ' ' + s.title));
-  const longest = slots.reduce((b, s, i) => (s.weight > slots[b].weight ? i : b), 0);
-  const others = longIdx >= 0 && catalog.sessionTypes.length > 1 ? catalog.sessionTypes.filter((_, i) => i !== longIdx) : catalog.sessionTypes;
+  // Créneaux exacts de l'utilisateur (les plus longs d'abord), sinon jours par défaut
+  interface Slot { day: number; startTime?: string; cap: number; weight: number }
+  const own = program.availability ?? [], n = Math.max(1, Math.min(7, program.daysPerWeek, own.length || 7));
+  const slots: Slot[] = own.length
+    ? [...own].sort((a, b) => slotMinutes(b) - slotMinutes(a) || a.day - b.day).slice(0, n).sort((a, b) => a.day - b.day).map((s) => ({ day: s.day, startTime: s.start, cap: slotMinutes(s), weight: slotMinutes(s) }))
+    : defaultSlots(n).map((s) => ({ day: s.day, cap: Infinity, weight: 1 }));
+
+  type Template = (typeof catalog.sessionTypes)[number];
+  const all = catalog.sessionTypes, indoor = catalog.category === 'renforcement';
+  const easyAll = all.filter((t) => (t.zone === 'Z1' || t.zone === 'Z2') && !(t.role === 'longue' || t.role === 'ultra' || (t.role === 'denivele' && climb !== null && climb < 20)));
+  const longT = indoor ? undefined : all.find((t) => t.role === 'longue') ?? [...easyAll].sort((a, b) => b.defaultMin - a.defaultMin)[0] ?? all[0];
+  const easyT = indoor ? all : easyAll.length ? easyAll : [longT!];
+  const intense = indoor ? [] : all.filter((t) => t.zone !== 'Z1' && t.zone !== 'Z2');
+  const slower = intense.filter((t) => t.zone !== 'Z5');
+  const hardT = raceMin !== null && raceMin >= 180 && slower.length ? slower : intense; // course longue : seuil et côtes plutôt que VMA
+  const ultraT = raceMin !== null && raceMin >= 360 && n >= 4 ? all.find((t) => t.role === 'ultra') : undefined;
+
+  const longSlot = longT ? slots.reduce((b, s) => (s.weight >= b.weight ? s : b)) : null;
+  const beforeLong = longSlot && slots.find((s) => s.day === (longSlot.day === 1 ? 7 : longSlot.day - 1));
+  const testWeek = Math.floor(totalWeeks / 2);
 
   const generated: PlannedSession[] = [];
+  const weeks: string[][] = Array.from({ length: totalWeeks }, () => []);
+  for (let i = 0; i < days - 1; i++) { const d = addDays(today, i); weeks[totalWeeks - 1 - weeksToRace(d, goal)].push(d); } // jusqu'à l'avant-veille de la course
+  let peak = 0; // semaine pleine la plus chargée, plafonds compris : les semaines légères se règlent sur elle
+
   for (let w = 0; w < totalWeeks; w++) {
-    const isTaper = w >= totalWeeks - 1;
-    const isDeload = !isTaper && (w + 1) % prog.deloadEvery === 0;
+    const dates = weeks[w], last = w === totalWeeks - 1, isTaper = w > lastFull;
+    const isDeload = !isTaper && w !== lastFull && (w + 1) % prog.deloadEvery === 0;
     const phase: PlannedSession['phase'] = isTaper ? 'affutage' : isDeload ? 'allegee' : 'developpement';
-    const volumeFactor = isTaper ? 0.55 : isDeload ? 0.72 : 1 + Math.min(w * prog.step, prog.cap);
-    let other = 0;
+    const full = 1 + Math.min(Math.min(w, Math.max(0, lastFull)) * prog.step, prog.cap);
+    const light = last ? 0.5 : isTaper ? 0.65 : isDeload ? 0.72 : 1;
+    const weekly = light < 1 && peak ? Math.min(weeklyMin * full, peak) * light : weeklyMin * full * light;
 
-    slots.forEach((slot, idx) => {
-      const d = new Date(start);
-      d.setDate(start.getDate() + w * 7 + (slot.day === null ? slot.offset : ((slot.day - 1 - ((start.getDay() + 6) % 7) + 7) % 7)));
-      const dateIso = toIso(d);
+    // Qui fait quoi cette semaine
+    const role = new Map<number, Template>();
+    if (longT && longSlot && !last) role.set(longSlot.day, longT);
+    // Course de plus de 6 h : une semaine pleine sur deux, un second jour long la veille de la sortie longue ; une seule séance intense cette semaine-là
+    const back = ultraT && beforeLong && !isTaper && !isDeload && lastFull - w <= 9 && (lastFull - w) % 2 === 1 ? beforeLong : null;
+    const free = slots.map((s) => s.day).filter((d) => d !== back?.day);
+    const hard = isTaper || isDeload || !longSlot ? [] : hardDays(free, longSlot.day, back ? 1 : hardPerWeek(n, w, totalWeeks - 1 - w >= 16));
+    if (hardT.length) hard.forEach((d, i) => role.set(d, hardT[(w + i) % hardT.length]));
+    if (back) role.set(back.day, ultraT!);
 
-      // Conflit de charge : si une séance existe déjà ce jour-là sur un autre objectif, alléger
-      const conflict = existingSessions.some((s) => s.date === dateIso && s.status === 'planned');
-      const template = longIdx >= 0 && idx === longest && slots.length > 1 ? catalog.sessionTypes[longIdx] : others[other++ % others.length];
-      const baseMinutes = (weeklyMin * volumeFactor * slot.weight) / weightSum;
-      const durationMin = Math.max(25, Math.round(Math.min(conflict ? baseMinutes * 0.7 : baseMinutes, slot.capMin) / 5) * 5);
+    // Combien de temps : intensité plafonnée par son modèle, sortie longue selon la course, l'endurance facile prend le reste
+    const min = new Map<number, number>();
+    const hardSlots = slots.filter((s) => hard.includes(s.day) && role.has(s.day)), easy = slots.filter((s) => !role.has(s.day));
+    hardSlots.forEach((s) => min.set(s.day, Math.min(role.get(s.day)!.defaultMin * 1.1, weekly * (n === 2 ? 0.4 : 1 / n), s.cap)));
+    let left = weekly - [...min.values()].reduce((t, v) => t + v, 0);
+    if (longSlot && role.get(longSlot.day) === longT) {
+      const cap = Math.min(longSlot.cap, maxLongMin(program.sport));
+      const wanted = weekly * longShare(raceMin, n, lastFull > 0 ? Math.min(1, w / lastFull) : 1);
+      const enough = Math.min(wanted, raceMin === null ? Infinity : Math.max(60, raceMin * 1.25)); // inutile de courir bien plus longtemps que la course
+      const others = easy.length + (back ? 1 : 0);
+      const long = Math.min(cap, others ? Math.max(Math.min(enough, left - SHORTEST_MIN * others), left / (others + 1)) : left); // jamais plus courte que les sorties faciles
+      min.set(longSlot.day, long);
+      left -= long;
+      if (back) { const v = Math.min(back.cap, Math.max(Math.min(long * 0.5, left - SHORTEST_MIN * easy.length), left / (easy.length + 1))); min.set(back.day, v); left -= v; }
+    }
+    const weight = easy.reduce((t, s) => t + s.weight, 0), roof = last ? 60 : longSlot ? min.get(longSlot.day) ?? Infinity : Infinity;
+    easy.forEach((s, i) => { role.set(s.day, easyT[(w * easy.length + i) % easyT.length]); min.set(s.day, Math.min(s.cap, roof, (Math.max(0, left) * s.weight) / weight)); });
+    if (light === 1) peak = Math.max(peak, [...min.values()].reduce((t, v) => t + v, 0));
 
-      const jalon = program.jalons && !isTaper && !isDeload
-        ? (w === totalWeeks - 2 && totalWeeks >= 4 && idx === longest ? { title: 'Jalon : répétition générale', note: ' Répétition générale : même équipement, même ravitaillement et même allure que le jour J.' }
-          : w === Math.floor(totalWeeks / 2) && totalWeeks >= 6 && idx === 0 ? { title: 'Jalon : test de forme', note: ' Test de forme : 20 min à allure soutenue régulière ; note l’allure et la FC pour mesurer tes progrès.' } : null)
-        : null;
+    const testDay = program.jalons && totalWeeks >= 6 && w === testWeek + ((testWeek + 1) % prog.deloadEvery === 0 ? 1 : 0) ? hard[0] ?? slots[0].day : null;
+    let tested = false;
+    for (const date of dates) {
+      const slot = slots.find((s) => s.day === ((fromIso(date).getDay() + 6) % 7) + 1);
+      if (!slot) continue;
+      const t = hard.includes(slot.day) && dayDiff(date, goal) < 7 ? easyT[0] : role.get(slot.day)!, isLong = t === longT && slot === longSlot;
+      const durationMin = Math.max(SHORTEST_MIN, Math.round(min.get(slot.day)! / 5) * 5);
+      const jalon = program.jalons && isLong && w === lastFull && totalWeeks >= 4
+        ? { title: 'Jalon : répétition générale', note: ' Répétition générale : même équipement, même ravitaillement et même allure que le jour J.' }
+        : slot.day === testDay && !tested ? { title: 'Jalon : test de forme', note: ' Test de forme : 20 min à allure soutenue régulière ; note l’allure et la FC pour mesurer tes progrès.' } : null;
+      if (jalon && slot.day === testDay) tested = true;
+      // Sorties longues d'une course avec D+ : même pente moyenne que la course, atteinte petit à petit
+      const long = isLong || t === ultraT, km = long && raceMin && climb ? (durationMin * program.goalDistanceKm!) / raceMin : pace ? durationMin / pace : null;
+      const gain = long && km && climb && raceMin ? Math.round((km * climb * (0.6 + 0.4 * (lastFull > 0 ? Math.min(1, w / lastFull) : 1))) / 50) * 50 : 0;
       generated.push({
         id: crypto.randomUUID(), // UUID : clé primaire de altyo_sessions côté Supabase
         userId: program.userId,
         programId: program.id,
-        date: dateIso,
+        date,
         sport: program.sport,
-        title: jalon ? jalon.title : conflict ? `${template.title} (adapté multi-objectifs)` : template.title,
-        sessionType: template.type,
+        title: jalon ? jalon.title : t.title,
+        sessionType: t.type,
         phase,
         targetDurationMin: durationMin,
         startTime: slot.startTime,
-        targetDistanceKm: pace ? Math.round((durationMin / pace) * 10) / 10 : undefined,
-        intensityZone: isTaper || isDeload ? 'Z2' : template.zone,
-        targetLoad: Math.round(durationMin * (template.zone === 'Z5' ? 1.25 : template.zone === 'Z4' ? 1.1 : 0.85)),
-        description: template.description + (jalon?.note ?? ''),
-        exercises: template.exercises,
+        targetDistanceKm: km ? Math.round(km * 10) / 10 : undefined,
+        intensityZone: t.zone,
+        targetLoad: Math.round(durationMin * (t.zone === 'Z5' ? 1.25 : t.zone === 'Z4' ? 1.1 : 0.85)),
+        description: t.description + (gain >= 100 ? ` Vise environ ${formatNumber(gain, 0)} m de D+.` : '') + (jalon?.note ?? ''),
+        exercises: t.exercises,
         status: 'planned'
       });
-    });
+    }
 
     // Renforcement : une séance par semaine, sur le jour libre le plus éloigné des séances dures ; aucune en semaine d'affûtage
     if (program.strength && !isTaper && !NO_STRENGTH_SPORTS.includes(program.sport)) {
-      const days = Array.from({ length: 7 }, (_, k) => { const d = new Date(start); d.setDate(start.getDate() + w * 7 + k); return toIso(d); });
-      const week = generated.filter((s) => days.includes(s.date));
-      const busy = new Set([...week.map((s) => s.date), ...existingSessions.filter((s) => s.status === 'planned').map((s) => s.date)]);
-      const day = pickStrengthDay(days, week, busy);
+      const week = generated.filter((s) => dates.includes(s.date));
+      const day = pickStrengthDay(dates, week, new Set(week.map((s) => s.date)));
       if (day) {
         const t = strengthTemplate(program.sport, isDeload ? 'allegee' : 'developpement', program.goalElevationGainM);
         generated.push({
@@ -113,7 +156,7 @@ export function generateTrainingPlan(program: TrainingProgram, existingSessions:
     }
   }
 
-  // Jamais deux séances difficiles sans récupération entre elles (lot 3)
+  // Filet : jamais deux séances difficiles sans récupération entre elles, même sur des créneaux qui se suivent
   return spaceHardSessions(generated).sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? '').localeCompare(b.startTime ?? ''));
 }
 
@@ -367,7 +410,7 @@ export function generateMultiWeekProgram(params: {
     createdAt: new Date().toISOString()
   };
 
-  const sessions = generateTrainingPlan(program, []);
+  const sessions = generateTrainingPlan(program);
   return { program, sessions };
 }
 

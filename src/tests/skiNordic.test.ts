@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { generateMultiWeekProgram } from '../domain/coachingEngine';
 import { mapFitSport } from '../lib/fitParser';
 import { SPORTS_CATALOG, getSportById } from '../data/sportsCatalog';
@@ -6,9 +6,13 @@ import { paceMinPerKm } from '../lib/performance';
 
 const plan = (sport: 'ski_nordic' | 'ski_touring', daysPerWeek = 4) =>
   generateMultiWeekProgram({
-    userId: 'u', title: 'Prépa', sport, experienceYears: 2, goalDate: new Date(Date.now() + 70 * 86400000).toISOString().slice(0, 10),
+    userId: 'u', title: 'Prépa', sport, experienceYears: 2, goalDate: '2027-03-14',
     daysPerWeek, weeklyHours: 6, preferences: '', constraints: '', strength: true
   }).sessions;
+
+// Du lundi 4 janvier au dimanche 14 mars : 10 semaines entières, quel que soit le jour où les tests tournent
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2027-01-04T10:00:00')); });
+afterEach(() => { vi.useRealTimers(); });
 
 describe('Ski de fond et ski de randonnée', () => {
   it('le ski de fond est un sport du catalogue, sans allure de référence inventée', () => {

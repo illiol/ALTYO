@@ -25,7 +25,7 @@ const dayDiff = (a: string, b: string) => Math.round((Date.parse(b + 'T12:00:00'
 
 /**
  * Alertes sur le plan en cours d'édition (recalculées à chaque décalage) :
- * - volume : une semaine dépasse de plus de 15 % la plus chargée des 3 précédentes (une semaine allégée suivie d'une reprise normale ne déclenche rien) ;
+ * - volume : une semaine dépasse de plus de 15 % la plus chargée des 3 précédentes (une semaine allégée suivie d'une reprise normale ne déclenche rien ; la 2e semaine non plus : la 1re est souvent entamée) ;
  * - séances dures : deux séances en Z4 ou Z5 à moins de 2 jours l'une de l'autre (renforcement exclu).
  */
 export function planAlerts(sessions: PlannedSession[]): PlanAlert[] {
@@ -33,7 +33,7 @@ export function planAlerts(sessions: PlannedSession[]): PlanAlert[] {
   const out: PlanAlert[] = [];
   weeks.forEach((w, i) => {
     const before = Math.max(0, ...weeks.slice(Math.max(0, i - 3), i).map((x) => x.totalMin));
-    if (before > 0 && w.totalMin > before * 1.15) {
+    if (i > 1 && before > 0 && w.totalMin > before * 1.15) {
       out.push({ week: w.start, kind: 'volume', text: `Cette semaine monte de ${Math.round((w.totalMin / before - 1) * 100)} % par rapport à la plus chargée des 3 précédentes : au-delà de 15 %, le risque de blessure augmente.` });
     }
   });

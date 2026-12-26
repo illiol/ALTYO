@@ -84,6 +84,11 @@ Mis à jour le 24 décembre 2026 · version 4.42.0 · refonte UX sur la branche 
   - plan : une sortie reçue valide la séance prévue du jour ou de la veille (`src/domain/planMatch.ts`) ; volume réel sur 14 jours, −20 % ou +10 % à valider (`proposeVolume`). Strava passera par le même chemin une fois ses fonctions déployées ;
   - réglages (année de naissance, heures, seuils, thème) dans `altyo_extras` et dans la sauvegarde (`src/lib/accountSettings.ts`) ; politique de confidentialité version 3 : l'accord est redemandé ;
   - fiche de sortie : vitesse à plat, FC moyenne, statistiques de la montre repliées (`src/lib/outingStats.ts`) ; flèche sous la carte (`ScrollCue.tsx`).
+- **Programme et trace (branche `programme-et-trace`)**, contrôlés par `src/tests/planCoherence.test.ts` et `tests-e2e/programme-trace.cjs` :
+  - programme construit à rebours depuis la course, en semaines du calendrier ; rien la veille, le jour même ni après (`coachingEngine.ts`, règles dans `src/domain/planShape.ts`) ;
+  - sortie longue désignée dans le catalogue (`role`), durée et D+ selon la course ; séances intenses plafonnées à la durée de leur modèle ;
+  - délai ou volume insuffisant signalé dans l'aperçu ; ancien programme trail signalé dans l'agenda, jamais modifié ;
+  - GPS : positions de 30 à 100 m d'erreur gardées et marquées (`acc`) si rien de mieux n'arrive en 10 s ; écran « faible » ou « perdu » après 30 s ; pauses (`pausedMs`) hors durée, distance et D+. Vrai GPS de téléphone non testé.
 - **Import GPX (branche `doublons`)** : les points (`wpt`) sont gardés à chaque endroit où l'on choisit un fichier (Carte › Parcours, « + », Journal, Montres, Maquette 3D), même sans nom ou sans trace ; un itinéraire sans trace (`rte`) devient un parcours à suivre. Sur la carte, toucher un point affiche son nom. Contrôlé par `tests-e2e/waypoints.cjs`.
 
 ## Reste à faire (prompt « ALTYO premium »)

@@ -1,5 +1,5 @@
 import { pluriel } from '../lib/pluriel';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { chip } from '../lib/chip';
 import { fmtDateFr, phaseLabel } from '../lib/agenda';
 import { planAlerts, previewWeeks, removeSession, shiftSession } from '../lib/planPreview';
@@ -7,23 +7,31 @@ import type { PlannedSession, SportId } from '../types/altyo';
 import { formatDuration } from '../lib/format';
 
 /** Plan généré, pas encore enregistré : on peut décaler ou retirer des séances, puis valider. */
-export function PlanPreview({ title, sessions, current = 0, sportLabel, onChange, onConfirm, onCancel }: {
-  title: string; sessions: PlannedSession[]; /** séances encore à venir du plan déjà en place */ current?: number; sportLabel: (s: SportId) => string;
+export function PlanPreview({ title, sessions, warnings = [], current = 0, sportLabel, onChange, onConfirm, onCancel }: {
+  title: string; sessions: PlannedSession[]; /** ce que le programme ne peut pas faire pour la course */ warnings?: string[]; /** séances encore à venir du plan déjà en place */ current?: number; sportLabel: (s: SportId) => string;
   onChange: (s: PlannedSession[]) => void; onConfirm: (replace: boolean) => void; onCancel: () => void;
 }) {
   const [replace, setReplace] = useState<boolean | null>(null);
+  const top = useRef<HTMLElement>(null);
+  useEffect(() => { top.current?.scrollIntoView?.(); }, []); // le bouton « Générer » est en bas du formulaire : sans ça, les avertissements restent hors de l'écran
   const weeks = useMemo(() => previewWeeks(sessions), [sessions]);
   const alerts = useMemo(() => planAlerts(sessions), [sessions]);
   const totalMin = sessions.reduce((t, s) => t + s.targetDurationMin, 0);
   const btn = 'px-3 py-2 min-h-[44px] rounded-lg text-xs font-semibold';
   return (
-    <section aria-label="Aperçu du programme" className="rounded-2xl bg-slate-900 border border-emerald-500/40 p-4 space-y-3 text-xs">
+    <section ref={top} aria-label="Aperçu du programme" className="scroll-mt-20 rounded-2xl bg-slate-900 border border-emerald-500/40 p-4 space-y-3 text-xs">
       <div>
         <h2 className="text-base font-bold">Aperçu : {title}</h2>
         <p className="text-slate-400">
           {pluriel(`${sessions.length} séance(s) sur ${weeks.length} semaine(s)`)}, {formatDuration(totalMin * 60)} au total. Rien n’est enregistré tant que tu n’as pas validé.
         </p>
       </div>
+      {warnings.length > 0 && (
+        <div role="alert" className="rounded-xl bg-amber-500/10 border border-amber-500/40 p-3 space-y-1 text-sm text-amber-200">
+          <div className="font-semibold">Avant de t’engager sur cette course</div>
+          {warnings.map((w) => <p key={w}>{w}</p>)}
+        </div>
+      )}
       {alerts.length > 0 && (
         <div role="alert" className="rounded-xl bg-amber-500/10 border border-amber-500/40 p-2.5 space-y-1 text-amber-200">
           <div className="font-semibold">{pluriel(`${alerts.length} point(s)`)} à regarder avant de valider</div>

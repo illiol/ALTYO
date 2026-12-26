@@ -45,7 +45,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     assert((await text()).includes('Mode Démo'), 'badge Mode Démo absent');
   });
   await check(5, 'Cockpit Accueil (séance, forme, ACWR)', async () => {
-    await p.getByText('Ma forme en détail').click(); await p.waitForTimeout(200); // détail replié depuis l'allègement de l'accueil
+    await p.locator('main summary', { hasText: 'Ta forme' }).click(); await p.getByRole('button', { name: 'Voir le détail' }).click(); await p.waitForTimeout(200); // repliés sur l'accueil
     const t = await text();
     for (const s of ['État de forme', 'Montée de charge', 'Valider la séance']) assert(t.includes(s), `« ${s} » absent`);
   });
@@ -87,7 +87,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     await tab('Accueil');
   });
   await check(10, 'Agenda : valider une séance', async () => {
-    await tab('Accueil');
+    await tab('Accueil'); await p.getByRole('button', { name: 'Voir le détail' }).click();
     await p.getByRole('button', { name: /Valider la séance/ }).first().click(); await p.waitForTimeout(200);
     await p.getByRole('button', { name: 'Trop dure' }).first().click(); await p.waitForTimeout(300);
     assert(/Noté\.|Proposition du coach/.test(await text()), 'avis non pris en compte');

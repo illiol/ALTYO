@@ -14,12 +14,29 @@ export const QUICK_CHOICES = {
 
 const QUESTIONS: [keyof Quick, string][] = [['fatigueScore', 'Forme'], ['sleepHours', 'Sommeil cette nuit'], ['soreness', 'Courbatures']];
 
-/** Journal du jour en trois touches, sur l'accueil, tant que rien n'a été saisi aujourd'hui. */
-export function QuickWellness({ onSave, onMore }: { onSave: (q: Quick) => void; onMore: () => void }) {
+/** Une seule touche sur l'accueil ; mêmes valeurs que « Frais », « Normal » et « Fatigué ». */
+const ONE_TAP = [['En forme', 3], ['Moyen', 5], ['Fatigué', 7]] as const;
+
+/** Ressenti du jour, sur l'accueil, tant que rien n'a été saisi : une touche, ou trois questions avec « Préciser ». */
+export function QuickWellness({ onSave, onMore }: { onSave: (q: Partial<Quick>) => void; onMore: () => void }) {
+  const [precise, setPrecise] = useState(false);
   const [picked, setPicked] = useState<Partial<Quick>>({});
   const complete = QUESTIONS.every(([k]) => picked[k] != null);
+  if (!precise) {
+    return (
+      <section aria-label="Comment tu te sens ?" className="rounded-2xl bg-slate-900 border border-slate-800 px-4 pb-4 pt-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-semibold">Comment tu te sens ?</h2>
+          <button type="button" onClick={() => setPrecise(true)} className="px-2 -mr-2 min-h-[44px] text-sm text-slate-400 underline underline-offset-4">Préciser</button>
+        </div>
+        <div className="flex gap-2">
+          {ONE_TAP.map(([text, value]) => <button key={text} type="button" onClick={() => onSave({ fatigueScore: value })} className="flex-1 min-h-[48px] px-1 rounded-xl border border-slate-700 text-sm font-semibold text-slate-200">{text}</button>)}
+        </div>
+      </section>
+    );
+  }
   return (
-    <section aria-label="Comment te sens-tu aujourd’hui ?" className="rounded-3xl bg-slate-900 border border-sky-500/30 p-4 space-y-4">
+    <section aria-label="Comment te sens-tu aujourd’hui ?" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-4">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-base font-bold">Comment te sens-tu aujourd’hui ?</h2>
         <button type="button" onClick={onMore} className="text-xs text-slate-400 hover:text-white underline underline-offset-2">Journal complet</button>

@@ -58,7 +58,7 @@ const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return
   await shot('decalage');
 
   // Aujourd'hui et Défis
-  await nav('Aujourd');
+  await nav('Aujourd'); await p.locator('main summary', { hasText: 'Course et défis' }).click(); await p.waitForTimeout(200);
   report(/Trail test[\s\S]*J-40/.test(await p.locator('main').innerText()), 'Aujourd’hui : compte à rebours de la course');
   await shot('accueil');
   await moi('Défis');

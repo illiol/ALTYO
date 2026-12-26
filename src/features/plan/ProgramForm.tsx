@@ -69,6 +69,16 @@ export function prepareRace(form: ReturnType<typeof useProgramForm>, g: GoalItem
   form.setProgGpxMsg('');
 }
 
+/** Compte neuf : « Que prépares-tu ? » remplit le formulaire, l'utilisateur relit et ajuste avant de générer. */
+export function startProgram(form: ReturnType<typeof useProgramForm>, aim: 'course' | 'forme' | 'reprise', sport: SportId) {
+  const [title, days, hours, share] = ({ course: ['Ma course', 4, 6, 1], forme: ['Rester en forme', 3, 4, 0.5], reprise: ['Reprise en douceur', 3, 3, 0] } as const)[aim];
+  const km = KM_RANGE[sport];
+  form.setProgTitle(title); form.setProgSport(sport); form.setProgDays(days); form.setProgHours(hours);
+  form.setProgKm(km ? Math.round((km.min + (km.def - km.min) * share) / km.step) * km.step : 40);
+  form.setProgProgression(aim === 'reprise' ? 'prudente' : 'standard');
+  form.setProgJalons(aim === 'course');
+}
+
 /** Plan › Programme : objectif, volume, progression et créneaux ; rend un brouillon à relire (PlanPreview). */
 export function ProgramForm({ form, userId, activities, savedRaces, onKeepRace, onDraft }: Props) {
   const { progRace, setProgRace, progTitle, setProgTitle, progSport, setProgSport, progGoalKm, setProgGoalKm, progGoalDp, setProgGoalDp, progGpxMsg, setProgGpxMsg, progProgression, setProgProgression, progStrength, setProgStrength, progJalons, setProgJalons, progGoalDate, setProgGoalDate, progDays, setProgDays, progHours, setProgHours, progKm, setProgKm, progSlots, setProgSlots, progError, setProgError } = form;

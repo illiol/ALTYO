@@ -12,19 +12,19 @@ export function PlanRecalibrate({ sessions, activities, fresh, today, onApply }:
   if (rec.mode === 'none' || dismissed) return null;
   const btn = 'px-3 py-2 min-h-[44px] rounded-lg text-xs font-semibold';
   return (
-    <section aria-label="Recaler mon plan" className="rounded-2xl bg-amber-500/10 border border-amber-500/40 p-3 space-y-2 text-xs">
-      <p className="text-amber-200">
+    <section aria-label="Recaler mon plan" className="rounded-2xl bg-slate-900 border border-slate-800 p-3 space-y-2 text-xs">
+      <p className="text-sm text-slate-200">
         {rec.volume ? (
           <>D’après tes sorties, tu as fait {formatDuration(rec.volume.doneMin * 60)} ces 14 derniers jours pour {formatDuration(rec.volume.plannedMin * 60)} prévues.{' '}
             {rec.mode === 'less' ? 'Alléger les deux semaines à venir de 20 % évite de repartir trop fort.' : 'Ta forme est normale : le plan peut monter de 10 %, pas plus.'}</>
         ) : (
-          <>{rec.missed.length > 1 ? `${rec.missed.length} séances prévues ces 7 derniers jours n’ont pas été faites.` : '1 séance prévue ces 7 derniers jours n’a pas été faite.'}
+          <>{rec.missed.length > 1 ? `${rec.missed.length} séances prévues n’ont pas pu se faire ces 7 derniers jours.` : '1 séance prévue n’a pas pu se faire ces 7 derniers jours.'}
             {rec.mode === 'lighten' ? ' Le plus sain est de ne pas les rattraper et d’alléger la semaine qui vient.' : ' On peut les replacer sur les prochains jours libres.'}</>
         )}
       </p>
       {!open ? (
         <div className="flex gap-2">
-          <button type="button" onClick={() => setOpen(true)} className={`${btn} bg-amber-400 text-slate-950`}>Recaler mon plan</button>
+          <button type="button" onClick={() => setOpen(true)} className={`${btn} border border-sky-500/50 text-sky-300`}>Recaler mon plan</button>
           <button type="button" onClick={() => setDismissed(true)} className={`${btn} bg-slate-800 text-slate-300`}>Plus tard</button>
         </div>
       ) : (
@@ -34,7 +34,7 @@ export function PlanRecalibrate({ sessions, activities, fresh, today, onApply }:
               <li key={c.id} className="rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-2 text-slate-200">
                 <b className="nom">{c.title}</b>{' : '}
                 {c.kind === 'move' && <>du {fmtDateFr(c.from)} au {fmtDateFr(c.to!)}</>}
-                {c.kind === 'drop' && <>du {fmtDateFr(c.from)}, abandonnée (marquée non faite)</>}
+                {c.kind === 'drop' && <>du {fmtDateFr(c.from)}, on l’oublie</>}
                 {(c.kind === 'lighten' || c.kind === 'lengthen') && <>le {fmtDateFr(c.from)}, {c.minFrom} min → {c.minTo} min</>}
               </li>
             ))}

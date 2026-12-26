@@ -1,4 +1,3 @@
-import { Bot } from 'lucide-react';
 import type { HomeVersion } from '../../domain/homeSummary';
 import { trendPct, weeksSoFar } from '../../domain/weeklySummary';
 import type { ActivityRecord } from '../../types/altyo';
@@ -8,12 +7,10 @@ interface Props {
   word: { target: number; version: HomeVersion; phrase: { text: string }; pct: number; advice: string | null; fromGemini: { text?: string } | null };
   activities: ActivityRecord[];
   today: string;
-  pending: number; // propositions du coach à valider
-  onCoach: () => void;
 }
 
 /** Aujourd'hui › Ta semaine : phrase selon la charge (sobre, ou avec le ton du coach : réglage du Profil) et chiffres depuis lundi, comme le plan et Progrès. */
-export function WeekCard({ word, activities, today, pending, onCoach }: Props) {
+export function WeekCard({ word, activities, today }: Props) {
   const { target, version, phrase, pct, advice, fromGemini } = word;
   const { cur, prev } = weeksSoFar(activities, today);
   const stats: [string, string, number, number][] = [
@@ -59,11 +56,6 @@ export function WeekCard({ word, activities, today, pending, onCoach }: Props) {
           );
         })}
       </dl>
-      <button type="button" onClick={onCoach}
-        className="min-h-[44px] px-4 rounded-full border border-slate-600 text-sm font-semibold text-slate-200 hover:bg-slate-800 inline-flex items-center gap-2">
-        <Bot className="w-4 h-4 text-sky-400" aria-hidden="true" /> Demander au coach Gemini
-        {pending > 0 && <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs">{pending} à valider</span>}
-      </button>
       <p className="text-sm text-slate-500">{noBase ? 'Tendances : aucune sortie la semaine dernière à la même date, donc rien à comparer.' : 'Tendances : comparées à la semaine dernière, du lundi au même jour.'}</p>
     </section>
   );

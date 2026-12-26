@@ -54,12 +54,12 @@ const GPX = `<?xml version="1.0"?><gpx version="1.1" creator="t" xmlns="http://w
   }, day(-1));
   await p.reload(); await p.waitForTimeout(1200);
   await nav('Plan');
-  report(/n’a pas été faite/.test(await main()), 'avant l’import : la séance d’hier est dite manquée');
+  report(/n’a pas pu se faire/.test(await main()), 'avant l’import : la séance d’hier est dite manquée');
   await moi('Montres');
   await p.locator('main input[type=file]').last().setInputFiles({ name: 'montre.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(GPX) }); await p.waitForTimeout(1500);
   report(/Séance du plan validée : «.Footing prévu.»/.test(await p.locator('body').innerText()), 'sortie importée : la séance du plan est validée toute seule');
   await nav('Plan');
-  report(!/n’a pas été faite/.test(await main()), 'le plan ne la compte plus comme manquée');
+  report(!/n’a pas pu se faire/.test(await main()), 'le plan ne la compte plus comme manquée');
 
   // Fiche de la sortie
   await nav('Journal'); await p.locator('main div[role=button][aria-label]').first().click(); await p.waitForTimeout(500);
@@ -94,7 +94,7 @@ const GPX = `<?xml version="1.0"?><gpx version="1.1" creator="t" xmlns="http://w
   const backup = await dl.path();
   await nav('Journal'); // la fiche est restée ouverte
   await p.getByRole('button', { name: 'Supprimer cette sortie' }).click(); await p.waitForTimeout(400); await nav('Plan');
-  report(/n’a pas été faite/.test(await main()), 'sortie supprimée : la séance redevient à faire');
+  report(/n’a pas pu se faire/.test(await main()), 'sortie supprimée : la séance redevient à faire');
 
   // Appli réinstallée : la sauvegarde rend aussi les réglages
   const q = await open('Nouveau');

@@ -101,6 +101,11 @@ Mis à jour le 26 décembre 2026 · version 4.43.0 · refonte UX sur la branche 
   - liaison Strava : code aléatoire à usage unique ;
   - coach IA : 40 demandes par compte et par jour. À activer : script `20261227_altyo_v445_limite_coach.sql`, puis envoi vers `fonctions-serveur` ; sans le script, aucune limite ;
   - 8 tables inutiles : `supabase/SUPPRIMER_TABLES_INUTILES.sql`, à lancer à la main, refuse si une table contient une ligne.
+- **Nouvel accueil (branche `accueil-motivation`)**, contrôlé par `tests-e2e/accueil.cjs` et `src/tests/dayChoice.test.ts` :
+  - premier écran : séance du jour, « Démarrer », « 30 min faciles » (réversible, champ `replaced`), ressenti en une touche, consigne montagne ;
+  - le reste en lignes repliées (`Fold.tsx`) ; le conseil du jour est dans « Voir le détail », et passe devant s'il demande de lever le pied ;
+  - séance pas faite : « On la garde ou on l'oublie ? » (`MissedCard.tsx`, mêmes règles que « Recaler mon plan ») ; compte neuf : « Que prépares-tu ? » (`WelcomeCard.tsx`) ;
+  - reste du lot 4 de l'audit : E2, E3, E7 (deux options de même effet), E8, E9 à E12.
 - **Import GPX (branche `doublons`)** : les points (`wpt`) sont gardés à chaque endroit où l'on choisit un fichier (Carte › Parcours, « + », Journal, Montres, Maquette 3D), même sans nom ou sans trace ; un itinéraire sans trace (`rte`) devient un parcours à suivre. Sur la carte, toucher un point affiche son nom. Contrôlé par `tests-e2e/waypoints.cjs`.
 
 ## Reste à faire (prompt « ALTYO premium »)

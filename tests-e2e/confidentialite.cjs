@@ -21,7 +21,7 @@ const report = (c, m) => { console.log(`${c ? '✅' : '❌'} ${m}`); ok = ok && 
   };
   const login = async (mail) => { await p.getByRole('button', { name: 'Connexion', exact: true }).first().click(); await p.locator('input[type=email]').fill(mail); await p.locator('input[type=password]').fill('1234'); await p.locator('form button[type=submit]').click(); await p.waitForTimeout(1000); };
   const logout = async () => { await moi('Paramètres'); await p.getByRole('button', { name: /Changer de compte/ }).click(); await p.waitForTimeout(600); };
-  const coach = async () => { await p.locator('nav button', { hasText: 'Aujourd' }).click(); await p.getByRole('button', { name: /demander au coach/i }).first().click(); await p.waitForTimeout(500); return /SECRET-ALICE/.test(await body()); };
+  const coach = async () => { await p.locator('nav button', { hasText: 'Aujourd' }).click(); await p.waitForTimeout(200); const later = p.getByRole('button', { name: /^Plus tard/ }); if (await later.count()) await later.click(); await p.getByRole('button', { name: /demander au coach/i }).first().click(); await p.waitForTimeout(500); return /SECRET-ALICE/.test(await body()); };
 
   await p.goto(process.env.ALTYO_URL || 'http://localhost:4180'); await p.waitForTimeout(800);
   await signup('Alice Test', 'alice@test.local');

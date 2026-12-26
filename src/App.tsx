@@ -10,7 +10,9 @@ import {
   Upload,
   Search,
   User,
-  X
+  X,
+  Flag,
+  Mountain
 } from 'lucide-react';
 import {
   ActivityRecord,
@@ -89,7 +91,7 @@ import { mergeWorkspaces } from './lib/mergeWorkspace';
 import { LocalAccountImport } from './components/LocalAccountImport';
 import { AthletePanel } from './features/moi/AthletePanel';
 import { CoachPanel } from './features/coach/CoachPanel';
-import { withProgress, withRace } from './domain/goalProgress';
+import { isRace, withProgress, withRace } from './domain/goalProgress';
 import { goBack, useBack } from './lib/backStack';
 import { InventedDurations } from './features/journal/InventedDurations';
 import { UndatedImport, UndatedOutings } from './features/journal/Undated';
@@ -98,13 +100,19 @@ import { ActivitySheet } from './features/journal/ActivitySheet';
 import { StatsPanel } from './features/journal/StatsPanel';
 import { WeekCard } from './features/aujourdhui/WeekCard';
 import { NextSessionCard } from './features/aujourdhui/NextSessionCard';
-import { DayAdvice } from './features/aujourdhui/DayAdvice';
+import { Fold } from './features/aujourdhui/Fold';
+import { MissedCard } from './features/aujourdhui/MissedCard';
+import { WelcomeCard } from './features/aujourdhui/WelcomeCard';
+import { easyVersion, originalVersion } from './domain/dayChoice';
+import { sessionSteps } from './domain/sessionSteps';
+import { daysUntil } from './components/ObjectiveCard';
+import { gainText, knownGain } from './lib/elevation';
 import { PendingAdvice } from './features/aujourdhui/PendingAdvice';
 import { LastActivityCard } from './features/aujourdhui/LastActivityCard';
 import { ActiveGoalsCard } from './features/aujourdhui/ActiveGoalsCard';
 import { AgendaPanel } from './features/plan/AgendaPanel';
 import { MapScreen, type CartesMode } from './features/carte/MapScreen';
-import { ProgramForm, prepareRace, useProgramForm } from './features/plan/ProgramForm';
+import { ProgramForm, prepareRace, useProgramForm, startProgram } from './features/plan/ProgramForm';
 import { ProgramList } from './features/plan/ProgramList';
 import { RaceList } from './features/plan/RaceList';
 import { loadPending } from './sync/pendingQueue';
@@ -124,7 +132,7 @@ import { TemplateHero } from './components/TemplateHero';
 import { currentTemplate } from './lib/theme';
 import { weekHours } from './domain/weekRidge';
 import { toIso, weekStart } from './domain/planCalendar';
-import { buildWeeklySummary } from './domain/weeklySummary';
+import { buildWeeklySummary, weeksSoFar } from './domain/weeklySummary';
 import { flushProfile, isProfileDirty, markProfileDirty } from './sync/profileQueue';
 import { WearableConnectionsPanel } from './components/WearableConnectionsPanel';
 import { ProgressPanel } from './components/ProgressPanel';
@@ -159,7 +167,7 @@ import {
   hcEnabledKey,
   isHealthConnectPlatform
 } from './lib/healthConnect';
-import { formatNumber } from './lib/format';
+import { formatDuration, formatNumber } from './lib/format';
 import { kmText, activityTitle, fullDate } from './lib/journal';
 import { errorText } from './lib/errorText';
 import { linkOutings } from './domain/planMatch';
@@ -232,6 +240,7 @@ export function App() {
 
   // Sub-views inside the 5 ergonomic tabs
   const [planSubView, setPlanSubView] = useState<'calendrier' | 'generateur' | 'bibliotheque'>('calendrier');
+  const [welcomeLater, setWelcomeLater] = useState(''); // compte qui a choisi « Plus tard » sur l'accueil d'un compte neuf
   const [draftPlan, setDraftPlan] = useState<{ program: TrainingProgram; sessions: PlannedSession[]; race?: GoalItem } | null>(null); // aperçu avant enregistrement
   const [activitesSubView, setActivitesSubView] = useState<'historique' | 'progression' | 'statistiques' | 'gps'>('historique');
   const [cartesMode, setCartesMode] = useState<CartesMode>('navigation'); // la Carte s'ouvre sur Parcours (Guider)
@@ -1083,13 +1092,22 @@ export function App() {
     setTimeout(() => setImportBanner(''), 4500);
   };
 
-  const handleRecalibrate = (next: PlannedSession[]) => {
+  const handleRecalibrate = (next: PlannedSession[], message = 'Plan recalé.') => {
     if (!workspace) return;
     setWorkspace((prev) => (prev ? { ...prev, sessions: next } : prev));
     // Les séances changées seulement : renvoyer tout le plan écraserait ce que l'autre téléphone a modifié
     if (canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, next.filter((s) => !workspace.sessions.includes(s)));
-    setImportBanner('Plan recalé.');
+    setImportBanner(message);
     setTimeout(() => setImportBanner(''), 3500);
+  };
+
+  /** Séance du jour : version facile, ou retour à celle qui était prévue. */
+  const handleEasySession = (session: PlannedSession, easy: boolean) => {
+    if (!workspace) return;
+    haptic();
+    const changed = easy ? easyVersion(session) : originalVersion(session);
+    setWorkspace((prev) => (prev ? { ...prev, sessions: prev.sessions.map((x) => (x.id === session.id ? changed : x)) } : prev));
+    if (canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, [changed]);
   };
 
   const handleExportIcs = () => {
@@ -1178,7 +1196,7 @@ export function App() {
   const saveWellnessEntry = (entry: WellnessEntry) => {
     haptic();
     setWorkspace((prev) => (prev ? { ...prev, wellness: [entry, ...prev.wellness.filter((w) => w.date !== entry.date)] } : prev));
-    setImportBanner('Journal bien-être enregistré et score de fraîcheur mis à jour.');
+    setImportBanner('C’est noté. Le conseil du jour en tient compte.');
     setTimeout(() => setImportBanner(''), 3500);
   };
 
@@ -1309,6 +1327,7 @@ export function App() {
 
   // Raccourcis partagés par les écrans
   const openCoach = () => { setActiveTab('forme'); setFormeSubView('coach'); };
+  const openWellness = () => { setActiveTab('forme'); setFormeSubView('bienetre'); };
   const openPlan = (view: typeof planSubView) => { setActiveTab('plan'); setPlanSubView(view); };
   const openActivity = (id: string) => { setSelectedActivityId(id); setFicheOpen(true); setActiveTab('activites'); setActivitesSubView('historique'); };
   const openReplay = (id: string) => { setReplayActivityId(id); setCartesMode('replay'); setActiveTab('carte'); };
@@ -1317,11 +1336,6 @@ export function App() {
   const startRecording = () => { haptic(); setActiveTab('activites'); setFicheOpen(false); setActivitesSubView('gps'); };
   const todayStr = toIso(); // date locale : en UTC, la journée changeait à 1 h du matin en hiver
   const currentPlanIds = [...new Set(workspace.sessions.filter((s) => s.status === 'planned' && s.date >= todayStr).flatMap((s) => s.programId ?? []))]; // programmes encore en cours
-  // la plus proche dans le temps (la liste n'est pas triée à la source)
-  const nextSession =
-    splitAgenda(workspace.sessions, todayStr).upcoming.find((s) => s.status === 'planned') ||
-    workspace.sessions.find((s) => s.status === 'planned') ||
-    null;
   const selectedActivity =
     workspace.activities.find((a) => a.id === selectedActivityId) || workspace.activities[0] || null;
 
@@ -1361,6 +1375,17 @@ export function App() {
     const rule = advice ? `${phrase.text} ${advice}` : phrase.text;
     return { target, version, phrase, pct, advice, rule, fromGemini: coachDay && coachDay.date === todayStr && coachDay.rule === rule ? coachDay : null };
   })();
+
+  // Accueil : la séance du jour et les chiffres clés des lignes repliées
+  const firstName = workspace.profile.fullName.split(' ')[0];
+  const todaySession = workspace.sessions.find((x) => x.date === todayStr && x.status === 'planned');
+  const nextRace = goals.filter((g) => isRace(g) && g.deadline >= todayStr).sort((x, y) => x.deadline.localeCompare(y.deadline))[0];
+  const challenges = goals.filter((g) => !isRace(g)).length;
+  const countdown = (date: string) => (date === todayStr ? 'jour J' : `J-${daysUntil(date, todayStr)}`);
+  const weekDone = weeksSoFar(workspace.activities, todayStr).cur.hours;
+  const weekText = `${formatDuration(weekDone * 3600)}${weekWord.target > 0 ? ` sur ${formatDuration(weekWord.target * 3600)}` : ''}`;
+  const tracked = workspace.activities.find((a) => a.points.length > 0);
+  const firstTrackPoint = tracked ? { lat: tracked.points[0].lat, lon: tracked.points[0].lon } : null; // sinon, départ de la dernière sortie avec trace
 
   const analysisCtx: AnalysisContext = {
     activities: workspace.activities,
@@ -1483,79 +1508,105 @@ export function App() {
       <main className="max-w-5xl mx-auto px-4 py-5 space-y-5">
         {/* ==================== 1. ACCUEIL (COCKPIT DU JOUR) ==================== */}
         {activeTab === 'accueil' && (
-          <div className="space-y-5">
-            {/* Salutation (thème Sommet), ou grande image de tête dans un template */}
+          <div className="space-y-3">
+            {welcomeLater !== workspace.profile.id && !workspace.profile.isDemo && !workspace.activities.length && !workspace.sessions.length && !workspace.programs.length ? (
+              <WelcomeCard firstName={firstName} onImport={() => fileInputRef.current?.click()} onLater={() => { setWelcomeLater(workspace.profile.id); window.scrollTo(0, 0); }}
+                onAim={(aim) => { startProgram(programForm, aim, workspace.profile.primarySport); openPlan('generateur'); window.scrollTo(0, 0); }} />
+            ) : (
+            <>
+            {/* Salutation, ou grande image de tête dans un thème à image */}
             {currentTemplate() ? (
               <TemplateHero template={currentTemplate()!} date={new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
-                firstName={workspace.profile.fullName.split(' ')[0]} session={workspace.sessions.find((x) => x.date === todayStr && x.status === 'planned')}
+                firstName={firstName} session={todaySession}
                 weeks={weekHours(workspace.activities, workspace.sessions, todayStr)} onStart={startRecording}
                 caution={['douleur', 'surcharge', 'reprise', 'denivele', 'prudence'].includes(weekWord.phrase.situation)} />
             ) : (
-            <div>
-              <p className="text-xs uppercase tracking-wider text-slate-400">
-                {new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
-              </p>
-              <h1 className="text-2xl font-bold mt-0.5">Bonjour {workspace.profile.fullName.split(' ')[0]}</h1>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-sm text-slate-400 first-letter:capitalize">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+                <h1 className="text-2xl font-bold leading-tight nom">Bonjour {firstName}</h1>
+              </div>
+              {nextRace && <button type="button" onClick={() => openPlan('generateur')} aria-label={`${nextRace.title}, ${nextRace.deadline === todayStr ? 'aujourd’hui' : pluriel(`dans ${daysUntil(nextRace.deadline, todayStr)} jour(s)`)}`}
+                className="shrink-0 min-h-[44px] px-3 rounded-full border border-slate-700 text-sm text-slate-200 inline-flex items-center gap-1.5 tabular-nums"><Flag className="w-3.5 h-3.5" aria-hidden="true" /> Course {countdown(nextRace.deadline)}</button>}
             </div>
             )}
 
-            <WeekCard word={weekWord} activities={workspace.activities} today={todayStr} pending={pendingRecs.length} onCoach={openCoach} />
+            <MissedCard sessions={workspace.sessions} today={todayStr} onApply={handleRecalibrate} />
 
             <NextSessionCard
-              session={nextSession}
-              program={workspace.programs[0]}
-              today={todayStr}
+              today={todaySession}
+              done={workspace.sessions.some((x) => x.date === todayStr && x.status === 'completed')}
+              next={workspace.sessions.filter((x) => x.status === 'planned' && x.date > todayStr).sort((x, y) => x.date.localeCompare(y.date))[0]}
+              hasProgram={currentPlanIds.length > 0}
+              hero={!!currentTemplate()}
+              advice={dayAdvice}
+              steps={(x) => sessionSteps(x, { ...refs, maxHr: workspace.profile.maxHr })}
               detail={sessionDetail}
               missingRef={needsRef(workspace.profile.primarySport) === 'vma' && !refs.vmaKmh && !refs.thresholdPaceSecKm && refPill('VMA')}
+              onStart={startRecording}
+              onEasy={handleEasySession}
+              onAdd={(x, conseil) => handleAddAdvised({
+                id: crypto.randomUUID(), userId: workspace.profile.id, date: todayStr, sport: workspace.profile.primarySport, title: x.title, sessionType: x.sessionType,
+                phase: x.zone === 'Z1' ? 'recuperation' : 'developpement', targetDurationMin: x.durationMin, intensityZone: x.zone,
+                targetLoad: Math.round(x.durationMin * (x.zone === 'Z1' ? 0.6 : 0.85)), description: `Proposée par le conseil du jour : ${conseil}`, status: 'planned'
+              })}
               onValidate={handleToggleSessionStatus}
               onAgenda={() => openPlan('calendrier')}
               onCreate={() => openPlan('generateur')}
             />
 
-            {/* Conseil du jour (lot 3) : règles seules, hors ligne, jamais envoyé à l'IA (il peut citer une douleur) */}
-            <DayAdvice advice={dayAdvice} today={todayStr} sessions={workspace.sessions} userId={workspace.profile.id} sport={workspace.profile.primarySport} onAdd={handleAddAdvised} />
-
-            {/* Conditions du jour : dernière position connue, sinon départ de la dernière sortie avec trace */}
-            {(() => {
-              const last = lastPosition();
-              const withTrack = workspace.activities.find((a) => a.points.length > 0);
-              return <ConditionsCard position={last ?? (withTrack ? { lat: withTrack.points[0].lat, lon: withTrack.points[0].lon } : null)} />;
-            })()}
-
-            <WeekStrip sessions={workspace.sessions} activities={workspace.activities} onOpen={() => openPlan('calendrier')} />
-
-            {/* Journal du jour en trois touches : disparaît dès que la forme du jour est notée */}
+            {/* Ressenti en une touche : disparaît dès qu'il est noté */}
             {todayWellness?.fatigueScore == null && (
-              <QuickWellness
-                onSave={(q) => saveWellnessEntry({ ...todayWellness, date: todayStr, ...q })}
-                onMore={() => { setActiveTab('forme'); setFormeSubView('bienetre'); }}
-              />
+              <QuickWellness onSave={(q) => saveWellnessEntry({ ...todayWellness, date: todayStr, ...q })} onMore={openWellness} />
             )}
 
-            {/* État du jour : le verdict d'abord, l'explication en mots simples sur demande (une seule carte au lieu de deux) */}
-            {readiness && <ReadinessCard readiness={readiness} />}
-            <details className="group rounded-2xl bg-slate-900 border border-slate-800">
-              <summary className="min-h-[48px] px-4 flex items-center justify-between cursor-pointer text-sm font-semibold list-none">
-                Ma forme en détail <ChevronRight className="w-4 h-4 text-slate-400 transition group-open:rotate-90" aria-hidden="true" />
-              </summary>
-              <div className="px-1 pb-1"><FormeEnClair metrics={metrics} /></div>
-            </details>
+            {dayAdvice.conditions && (
+              <button type="button" onClick={() => { const d = document.getElementById('conditions') as HTMLDetailsElement | null; if (d) { d.open = true; d.scrollIntoView(); } }}
+                className="w-full min-h-[52px] rounded-xl border border-amber-500/40 px-3 py-2.5 flex items-center gap-2.5 text-left text-sm text-amber-300">
+                <Mountain className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <span className="flex-1">En montagne, consulte la météo et le bulletin avalanche du jour. Dans le doute, renonce.</span>
+                <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </button>
+            )}
 
             {pendingRecs[0] && <PendingAdvice rec={pendingRecs[0]} coachStyle={workspace.profile.coachStyle} onOpen={openCoach} onDecide={handleApplyRecommendation} />}
 
-            {/* Dernière activité GPS + course et défis */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <LastActivityCard
-                activity={workspace.activities[0]}
-                hrRef={hrRefOf(workspace.profile, workspace.activities)}
-                ctx={analysisCtx}
-                onHistory={() => { setActiveTab('activites'); setFicheOpen(false); setActivitesSubView('historique'); }}
-                onOpen={openActivity}
-                onReplay={openReplay}
-                onImport={() => fileInputRef.current?.click()}
-              />
-              <ActiveGoalsCard goals={goals} today={todayStr} onRaces={() => { setActiveTab('plan'); setPlanSubView('generateur'); }} onManage={() => { setActiveTab('profil'); setProfilSubView('objectifs'); }} />
+            {/* Le reste, replié : un titre et son chiffre clé */}
+            <div className="rounded-2xl bg-slate-900 border border-slate-800 px-4 divide-y divide-slate-800">
+              <Fold title="Ta semaine" value={weekText}>
+                <WeekStrip sessions={workspace.sessions} activities={workspace.activities} onOpen={() => openPlan('calendrier')} />
+                <WeekCard word={weekWord} activities={workspace.activities} today={todayStr} />
+              </Fold>
+              <Fold title="Ta forme" value={{ normal: 'Normale', prudence: 'Prudence', recuperation: 'Récupération conseillée', indisponible: 'Pas assez de données' }[readiness?.state ?? 'indisponible']}>
+                {readiness && <ReadinessCard readiness={readiness} />}
+                <FormeEnClair metrics={metrics} />
+                <button type="button" onClick={openWellness} className="min-h-[48px] px-4 rounded-xl border border-slate-700 text-sm font-semibold text-slate-200">Sommeil, courbatures, FC de repos</button>
+              </Fold>
+              <Fold id="conditions" title="Conditions du jour" value="Météo et avalanches">
+                <ConditionsCard position={lastPosition() ?? firstTrackPoint} />
+              </Fold>
+              <Fold title="Dernière sortie" value={workspace.activities[0] ? [kmText(workspace.activities[0].distanceKm), knownGain(workspace.activities[0]) !== null && gainText(workspace.activities[0])].filter(Boolean).join(' · ') : 'Aucune'}>
+                <LastActivityCard
+                  activity={workspace.activities[0]}
+                  hrRef={hrRefOf(workspace.profile, workspace.activities)}
+                  ctx={analysisCtx}
+                  onHistory={() => { setActiveTab('activites'); setFicheOpen(false); setActivitesSubView('historique'); }}
+                  onOpen={openActivity}
+                  onReplay={openReplay}
+                  onImport={() => fileInputRef.current?.click()}
+                />
+              </Fold>
+              <Fold title="Course et défis" value={[nextRace && `Course ${countdown(nextRace.deadline)}`, challenges && pluriel(`${challenges} défi(s)`)].filter(Boolean).join(' · ') || 'Aucun'}>
+                <ActiveGoalsCard goals={goals} today={todayStr} onRaces={() => openPlan('generateur')} onManage={() => { setActiveTab('profil'); setProfilSubView('objectifs'); }} />
+              </Fold>
+              <button type="button" onClick={openCoach} className="w-full min-h-[52px] flex items-center gap-2 text-left text-sm">
+                <span className="font-semibold">Demander au coach</span>
+                <span className="ml-auto text-amber-300">{pendingRecs.length > 0 && `${pendingRecs.length} à valider`}</span>
+                <ChevronRight className="w-4 h-4 shrink-0 text-slate-400" aria-hidden="true" />
+              </button>
             </div>
+            </>
+            )}
 
             <GearAlerts gear={workspace.gear ?? []} activities={workspace.activities} />
 

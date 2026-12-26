@@ -140,6 +140,8 @@ export interface PlannedSession {
   exercises?: string[];
   status: 'planned' | 'completed' | 'missed' | 'rest';
   completedActivityId?: string;
+  /** Remplacée par « 30 min faciles » : la séance d'origine, pour y revenir. */
+  replaced?: Pick<PlannedSession, 'title' | 'sessionType' | 'targetDurationMin' | 'targetDistanceKm' | 'intensityZone' | 'targetLoad' | 'description' | 'exercises'>;
 }
 
 /** Créneau d'entraînement : jour ISO (1 = lundi … 7 = dimanche), début et fin HH:MM. */

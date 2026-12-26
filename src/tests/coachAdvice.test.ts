@@ -80,6 +80,12 @@ describe('Conseil explicable : jeux synthétiques', () => {
     expect(a.pourquoi[0]).toContain('« Fractionné »');
     expect(a.alternative).toContain('professionnel de santé');
   });
+  it('montre pas à jour, mais douleur ou fatigue signalée : la prudence passe devant', () => {
+    const late = [sess(2, { status: 'completed' }), sess(1, { status: 'completed', pain: true }), sess(0)];
+    expect(advise(regular(5, 42), late).a.kind).toBe('douleur');
+    const tired: Readiness = { state: 'prudence', signals: [{ id: 'fatigue', label: 'Fatigue déclarée', value: '7/10', verdict: 'prudence' }], missing: [] };
+    expect(advise(regular(5, 42), [{ ...late[1], pain: undefined }, late[2]], tired).a.kind).toBe('prudence');
+  });
   it('hausse brutale du dénivelé : alerte avec les deux chiffres', () => {
     const acts = [...regular(8, 42), act(1, { hr: 130, gain: 900 }), act(3, { hr: 130, gain: 900 }), act(5, { hr: 130, gain: 900 })];
     const { a } = advise(acts);

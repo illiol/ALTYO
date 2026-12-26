@@ -86,6 +86,10 @@ describe('Récupération (3 états, signaux réels uniquement)', () => {
   it('ressenti du jour seul suffit (3 signaux) : normal', () => {
     expect(readinessOf({ acwr: null, monotony: null }, wellness(), NOW).state).toBe('normal');
   });
+  it('un seul signal : jamais « normal », mais « Fatigué » suffit pour être prudent', () => {
+    const one = (fatigueScore: number) => readinessOf({ acwr: null, monotony: null }, { date: dayStr(0), fatigueScore }, NOW).state;
+    expect([one(3), one(7), one(9)]).toEqual(['indisponible', 'prudence', 'recuperation']);
+  });
   it('un ressenti ancien de plus de 3 jours n’est pas utilisé', () => {
     expect(readinessOf({ acwr: 1, monotony: 1 }, wellness({ date: dayStr(5), fatigueScore: 9 }), NOW).state).toBe('normal');
   });

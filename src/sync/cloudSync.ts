@@ -181,7 +181,7 @@ export async function pushSessionsToCloud(profile: AthleteProfile, sessions: Pla
       intensity_zone: s.intensityZone,
       target_load: int(s.targetLoad),
       status: s.status,
-      extra: { description: s.description, exercises: s.exercises, startTime: s.startTime, programId: s.programId, completedActivityId: s.completedActivityId, updatedAt: versions[s.id] }
+      extra: { description: s.description, exercises: s.exercises, startTime: s.startTime, programId: s.programId, completedActivityId: s.completedActivityId, replaced: s.replaced, updatedAt: versions[s.id] }
     }));
     let res = rows.length ? await supabase.from('altyo_sessions').upsert(rows) : { error: null };
     // Migration 20261225 pas encore exécutée : la séance part sans son détail plutôt que pas du tout

@@ -80,7 +80,7 @@ export function adviceFacts(i: {
   };
 }
 
-/** Le conseil du jour. Ordre de priorité : ce qui rend les chiffres faux, puis la sécurité, puis la charge. */
+/** Le conseil du jour. Ordre de priorité : la douleur, la montre pas à jour (sauf prudence déjà justifiée), puis la charge. */
 export function dailyAdvice(f: AdviceFacts, todayStr: string): Advice {
   const loadWhy: string[] = [];
   if (f.acwr != null) loadWhy.push(`Charge des 7 derniers jours ${pct(f.acwr)} par rapport à ta moyenne des 28 jours (rapport ${fr(f.acwr, 2)}).`);
@@ -89,21 +89,22 @@ export function dailyAdvice(f: AdviceFacts, todayStr: string): Advice {
   const mountain = f.mountain ? 'Sortie en montagne : avant de partir, consulte la météo et le bulletin avalanche datés (carte « Conditions du jour »). Dans le doute, renonce.' : undefined;
   const easy = (min: number, title = 'Sortie très facile'): AdviceSession => ({ title, zone: 'Z1', durationMin: min, sessionType: 'recuperation' });
 
-  if (f.validatedAfterLastActivity > 0 && (!f.lastActivityDate || days(f.lastActivityDate, todayStr) > 2)) {
-    return {
-      kind: 'sync',
-      conseil: 'Synchronise ta montre avant de suivre les conseils de charge.',
-      pourquoi: [`${f.validatedAfterLastActivity} séance${f.validatedAfterLastActivity > 1 ? 's' : ''} validée${f.validatedAfterLastActivity > 1 ? 's' : ''} sans sortie importée depuis ${f.lastActivityDate ? `le ${f.lastActivityDate}` : 'le début'} : la charge récente est sous-estimée.`],
-      alternative: 'Sans la montre : importe le fichier .FIT ou .GPX de la sortie depuis Journal.',
-      conditions: mountain
-    };
-  }
   if (f.pain) {
     return {
       kind: 'douleur',
       conseil: 'Pas d’intensité aujourd’hui : repos, ou activité douce qui ne réveille pas la douleur.',
       pourquoi: [`Douleur signalée après « ${f.pain.title} » le ${shortDate(f.pain.date)}.`],
       alternative: 'Si la douleur persiste ou augmente, demande l’avis d’un professionnel de santé avant de reprendre l’intensité.',
+      conditions: mountain
+    };
+  }
+  // Montre pas à jour : les chiffres sont trop bas. Une prudence déjà justifiée reste donc valable et passe devant
+  if (f.readiness !== 'prudence' && f.readiness !== 'recuperation' && f.validatedAfterLastActivity > 0 && (!f.lastActivityDate || days(f.lastActivityDate, todayStr) > 2)) {
+    return {
+      kind: 'sync',
+      conseil: 'Synchronise ta montre avant de suivre les conseils de charge.',
+      pourquoi: [`${f.validatedAfterLastActivity} séance${f.validatedAfterLastActivity > 1 ? 's' : ''} validée${f.validatedAfterLastActivity > 1 ? 's' : ''} sans sortie importée depuis ${f.lastActivityDate ? `le ${f.lastActivityDate}` : 'le début'} : la charge récente est sous-estimée.`],
+      alternative: 'Sans la montre : importe le fichier .FIT ou .GPX de la sortie depuis Journal.',
       conditions: mountain
     };
   }

@@ -357,7 +357,8 @@ export function readinessOf(
   signals.push(...physio.signals);
   missing.push(...physio.missing);
 
-  if (signals.length < 2) return { state: 'indisponible', signals, missing };
+  // Un seul signal ne suffit pas pour dire « normal », mais un signal dégradé suffit pour être prudent (« Fatigué » sur l'accueil, sans historique)
+  if (signals.length < 2 && signals.every((s) => s.verdict === 'normal')) return { state: 'indisponible', signals, missing };
   const state = signals.reduce<ReadinessState>((w, s) => (RANK[s.verdict] > RANK[w] ? s.verdict : w), 'normal');
   return { state, signals, missing };
 }

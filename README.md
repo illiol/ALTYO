@@ -25,7 +25,7 @@ Application mobile hybride (React + TypeScript + Tailwind + MapLibre GL 3D + Cap
 ## Compilation APK sur GitHub Actions
 1. Déposez l'intégralité du contenu de ce dépôt à la **racine** de votre dépôt GitHub (`package.json` et `.github/workflows/build-apk.yml` au premier niveau).
 2. *(Optionnel)* Renseignez vos secrets dans **Settings > Secrets and variables > Actions** (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, clés OAuth montres). Sans secrets, l'application fonctionne intégralement en mode local hors-ligne + Mode Démo.
-3. Lancez le workflow **Build ALTYO V4.6 APK** dans l'onglet **Actions** et téléchargez l'artefact `ALTYO-V4.6-debug-apk`.
+3. Lancez le workflow **Build ALTYO APK** dans l'onglet **Actions** et téléchargez l'artefact `ALTYO-V…-debug-apk`.
 
 ## Nouveautés V4.8 (étape 1)
 

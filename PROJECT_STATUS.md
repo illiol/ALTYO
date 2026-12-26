@@ -1,6 +1,6 @@
 # ALTYO — État du projet
 
-Référence de non-régression : V4.6. Version livrée : **V4.42.0** (versionCode 442) (la section V4.30–V4.38 n'est pas documentée ici ; V4.30.0 était la dernière tenue à jour) (versionCode 431 ; V4.11.0 = prérequis RGPD (consentement, suppression de compte, politique publique, PIN chiffré)). V4.10.0 : import de l'historique complet Garmin.
+Référence de non-régression : V4.6. Version courante : voir `package.json` (jusqu'à V4.42.0 : versionCode 442) (la section V4.30–V4.38 n'est pas documentée ici ; V4.30.0 était la dernière tenue à jour) (versionCode 431 ; V4.11.0 = prérequis RGPD (consentement, suppression de compte, politique publique, PIN chiffré)). V4.10.0 : import de l'historique complet Garmin.
 Sauvegarde avant étape 1 : `ALTYO-v4.7-avant-etape1-20261214-0123.zip` + commit git 7800dc1.
 
 ## V4.42.0 — forme (FC de repos, HRV), coach Gemini, connexion

@@ -1,12 +1,15 @@
 name: Déployer les fonctions Gemini (Supabase)
 
-# À chaque envoi qui modifie les fonctions : déploie gemini-coach, gemini-chat et gemini-analyze.
+# Met en ligne les fonctions serveur, seulement depuis la branche `fonctions-serveur`. Avant, pousser n'importe quelle branche qui y
+# touchait les mettait en ligne, et une vieille branche pouvait remplacer la version récente.
+# Pour mettre en ligne la version de sa branche :   git push origin <branche>:fonctions-serveur
+# Git refuse cet envoi si la branche est plus ancienne que ce qui est déjà en ligne : ne pas forcer (--force).
 # Secrets requis (Settings > Secrets and variables > Actions) :
 #   SUPABASE_ACCESS_TOKEN : jeton personnel Supabase (Account > Access Tokens)
 #   SUPABASE_PROJECT_REF  : identifiant du projet (l'adresse https://<identifiant>.supabase.co)
 on:
   push:
-    paths: ['supabase/functions/**', '.github/workflows/deploy-functions.yml']
+    branches: ['fonctions-serveur']
   workflow_dispatch:
 
 jobs:

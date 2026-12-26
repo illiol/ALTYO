@@ -36,6 +36,7 @@ function Diagnostic({ profile, card }: { profile: AthleteProfile; card: string }
     supabase.auth.getSession().then(({ data }) => setSession(data.session ? 'active' : 'absente')).catch(() => setSession('absente'));
   }, [online]);
   const rows: [string, string, boolean][] = [
+    ['Version', __VERSION__, true],
     ['Compte', profile.isDemo ? 'démo' : online ? 'en ligne' : 'local, sur ce téléphone uniquement : connexion Google et coach IA indisponibles', online],
     ...(online ? [['Session', session === 'absente' ? 'absente : reconnecte-toi' : session, session !== 'absente'] as [string, string, boolean]] : [])
   ];

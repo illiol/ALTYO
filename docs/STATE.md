@@ -1,6 +1,6 @@
 # ALTYO — État du projet
 
-Mis à jour le 24 décembre 2026 · version 4.42.0 · refonte UX sur la branche `refonte-ux`, corrections sur les branches `fiabilite`, `donnees-sures`, `decoupage-app` puis `profil-parametres`.
+Mis à jour le 26 décembre 2026 · version 4.43.0 · refonte UX sur la branche `refonte-ux`, corrections sur les branches `fiabilite`, `donnees-sures`, `decoupage-app` puis `profil-parametres`.
 
 ## Fait
 
@@ -89,6 +89,12 @@ Mis à jour le 24 décembre 2026 · version 4.42.0 · refonte UX sur la branche 
   - sortie longue désignée dans le catalogue (`role`), durée et D+ selon la course ; séances intenses plafonnées à la durée de leur modèle ;
   - délai ou volume insuffisant signalé dans l'aperçu ; ancien programme trail signalé dans l'agenda, jamais modifié ;
   - GPS : positions de 30 à 100 m d'erreur gardées et marquées (`acc`) si rien de mieux n'arrive en 10 s ; écran « faible » ou « perdu » après 30 s ; pauses (`pausedMs`) hors durée, distance et D+. Vrai GPS de téléphone non testé.
+- **Synchronisation et versions (branche `synchro-et-versions`)**, contrôlés par `src/tests/versions.test.ts` :
+  - chaque sortie et chaque séance porte en ligne l'heure de sa dernière modification (`extra.updatedAt`) ; une version inconnue de ce téléphone est reprise, la plus récente gagne (`src/sync/versions.ts`) ;
+  - le compte est relu à l'ouverture, au retour du réseau et au retour dans l'appli (1 min au moins entre deux) ; la file d'envoi ne part qu'après une lecture réussie ; seules les séances changées sont envoyées ;
+  - les sorties corrigées ne passent d'un téléphone à l'autre qu'une fois `20261226_altyo_v444_droits.sql` exécuté (colonne `extra`) ;
+  - version : `package.json` seulement ; `versionCode` = 1000 + numéro de compilation GitHub, affiché dans Moi › Paramètres › Diagnostic ;
+  - fonctions serveur mises en ligne depuis la seule branche `fonctions-serveur`.
 - **Import GPX (branche `doublons`)** : les points (`wpt`) sont gardés à chaque endroit où l'on choisit un fichier (Carte › Parcours, « + », Journal, Montres, Maquette 3D), même sans nom ou sans trace ; un itinéraire sans trace (`rte`) devient un parcours à suivre. Sur la carte, toucher un point affiche son nom. Contrôlé par `tests-e2e/waypoints.cjs`.
 
 ## Reste à faire (prompt « ALTYO premium »)

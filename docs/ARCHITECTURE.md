@@ -1,4 +1,4 @@
-# ALTYO — Architecture (état au 21 décembre 2026, version 4.42.0)
+# ALTYO — Architecture (état au 21 décembre 2026, version 4.42.0 ; numéro à jour dans `package.json`)
 
 Application mobile de suivi d'entraînement en montagne (trail, course, vélo, ski de randonnée et de fond, natation…).
 Une seule base de code web empaquetée pour Android avec Capacitor. Branche de travail : `hrv-gemini`.

@@ -1,12 +1,13 @@
 import { FormeCurve } from '../../components/FormeCharts';
+import { FormeEnClair } from '../../components/FormeEnClair';
 import { HelpTip } from '../../components/HelpTip';
 import { MultisportPanel } from '../../components/MultisportPanel';
 import { PeriodCompareCard } from '../../components/PeriodCompareCard';
-import { LoadDetails, fmtMetric } from '../../components/ReadinessCard';
+import { LoadDetails } from '../../components/ReadinessCard';
 import type { TrainingMetricsSummary } from '../../domain/coachingEngine';
-import { GLOSSARY } from '../../domain/formeVerdict';
 import type { FormHistory, HrRef } from '../../domain/loadEngine';
 import type { ActivityRecord } from '../../types/altyo';
+import { Fold } from '../aujourdhui/Fold';
 
 interface Props {
   activities: ActivityRecord[];
@@ -15,31 +16,18 @@ interface Props {
   hrRef?: HrRef;
 }
 
-/** Journal › Statistiques : comparaison de périodes, charge, multisport, zones cardio. */
+/** Journal › Statistiques : comparaison de périodes, forme en mots simples (chiffres après 28 jours d'historique), multisport, zones cardio. */
 export function StatsPanel({ activities, metrics, history, hrRef }: Props) {
   return (
     <div className="space-y-4">
       <PeriodCompareCard activities={activities} />
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
-          <div className="grid grid-cols-[1fr_auto] items-center -mr-3 text-xs text-slate-400"><span>Forme de fond (CTL)</span><HelpTip className="contents" label={GLOSSARY.ctl[0]}>{GLOSSARY.ctl[1]}</HelpTip></div>
-          <div className="text-2xl font-bold tabular-nums text-sky-400 mt-1">{fmtMetric(metrics.ctl)}</div>
-        </div>
-        <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
-          <div className="grid grid-cols-[1fr_auto] items-center -mr-3 text-xs text-slate-400"><span>Fatigue récente (ATL)</span><HelpTip className="contents" label={GLOSSARY.atl[0]}>{GLOSSARY.atl[1]}</HelpTip></div>
-          <div className="text-2xl font-bold tabular-nums text-amber-400 mt-1">{fmtMetric(metrics.atl)}</div>
-        </div>
-        <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
-          <div className="grid grid-cols-[1fr_auto] items-center -mr-3 text-xs text-slate-400"><span>Fraîcheur (TSB)</span><HelpTip className="contents" label={GLOSSARY.tsb[0]}>{GLOSSARY.tsb[1]}</HelpTip></div>
-          <div className="text-2xl font-bold tabular-nums text-emerald-400 mt-1">{fmtMetric(metrics.tsb, true)}</div>
-        </div>
-        <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
-          <div className="grid grid-cols-[1fr_auto] items-center -mr-3 text-xs text-slate-400"><span>Montée de charge (ACWR)</span><HelpTip className="contents" label={GLOSSARY.acwr[0]}>{GLOSSARY.acwr[1]}</HelpTip></div>
-          <div className="text-2xl font-bold tabular-nums mt-1">{fmtMetric(metrics.acwr)}</div>
-        </div>
-      </div>
-      <FormeCurve history={history} />
-      <LoadDetails metrics={metrics} />
+      <FormeEnClair metrics={metrics} />
+      {metrics.historyDays >= 28 && (
+        <>
+          <FormeCurve history={history} />
+          <div className="rounded-2xl bg-slate-900 border border-slate-800 px-4"><Fold title="Charge d’entraînement" value="Le calcul"><LoadDetails metrics={metrics} /></Fold></div>
+        </>
+      )}
       <MultisportPanel activities={activities} maxHr={hrRef} />
 
       <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">

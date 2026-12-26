@@ -9,6 +9,8 @@ import { SPORTS_CATALOG } from '../data/sportsCatalog';
 import { formatNumber, formatPace } from '../lib/format';
 
 type Zone = PlannedSession['intensityZone'];
+/** L'intensité en mots, pour l'accueil et les séances types. */
+export const EFFORT = { Z1: 'très facile', Z2: 'facile', Z3: 'soutenu', Z4: 'intense', Z5: 'très intense' } as const;
 export interface Step { label: string; min: number; zone: Zone; detail?: string; target: string }
 
 const HR_PCT: Record<Zone, [number, number]> = { Z1: [0.5, 0.6], Z2: [0.6, 0.7], Z3: [0.7, 0.8], Z4: [0.8, 0.9], Z5: [0.9, 1] };

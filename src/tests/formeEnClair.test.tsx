@@ -20,15 +20,20 @@ describe('Ma forme en clair', () => {
     expect(el.textContent).toContain('-14');
     expect(el.textContent).toContain('Zone idéale');
   });
+  it('charge qui monte trop vite : jamais « tu peux suivre le plan » en même temps', async () => {
+    await mount(M({ tsb: -5, acwr: 1.6 }));
+    expect(el.textContent).toContain('lève un peu le pied');
+    expect(el.textContent).not.toMatch(/Équilibré|suivre le plan/);
+  });
   it('le « ? » ouvre et ferme l’explication du terme', async () => {
     await mount(M({}));
-    const b = el.querySelector('button[aria-label="Expliquer : Fraîcheur (TSB)"]') as HTMLButtonElement;
-    expect(el.textContent).not.toContain('Forme moins fatigue');
+    const b = el.querySelector('button[aria-label="Expliquer : Fraîcheur"]') as HTMLButtonElement;
+    expect(el.textContent).not.toContain('Forme de fond moins fatigue');
     await act(async () => b.click());
     expect(b.getAttribute('aria-expanded')).toBe('true');
-    expect(el.textContent).toContain('Forme moins fatigue (CTL − ATL)');
+    expect(el.textContent).toContain('Forme de fond moins fatigue récente');
     await act(async () => b.click());
-    expect(el.textContent).not.toContain('Forme moins fatigue');
+    expect(el.textContent).not.toContain('Forme de fond moins fatigue');
   });
   it('données absentes : « — » et « Indisponible », jamais de verdict inventé', async () => {
     await mount(M({ ctl: null, atl: null, tsb: null, acwr: null, historyDays: 0 }));
@@ -36,11 +41,11 @@ describe('Ma forme en clair', () => {
     expect(el.textContent).toContain('Indisponible (28 jours avec FC requis)');
     expect(el.textContent).not.toMatch(/Équilibré|Fatigué|Très frais|Zone idéale/);
   });
-  it('historique court (< 28 jours) : pas de verdict alarmiste, les chiffres restent visibles', async () => {
+  it('historique court (< 28 jours) : pas de verdict alarmiste, et aucun chiffre avant 28 jours', async () => {
     await mount(M({ historyDays: 10, tsb: -50 }));
     expect(el.textContent).toContain('Trop tôt pour juger');
     expect(el.textContent).toContain('10 jours d’historique');
     expect(el.textContent).not.toMatch(/Très fatigué|privilégie/);
-    expect(el.textContent).toContain('-50');
+    expect(el.textContent).not.toMatch(/-50|Forme de fond|Fraîcheur/);
   });
 });

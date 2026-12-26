@@ -11,6 +11,7 @@ import { READINESS_LABEL, buildWeeklySummary } from '../domain/weeklySummary';
 import { WeeklySharePanel } from './WeeklySharePanel';
 import { formatClock, formatDuration, formatNumber } from '../lib/format';
 import { chip } from '../lib/chip';
+import { climbProgress, climbProgressText, type ClimbPass } from '../lib/climbProgress';
 
 const frDate = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
@@ -47,6 +48,7 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
   const cur = useMemo(() => buildWeeklySummary(activities, start), [activities, start]);
   const planDays = useMemo(() => plannedHoursByDay(sessions, start), [sessions, start]);
   const dayMax = Math.max(0.5, ...cur.dayHours, ...planDays);
+  const climb = useMemo(() => climbProgress(activities, today), [activities, today]);
   const todayIdx = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000);
   const thisWeek = weeks[0];
   const SPORT_BG = ['bg-emerald-400', 'bg-sky-400', 'bg-amber-400'];
@@ -93,6 +95,26 @@ export function ProgressPanel({ activities, sessions, onOpenActivity, readiness 
           <summary className="cursor-pointer text-xs font-semibold text-slate-300 min-h-[44px] flex items-center">Partager le bilan en image 9:16</summary>
           <WeeklySharePanel activities={activities} readiness={readiness} />
         </details>
+      </section>
+
+      <section aria-label="Même montée, avant et maintenant" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+        <h3 className="text-sm font-semibold">{climb ? `La même montée de ${formatNumber(climb.gainM, 0)} m` : 'La même montée, avant et maintenant'}</h3>
+        {climb ? (
+          <>
+            <p className="text-base font-semibold leading-snug">{climbProgressText(climb)}</p>
+            <div className="grid grid-cols-2 gap-2">
+              {([['Avant', climb.before], ['Après', climb.after]] as [string, ClimbPass][]).map(([label, p]) => (
+                <button key={label} type="button" onClick={() => onOpenActivity(p.activityId)} className="min-h-[52px] text-left rounded-xl bg-slate-800/60 border border-slate-800 hover:border-slate-600 p-3">
+                  <span className="block text-xs text-slate-400">{label}, {frDate(p.date)}</span>
+                  <span className="block font-display text-xl font-bold my-0.5">{formatClock(p.sec)}</span>
+                  <span className="block text-sm text-slate-300">{p.hr != null ? `${p.hr} battements/min` : 'Sans fréquence cardiaque'}</span>
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <p className="text-sm text-slate-400">Refais une montée d’au moins 80 m déjà enregistrée il y a plus de 4 semaines : ton temps et tes battements seront comparés ici.</p>
+        )}
       </section>
 
       <section aria-label="Records de tous les temps" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">

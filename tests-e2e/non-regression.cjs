@@ -47,7 +47,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   await check(5, 'Cockpit Accueil (séance, forme, ACWR)', async () => {
     await p.locator('main summary', { hasText: 'Ta forme' }).click(); await p.getByRole('button', { name: 'Voir le détail' }).click(); await p.waitForTimeout(200); // repliés sur l'accueil
     const t = await text();
-    for (const s of ['État de forme', 'Montée de charge', 'Valider la séance']) assert(t.includes(s), `« ${s} » absent`);
+    for (const s of ['État de forme', 'Trop tôt pour juger', 'Valider la séance']) assert(t.includes(s), `« ${s} » absent`); // démo : moins de 28 jours, donc aucun chiffre de forme
   });
   await check(4, 'Navigation 4 onglets + Coach et Profil (en-tête) + 12 sous-vues sans erreur JS', async () => {
     const before = jsErrors.length;
@@ -105,6 +105,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
   });
   await check(9, 'Séances types → ajout au lendemain', async () => {
     await sub('Séances types'); await p.waitForTimeout(300);
+    await p.locator('main details summary').nth(1).click(); await p.waitForTimeout(300); // la première séance, après les calculs de VMA
     const btns = p.getByRole('button', { name: /demain|Ajouter/i });
     assert(await btns.count() > 0, 'aucun bouton d’ajout'); await btns.first().click();
   });
@@ -112,9 +113,9 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
     await tab('Coach'); await sub('Coach IA');
     assert((await p.locator('select').filter({ hasText: /Analytique|Bienveillant/ }).count()) > 0, 'sélecteur de style absent');
   });
-  await check(13, 'Charge & stats (CTL/ATL/TSB)', async () => {
+  await check(13, 'Charge & stats en mots simples', async () => {
     await tab('Activités'); await sub('Statistiques'); await p.waitForTimeout(300);
-    assert(/CTL|Fitness/i.test(await text()), 'indicateurs absents');
+    assert(/Forme de fond|Trop tôt pour juger/i.test(await text()), 'indicateurs absents');
   });
   await check(32, 'Petit écran et texte du téléphone agrandi (130 %) : onglets entiers, aucune page plus large que l’écran', async () => {
     const m = await (await browser.newContext({ viewport: { width: 320, height: 740 }, isMobile: true, hasTouch: true, locale: 'fr-FR' })).newPage();

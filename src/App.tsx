@@ -92,7 +92,7 @@ import { LocalAccountImport } from './components/LocalAccountImport';
 import { AthletePanel } from './features/moi/AthletePanel';
 import { CoachPanel } from './features/coach/CoachPanel';
 import { isRace, withProgress, withRace } from './domain/goalProgress';
-import { goBack, useBack } from './lib/backStack';
+import { goBack, useBack, useModal } from './lib/backStack';
 import { InventedDurations } from './features/journal/InventedDurations';
 import { UndatedImport, UndatedOutings } from './features/journal/Undated';
 import { hasNoDate, sameUndatedTrack } from './lib/gpxParser';
@@ -103,7 +103,7 @@ import { NextSessionCard } from './features/aujourdhui/NextSessionCard';
 import { Fold } from './features/aujourdhui/Fold';
 import { MissedCard } from './features/aujourdhui/MissedCard';
 import { WelcomeCard } from './features/aujourdhui/WelcomeCard';
-import { easyVersion, originalVersion } from './domain/dayChoice';
+import { otherVersion } from './domain/dayChoice';
 import { sessionSteps } from './domain/sessionSteps';
 import { daysUntil } from './components/ObjectiveCard';
 import { gainText, knownGain } from './lib/elevation';
@@ -324,7 +324,7 @@ export function App() {
   const manualForm = useManualForm();
 
   // Library filter
-  const [libSportFilter, setLibSportFilter] = useState<SportId | 'all'>('all');
+  const [libSportFilter, setLibSportFilter] = useState<SportId | 'all' | null>(null); // null : ton sport principal
 
   // Privacy modal
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
@@ -339,6 +339,7 @@ export function App() {
 
   // Bouton Retour d'Android : ferme ce qui est ouvert, sinon revient à Aujourd'hui, sinon réduit l'appli (un enregistrement continue)
   useBack(activeTab === 'activites' && activitesSubView === 'historique' && ficheOpen, () => setFicheOpen(false));
+  const quickAddBox = useModal(showQuickAdd);
   useBack(showQuickAdd, () => setShowQuickAdd(false));
   useBack(showManualModal, () => setShowManualModal(false));
   useBack(showDeleteModal, closeDelete);
@@ -1101,12 +1102,11 @@ export function App() {
     setTimeout(() => setImportBanner(''), 3500);
   };
 
-  /** Séance du jour : version facile, ou retour à celle qui était prévue. */
-  const handleEasySession = (session: PlannedSession, easy: boolean) => {
+  /** Séance du jour : version facile, autre sport, ou retour à celle qui était prévue. */
+  const handleSwapSession = (changed: PlannedSession) => {
     if (!workspace) return;
     haptic();
-    const changed = easy ? easyVersion(session) : originalVersion(session);
-    setWorkspace((prev) => (prev ? { ...prev, sessions: prev.sessions.map((x) => (x.id === session.id ? changed : x)) } : prev));
+    setWorkspace((prev) => (prev ? { ...prev, sessions: prev.sessions.map((x) => (x.id === changed.id ? changed : x)) } : prev));
     if (canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, [changed]);
   };
 
@@ -1272,8 +1272,8 @@ export function App() {
   const sessionLibrary = useMemo(() => {
     if (!workspace) return [];
     const all = generateSessionLibrary(workspace.profile.id);
-    if (libSportFilter === 'all') return all;
-    return all.filter((s) => s.sport === libSportFilter);
+    const sport = libSportFilter ?? workspace.profile.primarySport;
+    return sport === 'all' ? all : all.filter((s) => s.sport === sport);
   }, [workspace, libSportFilter]);
 
   if (currentUser && !workspace && loadFailed) {
@@ -1535,6 +1535,7 @@ export function App() {
 
             <NextSessionCard
               today={todaySession}
+              other={todaySession ? otherVersion(todaySession, workspace.activities, todayStr) : null}
               done={workspace.sessions.some((x) => x.date === todayStr && x.status === 'completed')}
               next={workspace.sessions.filter((x) => x.status === 'planned' && x.date > todayStr).sort((x, y) => x.date.localeCompare(y.date))[0]}
               hasProgram={currentPlanIds.length > 0}
@@ -1544,7 +1545,7 @@ export function App() {
               detail={sessionDetail}
               missingRef={needsRef(workspace.profile.primarySport) === 'vma' && !refs.vmaKmh && !refs.thresholdPaceSecKm && refPill('VMA')}
               onStart={startRecording}
-              onEasy={handleEasySession}
+              onSwap={handleSwapSession}
               onAdd={(x, conseil) => handleAddAdvised({
                 id: crypto.randomUUID(), userId: workspace.profile.id, date: todayStr, sport: workspace.profile.primarySport, title: x.title, sessionType: x.sessionType,
                 phase: x.zone === 'Z1' ? 'recuperation' : 'developpement', targetDurationMin: x.durationMin, intensityZone: x.zone,
@@ -1660,7 +1661,7 @@ export function App() {
               <SessionLibrary
                 profile={workspace.profile}
                 sessions={sessionLibrary}
-                sport={libSportFilter}
+                sport={libSportFilter ?? workspace.profile.primarySport}
                 onSport={setLibSportFilter}
                 onProfile={updateProfile}
                 onPlan={handleAddLibrarySessionToTomorrow}
@@ -1948,7 +1949,7 @@ export function App() {
 
       {/* Feuille « + » : actions rapides */}
       {showQuickAdd && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-end" onClick={() => setShowQuickAdd(false)}>
+        <div ref={quickAddBox} className="fixed inset-0 z-50 bg-black/70 flex items-end" onClick={() => setShowQuickAdd(false)}>
           <div role="dialog" aria-modal="true" aria-label="Ajouter" onClick={(e) => e.stopPropagation()} className="w-full max-w-md mx-auto rounded-t-3xl bg-slate-900 border-t border-slate-700 p-5 space-y-2 safe-bottom">
             <div className="flex items-center justify-between pb-1">
               <h3 className="text-base font-bold">Ajouter</h3>

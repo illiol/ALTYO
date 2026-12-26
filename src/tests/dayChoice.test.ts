@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { canGoEasy, easyVersion, missedChoice, originalVersion } from '../domain/dayChoice';
-import type { PlannedSession } from '../types/altyo';
+import { canGoEasy, easyVersion, missedChoice, originalVersion, otherVersion } from '../domain/dayChoice';
+import type { ActivityRecord, PlannedSession } from '../types/altyo';
 
 const T = '2027-01-09'; // samedi
 const s = (o: Partial<PlannedSession> = {}): PlannedSession => ({ id: 'a', userId: 'u', date: T, sport: 'trail', title: 'Côtes', sessionType: 'Cotes', phase: 'developpement', targetDurationMin: 70, targetDistanceKm: 9, intensityZone: 'Z4', targetLoad: 77, description: 'Côtes courtes', exercises: ['x'], status: 'planned', ...o });
@@ -18,6 +18,21 @@ describe('30 minutes faciles à la place de la séance prévue', () => {
     expect(canGoEasy(s({ intensityZone: 'Z2', targetDurationMin: 90 }))).toBe(true);
     expect(canGoEasy(s({ intensityZone: 'Z2', targetDurationMin: 40 }))).toBe(false);
     expect(canGoEasy(s({ sport: 'strength' }))).toBe(false);
+  });
+});
+
+describe('deuxième option équivalente', () => {
+  const act = (sport: string, date: string) => ({ sport, date }) as ActivityRecord;
+  it('même durée, même intensité, dans l’autre sport pratiqué récemment, et retour possible', () => {
+    const plan = s(), bike = otherVersion(plan, [act('mtb', '2026-12-01'), act('road_cycling', '2027-01-02')], T)!;
+    expect(bike).toMatchObject({ sport: 'road_cycling', targetDurationMin: 70, intensityZone: plan.intensityZone, targetLoad: plan.targetLoad });
+    expect(originalVersion(JSON.parse(JSON.stringify(bike)))).toEqual(plan);
+    expect(otherVersion(bike, [act('trail', T)], T)).toBeNull(); // déjà remplacée
+  });
+  it('jamais un sport qu’il ne pratique plus, ni pour un test', () => {
+    expect(otherVersion(s(), [act('road_cycling', '2026-09-01'), act('trail', T), act('ski_touring', T)], T)).toBeNull();
+    expect(otherVersion(s({ title: 'Jalon : test de forme' }), [act('road_cycling', T)], T)).toBeNull();
+    expect(otherVersion(s({ sport: 'strength' }), [act('road_cycling', T)], T)).toBeNull();
   });
 });
 

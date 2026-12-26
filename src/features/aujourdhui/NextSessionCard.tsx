@@ -3,18 +3,18 @@ import { useState, type ReactNode } from 'react';
 import { ValidateSession, type SessionFelt } from '../../components/ValidateSession';
 import { getSportById } from '../../data/sportsCatalog';
 import type { Advice } from '../../domain/coachAdvice';
-import { canGoEasy } from '../../domain/dayChoice';
+import { canGoEasy, easyVersion, originalVersion } from '../../domain/dayChoice';
 import { ZONE_COLOR } from '../../domain/planCalendar';
-import type { Step } from '../../domain/sessionSteps';
+import { EFFORT, type Step } from '../../domain/sessionSteps';
 import { fmtDateFr } from '../../lib/agenda';
 import type { PlannedSession, SessionFeedback } from '../../types/altyo';
 
-const EFFORT = { Z1: 'très facile', Z2: 'facile', Z3: 'soutenu', Z4: 'intense', Z5: 'très intense' } as const;
 /** Conseils qui demandent de lever le pied : ils passent avant la séance, et le bouton ne pousse plus à la faire. */
 const CAREFUL: Advice['kind'][] = ['douleur', 'surcharge', 'reprise', 'denivele', 'prudence'];
 
 interface Props {
   today?: PlannedSession; // prévue aujourd'hui
+  other: PlannedSession | null; // la même séance dans un autre sport pratiqué
   done: boolean; // une séance déjà validée aujourd'hui
   next?: PlannedSession; // la suivante, un autre jour
   hasProgram: boolean;
@@ -24,7 +24,7 @@ interface Props {
   detail: (session: PlannedSession) => ReactNode;
   missingRef: ReactNode; // lien vers le calcul du repère manquant (VMA)
   onStart: () => void;
-  onEasy: (session: PlannedSession, easy: boolean) => void;
+  onSwap: (session: PlannedSession) => void;
   onAdd: (session: NonNullable<Advice['session']>, conseil: string) => void;
   onValidate: (id: string, feedback?: SessionFeedback, felt?: SessionFelt) => void;
   onAgenda: () => void;
@@ -34,7 +34,7 @@ interface Props {
 const ghost = 'flex-1 min-h-[48px] px-3 rounded-xl border border-slate-700 text-sm font-semibold text-slate-200';
 
 /** Aujourd'hui, première carte : quoi faire aujourd'hui, un grand bouton, une version facile, et le détail au toucher. */
-export function NextSessionCard({ today: s, done, next, hasProgram, hero, advice, steps, detail, missingRef, onStart, onEasy, onAdd, onValidate, onAgenda, onCreate }: Props) {
+export function NextSessionCard({ today: s, other, done, next, hasProgram, hero, advice, steps, detail, missingRef, onStart, onSwap, onAdd, onValidate, onAgenda, onCreate }: Props) {
   const [more, setMore] = useState(false);
   const careful = CAREFUL.includes(advice.kind), bar = s ? steps(s) : null;
   const title = s ? s.title : done ? 'C’est fait pour aujourd’hui' : next || hasProgram ? 'Pas de séance aujourd’hui' : 'Aucune séance prévue';
@@ -69,8 +69,9 @@ export function NextSessionCard({ today: s, done, next, hasProgram, hero, advice
         <button type="button" onClick={onCreate} className="w-full min-h-[52px] rounded-xl bg-sky-500 text-slate-950 text-base font-bold flex items-center justify-center gap-2"><Sparkles className="w-4 h-4" aria-hidden="true" /> Créer mon programme</button>
       )}
       <div className="flex flex-wrap gap-2">
-        {s && canGoEasy(s) && <button type="button" onClick={() => onEasy(s, true)} className={ghost}>30 min faciles</button>}
-        {s?.replaced && <button type="button" onClick={() => onEasy(s, false)} className={ghost}>Reprendre la séance prévue</button>}
+        {s && canGoEasy(s) && <button type="button" onClick={() => onSwap(easyVersion(s))} className={ghost}>30 min faciles</button>}
+        {other && !careful && <button type="button" onClick={() => onSwap(other)} className={ghost}>{['running', 'trail'].includes(other.sport) ? 'Plutôt à pied' : 'Plutôt à vélo'}</button>}
+        {s?.replaced && <button type="button" onClick={() => onSwap(originalVersion(s))} className={ghost}>Reprendre la séance prévue</button>}
         {!s && !done && advice.session && <button type="button" onClick={() => onAdd(advice.session!, advice.conseil)} className={ghost}>Ajouter {advice.session.durationMin} min, {EFFORT[advice.session.zone]}</button>}
         {explain && <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className={ghost}>{more ? 'Masquer le détail' : s ? 'Voir le détail' : 'Pourquoi ?'}</button>}
         {!s && missingRef}

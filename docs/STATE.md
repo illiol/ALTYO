@@ -105,7 +105,9 @@ Mis à jour le 26 décembre 2026 · version 4.43.0 · refonte UX sur la branche 
   - premier écran : séance du jour, « Démarrer », « 30 min faciles » (réversible, champ `replaced`), ressenti en une touche, consigne montagne ;
   - le reste en lignes repliées (`Fold.tsx`) ; le conseil du jour est dans « Voir le détail », et passe devant s'il demande de lever le pied ;
   - séance pas faite : « On la garde ou on l'oublie ? » (`MissedCard.tsx`, mêmes règles que « Recaler mon plan ») ; compte neuf : « Que prépares-tu ? » (`WelcomeCard.tsx`) ;
-  - reste du lot 4 de l'audit : E2, E3, E7 (deux options de même effet), E8, E9 à E12.
+  - suite du lot 4 (E2, E3, E7 à E12) : « Terminer » en deux temps (`FinishChoice.tsx`) ; onglets de 44 px ; `useModal` (`backStack.ts`) rend la page inerte derrière chaque fenêtre ;
+    « Séances types » sur le sport principal, une ligne par séance ; statistiques sans sigle ni chiffre avant 28 jours, d'accord avec l'accueil ; « La même montée » (`climbProgress.ts`) ;
+    « Plutôt à vélo / à pied » (`dayChoice.ts`). Parcours : `tests-e2e/suite-lot4.cjs`. Non vérifié : TalkBack et gants sur un vrai téléphone.
 - **Import GPX (branche `doublons`)** : les points (`wpt`) sont gardés à chaque endroit où l'on choisit un fichier (Carte › Parcours, « + », Journal, Montres, Maquette 3D), même sans nom ou sans trace ; un itinéraire sans trace (`rte`) devient un parcours à suivre. Sur la carte, toucher un point affiche son nom. Contrôlé par `tests-e2e/waypoints.cjs`.
 
 ## Reste à faire (prompt « ALTYO premium »)

@@ -84,7 +84,7 @@ export function adviceFacts(i: {
 export function dailyAdvice(f: AdviceFacts, todayStr: string): Advice {
   const loadWhy: string[] = [];
   if (f.acwr != null) loadWhy.push(`Charge des 7 derniers jours ${pct(f.acwr)} par rapport à ta moyenne des 28 jours (rapport ${fr(f.acwr, 2)}).`);
-  if (f.tsb != null) loadWhy.push(`Fraîcheur (forme de fond moins fatigue récente) : ${f.tsb > 0 ? '+' : ''}${fr(f.tsb)}.`);
+  if (f.tsb != null && f.historyDays >= 28) loadWhy.push(`Fraîcheur (forme de fond moins fatigue récente) : ${f.tsb > 0 ? '+' : ''}${fr(f.tsb)}.`);
   if (f.loadBasis === 'estimee') loadWhy.push('Aucune séance avec fréquence cardiaque : charge estimée à partir de la durée et du dénivelé.');
   const mountain = f.mountain ? 'Sortie en montagne : avant de partir, consulte la météo et le bulletin avalanche datés (carte « Conditions du jour »). Dans le doute, renonce.' : undefined;
   const easy = (min: number, title = 'Sortie très facile'): AdviceSession => ({ title, zone: 'Z1', durationMin: min, sessionType: 'recuperation' });
@@ -112,7 +112,7 @@ export function dailyAdvice(f: AdviceFacts, todayStr: string): Advice {
     return {
       kind: 'surcharge',
       conseil: 'Repos, ou 40 minutes très faciles aujourd’hui.',
-      pourquoi: [...loadWhy, ...(f.acwr != null && f.acwr > 1.5 ? ['Au-delà de 1,5, le risque de blessure augmente nettement.'] : []), ...f.readinessWhy],
+      pourquoi: [...loadWhy, ...(f.acwr != null && f.acwr > 1.5 ? ['C’est plus de moitié au-dessus de ton habitude : beaucoup en peu de temps.'] : []), ...f.readinessWhy],
       alternative: 'Manque de temps : 20 minutes de marche ou de mobilité. Mauvais temps : tapis ou home-trainer, très facile.',
       conditions: mountain,
       session: easy(40, 'Récupération active')

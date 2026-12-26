@@ -23,10 +23,10 @@ export function acwrVerdict(acwr: number | null): { label: string; tone: Tone } 
 export const TONE_TEXT: Record<Tone, string> = { info: 'text-sky-400', ok: 'text-emerald-400', warn: 'text-amber-400', bad: 'text-rose-400' };
 
 export const GLOSSARY = {
-  ctl: ['Forme de fond (CTL)', 'Ce que ton corps a absorbé en moyenne sur environ 6 semaines. Il monte lentement quand tu t’entraînes régulièrement et redescend lentement si tu arrêtes. Plus il est haut, plus ta base est solide.'],
-  atl: ['Fatigue récente (ATL)', 'La même moyenne, mais sur environ 7 jours : elle réagit vite. Une grosse semaine la fait monter, quelques jours de repos la font retomber.'],
-  tsb: ['Fraîcheur (TSB)', 'Forme moins fatigue (CTL − ATL). Positif : tu es reposé. Négatif : tu es fatigué par la charge récente. Entre −10 et +10, c’est l’équilibre habituel.'],
+  ctl: ['Forme de fond', 'Ce que ton corps a absorbé en moyenne sur environ 6 semaines. Il monte lentement quand tu t’entraînes régulièrement et redescend lentement si tu arrêtes. Plus il est haut, plus ta base est solide. Les logiciels d’entraînement l’appellent CTL.'],
+  atl: ['Fatigue récente', 'La même moyenne, mais sur environ 7 jours : elle réagit vite. Une grosse semaine la fait monter, quelques jours de repos la font retomber. Aussi appelée ATL.'],
+  tsb: ['Fraîcheur', 'Forme de fond moins fatigue récente. Positif : tu es reposé. Négatif : tu es fatigué par la charge récente. Entre −10 et +10, c’est l’équilibre habituel. Aussi appelée TSB.'],
   restingHr: ['FC de repos', 'Ta fréquence cardiaque au réveil, couché et au calme (la plupart des montres l’affichent chaque matin). Seule l’évolution compte : plusieurs battements au-dessus de ta valeur habituelle signalent souvent une fatigue, un manque de sommeil ou un début de maladie.'],
   hrv: ['HRV (variabilité de la fréquence cardiaque)', 'Le cœur ne bat pas comme un métronome : l’écart entre deux battements varie de quelques millisecondes. Cette variation (RMSSD, en ms) reflète la capacité de récupération du système nerveux. Mesurée la nuit ou au réveil par la montre, elle baisse quand l’organisme est fatigué, stressé ou malade. Chaque personne a sa propre valeur : ALTYO la compare uniquement à ta référence des 4 dernières semaines, jamais à celle des autres.'],
-  acwr: ['Montée de charge (ACWR)', 'Ta charge des 7 derniers jours divisée par ta charge habituelle des 28 derniers jours. Autour de 1, tu fais comme d’habitude. Au-delà de 1,3 tu montes vite, c’est là que les blessures arrivent le plus. Demande 28 jours d’historique avec fréquence cardiaque.']
+  acwr: ['Montée de charge', 'Ta charge des 7 derniers jours divisée par ta charge habituelle des 28 derniers jours. Autour de 1, tu fais comme d’habitude. Au-delà de 1,3 tu montes vite : garde des jours faciles. Demande 28 jours d’historique avec fréquence cardiaque. Aussi appelée ACWR.']
 } as const;

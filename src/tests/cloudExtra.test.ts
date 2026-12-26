@@ -35,7 +35,7 @@ describe('Synchro cloud : colonne extra', () => {
   it('envoie FC max, calories et phases corrigées ; n’inclut pas ce qui n’existe pas', async () => {
     await pushActivitiesToCloud(profile, [act]);
     expect(calls.rows).toHaveLength(1);
-    expect(calls.rows[0][0].extra).toEqual({ maxHr: 170, calories: 400, skiPhases: act.skiPhases });
+    expect(calls.rows[0][0].extra).toEqual({ maxHr: 170, calories: 400, skiPhases: act.skiPhases, updatedAt: expect.any(Number) });
   });
 
   it('colonne absente côté base : nouvel envoi sans extra, la synchro n’est pas perdue', async () => {

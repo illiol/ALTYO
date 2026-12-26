@@ -166,6 +166,7 @@ import { linkOutings } from './domain/planMatch';
 import { fetchSettings, profileFromBackup, settingsOf, settingsPatch } from './lib/accountSettings';
 import { getTheme, setTheme } from './lib/theme';
 import { planWarnings } from './domain/planShape';
+import { adoptActivity, adoptSession, changedElsewhere } from './sync/versions';
 interface UserWorkspace {
   profile: AthleteProfile;
   activities: ActivityRecord[];
@@ -252,12 +253,13 @@ export function App() {
   const [replayActivityId, setReplayActivityId] = useState<string>('');
   const [importBanner, setImportBanner] = useState<string>('');
   const [cloudStatus, setCloudStatus] = useState<'local' | 'syncing' | 'synced'>('local');
-  // File d'attente de synchro (lot 5) : rejouée quand la synchro de démarrage est faite et à chaque retour du réseau
+  // File d'attente de synchro : rejouée après chaque lecture réussie du compte. Lire d'abord évite d'écraser une modification plus récente faite sur un autre téléphone.
   const wsRef = useRef(workspace); wsRef.current = workspace;
+  const [cloudReads, setCloudReads] = useState(0);
   useEffect(() => {
     const ws = wsRef.current;
-    if (online && cloudStatus === 'synced' && ws) flushPendingToCloud(ws.profile, ws).catch(() => { /* reste dans la file */ });
-  }, [online, cloudStatus]);
+    if (cloudReads && ws) flushPendingToCloud(ws.profile, ws).catch(() => { /* reste dans la file */ });
+  }, [cloudReads]);
 
   // Profil : chaque changement est gardé sur le téléphone, puis envoyé tout seul au compte en ligne (1,5 s après la dernière frappe)
   const profileEdits = useRef(0);
@@ -346,6 +348,60 @@ export function App() {
   const [undated, setUndated] = useState<ActivityRecord[]>([]); // fichiers sans date : ajoutés une fois le jour donné
   const backupInputRef = useRef<HTMLInputElement | null>(null);
 
+  /** Lit le compte en ligne et réunit : ce qui manque ici, et ce qui a été modifié ailleurs. `opened` : contenu du téléphone au début de la lecture. */
+  const reading = useRef(0), lastRead = useRef(0);
+  const readCloud = (user: AthleteProfile, opened: UserWorkspace, stopped: () => boolean) => {
+    const turn = ++reading.current; // une lecture plus récente remplace celle en cours
+    lastRead.current = Date.now();
+    setCloudStatus('syncing');
+    // Profil modifié ici et pas encore envoyé, ou modifié pendant la lecture : le téléphone fait foi
+    const pendingAtStart = loadPending(user.id);
+    const localProfileWins = isProfileDirty(user.id), edits = profileEdits.current;
+    pullWorkspaceFromCloud(user, new Set(opened.activities.map((a) => a.hash)))
+      .then((remote) => {
+        if (stopped() || turn !== reading.current) return;
+        if (remote) {
+          queueMissing(user, opened, remote);
+          const idByHash = new Map((wsRef.current ?? opened).activities.map((a) => [a.hash, a.id]));
+          const newer = changedElsewhere(user.id, remote, (k) => idByHash.get(k) ?? k);
+          setWorkspace((prev) => {
+            if (!prev) return prev;
+            const kept = acceptRemote(remote, pendingAtStart, prev.deleted, opened.deleted);
+            const changed = new Map(remote.changed.filter((a) => newer.has(a.hash)).map((a) => [a.hash, a]));
+            const mine = changed.size ? prev.activities.map((a) => (changed.has(a.hash) ? adoptActivity(a, changed.get(a.hash)!) : a)).sort((a, b) => b.date.localeCompare(a.date)) : prev.activities;
+            const mergedActivities = mergeActivities(mine, kept.activities).activities;
+
+            const there = new Map(kept.sessions.map((s) => [s.id, s])), here = new Set(prev.sessions.map((s) => s.id));
+            const mergedSessions = [
+              ...prev.sessions.map((s) => (newer.has(s.id) && there.has(s.id) ? adoptSession(s, there.get(s.id)!) : s)),
+              ...kept.sessions.filter((s) => !here.has(s.id))
+            ].sort((a, b) => a.date.localeCompare(b.date));
+
+            return {
+              ...prev,
+              profile: localProfileWins || profileEdits.current !== edits ? prev.profile : { ...prev.profile, ...remote.profile },
+              activities: mergedActivities,
+              sessions: mergedSessions,
+              deleted: prev.deleted && kept.deleted.length < prev.deleted.length ? kept.deleted : prev.deleted
+            };
+          });
+          setCloudReads((n) => n + 1);
+        }
+        setCloudStatus('synced');
+      })
+      .catch(() => { if (turn === reading.current) setCloudStatus('local'); });
+  };
+  // Appli rouverte (Android la garde en mémoire, parfois des jours) ou réseau revenu : relire, sinon l'autre téléphone n'est jamais vu
+  useEffect(() => {
+    const again = () => {
+      const ws = wsRef.current;
+      if (ws && canSyncCloud(ws.profile) && navigator.onLine) readCloud(ws.profile, ws, () => wsRef.current?.profile.id !== ws.profile.id);
+    };
+    const shown = () => { if (document.visibilityState === 'visible' && Date.now() - lastRead.current > 60_000) again(); };
+    window.addEventListener('online', again); document.addEventListener('visibilitychange', shown);
+    return () => { window.removeEventListener('online', again); document.removeEventListener('visibilitychange', shown); };
+  }, []);
+
   // Load workspace when user changes + pull cloud if configured
   useEffect(() => {
     if (!currentUser) {
@@ -394,37 +450,7 @@ export function App() {
     }
 
     if (canSyncCloud(currentUser)) {
-      setCloudStatus('syncing');
-      // Profil modifié ici et pas encore envoyé, ou modifié pendant la lecture : le téléphone fait foi
-      const pendingAtStart = loadPending(currentUser.id);
-      const localProfileWins = isProfileDirty(currentUser.id), edits = profileEdits.current;
-      pullWorkspaceFromCloud(currentUser, new Set(initialWs.activities.map((a) => a.hash)))
-        .then((remote) => {
-          if (remote) {
-            queueMissing(currentUser, initialWs, remote);
-            setWorkspace((prev) => {
-              if (!prev) return prev;
-              const kept = acceptRemote(remote, pendingAtStart, prev.deleted, initialWs.deleted);
-              const mergedActivities = mergeActivities(prev.activities, kept.activities).activities;
-
-              const existingSessionIds = new Set(prev.sessions.map((s) => s.id));
-              const mergedSessions = [
-                ...prev.sessions,
-                ...kept.sessions.filter((s) => !existingSessionIds.has(s.id))
-              ].sort((a, b) => a.date.localeCompare(b.date));
-
-              return {
-                ...prev,
-                profile: localProfileWins || profileEdits.current !== edits ? prev.profile : { ...prev.profile, ...remote.profile },
-                activities: mergedActivities,
-                sessions: mergedSessions,
-                deleted: prev.deleted && kept.deleted.length < prev.deleted.length ? kept.deleted : prev.deleted
-              };
-            });
-          }
-          setCloudStatus('synced');
-        })
-        .catch(() => setCloudStatus('local'));
+      readCloud(currentUser, initialWs, () => cancelled);
     } else {
       setCloudStatus('local');
     }
@@ -1060,7 +1086,8 @@ export function App() {
   const handleRecalibrate = (next: PlannedSession[]) => {
     if (!workspace) return;
     setWorkspace((prev) => (prev ? { ...prev, sessions: next } : prev));
-    if (canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, next);
+    // Les séances changées seulement : renvoyer tout le plan écraserait ce que l'autre téléphone a modifié
+    if (canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, next.filter((s) => !workspace.sessions.includes(s)));
     setImportBanner('Plan recalé.');
     setTimeout(() => setImportBanner(''), 3500);
   };
@@ -1090,6 +1117,8 @@ export function App() {
         )
       };
     });
+    const target = accept ? workspace.sessions.find((s) => s.id === rec.proposedAction.targetSessionId) : undefined;
+    if (target && canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, [applyProposalToSession(target, rec.proposedAction)]);
   };
 
   // Valider une séance (avec l'avis éventuel) ou annuler ; un avis « trop dure / pas pu finir / trop facile »
@@ -1107,7 +1136,7 @@ export function App() {
     const rpe = done?.status === 'completed' ? done.rpe : undefined;
     const rec = done?.status === 'completed' ? feedbackProposal(done, updated, { userId: workspace.profile.id, style: workspace.profile.coachStyle, readiness: readiness ?? undefined }) : null;
     setWorkspace((prev) => (prev ? { ...prev, sessions: updated, activities: linked ? prev.activities.map((x) => (x.id === linked.id ? { ...x, rpe } : x)) : prev.activities, recommendations: rec ? [rec, ...prev.recommendations] : prev.recommendations } : prev));
-    if (canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, updated);
+    if (done && canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, [done]);
     if (feedback && feedback !== 'ok') {
       setImportBanner(
         rec ? `Proposition du coach : ${rec.proposedAction.label}. À accepter ou refuser dans le Coach.`

@@ -25,6 +25,7 @@ const { isProfileDirty } = await import('../sync/profileQueue');
 const profile: any = { id: '11111111-2222-3333-4444-555555555555', isDemo: false };
 const act = (id: string, title = 't'): any => ({ id, title, sport: 'trail', date: '2026-12-10', durationSec: 60, distanceKm: 1, elevationGainM: 0, elevationLossM: 0, maxEleM: 0, minEleM: 0, avgSpeedKmh: 1, trainingLoad: 1, source: 'gpx', hash: `h-${id}`, points: [], splits: [] });
 const sess = (id: string): any => ({ id, userId: profile.id, date: '2026-12-10', sport: 'trail', title: 's', sessionType: 'e', phase: 'developpement', targetDurationMin: 30, intensityZone: 'Z2', targetLoad: 1, description: '', status: 'planned' });
+const nothing = { activities: [], changed: [], sessions: [], hashes: [], versions: {}, known: {} };
 const S1 = 'aaaaaaaa-0000-4000-8000-000000000001';
 
 describe('File d’attente de synchronisation', () => {
@@ -87,11 +88,11 @@ describe('File d’attente de synchronisation', () => {
 
   it('première lecture réussie : ce que le serveur n’a pas est remis en file, une seule fois', () => {
     const ws = { activities: [act('a'), act('b')], sessions: [sess(S1)] };
-    queueMissing(profile, ws, { activities: [], sessions: [], hashes: ['h-a'] });
+    queueMissing(profile, ws, { ...nothing, hashes: ['h-a'] });
     expect(loadPending(profile.id)).toMatchObject({ activities: ['b'], sessions: [S1] });
     expect(isProfileDirty(profile.id)).toBe(true);
     localStorage.removeItem(`altyo.syncQueue.v1.${profile.id}`);
-    queueMissing(profile, ws, { activities: [], sessions: [], hashes: [] }); // sinon une sortie supprimée ailleurs repartirait en ligne
+    queueMissing(profile, ws, nothing); // sinon une sortie supprimée ailleurs repartirait en ligne
     expect(pendingCount(profile.id)).toBe(0);
   });
 });

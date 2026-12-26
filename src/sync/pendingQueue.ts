@@ -8,24 +8,27 @@
 import { idbDelete, idbGet, idbPut } from '../data/storage';
 
 /** `obsoleteHashes` et `deletedSessions` : à supprimer du serveur. */
-export interface Pending { activities: string[]; sessions: string[]; obsoleteHashes: string[]; deletedSessions: string[] }
-const EMPTY: Pending = { activities: [], sessions: [], obsoleteHashes: [], deletedSessions: [] };
+interface Lists { activities: string[]; sessions: string[]; obsoleteHashes: string[]; deletedSessions: string[] }
+/** `at` : heure de la dernière modification de chaque sortie ou séance en attente (absente dans une file d'avant le 26/12/2026). */
+export interface Pending extends Lists { at: Record<string, number> }
+const LISTS = ['activities', 'sessions', 'obsoleteHashes', 'deletedSessions'] as const;
+const empty = (): Pending => ({ activities: [], sessions: [], obsoleteHashes: [], deletedSessions: [], at: {} });
 const key = (userId: string) => `altyo.syncQueue.v1.${userId}`;
 // Stockage local plein (environ 5 Mo) : la file vit en mémoire, avec une copie en IndexedDB (bien plus grand) reprise au prochain rejeu
 const memory = new Map<string, Pending>();
 
 export function loadPending(userId: string): Pending {
   const m = memory.get(userId);
-  if (m) return { ...m };
+  if (m) return { ...m, at: { ...m.at } };
   try {
     const v = JSON.parse(localStorage.getItem(key(userId)) || 'null');
-    return v ? { activities: v.activities ?? [], sessions: v.sessions ?? [], obsoleteHashes: v.obsoleteHashes ?? [], deletedSessions: v.deletedSessions ?? [] } : { ...EMPTY };
-  } catch { return { ...EMPTY }; }
+    return v ? { activities: v.activities ?? [], sessions: v.sessions ?? [], obsoleteHashes: v.obsoleteHashes ?? [], deletedSessions: v.deletedSessions ?? [], at: v.at ?? {} } : empty();
+  } catch { return empty(); }
 }
 
 function save(userId: string, p: Pending) {
   try {
-    if (!Object.values(p).some((l) => l.length)) localStorage.removeItem(key(userId));
+    if (!LISTS.some((k) => p[k].length)) localStorage.removeItem(key(userId));
     else localStorage.setItem(key(userId), JSON.stringify(p));
     memory.delete(userId);
   } catch {
@@ -44,13 +47,17 @@ export async function restorePending(userId: string): Promise<void> {
 
 export function markPending(userId: string, add: Partial<Pending>) {
   const p = loadPending(userId);
-  for (const k of Object.keys(add) as (keyof Pending)[]) p[k] = [...new Set([...p[k], ...(add[k] ?? [])])];
+  for (const k of LISTS) p[k] = [...new Set([...p[k], ...(add[k] ?? [])])];
+  for (const id of [...(add.activities ?? []), ...(add.sessions ?? [])]) p.at[id] = add.at?.[id] ?? Date.now();
   save(userId, p);
 }
 
+/** `done.at` : dates des versions envoyées. Un élément modifié de nouveau pendant l'envoi reste dans la file. */
 export function clearPending(userId: string, done: Partial<Pending>) {
   const p = loadPending(userId);
-  for (const k of Object.keys(done) as (keyof Pending)[]) { const d = new Set(done[k]); p[k] = p[k].filter((x) => !d.has(x)); }
+  for (const k of LISTS) { const d = new Set(done[k]); p[k] = p[k].filter((x) => !d.has(x) || (done.at && p.at[x] !== done.at[x])); }
+  const left = new Set([...p.activities, ...p.sessions]);
+  p.at = Object.fromEntries(Object.entries(p.at).filter(([id]) => left.has(id)));
   save(userId, p);
 }
 

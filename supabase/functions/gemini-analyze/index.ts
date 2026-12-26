@@ -2,6 +2,7 @@
 // Deploy: supabase functions deploy gemini-analyze   (secret requis : GEMINI_API_KEY, déjà utilisé par gemini-coach)
 import { callGemini } from '../_shared/gemini.ts';
 import { corsHeaders, getUser, json } from '../_shared/http.ts';
+import { coachLimit } from '../_shared/coachLimit.ts';
 import { parseAnalysis, unsupportedNumbers } from '../_shared/analysis.ts';
 
 const clip = (v: unknown, max = 200) => String(v ?? '').slice(0, max);
@@ -30,7 +31,10 @@ Deno.serve(async (req) => {
   try {
     const apiKey = Deno.env.get('GEMINI_API_KEY');
     if (!apiKey) return json({ error: 'Secret GEMINI_API_KEY non configuré dans Supabase' }, 500);
-    if (!(await getUser(req))) return json({ error: 'Connecte-toi avec un compte en ligne pour obtenir l’analyse du coach' }, 401);
+    const user = await getUser(req);
+    if (!user) return json({ error: 'Connecte-toi avec un compte en ligne pour obtenir l’analyse du coach' }, 401);
+    const refused = await coachLimit(user.id);
+    if (refused) return json({ error: refused }, 429);
 
     const { facts, coachStyle } = await req.json();
     if (!facts || typeof facts !== 'object' || JSON.stringify(facts).length > 6000) return json({ error: 'Faits de séance absents ou trop volumineux' }, 400);

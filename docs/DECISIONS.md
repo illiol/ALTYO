@@ -97,6 +97,9 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-26 | Modification datée par le téléphone, dans la colonne `extra` | pas de script SQL de plus à lancer ; limite : deux téléphones aux heures fausses peuvent se départager à tort | `versions.ts` |
 | 2026-12-26 | Modifiée des deux côtés : la version la plus récente gagne en entier | mélanger champ par champ donnerait une séance que personne n'a voulue | `versions.ts` |
 | 2026-12-26 | Mise en ligne des fonctions depuis une branche dédiée, sans bouton manuel | `main` est ancienne et n'a pas ce fichier : GitHub n'y proposerait pas le bouton ; Git refuse seul l'envoi d'une branche en retard | `deploy-functions.yml` |
+| 2026-12-26 | MapLibre 5, pas 6 | première version corrigée sans autre rupture ; `preserveDrawingBuffer` a changé de place, sinon la carte partagée serait vide | `AltyoMapCanvas.tsx` |
+| 2026-12-26 | Compteur du coach illisible : la demande passe | une panne ou un script oublié ne doit pas couper le coach | `coachLimit.ts` |
+| 2026-12-26 | Ancien compte local : nouveau mot de passe au lieu de l'ancien | l'ancien n'était jamais demandé, donc souvent oublié : l'exiger ferait perdre les données | `LocalUnlock.tsx` |
 | 2026-12-25 | Retour pendant la navigation : confirmation toujours demandée | un appui involontaire en montagne ne doit pas couper le guidage | `NavigationView.tsx` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 

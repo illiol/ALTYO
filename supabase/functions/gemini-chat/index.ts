@@ -2,6 +2,7 @@
 // Deploy: supabase functions deploy gemini-chat   (secret requis : GEMINI_API_KEY, déjà utilisé par gemini-coach)
 import { callGemini } from '../_shared/gemini.ts';
 import { corsHeaders, getUser, json } from '../_shared/http.ts';
+import { coachLimit } from '../_shared/coachLimit.ts';
 import { unsupportedInText } from '../_shared/analysis.ts';
 
 const clip = (v: unknown, max: number) => String(v ?? '').slice(0, max);
@@ -25,7 +26,10 @@ Deno.serve(async (req) => {
   try {
     const apiKey = Deno.env.get('GEMINI_API_KEY');
     if (!apiKey) return json({ error: 'Secret GEMINI_API_KEY non configuré dans Supabase' }, 500);
-    if (!(await getUser(req))) return json({ error: 'Connecte-toi avec un compte en ligne pour discuter avec le coach' }, 401);
+    const user = await getUser(req);
+    if (!user) return json({ error: 'Connecte-toi avec un compte en ligne pour discuter avec le coach' }, 401);
+    const refused = await coachLimit(user.id);
+    if (refused) return json({ error: refused }, 429);
 
     const { context, messages, coachStyle } = await req.json();
     if (!context || typeof context !== 'object' || JSON.stringify(context).length > 12000) return json({ error: 'Contexte absent ou trop volumineux' }, 400);

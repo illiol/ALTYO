@@ -95,6 +95,12 @@ Mis à jour le 26 décembre 2026 · version 4.43.0 · refonte UX sur la branche 
   - les sorties corrigées ne passent d'un téléphone à l'autre qu'une fois `20261226_altyo_v444_droits.sql` exécuté (colonne `extra`) ;
   - version : `package.json` seulement ; `versionCode` = 1000 + numéro de compilation GitHub, affiché dans Moi › Paramètres › Diagnostic ;
   - fonctions serveur mises en ligne depuis la seule branche `fonctions-serveur`.
+- **Sécurité (branche `securite`)**, contrôlée par `tests-e2e/confidentialite.cjs` et `src/tests/signIn.test.ts` :
+  - MapLibre 5.24 (faille de 4.7.1 corrigée) ; politique de scripts ajoutée à la compilation (`vite.config.ts`) : seuls les scripts livrés avec l'appli s'exécutent ;
+  - un compte local demande son mot de passe, à la connexion et avant sa reprise dans un compte en ligne (`LocalUnlock.tsx`) ; ceux d'avant en choisissent un nouveau à la première ouverture ;
+  - liaison Strava : code aléatoire à usage unique ;
+  - coach IA : 40 demandes par compte et par jour. À activer : script `20261227_altyo_v445_limite_coach.sql`, puis envoi vers `fonctions-serveur` ; sans le script, aucune limite ;
+  - 8 tables inutiles : `supabase/SUPPRIMER_TABLES_INUTILES.sql`, à lancer à la main, refuse si une table contient une ligne.
 - **Import GPX (branche `doublons`)** : les points (`wpt`) sont gardés à chaque endroit où l'on choisit un fichier (Carte › Parcours, « + », Journal, Montres, Maquette 3D), même sans nom ou sans trace ; un itinéraire sans trace (`rte`) devient un parcours à suivre. Sur la carte, toucher un point affiche son nom. Contrôlé par `tests-e2e/waypoints.cjs`.
 
 ## Reste à faire (prompt « ALTYO premium »)

@@ -2,6 +2,7 @@
 // Deploy: supabase functions deploy gemini-coach   (secret requis : GEMINI_API_KEY)
 import { callGemini } from '../_shared/gemini.ts';
 import { corsHeaders, getUser, json } from '../_shared/http.ts';
+import { coachLimit } from '../_shared/coachLimit.ts';
 
 const clip = (v: unknown, max = 300) => String(v ?? '').slice(0, max);
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Math.round(Number(v) * 10) / 10 : 0);
@@ -40,7 +41,10 @@ Deno.serve(async (req) => {
     if (!apiKey) return json({ error: 'Secret GEMINI_API_KEY non configuré dans Supabase' }, 500);
 
     // Sans ce contrôle, n'importe qui possédant la clé anon (lisible dans l'APK) consommerait votre quota
-    if (!(await getUser(req))) return json({ error: 'Connecte-toi avec un compte en ligne pour utiliser le Coach Gemini' }, 401);
+    const user = await getUser(req);
+    if (!user) return json({ error: 'Connecte-toi avec un compte en ligne pour utiliser le Coach Gemini' }, 401);
+    const refused = await coachLimit(user.id);
+    if (refused) return json({ error: refused }, 429);
 
     const { activity, difficulty, upcomingSessions, coachStyle, athleteMaxHr, week, memory, proposal, daily, ping } = await req.json();
     // « Tester le coach IA » (Paramètres) : vérifie clé, modèle et quota avec un appel minimal

@@ -23,6 +23,7 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+          cache: gradle # bibliothèques gardées d'une compilation à l'autre sur la même branche
 
       - name: Install dependencies, Run tests & Build web app
         env:
@@ -55,9 +56,8 @@ jobs:
 
       - name: Build Debug APK
         run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          chmod +x android/gradlew
+          bash scripts/gradle-ci.sh assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -74,8 +74,7 @@ jobs:
         run: |
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/altyo.jks"
           export ALTYO_KEYSTORE="$RUNNER_TEMP/altyo.jks"
-          cd android
-          ./gradlew bundleRelease assembleRelease --no-daemon
+          bash scripts/gradle-ci.sh bundleRelease assembleRelease
 
       - name: Upload release
         env:

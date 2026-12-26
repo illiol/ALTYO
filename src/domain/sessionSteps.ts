@@ -11,7 +11,7 @@ import { formatNumber, formatPace } from '../lib/format';
 type Zone = PlannedSession['intensityZone'];
 /** L'intensité en mots, pour l'accueil et les séances types. */
 export const EFFORT = { Z1: 'très facile', Z2: 'facile', Z3: 'soutenu', Z4: 'intense', Z5: 'très intense' } as const;
-export interface Step { label: string; min: number; zone: Zone; detail?: string; target: string }
+export interface Step { label: string; min: number; zone: Zone; detail?: string; target: string; reps?: { n: number; effort: number; rest: number } }
 
 const HR_PCT: Record<Zone, [number, number]> = { Z1: [0.5, 0.6], Z2: [0.6, 0.7], Z3: [0.7, 0.8], Z4: [0.8, 0.9], Z5: [0.9, 1] };
 const FEEL: Record<Zone, string> = {
@@ -81,7 +81,7 @@ export function sessionSteps(s: Src, refs: Refs & { maxHr?: number }): Step[] | 
   if (s.sport === 'strength' || s.exercises?.length || !(D >= 15)) return null;
   const cue = (z: Zone) => zoneCue(s.sport, z, refs);
   const easy = isRun(s.sport) ? 'trottinés' : isBike(s.sport) ? 'en pédalant souple' : 'en récupération active';
-  const step = (label: string, min: number, zone: Zone, detail?: string): Step => ({ label, min, zone, detail, target: cue(zone) });
+  const step = (label: string, min: number, zone: Zone, detail?: string, reps?: Step['reps']): Step => ({ label, min, zone, detail, target: cue(zone), ...(reps && reps.n > 1 ? { reps } : {}) });
 
   if (s.intensityZone === 'Z1') return [step('Séance de récupération', D, 'Z1', 'Effort très léger du début à la fin')];
   if (s.intensityZone === 'Z2') {
@@ -105,7 +105,7 @@ export function sessionSteps(s: Src, refs: Refs & { maxHr?: number }): Step[] | 
     const wu = p.wu ?? Math.max(0, left - cd);
     return [
       ...(wu > 0 ? [step('Échauffement', wu, 'Z2', 'Finir par 3 accélérations progressives de 20 s')] : []),
-      step(`${p.n} × ${fmtMin(p.effort)}`, body, s.intensityZone, [repDistance(s.sport, s.intensityZone, p.effort, refs), `Récupération ${p.rest != null ? '' : '≈ '}${fmtMin(rest)} ${easy} entre chaque`].filter(Boolean).join(' · ')),
+      step(`${p.n} × ${fmtMin(p.effort)}`, body, s.intensityZone, [repDistance(s.sport, s.intensityZone, p.effort, refs), `Récupération ${p.rest != null ? '' : '≈ '}${fmtMin(rest)} ${easy} entre chaque`].filter(Boolean).join(' · '), { n: p.n, effort: p.effort, rest }),
       ...(cd > 0 ? [step('Retour au calme', cd, 'Z1')] : [])
     ];
   }
@@ -124,7 +124,7 @@ export function sessionSteps(s: Src, refs: Refs & { maxHr?: number }): Step[] | 
   return [
     step('Échauffement', D - cd - body, 'Z2', 'Finir par 3 accélérations progressives de 20 s'),
     step(`${n} ${label.toLowerCase()}${n > 1 ? 's' : ''} de ${what}`, body, s.intensityZone,
-      [repDistance(s.sport, s.intensityZone, s.intensityZone === 'Z5' ? 0.5 : block, refs), n > 1 ? `Récupération ${rest} min ${easy} entre chaque` : null].filter(Boolean).join(' · ') || undefined),
+      [repDistance(s.sport, s.intensityZone, s.intensityZone === 'Z5' ? 0.5 : block, refs), n > 1 ? `Récupération ${rest} min ${easy} entre chaque` : null].filter(Boolean).join(' · ') || undefined, { n, effort: block, rest }),
     step('Retour au calme', cd, 'Z1')
   ];
 }

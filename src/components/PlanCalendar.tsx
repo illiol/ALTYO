@@ -6,7 +6,7 @@ import { fmtDateFr, phaseLabel } from '../lib/agenda';
 import { planBOf } from '../lib/planB';
 import {
   addDays, addMonths, groupByDate, isoWeekNumber, monthGrid, monthLabel, rangeStats, weekDays, yearMonths,
-  ZONE_COLOR, type CalView
+  ZONE_COLOR, ZONE_TEXT, type CalView
 } from '../domain/planCalendar';
 import type { PlannedSession, SessionFeedback, SportId } from '../types/altyo';
 import { ValidateSession, type SessionFelt } from './ValidateSession';
@@ -37,7 +37,7 @@ function readView(): CalView {
 }
 
 const ZoneChip: React.FC<{ zone: PlannedSession['intensityZone']; done?: boolean }> = ({ zone, done }) => (
-  <span className="inline-block px-1.5 rounded-md text-xs font-semibold text-[#0B0F14]" style={{ background: ZONE_COLOR[zone] }}>
+  <span className="inline-block px-1.5 rounded-md text-xs font-semibold" style={{ background: ZONE_COLOR[zone], color: ZONE_TEXT[zone] }}>
     {zone}{done ? ' ✓' : ''}
   </span>
 );

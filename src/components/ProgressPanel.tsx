@@ -11,6 +11,8 @@ import { READINESS_LABEL, buildWeeklySummary } from '../domain/weeklySummary';
 import { WeeklySharePanel } from './WeeklySharePanel';
 import { formatClock, formatDuration, formatNumber } from '../lib/format';
 import { chip } from '../lib/chip';
+import { Attente, Progres, Reste } from '../features/templates';
+import { useBlock } from '../lib/theme';
 import { climbProgress, climbProgressText, type ClimbPass } from '../lib/climbProgress';
 
 const frDate = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -30,8 +32,15 @@ interface Props {
 
 const PERIODS = [4, 8, 12] as const;
 
+/** Journal › Progrès : la présentation du template, puis l'écran complet à la demande. */
+export function ProgressPanel(props: Props) {
+  const kind = useBlock('progres'), [open, setOpen] = useState(false);
+  if (kind === 'classique') return <ProgressClassique {...props} />;
+  return <Attente h={600}><div className="space-y-6"><Progres kind={kind} activities={props.activities} sessions={props.sessions} onOpen={props.onOpenActivity} /><Reste titre="Tous mes progrès" open={open} onToggle={setOpen}>{() => <ProgressClassique {...props} />}</Reste></div></Attente>;
+}
+
 /** Records personnels par sport et bilan prévu / réalisé (4, 8 ou 12 semaines) : chiffres clés, barres, régularité, tendance. */
-export function ProgressPanel({ activities, sessions, onOpenActivity, readiness }: Props) {
+function ProgressClassique({ activities, sessions, onOpenActivity, readiness }: Props) {
   const today = toIso();
   const [period, setPeriod] = useState<(typeof PERIODS)[number]>(8);
   const [sel, setSel] = useState<number | null>(null); // index dans `weeks` (0 = semaine en cours)

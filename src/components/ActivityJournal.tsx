@@ -3,6 +3,8 @@ import { ChevronRight } from 'lucide-react';
 import type { ActivityRecord, SportId } from '../types/altyo';
 import { getSportById } from '../data/sportsCatalog';
 import { activityTitle, filterJournal, groupByMonth, kmText, shortDate, thumbPath } from '../lib/journal';
+import { Attente, Cretes, Galerie } from '../features/templates';
+import { useBlock } from '../lib/theme';
 import { SportIconBadge } from './SportIconBadge';
 import { formatNumber } from '../lib/format';
 
@@ -13,7 +15,7 @@ export const TrackThumb: React.FC<{ points: ActivityRecord['points']; w?: number
   const d = useMemo(() => thumbPath(points, w, h), [points, w, h]);
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className={className ?? 'w-[62px] h-10 shrink-0 rounded-lg bg-slate-800/70'} role="img" aria-label={d ? 'Mini-tracé de la sortie' : 'Pas de trace GPS'}>
-      {d && <path d={d} fill="none" stroke="rgb(var(--sky-500))" strokeWidth={w > 100 ? 3 : 2.2} strokeLinecap="round" strokeLinejoin="round" />}
+      {d && <path d={d} fill="none" stroke="rgb(var(--trace, var(--sky-500)))" strokeWidth={w > 100 ? 3 : 2.2} strokeLinecap="round" strokeLinejoin="round" />}
     </svg>
   );
 };
@@ -22,6 +24,7 @@ export const TrackThumb: React.FC<{ points: ActivityRecord['points']; w?: number
 export const ActivityList: React.FC<{
   activities: ActivityRecord[]; onOpen: (id: string) => void; onReplay: (id: string) => void;
 }> = ({ activities, onOpen, onReplay }) => {
+  const kind = useBlock('historique');
   const [q, setQ] = useState('');
   const [sport, setSport] = useState<SportId | 'all'>('all');
   const [limit, setLimit] = useState(PAGE);
@@ -48,7 +51,7 @@ export const ActivityList: React.FC<{
         return (
           <section key={g.key} aria-label={g.label} className="space-y-1.5">
             <h3 className="text-xs text-slate-400 pt-2 tabular-nums">{g.label} · {g.items.length} sortie{g.items.length > 1 ? 's' : ''} · {formatNumber(g.km)} km{g.gainM > 0 && ` · +${formatNumber(g.gainM)} m`}</h3>
-            {rows.map((a) => {
+            {kind === 'galerie' ? <Attente h={400}><Galerie rows={rows} onOpen={onOpen} onReplay={onReplay} /></Attente> : kind === 'cretes' ? <Attente h={400}><Cretes rows={rows} onOpen={onOpen} onReplay={onReplay} /></Attente> : rows.map((a) => {
               const facts = [shortDate(a.date), kmText(a.distanceKm), a.elevationGainM ? `+${formatNumber(a.elevationGainM, 0)} m` : null].filter(Boolean).join(' · ');
               return (
               <div

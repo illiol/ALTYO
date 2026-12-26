@@ -30,4 +30,6 @@ reprennent la légende Géoportail. **Elles n'ont pas pu être comparées à une
 | `sentier.webp`, `courbes.webp`, `maquette.webp` | Calculées pour ALTYO à partir du relief SRTM (NASA) seul, sans donnée OpenStreetMap ; secteur du Comapedrosa, purement décoratif | Libre |
 | `crepuscule.webp` | Photo Unsplash reprise d'un dépôt public (thème « lynx », `mountain-sunrise`) | **À vérifier avant publication** : retrouver l'auteur et la page Unsplash d'origine, sinon remplacer la photo |
 | Hanken Grotesk, Onest, Bricolage Grotesque, Instrument Sans, Archivo (`@fontsource`) | Polices OFL embarquées | Libre |
+| `topographie`, `releve`, `carbone`, `fibre`, `glacierbleu`, `serac`, `obsidienne`, `calcaire`, `filon`, `neve`, `nevesommet` (`.webp`) | Reliefs calculés pour les maquettes ALTYO du 26/12/2026 ; le tracé dessiné est décoratif | **À vérifier avant publication** : préciser la source du relief |
+| IBM Plex Sans, Saira, Saira Condensed, Chakra Petch, Sora, Urbanist, Tenor Sans, Figtree, Gilda Display, Albert Sans, Jost (`@fontsource`) | Polices OFL embarquées | Libre |
 | Icônes « Crête » | Dessin original ALTYO | Libre |

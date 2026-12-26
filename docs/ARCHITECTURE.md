@@ -59,6 +59,19 @@ Le coach se rejoint depuis Aujourd'hui (« Demander au coach »).
 
 Écrans d'entrée : `AuthGate` (local, e-mail, Google), `ConsentScreen` (consentement article 9), `BodyProfileScreen`.
 
+## Templates v6
+
+Un template = un style + une présentation par écran. Les écrans reçoivent les mêmes données qu'avant ; seule la mise en page change.
+
+| Fichier | Rôle |
+|---|---|
+| `src/themes/<id>.json` | couleurs, polices, rayons, zones cardiaques, couleur des tracés ; `node scripts/themes.mjs` régénère `src/themes.css` |
+| `src/lib/templates.ts` | `BLOCKS` (écrans et présentations possibles) et `V6` (présentation de chaque écran par template) |
+| `src/lib/theme.ts` | apparence enregistrée ou en aperçu (`useLook`, `useBlock`, `setPreview`, `setTheme`) |
+| `src/features/templates/` | les présentations, dans un seul morceau chargé à la demande (`index.tsx`) |
+
+Ajouter un template : un JSON, une ligne dans `V6`, un libellé dans `THEME_LABEL`, une image dans `images.ts`, puis `node scripts/themes.mjs` et `npm test` (le contraste est contrôlé).
+
 ## Données
 
 ### Sur l'appareil

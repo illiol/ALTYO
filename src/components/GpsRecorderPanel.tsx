@@ -1,3 +1,4 @@
+import { useBlock } from '../lib/theme';
 import { FinishChoice } from './FinishChoice';
 import type { HrRef } from '../domain/loadEngine';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -39,6 +40,7 @@ interface Props {
 export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen, onFinish }: Props) {
   const key = `recording_${userId}`;
   const [draft, setDraft] = useState<RecordingDraft | null>(null);
+  const kind = useBlock('enregistrer');
   const [sport, setSport] = useState<SportId>(defaultSport);
   const [now, setNow] = useState(Date.now());
   const [error, setError] = useState<{ message: string; settings?: boolean } | null>(null);
@@ -248,14 +250,14 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 text-center">
-            <div className="rounded-xl bg-slate-950 p-3">
+          <div className={`grid gap-3 ${kind === 'cadran' ? 'grid-cols-3' : 'grid-cols-2'} ${kind === 'tuiles' ? '' : 'text-center'}`}>
+            <div className={kind === 'classique' ? 'rounded-xl bg-slate-950 p-3' : `col-span-full ${kind === 'tuiles' ? 'rounded-xl bg-slate-950 p-4' : 'pt-4'}`}>
               <div className="text-xs text-slate-400">Temps en mouvement</div>
-              <div className="text-2xl font-bold font-mono" data-testid="gps-time">{formatClock(stats!.movingSec)}</div>
+              <div className={`${kind === 'classique' ? 'text-2xl' : 'text-[clamp(52px,19vw,84px)] leading-none font-display'} font-bold font-mono`} data-testid="gps-time">{formatClock(stats!.movingSec)}</div>
             </div>
             <div className="rounded-xl bg-slate-950 p-3">
               <div className="text-xs text-slate-400">Distance</div>
-              <div className="text-2xl font-bold font-mono" data-testid="gps-distance">{formatNumber(stats!.distanceKm, 2, 2)} km</div>
+              <div className={`${kind === 'cadran' ? 'text-lg' : 'text-2xl'} font-bold font-mono whitespace-nowrap`} data-testid="gps-distance">{formatNumber(stats!.distanceKm, 2, 2)} km</div>
             </div>
             <div className="rounded-xl bg-slate-950 p-3">
               <div className="text-xs text-slate-400">Allure moyenne</div>
@@ -263,7 +265,7 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
                 {stats!.paceMinPerKm ? `${Math.floor(stats!.paceMinPerKm)}:${String(Math.round((stats!.paceMinPerKm % 1) * 60)).padStart(2, '0')} /km` : '—'}
               </div>
             </div>
-            <div className="rounded-xl bg-slate-950 p-3">
+            <div className={`rounded-xl bg-slate-950 p-3 ${kind === 'tuiles' ? 'col-span-2' : ''}`}>
               <div className="text-xs text-slate-400">Points GPS</div>
               <div className="text-lg font-semibold font-mono" data-testid="gps-points">{stats!.points}</div>
             </div>

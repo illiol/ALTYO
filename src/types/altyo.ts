@@ -1,4 +1,5 @@
 import type { ThemeChoice } from '../lib/theme';
+import type { Blocks } from '../lib/templates';
 
 export type SportId =
   | 'running'
@@ -45,6 +46,7 @@ export interface AthleteProfile {
   physicalLimitations?: string;
   birthYear?: number; // facultatif ; suit le compte en ligne, jamais envoyé à l'IA
   theme?: ThemeChoice; // thème choisi, pour le retrouver sur un autre téléphone
+  blocks?: Blocks;     // présentations choisies écran par écran (templates v6)
   // Plus demandés (aucun calcul ne s'en servait) : gardés pour les comptes qui les ont saisis, effaçables dans le profil
   weightKg?: number;
   heightCm?: number;

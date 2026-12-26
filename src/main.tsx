@@ -18,6 +18,7 @@ import '@fontsource/onest/latin-700.css';
 import '@fontsource/bricolage-grotesque/latin-700.css';
 import '@fontsource/instrument-sans/latin-700.css';
 import '@fontsource/archivo/latin-700.css';
+import './fonts-v6';
 import './index.css';
 import { requestPersistentStorage } from './data/storage';
 import { initTheme } from './lib/theme';

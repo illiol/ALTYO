@@ -5,7 +5,7 @@ export function SegmentedTabs<T extends string | number>({ tabs, value, onChange
   tabs: readonly { id: T; label: ReactNode }[]; value: T; onChange: (id: NoInfer<T>) => void; label: string; className?: string;
 }) {
   return (
-    <div role="group" aria-label={label} className={`flex flex-wrap p-[3px] gap-x-0.5 gap-y-1 rounded-xl bg-slate-900 border border-slate-800 ${className}`}>
+    <div role="group" aria-label={label} className={`seg flex flex-wrap p-[3px] gap-x-0.5 gap-y-1 rounded-xl bg-slate-900 border border-slate-800 ${className}`}>
       {tabs.map((t) => (
         <button key={t.id} type="button" aria-pressed={value === t.id} onClick={() => onChange(t.id)}
           className={`seg-tab flex-1 px-1.5 rounded-lg border text-xs font-semibold whitespace-nowrap flex items-center justify-center transition ${

@@ -1,6 +1,13 @@
-# ALTYO V4.42 — Coach Sportif Intelligent Multisport & Cartographie 2D/3D
+# ALTYO v6 — Coach Sportif Intelligent Multisport & Cartographie 2D/3D
 
 Application mobile hybride (React + TypeScript + Tailwind + MapLibre GL 3D + Capacitor Android + Supabase).
+
+## Nouveautés v6 (templates)
+- **10 templates** dans Moi › Paramètres › Apparence : Topographie, Relevé, Carbone, Fibre, Glacier, Sérac, Obsidienne, Calcaire, Filon, Névé. Les habillages et thèmes d'avant restent disponibles.
+- **Aperçu** dans toute l'appli avant d'enregistrer, puis choix suivi par le compte et la sauvegarde.
+- **Personnalisation écran par écran** : 12 écrans, chacun avec ses présentations et l'affichage « Classique ».
+- **Nouveaux calculs** : volumes par mois, année comparée à la précédente au même jour, évolution du meilleur passage sur 10 km.
+- Ajouter un template : `docs/ARCHITECTURE.md`, section « Templates v6 ».
 
 ## Nouveautés V4.42 (forme, coach Gemini, connexion)
 - **État de forme** : FC de repos et HRV comparées à votre référence personnelle (saisie dans le journal du jour, ou lues dans Health Connect).

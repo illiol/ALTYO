@@ -95,7 +95,7 @@ describe('Compte local et RGPD', () => {
     const code = files('src').map((f) => readFileSync(f, 'utf8')).join('\n');
     const keys = [...new Set([...code.matchAll(/['"`](altyo[._][\w.-]*(?:\$\{(?:userId|profile\.id)\})?[\w.]*)['"`]/g)].map((m) => m[1]))].filter((k) => !/^altyo_(activities|goals|profiles|sessions|extras)$/.test(k));
     const device = ['altyo.peaks.ok', 'altyo.peaks.v1', 'altyo.nav.awake', 'altyo.nav.record', 'altyo.nav.slots', 'altyo.planCalView', 'altyo.map.base.v1', 'altyo.map.overlays.v1', 'altyo.conditions.ok',
-      'altyo.eco.v1', 'altyo.theme', 'altyo.theme.beforeSun', 'altyo_reminder_v1', 'altyo_strava_login_state', LOCAL_PROFILES_KEY];
+      'altyo.eco.v1', 'altyo.theme', 'altyo.blocs', 'altyo.theme.beforeSun', 'altyo_reminder_v1', 'altyo_strava_login_state', LOCAL_PROFILES_KEY];
     expect(keys.length).toBeGreaterThan(30);
     openLocalFor('local_a');
     for (const k of keys) if (!['altyo.owner', LOCAL_PROFILES_KEY].includes(k)) localStorage.setItem(k.replace(/\$\{.*\}/, 'local_a'), 'SECRET-A');

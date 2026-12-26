@@ -121,7 +121,12 @@ import { AuthGate } from './components/AuthGate';
 import { ConsentScreen } from './components/ConsentScreen';
 import { BottomNav } from './components/BottomNav';
 import { TemplateHero } from './components/TemplateHero';
-import { currentTemplate } from './lib/theme';
+import { currentTemplate, blockOf, getBlocks, useLook } from './lib/theme';
+import { cleanBlocks, isV6 } from './lib/templates';
+import { Logo } from './components/Logo';
+import { PreviewBar } from './components/PreviewBar';
+import { Accueil, Attente, Programme } from './features/templates';
+import { plannedHoursByDay } from './lib/stats';
 import { weekHours } from './domain/weekRidge';
 import { toIso, weekStart } from './domain/planCalendar';
 import { buildWeeklySummary, weeksSoFar } from './domain/weeklySummary';
@@ -198,8 +203,13 @@ export function App() {
   const { hcReadings } = watches;
 
   // Le thème suit le compte ; « Plein soleil », réglé sur le terrain, n'est pas remplacé
-  const theme = workspace?.profile.theme;
-  useEffect(() => { if (theme && getTheme() !== theme && getTheme() !== 'soleil') setTheme(theme); }, [theme]);
+  const theme = workspace?.profile.theme, blocksKey = JSON.stringify(workspace?.profile.blocks);
+  useEffect(() => {
+    if (!theme || getTheme() === 'soleil') return;
+    const blocks = blocksKey ? cleanBlocks(JSON.parse(blocksKey)) : undefined;
+    if (getTheme() !== theme || (blocks && JSON.stringify(blocks) !== JSON.stringify(getBlocks()))) setTheme(theme, blocks);
+  }, [theme, blocksKey]);
+  const look = useLook(), accueil = blockOf(look, 'accueil');
 
   // Manual Activity Modal
   const [showManualModal, setShowManualModal] = useState(false);
@@ -880,6 +890,13 @@ export function App() {
   const countdown = (date: string) => (date === todayStr ? 'jour J' : `J-${daysUntil(date, todayStr)}`);
   const weekDone = weeksSoFar(workspace.activities, todayStr).cur.hours;
   const weekText = `${formatDuration(weekDone * 3600)}${weekWord.target > 0 ? ` sur ${formatDuration(weekWord.target * 3600)}` : ''}`;
+  const careful = ['douleur', 'surcharge', 'reprise', 'denivele', 'prudence'].includes(weekWord.phrase.situation);
+  const formeLabel = { normal: 'Normale', prudence: 'Prudence', recuperation: 'Récupération conseillée', indisponible: 'Pas assez de données' }[readiness?.state ?? 'indisponible'];
+  const program = workspace.programs[0], programSessions = program ? workspace.sessions.filter((s) => s.programId === program.id) : [];
+  const programWeek = (() => {
+    const days = programSessions.map((s) => s.date).sort(), nth = (d: string) => Math.round((Date.parse(weekStart(d)) - Date.parse(weekStart(days[0]))) / (7 * 86400000)) + 1;
+    return days.length && todayStr >= days[0] && todayStr <= days[days.length - 1] ? { week: nth(todayStr), of: nth(days[days.length - 1]) } : undefined;
+  })();
   const tracked = workspace.activities.find((a) => a.points.length > 0);
   const firstTrackPoint = tracked ? { lat: tracked.points[0].lat, lon: tracked.points[0].lon } : null; // sinon, départ de la dernière sortie avec trace
 
@@ -910,10 +927,11 @@ export function App() {
       <header className="sticky top-0 z-30 bg-slate-950/90 backdrop-blur border-b border-slate-800 px-4 py-3 safe-top">
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <img src={pictogramme} alt="" aria-hidden="true" className="h-10 w-auto" />
+            {!isV6(look.theme) && <img src={pictogramme} alt="" aria-hidden="true" className="h-10 w-auto" />}
             <div>
               <div className="flex items-center gap-2">
-                <img src={motAltyo} alt="ALTYO" className="h-4 w-auto" />
+                {isV6(look.theme) ? <Logo /> : <img src={motAltyo} alt="ALTYO" className="h-4 w-auto" />}
+                <span className="text-xs font-semibold text-slate-400">v{__VERSION__.split('.')[0]}</span>
                 {workspace.profile.isDemo && (
                   <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-medium">
                     Mode Démo
@@ -1011,11 +1029,16 @@ export function App() {
             ) : (
             <>
             {/* Salutation, ou grande image de tête dans un thème à image */}
-            {currentTemplate() ? (
+            {accueil !== 'classique' ? (
+              <Attente h={560}><Accueil kind={accueil} theme={look.theme} date={new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} firstName={firstName} session={todaySession}
+                week={{ ...weeksSoFar(workspace.activities, todayStr).cur, target: weekWord.target, planDays: plannedHoursByDay(workspace.sessions, weekStart(todayStr)), todayIdx: (new Date().getDay() + 6) % 7 }}
+                program={programWeek} forme={formeLabel} load={metrics.historyDays >= 28 ? { acwr: metrics.acwr, tsb: metrics.tsb === null ? null : Math.round(metrics.tsb) } : null}
+                caution={careful} onStart={startRecording} onAgenda={() => openPlan('calendrier')} /></Attente>
+            ) : currentTemplate() ? (
               <TemplateHero template={currentTemplate()!} date={new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}
                 firstName={firstName} session={todaySession}
                 weeks={weekHours(workspace.activities, workspace.sessions, todayStr)} onStart={startRecording}
-                caution={['douleur', 'surcharge', 'reprise', 'denivele', 'prudence'].includes(weekWord.phrase.situation)} />
+                caution={careful} />
             ) : (
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
@@ -1035,7 +1058,7 @@ export function App() {
               done={workspace.sessions.some((x) => x.date === todayStr && x.status === 'completed')}
               next={workspace.sessions.filter((x) => x.status === 'planned' && x.date > todayStr).sort((x, y) => x.date.localeCompare(y.date))[0]}
               hasProgram={currentPlanIds.length > 0}
-              hero={!!currentTemplate()}
+              hero={!!currentTemplate() || accueil !== 'classique'}
               advice={dayAdvice}
               steps={(x) => sessionSteps(x, { ...refs, maxHr: workspace.profile.maxHr })}
               detail={sessionDetail}
@@ -1074,7 +1097,7 @@ export function App() {
                 <WeekStrip sessions={workspace.sessions} activities={workspace.activities} onOpen={() => openPlan('calendrier')} />
                 <WeekCard word={weekWord} activities={workspace.activities} today={todayStr} />
               </Fold>
-              <Fold title="Ta forme" value={{ normal: 'Normale', prudence: 'Prudence', recuperation: 'Récupération conseillée', indisponible: 'Pas assez de données' }[readiness?.state ?? 'indisponible']}>
+              <Fold title="Ta forme" value={formeLabel}>
                 {readiness && <ReadinessCard readiness={readiness} />}
                 <FormeEnClair metrics={metrics} />
                 <button type="button" onClick={openWellness} className="min-h-[48px] px-4 rounded-xl border border-slate-700 text-sm font-semibold text-slate-200">Sommeil, courbatures, FC de repos</button>
@@ -1123,6 +1146,8 @@ export function App() {
                 fresh={readiness?.state === 'normal'}
                 today={todayStr}
                 history={history}
+                target={weekWord.target}
+                theme={look.theme}
                 detail={sessionDetail}
                 onExport={handleExportIcs}
                 onCreate={() => setPlanSubView('generateur')}
@@ -1147,6 +1172,7 @@ export function App() {
 
             {planSubView === 'generateur' && !draftPlan && (
               <>
+                {blockOf(look, 'programme') !== 'classique' && programSessions.length > 0 && <Attente h={420}><Programme kind={blockOf(look, 'programme')} sessions={programSessions} today={todayStr} goalDate={program.goalDate} /></Attente>}
                 <RaceList goals={goals} programs={workspace.programs} today={todayStr} onPrepare={(g) => { prepareRace(programForm, g, todayStr); document.getElementById('programme')?.scrollIntoView(); }} onUpdate={saveRace} onDelete={handleDeleteRace} onAddSession={handleAddAdvised} />
                 <ProgramForm form={programForm} userId={workspace.profile.id} activities={workspace.activities} savedRaces={goals} onKeepRace={(g) => { saveRace(g); banner(`Course « ${g.title} » gardée dans « Mes courses ».`); }} onDraft={setDraftPlan} />
                 <ProgramList programs={workspace.programs} sessions={workspace.sessions} today={todayStr} onDelete={handleDeleteProgram} />
@@ -1261,6 +1287,7 @@ export function App() {
 
             {formeSubView === 'coach' && (
               <CoachPanel
+                facts={{ activities: workspace.activities, sessions: workspace.sessions, readiness }}
                 online={canSyncCloud(workspace.profile)}
                 word={weekWord}
                 onRephrase={() => handleCoachDay(weekWord.rule)}
@@ -1278,7 +1305,7 @@ export function App() {
                 onDecide={handleApplyRecommendation}
               />
             )}
-            {formeSubView === 'bienetre' && <WellnessForm form={wellnessForm} saved={todayWellness} onSave={saveWellnessEntry} />}
+            {formeSubView === 'bienetre' && <WellnessForm form={wellnessForm} saved={todayWellness} readings={mergeReadings(workspace.wellness, hcReadings)} onSave={saveWellnessEntry} />}
           </div>
         )}
 
@@ -1298,6 +1325,8 @@ export function App() {
                 homeVersion={workspace.homeVersion ?? 'neutre'}
                 gear={workspace.gear ?? []}
                 activities={workspace.activities}
+                hrRef={hrRefOf(workspace.profile, workspace.activities)}
+                race={nextRace}
                 onProfile={updateProfile}
                 onHomeVersion={(homeVersion) => setWorkspace((prev) => (prev ? { ...prev, homeVersion } : prev))}
                 onGear={(gear) => setWorkspace((prev) => (prev ? { ...prev, gear } : prev))}
@@ -1341,7 +1370,6 @@ export function App() {
               <SettingsPanel
                 profile={workspace.profile}
                 extrasSaved={extrasState === 'ok'}
-                onTheme={(theme) => updateProfile({ theme })}
                   onPrivacy={() => setShowPrivacyModal(true)}
                 onLogout={account.handleLogout}
                 onDelete={() => account.setShowDeleteModal(true)}
@@ -1437,6 +1465,7 @@ export function App() {
         />
       )}
 
+      <PreviewBar onApply={updateProfile} />
       <BottomNav
         activeTab={activeTab}
         onSelectTab={setActiveTab}

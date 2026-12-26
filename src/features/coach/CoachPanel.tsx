@@ -1,13 +1,17 @@
 import { toIso } from '../../domain/planCalendar';
 import { fullDate } from '../../lib/journal';
 import { Bot, Check } from 'lucide-react';
+import type { Readiness } from '../../domain/loadEngine';
+import { useBlock } from '../../lib/theme';
+import { Attente, Preuves } from '../templates';
 import { CoachChat } from '../../components/CoachChat';
 import { CoachMemoryPanel } from '../../components/CoachMemoryPanel';
 import type { ChatInputs } from '../../lib/coachChat';
 import type { CoachMemoryItem } from '../../lib/coachMemory';
-import type { CoachRecommendation, CoachStyle } from '../../types/altyo';
+import type { ActivityRecord, CoachRecommendation, CoachStyle, PlannedSession } from '../../types/altyo';
 
 interface Props {
+  facts: { activities: ActivityRecord[]; sessions: PlannedSession[]; readiness: Readiness | null };
   online: boolean;
   word: { rule: string; phrase: { situation: string }; fromGemini?: { text?: string; loading?: boolean; error?: string } | null };
   onRephrase: () => void;
@@ -26,9 +30,11 @@ interface Props {
 }
 
 /** Coach : mot du jour, discussion, mémoire, style et propositions d'ajustement (calculées par les règles, l'IA ne fait qu'expliquer). */
-export function CoachPanel({ online, word, onRephrase, chatInputs, canAI, focusTitle, onClearFocus, memory, onMemory, coachStyle, onCoachStyle, recommendations, explain, onExplain, onDecide }: Props) {
+export function CoachPanel({ facts, online, word, onRephrase, chatInputs, canAI, focusTitle, onClearFocus, memory, onMemory, coachStyle, onCoachStyle, recommendations, explain, onExplain, onDecide }: Props) {
+  const kind = useBlock('coach');
   return (
     <div className="space-y-4">
+      {kind === 'preuves' && <Attente h={260}><Preuves {...facts} recs={recommendations} onDecide={onDecide} /></Attente>}
       {online && (
         <section aria-label="Le mot du jour" className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2">
           <p className="text-xs uppercase tracking-wider text-slate-400">Le mot du jour</p>

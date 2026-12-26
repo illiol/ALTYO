@@ -5,7 +5,9 @@ import type { PlannedSession } from '../types/altyo';
 export type CalView = 'semaine' | 'mois' | 'annee';
 export type Zone = PlannedSession['intensityZone'];
 
-export const ZONE_COLOR: Record<Zone, string> = { Z1: '#60A5FA', Z2: '#00D4FF', Z3: '#10B981', Z4: '#F59E0B', Z5: '#FB7185' };
+// Un template v6 donne ses propres couleurs de zones (--z1 à --z5) et le texte lisible dessus (--zt1 à --zt5).
+export const ZONE_COLOR: Record<Zone, string> = { Z1: 'var(--z1, #60A5FA)', Z2: 'var(--z2, #00D4FF)', Z3: 'var(--z3, #10B981)', Z4: 'var(--z4, #F59E0B)', Z5: 'var(--z5, #FB7185)' };
+export const ZONE_TEXT: Record<Zone, string> = { Z1: 'var(--zt1, #0B0F14)', Z2: 'var(--zt2, #0B0F14)', Z3: 'var(--zt3, #0B0F14)', Z4: 'var(--zt4, #0B0F14)', Z5: 'var(--zt5, #0B0F14)' };
 
 const pad = (n: number) => String(n).padStart(2, '0');
 /** Jour local AAAA-MM-JJ. `toISOString()` donne le jour en temps universel : la veille entre minuit et 1 h (2 h en été). */

@@ -4,6 +4,7 @@ import type { AltyoMapMode, MapLayerVariant } from '../../types/altyoMap';
 import { MAP_LOCALE, TILE_LAYERS, inFrance } from '../../lib/basemaps';
 import { OVERLAYS } from '../../lib/mapOverlays';
 import { enableTerrain, ensureTileProtocol, tileSrc } from '../../lib/mapProtocol';
+import { mapColor } from '../../lib/theme';
 import { POI_COLOR, POI_LABEL, poiLetter, type PoiType } from '../../lib/mapLayers';
 
 type LngLat = [number, number];
@@ -50,6 +51,8 @@ const DEM_ATTR = 'Relief : Mapzen / AWS Terrain Tiles';
 const dem = () => ({ type: 'raster-dem' as const, tiles: [tileSrc('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png')], encoding: 'terrarium' as const, tileSize: 256, maxzoom: 14, attribution: DEM_ATTR });
 const CONTOURS = OVERLAYS.find((o) => o.id === 'courbes')!;
 const ROUTE_COLOR: Record<MapLayerVariant, string> = { TOPO_DARK: '#00D2FF', SATELLITE: '#FFD400', IGN_SCAN25: '#2563EB', CLAY_3D: '#2563EB' };
+/** Fond sombre : la couleur de tracé du template v6. Sur un fond clair, le bleu habituel reste le plus lisible. */
+const routeColor = (v: MapLayerVariant) => (v === 'TOPO_DARK' ? mapColor('--trace', ROUTE_COLOR[v]) : ROUTE_COLOR[v]);
 export const CLAY_COLOR = '#2563EB';
 
 /** Style de fond d'une variante. Toujours en tuiles raster : elles passent toutes par le cache hors ligne et se foncent sans fournisseur de plus. */
@@ -109,7 +112,7 @@ export const AltyoMapCanvas = forwardRef<AltyoMapHandle, Props>(function AltyoMa
     if (!map.getSource('altyo-route')) {
       map.addSource('altyo-route', { type: 'geojson', data: routeRef.current.length > 1 ? line(routeRef.current) : EMPTY });
       map.addLayer({ id: 'altyo-route-casing', type: 'line', source: 'altyo-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 8, 'line-opacity': 0.9 } });
-      map.addLayer({ id: 'altyo-route-line', type: 'line', source: 'altyo-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': p.routeColor ?? ROUTE_COLOR[p.variant], 'line-width': 4.5 } });
+      map.addLayer({ id: 'altyo-route-line', type: 'line', source: 'altyo-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': p.routeColor ?? routeColor(p.variant), 'line-width': 4.5 } });
     }
     if (!map.getSource('altyo-cursor')) {
       map.addSource('altyo-cursor', { type: 'geojson', data: point(cursorRef.current) });
@@ -204,7 +207,7 @@ export const AltyoMapCanvas = forwardRef<AltyoMapHandle, Props>(function AltyoMa
 
   useEffect(() => {
     const map = mapRef.current;
-    if (map?.getLayer('altyo-route-line')) map.setPaintProperty('altyo-route-line', 'line-color', props.routeColor ?? ROUTE_COLOR[props.variant]);
+    if (map?.getLayer('altyo-route-line')) map.setPaintProperty('altyo-route-line', 'line-color', props.routeColor ?? routeColor(props.variant));
   }, [props.routeColor, props.variant]);
 
   useEffect(() => { fitted.current = false; }, [props.fitKey]);

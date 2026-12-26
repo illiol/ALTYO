@@ -4,6 +4,9 @@ import { ProfileSummary } from '../../components/ProfileSummary';
 import { SPORTS_CATALOG } from '../../data/sportsCatalog';
 import type { HomeVersion } from '../../domain/homeSummary';
 import { estimatedMaxHr, refPatch, type RefField } from '../../lib/profileRefs';
+import type { HrRef } from '../../domain/loadEngine';
+import { useBlock } from '../../lib/theme';
+import { Attente, Dossard } from '../templates';
 import { RefInput } from './RefInput';
 import type { GearItem } from '../../lib/gear';
 import type { ActivityRecord, AthleteProfile, SportId } from '../../types/altyo';
@@ -13,6 +16,8 @@ interface Props {
   homeVersion: HomeVersion;
   gear: GearItem[];
   activities: ActivityRecord[];
+  hrRef?: HrRef;
+  race?: { title: string; deadline: string };
   onProfile: (patch: Partial<AthleteProfile>) => void;
   onHomeVersion: (version: HomeVersion) => void;
   onGear: (gear: GearItem[]) => void;
@@ -20,15 +25,16 @@ interface Props {
 }
 
 /** Moi › Profil : identité, sport, repères physiologiques et matériel. */
-export function AthletePanel({ profile, homeVersion, gear, activities, onProfile, onHomeVersion, onGear, synced }: Props) {
+export function AthletePanel({ profile, homeVersion, gear, activities, hrRef, race, onProfile, onHomeVersion, onGear, synced }: Props) {
   const ref = (field: RefField, hint?: ReactNode) => (
     <RefInput field={field} hint={hint} value={field === 'weeklyHoursTarget' && !profile.weeklyHoursSet ? undefined : profile[field]} onChange={(v) => onProfile(refPatch(field, v))} />
   );
+  const kind = useBlock('profil');
   const estimated = estimatedMaxHr(profile.birthYear);
   const unused = profile.weightKg || profile.heightCm || profile.gender;
   return (
     <>
-    <ProfileSummary profile={profile} />
+    {kind === 'dossard' ? <Attente h={420}><Dossard profile={profile} hrRef={hrRef} race={race} track={activities.find((a) => a.points.length > 1)?.points} /></Attente> : <ProfileSummary profile={profile} />}
     <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4 text-xs">
       <div>
         <h2 className="text-base font-bold">Mes repères</h2>

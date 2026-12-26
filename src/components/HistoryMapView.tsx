@@ -9,14 +9,16 @@ import { RECENT_DAYS, availableSports, availableYears, buildHeat, buildTimeline,
 import { buildActivitySummary, indexAtKm, profileOf } from '../lib/altyoMapData';
 import { BottomSheet } from './BottomSheet';
 import { activityTitle } from '../lib/journal';
+import { mapColor } from '../lib/theme';
 import { ElevationProfile } from './ElevationProfile';
 import { formatDuration, formatNumber } from '../lib/format';
 
-const HEAT_STYLE = [
-  { lvl: 1, color: '#0072FF', width: 2, opacity: 0.6 },
-  { lvl: 2, color: '#00D2FF', width: 2.5, opacity: 0.75 },
-  { lvl: 3, color: '#FF9500', width: 3, opacity: 0.9 },
-  { lvl: 4, color: '#FF6B00', width: 3.5, opacity: 1 }
+// Lu à l'affichage : un template v6 apporte ses propres couleurs
+const heatStyle = () => [
+  { lvl: 1, color: mapColor('--z2', '#0072FF'), width: 2, opacity: 0.6 },
+  { lvl: 2, color: mapColor('--z3', '#00D2FF'), width: 2.5, opacity: 0.75 },
+  { lvl: 3, color: mapColor('--z4', '#FF9500'), width: 3, opacity: 0.9 },
+  { lvl: 4, color: mapColor('--z5', '#FF6B00'), width: 3.5, opacity: 1 }
 ];
 const PLAY_SECONDS = 12; // durée de la lecture de toute la chronologie
 const EMPTY = { type: 'FeatureCollection' as const, features: [] as any[] };
@@ -75,7 +77,7 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
       map.addSource('heat', { type: 'geojson', data: EMPTY });
       // liseré blanc sous les traces : lisible sur un fond clair (topo, plan) comme sombre (satellite)
       map.addLayer({ id: 'heat-casing', type: 'line', source: 'heat', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 6, 'line-opacity': 0.5 } });
-      for (const s of HEAT_STYLE) map.addLayer({ id: `heat-${s.lvl}`, type: 'line', source: 'heat', filter: ['==', ['get', 'lvl'], s.lvl], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': s.color, 'line-width': s.width, 'line-opacity': s.opacity } });
+      for (const s of heatStyle()) map.addLayer({ id: `heat-${s.lvl}`, type: 'line', source: 'heat', filter: ['==', ['get', 'lvl'], s.lvl], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': s.color, 'line-width': s.width, 'line-opacity': s.opacity } });
       map.addSource('time', { type: 'geojson', data: EMPTY });
       map.addLayer({ id: 'time-casing', type: 'line', source: 'time', layout: { 'line-cap': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 6, 'line-opacity': 0.5 } });
       map.addLayer({ id: 'time-old', type: 'line', source: 'time', layout: { 'line-cap': 'round' }, paint: { 'line-color': '#0072FF', 'line-width': 2.5, 'line-opacity': 0.85 } });
@@ -96,7 +98,7 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
     const map = mapRef.current;
     if (!map) return;
     const heatVisible = mode === 'chaleur', timeVisible = mode === 'temps';
-    for (const id of ['heat-casing', ...HEAT_STYLE.map((s) => `heat-${s.lvl}`)]) map.setLayoutProperty(id, 'visibility', heatVisible ? 'visible' : 'none');
+    for (const id of ['heat-casing', ...heatStyle().map((s) => `heat-${s.lvl}`)]) map.setLayoutProperty(id, 'visibility', heatVisible ? 'visible' : 'none');
     map.setLayoutProperty('time-casing', 'visibility', timeVisible ? 'visible' : 'none');
     map.setLayoutProperty('time-old', 'visibility', timeVisible ? 'visible' : 'none');
     map.setLayoutProperty('time-recent', 'visibility', timeVisible ? 'visible' : 'none');
@@ -211,7 +213,7 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
             <p className="text-slate-300">{pluriel(`${heat.used} sortie(s) · jusqu’à ${heat.maxPasses} passage(s) au même endroit.`)}</p>
             <p className="flex flex-wrap items-center gap-3 text-slate-400">
               Légende :
-              {[['#0072FF', '1 passage'], ['#00D2FF', '2'], ['#FF9500', '3 à 5'], ['#FF6B00', '6 et plus']].map(([c, t]) => (
+              {heatStyle().map((s, i) => [s.color, ['1 passage', '2', '3 à 5', '6 et plus'][i]]).map(([c, t]) => (
                 <span key={t} className="flex items-center gap-1"><span className="inline-block w-4 h-1.5 rounded" style={{ background: c }} />{t}</span>
               ))}
             </p>

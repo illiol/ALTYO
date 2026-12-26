@@ -2,6 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { HelpTip } from '../../components/HelpTip';
 import { GLOSSARY } from '../../domain/formeVerdict';
 import { toIso } from '../../domain/planCalendar';
+import { useBlock } from '../../lib/theme';
+import { Attente, Couloir, Curseurs } from '../templates';
+import type { PhysioReading } from '../../domain/loadEngine';
 import { chip } from '../../lib/chip';
 import type { WellnessEntry } from '../../types/altyo';
 
@@ -24,7 +27,8 @@ const NUMBERS: { key: 'sleepHours' | 'hydrationLiters' | 'restingHr' | 'hrvMs'; 
 ];
 
 /** Coach › Bien-être : ressenti complet du jour. `saved` : ce qui est déjà noté aujourd'hui, repris et modifiable. */
-export function WellnessForm({ form: [draft, setDraft], saved, onSave }: { form: ReturnType<typeof useWellnessForm>; saved?: WellnessEntry; onSave: (entry: WellnessEntry) => void }) {
+export function WellnessForm({ form: [draft, setDraft], saved, readings = [], onSave }: { form: ReturnType<typeof useWellnessForm>; saved?: WellnessEntry; readings?: PhysioReading[]; onSave: (entry: WellnessEntry) => void }) {
+  const kind = useBlock('bienetre');
   const { date: _, ...before } = saved ?? { date: '' };
   const v: Draft = { ...before, ...draft };
   const set = (patch: Draft) => setDraft((d) => ({ ...d, ...patch }));
@@ -39,12 +43,14 @@ export function WellnessForm({ form: [draft, setDraft], saved, onSave }: { form:
   const field = 'w-full min-h-[44px] px-3 rounded-xl bg-slate-950 border border-slate-700 text-sm';
 
   return (
+    <div className="space-y-6">
+    {kind === 'couloir' && <Attente h={320}><Couloir readings={readings} /></Attente>}
     <form onSubmit={submit} className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-5 text-xs">
       <div>
         <h2 className="text-base font-bold">Journal bien-être et récupération du jour</h2>
         <p className="text-sm text-slate-400">Remplis ce que tu veux : un champ laissé vide n’est pas enregistré.</p>
       </div>
-      {SCALES.map(({ key, label, hint, max }) => (
+      {kind === 'curseurs' ? <Attente h={280}><Curseurs scales={SCALES} value={v} onChange={set} /></Attente> : SCALES.map(({ key, label, hint, max }) => (
         <fieldset key={key} className="space-y-1.5">
           <legend className="text-sm font-semibold text-slate-200">{label} <span className="font-normal text-slate-400">({hint})</span></legend>
           <div className="grid grid-cols-5 gap-1.5">
@@ -71,5 +77,6 @@ export function WellnessForm({ form: [draft, setDraft], saved, onSave }: { form:
         Enregistrer mon état du jour
       </button>
     </form>
+    </div>
   );
 }

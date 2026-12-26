@@ -10,6 +10,8 @@ import type { FormHistory } from '../../domain/loadEngine';
 import { fmtDateFr, phaseLabel, splitAgenda } from '../../lib/agenda';
 import { pluriel } from '../../lib/pluriel';
 import type { ActivityRecord, PlannedSession, SessionFeedback, TrainingProgram } from '../../types/altyo';
+import { useBlock } from '../../lib/theme';
+import { Attente, Semaine } from '../templates';
 import { hasOldTrailLong } from '../../domain/planShape';
 type Toggle = (id: string, feedback?: SessionFeedback, felt?: SessionFelt) => void;
 type Detail = (session: PlannedSession) => ReactNode;
@@ -70,6 +72,8 @@ interface Props {
   fresh: boolean; // état de forme connu et normal
   today: string;
   history: FormHistory | null;
+  target: number; // objectif d'heures par semaine, 0 s'il n'est pas choisi
+  theme: string;
   detail: Detail;
   onExport: () => void;
   onCreate: () => void;
@@ -79,10 +83,11 @@ interface Props {
 }
 
 /** Plan › Agenda : objectif, recalage, calendrier et séances passées. */
-export function AgendaPanel({ program, sessions, activities, fresh, today, history, detail, onExport, onCreate, onRecalibrate, onToggle, onDelete }: Props) {
-  const agenda = splitAgenda(sessions, today);
+export function AgendaPanel({ program, sessions, activities, fresh, today, history, target, theme, detail, onExport, onCreate, onRecalibrate, onToggle, onDelete }: Props) {
+  const agenda = splitAgenda(sessions, today), kind = useBlock('semaine');
   return (
     <div className="space-y-3">
+      {kind !== 'classique' && (sessions.length > 0 || activities.length > 0) && <Attente h={520}><Semaine kind={kind} theme={theme} sessions={sessions} activities={activities} today={today} target={target} detail={detail} /></Attente>}
       {program?.goalDate && <ObjectiveCard program={program} today={today} />}
       <div className="flex items-center justify-between">
         <h2 className="text-base font-bold">Séances planifiées ({sessions.length})</h2>

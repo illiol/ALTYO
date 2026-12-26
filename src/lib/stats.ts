@@ -261,3 +261,40 @@ export function periodCompare(activities: ActivityRecord[], days: number, today:
   for (const t of [r.current, r.previous]) { t.km = Math.round(t.km * 10) / 10; t.durationMin = Math.round(t.durationMin); t.elevM = Math.round(t.elevM); t.load = Math.round(t.load); }
   return r;
 }
+
+export interface MonthTotals { month: string; count: number; km: number; min: number; elevM: number }
+
+/** Les 12 mois d'une année civile, d'après les sorties enregistrées. */
+export function monthlyTotals(activities: ActivityRecord[], year: number): MonthTotals[] {
+  const out = Array.from({ length: 12 }, (_, i) => ({ month: `${year}-${String(i + 1).padStart(2, '0')}`, count: 0, km: 0, min: 0, elevM: 0 }));
+  for (const a of activities) {
+    if (a.date.slice(0, 4) !== String(year)) continue;
+    const m = out[Number(a.date.slice(5, 7)) - 1];
+    m.count++; m.km += a.distanceKm || 0; m.min += (a.durationSec || 0) / 60; m.elevM += a.elevationGainM || 0;
+  }
+  return out;
+}
+
+export interface YearTotals { count: number; km: number; min: number; elevM: number; longestKm: number }
+
+/** Depuis le 1er janvier, et l'année d'avant arrêtée au même jour : une année entamée ne se compare pas à une année entière. */
+export function yearCompare(activities: ActivityRecord[], today: string): { current: YearTotals; previous: YearTotals } {
+  const year = Number(today.slice(0, 4)), day = today.slice(5, 10);
+  const total = (y: number) => activities.reduce<YearTotals>((t, a) => {
+    if (a.date.slice(0, 4) !== String(y) || a.date.slice(5, 10) > day) return t;
+    return { count: t.count + 1, km: t.km + (a.distanceKm || 0), min: t.min + (a.durationSec || 0) / 60, elevM: t.elevM + (a.elevationGainM || 0), longestKm: Math.max(t.longestKm, a.distanceKm || 0) };
+  }, { count: 0, km: 0, min: 0, elevM: 0, longestKm: 0 });
+  return { current: total(year), previous: total(year - 1) };
+}
+
+/** Meilleur temps sur `km` dans chacune des dernières sorties assez longues du sport, de la plus ancienne à la plus récente. */
+export function effortHistory(activities: ActivityRecord[], sport: SportId, km: number, n = 6): { id: string; date: string; sec: number }[] {
+  const out: { id: string; date: string; sec: number }[] = [];
+  for (const a of [...activities].sort((x, y) => y.date.localeCompare(x.date))) {
+    if (out.length === n) break;
+    if (a.sport !== sport || a.distanceKm < km * 0.98) continue;
+    const sec = bestEffortSec(a.points, km);
+    if (sec != null) out.push({ id: a.id, date: a.date, sec });
+  }
+  return out.reverse();
+}

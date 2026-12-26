@@ -15,6 +15,8 @@ import { formatDuration, formatNumber, formatPace } from '../../lib/format';
 import { measuredCalories } from '../../lib/gpxParser';
 import { FLAT_PCT, WATCH_FIELDS, outingStats } from '../../lib/outingStats';
 import { useMemo } from 'react';
+import { useBlock } from '../../lib/theme';
+import { Affiche, Attente, ProfilZones } from '../templates';
 
 interface Props {
   activity: ActivityRecord;
@@ -31,7 +33,7 @@ interface Props {
 
 /** Journal : fiche d'une sortie (trace, chiffres, analyse, données de la montre, actions). */
 export function ActivitySheet({ activity: a, hrRef, gear, ctx, onBack, onReplay, onAsk, onFetchRoute, onChange, onDelete }: Props) {
-  const zones = hrZoneSeconds(a, hrRef);
+  const zones = hrZoneSeconds(a, hrRef), kind = useBlock('fiche');
   const kcal = measuredCalories(a);
   const st = useMemo(() => outingStats(a), [a]);
   const pausedSec = Math.round(a.points.reduce((t, p) => t + (p.pausedMs ?? 0), 0) / 1000), vague = a.points.filter((p) => p.acc).length;
@@ -65,6 +67,7 @@ export function ActivitySheet({ activity: a, hrRef, gear, ctx, onBack, onReplay,
       <button type="button" onClick={onBack} className="px-3 py-2 min-h-[44px] rounded-xl bg-slate-900 border border-slate-800 text-xs flex items-center gap-1.5">
         <ArrowLeft className="w-3.5 h-3.5" /> Historique
       </button>
+      {kind === 'affiche' && <Attente h={260}><><Affiche a={a} /><ProfilZones a={a} hrRef={hrRef} /></></Attente>}
       {a.points.length >= 2 ? (
         <TrackHero points={a.points} onReplay={onReplay} />
       ) : (
@@ -72,9 +75,10 @@ export function ActivitySheet({ activity: a, hrRef, gear, ctx, onBack, onReplay,
       )}
       <div>
         <div className="text-xs text-slate-400">{fullDate(a.date)} · {getSportById(a.sport).label}</div>
-        <h2 className="text-base font-bold nom">{activityTitle(a)}</h2>
+        {kind !== 'affiche' && <h2 className={`${kind === 'carte' ? 'text-2xl leading-tight' : 'text-base'} font-bold nom`}>{activityTitle(a)}</h2>}
         {vague > 0 && <p className="text-sm text-amber-300">Signal GPS faible sur {Math.max(1, Math.round((vague / a.points.length) * 100))} % des points : tracé et distance approximatifs à ces endroits.</p>}
       </div>
+      {kind === 'carte' && <Attente h={200}><ProfilZones a={a} hrRef={hrRef} /></Attente>}
       <div className="grid grid-cols-3 gap-2">
         {[['Distance', a.distanceKm ? `${formatNumber(a.distanceKm)} km` : 'indisponible'], ['Durée', a.durationSec ? formatDuration(a.durationSec) : 'indisponible'], ['Dénivelé positif', gainText(a).replace('dénivelé ', '')],
           ['Vitesse moyenne', kmh(a.avgSpeedKmh) ?? 'indisponible'], ['Vitesse à plat', kmh(st.flatKmh) ?? 'indisponible'], ['FC moyenne', a.avgHr ? `${a.avgHr} bpm` : 'indisponible']].map(([l, v]) => (

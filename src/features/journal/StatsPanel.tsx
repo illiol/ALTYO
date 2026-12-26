@@ -7,6 +7,9 @@ import { LoadDetails } from '../../components/ReadinessCard';
 import type { TrainingMetricsSummary } from '../../domain/coachingEngine';
 import type { FormHistory, HrRef } from '../../domain/loadEngine';
 import type { ActivityRecord } from '../../types/altyo';
+import { useState } from 'react';
+import { useBlock } from '../../lib/theme';
+import { Attente, Reste, Stats } from '../templates';
 import { Fold } from '../aujourdhui/Fold';
 
 interface Props {
@@ -17,7 +20,13 @@ interface Props {
 }
 
 /** Journal › Statistiques : comparaison de périodes, forme en mots simples (chiffres après 28 jours d'historique), multisport, zones cardio. */
-export function StatsPanel({ activities, metrics, history, hrRef }: Props) {
+export function StatsPanel(props: Props) {
+  const kind = useBlock('stats'), [open, setOpen] = useState(false);
+  if (kind === 'classique') return <StatsClassiques {...props} />;
+  return <Attente h={600}><div className="space-y-6"><Stats kind={kind} activities={props.activities} metrics={props.metrics} hrRef={props.hrRef} /><Reste titre="Toutes les statistiques" open={open} onToggle={setOpen}>{() => <StatsClassiques {...props} />}</Reste></div></Attente>;
+}
+
+function StatsClassiques({ activities, metrics, history, hrRef }: Props) {
   return (
     <div className="space-y-4">
       <PeriodCompareCard activities={activities} />

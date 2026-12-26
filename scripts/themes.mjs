@@ -6,6 +6,8 @@ import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, t) => a.map((x, i) => Math.round(x + (b[i] - x) * t));
 const v = (c) => c.join(' ');
+/** Luminance relative : au-dessus de 0,18, un texte noir se lit mieux qu'un texte blanc. */
+const lum = (c) => c.map((x) => (x / 255 <= 0.03928 ? x / 255 / 12.92 : ((x / 255 + 0.055) / 1.055) ** 2.4)).reduce((t, x, i) => t + x * [0.2126, 0.7152, 0.0722][i], 0);
 const STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
 
 /** Rampe d'une teinte : 500 = la couleur, vers le texte en dessous (lisible), vers le fond au-dessus. */
@@ -21,7 +23,9 @@ export function themeCss(id, t) {
   const lines = [`:root[data-theme="${id}"] {`, ...STEPS.map((s) => `  --slate-${s}: ${v(slate[s])};`),
     ...ramp('sky', ac, tx, bg), ...ramp('emerald', ac, tx, bg), ...ramp('amber', wa, tx, bg),
     `  --altyo-accent: ${v(ac)};`, `  --altyo-ok: ${t.light ? '6 95 70' : '16 185 129'};`, `  --altyo-warn: ${v(wa)};`, `  --altyo-danger: ${t.light ? '225 29 72' : '244 63 94'};`,
-    ...(t.display ? [`  --altyo-display: ${t.display};`] : []), '}'];
+    ...(t.display ? [`  --altyo-display: ${t.display};`] : []), ...(t.body ? [`  --altyo-body: ${t.body};`] : []),
+    ...(t.fond ? [`  --fond: ${v(hex(t.fond))};`] : []), ...(t.trace ? [`  --trace: ${v(hex(t.trace))};`] : []),
+    ...(t.zones ?? []).flatMap((z, i) => [`  --z${i + 1}: ${z};`, `  --zt${i + 1}: ${lum(hex(z)) > 0.18 ? '#0B0F14' : '#FFFFFF'};`]), '}'];
   if (t.light) lines.push(`:root[data-theme="${id}"] { color-scheme: light; }`);
   if (t.radius) lines.push(`:root[data-theme="${id}"] :is(.rounded-3xl, .rounded-2xl, .rounded-xl) { border-radius: ${t.radius}; }`);
   if (t.italicTitles) lines.push(`:root[data-theme="${id}"] h1, :root[data-theme="${id}"] h2 { font-style: italic; }`);

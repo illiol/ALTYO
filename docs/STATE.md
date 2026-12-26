@@ -1,6 +1,6 @@
 # ALTYO — État du projet
 
-Mis à jour le 26 décembre 2026 · version 4.43.0 · refonte UX sur la branche `refonte-ux`, corrections sur les branches `fiabilite`, `donnees-sures`, `decoupage-app` puis `profil-parametres`.
+Mis à jour le 27 décembre 2026 · version 6.0.0 · refonte UX sur la branche `refonte-ux`, corrections sur les branches `fiabilite`, `donnees-sures`, `decoupage-app` puis `profil-parametres`.
 
 ## Fait
 
@@ -113,6 +113,13 @@ Mis à jour le 26 décembre 2026 · version 4.43.0 · refonte UX sur la branche 
   Attention : une version plus ancienne réinstallée par-dessus afficherait les sorties sans leur trace (elles restent dans la base).
   `App.tsx` : 1 992 → 1 490 lignes, code déplacé tel quel dans `src/hooks/`. Non vérifié : vraies connexions Strava, Garmin et Santé Connect.
 - **Import GPX (branche `doublons`)** : les points (`wpt`) sont gardés à chaque endroit où l'on choisit un fichier (Carte › Parcours, « + », Journal, Montres, Maquette 3D), même sans nom ou sans trace ; un itinéraire sans trace (`rte`) devient un parcours à suivre. Sur la carte, toucher un point affiche son nom. Contrôlé par `tests-e2e/waypoints.cjs`.
+
+- **ALTYO v6 : templates (branche `v6`, à valider sur le téléphone)**, d'après le canevas « ALTYO – 10 templates complets », contrôlés par `tests-e2e/templates-v6.cjs` :
+  - 10 templates (`src/lib/templates.ts`, `src/themes/*.json`) et 12 écrans à présentations multiples (`src/features/templates/`) ; aucun calcul dans les présentations ;
+  - sélecteur avec aperçu (`AppearancePanel.tsx`, `PreviewBar.tsx`) ; choix dans le profil, le compte en ligne (`altyo_extras`, réglage `blocks`) et la sauvegarde ;
+  - Progrès et Statistiques : l'écran d'origine complet s'ouvre sous la nouvelle présentation.
+  Écarts avec les maquettes : menus et tutoiement de l'appli conservés ; vues de carte inchangées sauf les couleurs de tracé et de chaleur (pas d'hexagones, de pente à venir ni de temps par altitude) ;
+  ni palier à glisser ni « Bloc suivant ». Non vérifié : téléphone réel, vraies tuiles IGN, TalkBack, texte agrandi.
 
 ## Reste à faire (prompt « ALTYO premium »)
 

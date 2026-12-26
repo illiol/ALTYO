@@ -3,6 +3,7 @@
 import type { AthleteProfile } from '../types/altyo';
 import { getLocal } from './localStore';
 import { supabase } from './supabase';
+import { cleanBlocks } from './templates';
 import { getTheme, THEME_LABEL, type ThemeChoice } from './theme';
 
 export interface Setting { id: string; value: string | number | boolean }
@@ -14,7 +15,8 @@ const themeHere = (): ThemeChoice | undefined => { const t = getLocal('altyo.the
 export function settingsOf(p: AthleteProfile): Setting[] {
   const v: Record<string, Setting['value'] | undefined> = {
     birthYear: p.birthYear, weeklyHoursTarget: p.weeklyHoursSet ? p.weeklyHoursTarget : undefined,
-    thresholdPaceSecKm: p.thresholdPaceSecKm, thresholdHr: p.thresholdHr, bodyAsked: p.bodyAsked, theme: p.theme ?? themeHere()
+    thresholdPaceSecKm: p.thresholdPaceSecKm, thresholdHr: p.thresholdHr, bodyAsked: p.bodyAsked, theme: p.theme ?? themeHere(),
+    blocks: p.blocks && JSON.stringify(p.blocks) // un objet vide part aussi : il remet les présentations du template
   };
   return Object.entries(v).flatMap(([id, value]) => (value === undefined ? [] : [{ id, value }]));
 }
@@ -26,6 +28,7 @@ export function settingsPatch(items: { id: string; value?: unknown }[]): Partial
   if (out.weeklyHoursTarget) out.weeklyHoursSet = true;
   if (v.bodyAsked === true) out.bodyAsked = true;
   if (typeof v.theme === 'string' && Object.keys(THEME_LABEL).includes(v.theme)) out.theme = v.theme as ThemeChoice;
+  if (typeof v.blocks === 'string') try { out.blocks = cleanBlocks(JSON.parse(v.blocks)); } catch { /* illisible : ignoré */ }
   return out;
 }
 
@@ -38,7 +41,7 @@ export async function fetchSettings(userId: string): Promise<Setting[]> {
 }
 
 const BACKUP_KEYS = ['primarySport', 'level', 'weeklyHoursTarget', 'weeklyHoursSet', 'maxHr', 'restingHr', 'vmaKmh', 'thresholdPaceSecKm', 'thresholdHr', 'ftpWatts', 'coachStyle',
-  'physicalLimitations', 'birthYear', 'weightKg', 'heightCm', 'gender', 'bodyAsked', 'equipment', 'theme'] as const;
+  'physicalLimitations', 'birthYear', 'weightKg', 'heightCm', 'gender', 'bodyAsked', 'equipment', 'theme', 'blocks'] as const;
 /** Réglages d'un fichier de sauvegarde. Le compte ouvert garde son identité (nom, e-mail, identifiant). */
 export const profileFromBackup = (p: Partial<AthleteProfile> | undefined): Partial<AthleteProfile> =>
   Object.fromEntries(BACKUP_KEYS.filter((k) => p?.[k] != null).map((k) => [k, p![k]]));

@@ -107,6 +107,11 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-26 | Même montée : on compare au passage le plus ancien, sur la plus grande montée récente | choisir le meilleur écart inventerait des progrès | `climbProgress.ts` |
 | 2026-12-26 | Deuxième option à vélo ou à pied, jamais en ski ou en montagne, ni un jour de prudence | proposer un sport de neige demanderait les conditions du jour | `dayChoice.ts` |
 | 2026-12-26 | Douleur et prudence passent avant « Synchronise ta montre » | une charge sous-estimée ne rend pas la prudence fausse, au contraire | `coachAdvice.ts` |
+| 2026-12-27 | Templates v6 en deux axes : style et présentation par écran | dix écrans complets par template dupliqueraient la logique ; un style seul serait trop loin des maquettes | `templates.ts` |
+| 2026-12-27 | « Classique » reste proposé partout, et l'écran d'origine s'ouvre sous Progrès et Statistiques | aucune fonction ne doit disparaître avec un changement d'apparence | `src/features/templates/` |
+| 2026-12-27 | L'aperçu n'est jamais écrit : appli fermée, l'ancienne apparence revient | essayer ne doit rien engager | `theme.ts` (`setPreview`) |
+| 2026-12-27 | Le template Glacier a l'identifiant `glacierbleu` | `glacier` est un ancien thème, déjà redirigé vers Origine Jour | `theme.ts` (`RENAMED`) |
+| 2026-12-27 | Couleurs de pente et de guidage inchangées quel que soit le template | elles ont une légende et un rôle de sécurité | `mapLayers.ts`, `NavigationView.tsx` |
 | 2026-12-25 | Retour pendant la navigation : confirmation toujours demandée | un appui involontaire en montagne ne doit pas couper le guidage | `NavigationView.tsx` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 

@@ -31,7 +31,7 @@
     "fflate": "0.8.3",
     "fit-file-parser": "^6.2.12",
     "lucide-react": "^0.453.0",
-    "maplibre-gl": "^4.7.1",
+    "maplibre-gl": "^5.24.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

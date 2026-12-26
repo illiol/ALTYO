@@ -149,7 +149,7 @@ export const AltyoMapCanvas = forwardRef<AltyoMapHandle, Props>(function AltyoMa
     const c: LngLat = p.center ?? p.route[0] ?? [6.5, 45];
     let map: maplibregl.Map;
     try {
-      map = new maplibregl.Map({ locale: MAP_LOCALE, container: box.current, style: styleFor(p.variant, c, p.contours ?? true), center: c, zoom: 12, pitch: p.pitch ?? (p.terrain3d ? 60 : 0), bearing: p.bearing ?? 0, maxPitch: 80, attributionControl: p.attribution === false ? false : undefined, ...(p.preserveDrawingBuffer ? { preserveDrawingBuffer: true } : {}), ...(p.pixelRatio ? { pixelRatio: p.pixelRatio } : {}) });
+      map = new maplibregl.Map({ locale: MAP_LOCALE, container: box.current, style: styleFor(p.variant, c, p.contours ?? true), center: c, zoom: 12, pitch: p.pitch ?? (p.terrain3d ? 60 : 0), bearing: p.bearing ?? 0, maxPitch: 80, attributionControl: p.attribution === false ? false : undefined, canvasContextAttributes: { preserveDrawingBuffer: !!p.preserveDrawingBuffer }, ...(p.pixelRatio ? { pixelRatio: p.pixelRatio } : {}) });
     } catch (e: any) {
       setUnavailable('Carte indisponible : cet appareil n’a pas pu lancer l’affichage 3D (WebGL). Ferme les autres applis, puis rouvre ALTYO.');
       return;

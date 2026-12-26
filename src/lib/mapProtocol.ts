@@ -14,7 +14,7 @@ export function ensureTileProtocol(): boolean {
 export const tileSrc = (url: string): string => (on ? wrapUrl(url) : url);
 
 /**
- * Active le relief sans tuer la carte. MapLibre 4.7 : relief activé pendant une animation de caméra = erreur avalée dans la boucle
+ * Active le relief sans tuer la carte. MapLibre 4.7 (pas revérifié en 5) : relief activé pendant une animation de caméra = erreur avalée dans la boucle
  * d'affichage, qui ne repart plus jamais (carte vide, sans message). On attend donc la fin de l'animation.
  */
 export function enableTerrain(map: maplibregl.Map, terrain: () => maplibregl.TerrainSpecification | null): void {

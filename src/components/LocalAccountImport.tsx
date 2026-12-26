@@ -19,7 +19,7 @@ export function LocalAccountImport({ onImport }: { onImport: (localId: string) =
     const entries = Object.values(loadLocalProfiles()).filter((e) => e.profile?.id?.startsWith('local_'));
     Promise.all(entries.map(async (entry) => {
       const p = entry.profile;
-      const ws = await loadWorkspace<{ activities?: unknown[] }>(p.id).catch(() => null);
+      const ws = await loadWorkspace<{ activities?: unknown[] }>(p.id, false).catch(() => null);
       return { id: p.id, name: p.fullName || p.email, activities: ws?.activities?.length ?? 0, entry };
     })).then((all) => setSpaces(all.filter((s) => s.activities > 0)));
   }, []);

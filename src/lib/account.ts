@@ -6,7 +6,7 @@ import { DEFAULT_REMINDER, syncReminders } from './dailyReminder';
 import { forgetLocalOf, localOwner, removeLocal } from './localStore';
 import { forgetZone, loadZones } from './offlineTiles';
 import { AthleteProfile } from '../types/altyo';
-import { idbDelete, rescueKey } from '../data/storage';
+import { deleteWorkspace, idbDelete, rescueKey } from '../data/storage';
 import { profileDirtyKey } from '../sync/profileQueue';
 
 export const LOCAL_PROFILES_KEY = 'altyo_v4_local_profiles';
@@ -79,7 +79,7 @@ export function recordConsent(userId: string) {
 export async function deleteLocalUserData(profile: AthleteProfile) {
   // Cartes hors ligne, notifications (elles citent les séances) et clé Garmin du coffre-fort : une étape en échec n'empêche pas les autres
   await Promise.allSettled([
-    idbDelete(profile.id), idbDelete(`recording_${profile.id}`), forgetPending(profile.id),
+    deleteWorkspace(profile.id), idbDelete(`recording_${profile.id}`), forgetPending(profile.id),
     removeSecret(garminPersonalKeyStore(profile.id)), syncReminders([], DEFAULT_REMINDER),
     ...loadZones(localOwner() === profile.id ? undefined : `altyo.offline.v1@${profile.id}`).map((z) => forgetZone(z.id))
   ]);

@@ -28,7 +28,8 @@ const readStored = () => new Promise((resolve) => {
   indexedDB.databases().then((dbs) => {
     if (!dbs.some((d) => d.name === 'altyo')) return fromLs();
     const r = indexedDB.open('altyo'); r.onsuccess = () => { const g = r.result.transaction('workspaces').objectStore('workspaces').get(id);
-      g.onsuccess = () => { const w = g.result; r.result.close(); if (!w) return fromLs(); resolve([w.activities.length, w.activities.reduce((s, a) => s + a.points.length, 0), 'IndexedDB']); }; };
+      const t = g.source.getAll(IDBKeyRange.bound([id], [id, []])); // les traces, rangées à part (lot 5)
+      g.transaction.oncomplete = () => { const w = g.result; r.result.close(); if (!w) return fromLs(); resolve([w.activities.length, [...w.activities, ...t.result].reduce((s, a) => s + a.points.length, 0), 'IndexedDB']); }; };
   });
 });
 

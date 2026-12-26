@@ -117,6 +117,9 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-27 | Pente à venir : mêmes couleurs que les tranches de pente de la carte, dans tous les templates | elles ont une légende et un rôle de sécurité ; le biseau distingue montée et descente | `SlopeAhead.tsx` |
 | 2026-12-27 | Temps passé : arrêts compris, pauses de l'enregistreur exclues, sorties sans heure écartées et comptées à l'écran | même durée que sur la fiche d'une sortie ; rien n'est estimé | `timeSpent.ts` |
 | 2026-12-27 | La chronologie reste accessible par « Voir mes sorties au fil des dates » | aucune fonction ne doit disparaître avec un changement d'apparence | `HistoryMapView.tsx` |
+| 2026-12-26 | On reste sur MapLibre, pas de Mapbox ; les fonctions carto s'ajoutent à l'appli actuelle | aucune fonction voulue n'a besoin de Mapbox, et un jeton refusé effacerait toutes les cartes, même enregistrées | — |
+| 2026-12-26 | Le relief est gardé avec chaque zone hors ligne, en plus des 3 000 tuiles de fond | peu de tuiles (zoom 14 au plus) ; sans lui, la vue 3D passait à plat en montagne | `zoneContent`, `reliefTiles` dans `offlineTiles.ts` |
+| 2026-12-26 | Relief ou fond gardé au centre de la carte : une tuile manquante au bord ne coupe plus le relief et n'affiche plus d'alerte | trois tuiles du pourtour suffisaient à mettre la carte à plat | `reliefSaved`, `baseSavedAt` |
 | 2026-12-25 | Retour pendant la navigation : confirmation toujours demandée | un appui involontaire en montagne ne doit pas couper le guidage | `NavigationView.tsx` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 

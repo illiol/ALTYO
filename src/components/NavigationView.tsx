@@ -10,7 +10,7 @@ import { PLAN_SPORTS, estimateDurationSec, fetchElevations, resample, typicalPla
 import { useGuideNavigation, type NavFix } from '../lib/useGuideNavigation';
 import { keepScreenOn } from '../lib/keepAwake';
 import { canShareNative, positionMessage, smsHref } from '../lib/sharePosition';
-import { AVG_TILE_KB, MAX_TILES, bboxOf, downloadTiles, forgetZone, loadZones, planRect, planTiles, reconcileZones, rememberZone, storageFreeBytes, tileUrl, zoneCoverage, type Zone, type ZoneCheck } from '../lib/offlineTiles';
+import { MAX_TILES, bboxOf, downloadTiles, forgetZone, loadZones, planRect, planTiles, reconcileZones, rememberZone, storageFreeBytes, zoneContent, zoneCoverage, type Zone, type ZoneCheck } from '../lib/offlineTiles';
 import { ensureTileProtocol, tileSrc } from '../lib/mapProtocol';
 import { ShareCardButton } from './share/ShareCardButton';
 import { shareFromGuide } from '../lib/shareCard';
@@ -29,7 +29,7 @@ import { MapLayersSheet, SlopeLegend } from './MapLayersSheet';
 import { MapStatusBar } from './MapStatusBar';
 import { TouchLockOverlay } from './TouchLockOverlay';
 import { OfflineMapsPanel, ZoneBadge } from './OfflineMapsPanel';
-import { coverageAt, statusChips, useOnline, type GpsState } from '../lib/mapStatus';
+import { baseSavedAt, coverageAt, statusChips, useOnline, type GpsState } from '../lib/mapStatus';
 import { SLOT_LABEL, cycleSlot, loadSlots, saveSlots, slotValue, type Slots } from '../lib/navSlots';
 import { climbText, gradeAtKm, nextClimb, slopeAhead, windowProfile, windowStartKm } from '../lib/nextClimb';
 import { activityTitle, fullDate, kmText } from '../lib/journal';
@@ -263,7 +263,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
     });
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: false, showCompass: false }), 'bottom-right');
-    map.on('error', (e: any) => { if (!isBaseError(base, e?.sourceId)) return; const c = map.getCenter(); if (coverageAt(loadZones().filter((z) => z.layer.startsWith(BASE_LABEL[base])), c.lng, c.lat) === 'here') setTileError(''); /* carte enregistrée ici : seules des tuiles du pourtour manquent */ else setTileError(`Fond « ${BASE_LABEL[base]} » indisponible (réseau ou serveur). Essaie un autre fond${rasterOf(base) ? ' ou enregistre la zone pour le hors ligne' : ''}.`); });
+    map.on('error', (e: any) => { if (!isBaseError(base, e?.sourceId)) return; if (baseSavedAt(BASE_LABEL[base], map.getCenter())) setTileError(''); else setTileError(`Fond « ${BASE_LABEL[base]} » indisponible (réseau ou serveur). Essaie un autre fond${rasterOf(base) ? ' ou enregistre la zone pour le hors ligne' : ''}.`); });
     map.on('click', (e) => { if (planningRef.current) plan.add([e.lngLat.lng, e.lngLat.lat]); });
     map.on('dragstart', (e: any) => { if (e?.originalEvent) setFollow(false); }); // je déplace la carte : elle cesse de me suivre
     map.on('rotate', () => setMapBearing(map.getBearing()));
@@ -377,24 +377,25 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
   const myZones = zones.filter((z) => z.guideId === guideId);
   const partialHere = zoneLayers && guide ? myZones.find((z) => z.id === `${guide.id}:${zoneLayers.key}` && zoneCoverage(z) < 1) : undefined;
   const routePlan = useMemo(() => (zoneLayers && guide ? planTiles(guide.line as LonLat[], 11, zoneLayers.zmax, Math.floor(MAX_TILES / zoneLayers.templates.length)) : null), [zoneLayers, guide]);
-  const estMo = routePlan && zoneLayers ? Math.round((routePlan.tiles.length * zoneLayers.templates.length * AVG_TILE_KB) / 1024) : 0;
-  // Cartes enregistrées avant l'élargissement du couloir : elles redeviennent « Partielle », avec « Compléter »
+  const content = useMemo(() => (routePlan && zoneLayers ? zoneContent(routePlan.tiles, zoneLayers.templates) : null), [routePlan, zoneLayers]);
+  const estMo = content?.estMo ?? 0;
+  // Cartes enregistrées avant l'élargissement du couloir ou sans relief : elles redeviennent « Partielle », avec « Compléter »
   useEffect(() => {
-    const planned = routePlan && zoneLayers ? routePlan.tiles.length * zoneLayers.templates.length : 0;
+    const planned = content?.urls.length ?? 0;
     const old = guide && zones.find((z) => z.id === `${guide.id}:${zoneLayers?.key}` && (z.planned ?? z.tiles) < planned);
     if (old) { rememberZone({ ...old, planned }); setZones(loadZones()); }
-  }, [routePlan, zoneLayers, guide, zones]);
+  }, [content, zoneLayers, guide, zones]);
   const FREE_ZMIN = 11, FREE_ZUSEFUL = 14; // zone libre : en dessous du zoom 14 la carte n'aide pas à marcher
   const freePlan = useMemo(() => (zoneLayers && view ? planRect(view.bbox, FREE_ZMIN, zoneLayers.zmax, Math.floor(MAX_TILES / zoneLayers.templates.length)) : null), [zoneLayers, view]);
   const freeOk = !!freePlan && !freePlan.tooBig && freePlan.zmax >= FREE_ZUSEFUL;
-  const freeMo = freePlan && zoneLayers ? Math.round((freePlan.tiles.length * zoneLayers.templates.length * AVG_TILE_KB) / 1024) : 0;
+  const freeMo = useMemo(() => (freePlan && zoneLayers ? zoneContent(freePlan.tiles, zoneLayers.templates).estMo : 0), [freePlan, zoneLayers]);
   /** Télécharge un plan de tuiles pour une zone (parcours ou rectangle libre) : pause qui garde l'acquis, espace vérifié avant. */
   const runDownload = async (z: { id: string; guideId: string; guideName: string; bbox: [number, number, number, number]; plan: { tiles: { z: number; x: number; y: number }[]; zmax: number }; estMo: number }) => {
     if (!zoneLayers || dl) return;
     setDlMsg('');
     const free = await storageFreeBytes();
     if (free !== null && free < z.estMo * 1.1 * 1048576) { setDlMsg(`Espace insuffisant : il faut environ ${Math.max(1, z.estMo)} Mo et il en reste ${Math.round(free / 1048576)}. Libère de la place (ou supprime une carte plus bas).`); return; }
-    const urls = z.plan.tiles.flatMap((t) => zoneLayers.templates.map((tpl) => tileUrl(tpl, t)));
+    const { urls } = zoneContent(z.plan.tiles, zoneLayers.templates);
     const { id } = z;
     const ctl = new AbortController();
     dlAbort.current = ctl;
@@ -635,7 +636,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
               )
             ) : <p className="text-slate-400">{france ? 'Ce fond ne peut pas être enregistré : choisis Plan, Photo, État-major ou Photos 1950-65 (IGN) dans « Couches ».' : 'Cartes hors ligne : fonds IGN, donc France seulement.'}</p>}
             {dlMsg && <p role="status" className="text-slate-300">{dlMsg}</p>}
-            <p className="text-slate-400">Un couloir autour du tracé : au moins 400 m de chaque côté au zoom le plus fort, davantage en dézoomant. Téléchargé une fois sur le réseau, puis relu sans réseau. Tuiles IGN – Géoplateforme, rien n’est partagé.</p>
+            <p className="text-slate-400">Un couloir autour du tracé : au moins 400 m de chaque côté au zoom le plus fort, davantage en dézoomant. Téléchargé une fois sur le réseau, puis relu sans réseau, avec le relief de la vue 3D. Tuiles IGN – Géoplateforme, relief Mapzen / AWS Terrain Tiles, rien n’est partagé.</p>
           </div>
 
           <label className="flex items-center gap-2 min-h-[44px] text-slate-200 text-sm"><input type="checkbox" checked={recordOn && !rec.active} disabled={rec.active} onChange={(e) => setRecordOn(e.target.checked)} className="w-5 h-5 accent-sky-500" /> {rec.active ? 'Un enregistrement est déjà en cours : il continue.' : 'Enregistrer ma sortie pendant la navigation'}</label>

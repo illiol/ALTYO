@@ -1,7 +1,7 @@
 // Barre d'état unique des écrans carte : GPS, réseau, carte hors ligne là où l'on est. Pur et testé.
 // Le fond indisponible garde sa bannière (elle explique quoi faire) : pas de pastille en double.
 import { useEffect, useState } from 'react';
-import { zoneContains, type Zone } from './offlineTiles';
+import { loadZones, zoneContains, type Zone } from './offlineTiles';
 
 export type Tone = 'ok' | 'warn' | 'bad' | 'info';
 export interface Chip { key: string; text: string; tone: Tone }
@@ -13,6 +13,9 @@ export function coverageAt(zones: Zone[], lon: number, lat: number): Coverage {
   if (!zones.length) return 'none';
   return zones.some((z) => zoneContains(z, lon, lat)) ? 'here' : 'outside';
 }
+
+/** Ce fond est-il enregistré ici ? Alors seules des tuiles du pourtour manquent : pas de message « fond indisponible ». */
+export const baseSavedAt = (label: string, c: { lng: number; lat: number }) => coverageAt(loadZones().filter((z) => z.layer.startsWith(label)), c.lng, c.lat) === 'here';
 
 export function statusChips(o: { online: boolean; gps: GpsState; coverage?: Coverage | null }): Chip[] {
   const out: Chip[] = [];

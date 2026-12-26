@@ -30,6 +30,9 @@ export function resample(pts: LonLat[], stepM: number): LonLat[] {
 /** Altitude (m) d'un pixel de tuile Terrarium. */
 export const decodeTerrarium = (r: number, g: number, b: number) => r * 256 + g + b / 256 - 32768;
 
+/** Tuiles d'altitude (Terrarium), communes au relief 3D, au planificateur et aux zones hors ligne. */
+export const DEM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+export const DEM_ZMAX = 14; // au-delà, la carte agrandit ces tuiles
 export const TERRARIUM_Z = 12;
 export function tilePixel(lat: number, lon: number, z = TERRARIUM_Z) {
   const n = 2 ** z;
@@ -46,7 +49,7 @@ async function loadTile(z: number, x: number, y: number): Promise<Uint8ClampedAr
   if (!tiles.has(key)) {
     tiles.set(key, (async () => {
       try {
-        const res = await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${key}.png`);
+        const res = await fetch(DEM_URL.replace('{z}/{x}/{y}', key));
         if (!res.ok) return null;
         const bmp = await createImageBitmap(await res.blob());
         const c = document.createElement('canvas');

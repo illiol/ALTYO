@@ -1,7 +1,7 @@
-// Cartes hors ligne : l'utilisateur enregistre, pour UN parcours, les tuiles IGN d'un couloir autour du tracé (Cache API de l'appareil).
-// Limites volontaires : tuiles de l'IGN seulement (les CGU de la Géoplateforme ne limitent pas le WMTS et ne parlent pas du stockage
-// local ; elles interdisent de nuire au service), téléchargement lancé par l'utilisateur, 4 requêtes en parallèle, 3 000 tuiles au plus.
-import { resample, type LonLat } from './routePlanner';
+// Cartes hors ligne : l'utilisateur enregistre, pour UN parcours, les tuiles IGN et le relief d'un couloir autour du tracé (Cache API de l'appareil).
+// Limites volontaires : fonds de l'IGN et relief Terrarium (données ouvertes) seulement (les CGU de la Géoplateforme ne limitent pas le WMTS et ne parlent pas du stockage
+// local ; elles interdisent de nuire au service), téléchargement lancé par l'utilisateur, 4 requêtes en parallèle, 3 000 tuiles de fond au plus.
+import { DEM_URL, DEM_ZMAX, resample, type LonLat } from './routePlanner';
 import { getLocal, setLocal } from './localStore';
 
 const CACHE_PREFIX = 'altyo-tiles-';
@@ -10,6 +10,8 @@ export const cacheName = (zoneId: string) => `${CACHE_PREFIX}${zoneId}`;
 export const SCHEME = 'altyo-tile';
 export const MAX_TILES = 3000;
 export const AVG_TILE_KB = 35; // ordre de grandeur pour annoncer la taille (plan et photo IGN)
+const AVG_DEM_KB = 100; // idem, relief de montagne : l'altitude se compresse mal
+const DEM_ZMIN = 8;     // vue d'ensemble inclinée : la carte demande aussi des tuiles larges, il en faut très peu
 const ZONES_KEY = 'altyo.offline.v1';
 
 export interface Tile { z: number; x: number; y: number }
@@ -65,6 +67,24 @@ export function planRect(bbox: [number, number, number, number], zmin: number, z
 }
 
 export const tileUrl = (template: string, t: Tile) => template.replace('{z}', String(t.z)).replace('{x}', String(t.x)).replace('{y}', String(t.y));
+/** Tuiles de relief d'une zone : celles du fond jusqu'au zoom 14, et leurs parentes jusqu'au zoom 8. */
+export function reliefTiles(tiles: Tile[]): Tile[] {
+  const m = new Map<string, Tile>();
+  for (const t of tiles) {
+    if (t.z > DEM_ZMAX) continue;
+    for (let { z, x, y } = t; z >= DEM_ZMIN && !m.has(`${z}/${x}/${y}`); z--, x >>= 1, y >>= 1) m.set(`${z}/${x}/${y}`, { z, x, y });
+  }
+  return [...m.values()];
+}
+/** Adresses à garder pour une zone (fond, couches, puis relief) et taille annoncée. */
+export function zoneContent(tiles: Tile[], templates: string[]): { urls: string[]; estMo: number } {
+  const base = tiles.flatMap((t) => templates.map((tpl) => tileUrl(tpl, t))), relief = reliefTiles(tiles).map((t) => tileUrl(DEM_URL, t));
+  return { urls: [...base, ...relief], estMo: Math.round((base.length * AVG_TILE_KB + relief.length * AVG_DEM_KB) / 1024) };
+}
+/** Le relief est-il gardé à cet endroit ? C'est le cache qui répond : les zones enregistrées avant le 27/12/2026 n'en ont pas. */
+export async function reliefSaved(lon: number, lat: number): Promise<boolean> {
+  try { return !!(await caches.match(tileUrl(DEM_URL, tileOf(lon, lat, 12)))); } catch { return false; }
+}
 export const wrapUrl = (url: string) => `${SCHEME}://${url}`;
 
 /** Lit la tuile dans l'appareil, sinon sur le réseau (protocole MapLibre `altyo-tile://<url>`). */

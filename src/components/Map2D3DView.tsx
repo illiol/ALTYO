@@ -18,12 +18,13 @@ import { POI_LABEL, type PoiType, type PointOfInterest } from '../lib/mapLayers'
 import { BASE_LABEL, inFrance, isPlan, isBaseError, loadBaseChoice, mapOptionsOf, rasterOf, resolveBase, saveBaseChoice, styleOf, type BaseChoice } from '../lib/basemaps';
 import { detectClimbs, kmMarks, summitIndex } from '../lib/trackInsights';
 import { TrackInsightsPanel } from './TrackInsightsPanel';
-import { enableTerrain } from '../lib/mapProtocol';
+import { enableTerrain, ensureTileProtocol, tileSrc } from '../lib/mapProtocol';
+import { DEM_URL, DEM_ZMAX } from '../lib/routePlanner';
 import { MapControlsOverlay } from './MapControlsOverlay';
 import { MapStatusBar } from './MapStatusBar';
 import { useEcoGuard } from '../lib/ecoMode';
-import { coverageAt, statusChips, useOnline } from '../lib/mapStatus';
-import { loadZones } from '../lib/offlineTiles';
+import { baseSavedAt, coverageAt, statusChips, useOnline } from '../lib/mapStatus';
+import { loadZones, reliefSaved } from '../lib/offlineTiles';
 import { initialView, locateOnce } from '../lib/lastPosition';
 import { activityTitle, fullDate, kmText } from '../lib/journal';
 import { OVERLAYS, loadOverlays, overlayAvailable, saveOverlays, type OverlayPrefs } from '../lib/mapOverlays';
@@ -290,16 +291,17 @@ export const Map2D3DView: React.FC<Props> = ({
       mapLoadedRef.current = false;
     }
 
+    ensureTileProtocol();
     const start = samples[0] || where;
     const raster = rasterOf(resolvedBase);
     setTileError('');
 
     const dem = {
       type: 'raster-dem' as const,
-      tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+      tiles: [tileSrc(DEM_URL)],
       encoding: 'terrarium' as const,
       tileSize: 256,
-      maxzoom: 14,
+      maxzoom: DEM_ZMAX,
       attribution: 'Relief : Mapzen / AWS Terrain Tiles'
     };
     const map = new maplibregl.Map({
@@ -307,7 +309,7 @@ export const Map2D3DView: React.FC<Props> = ({
       style: raster
         ? {
             version: 8,
-            sources: { baseRaster: { type: 'raster', tiles: [raster.url], tileSize: 256, attribution: raster.attribution, ...(raster.maxzoom ? { maxzoom: raster.maxzoom } : {}) }, terrainDem: dem },
+            sources: { baseRaster: { type: 'raster', tiles: [tileSrc(raster.url)], tileSize: 256, attribution: raster.attribution, ...(raster.maxzoom ? { maxzoom: raster.maxzoom } : {}) }, terrainDem: dem },
             layers: [{ id: 'base-layer', type: 'raster', source: 'baseRaster' }],
             terrain: viewMode === '3d' ? { source: 'terrainDem', exaggeration: EXAGGERATION } : undefined
           }
@@ -324,8 +326,10 @@ export const Map2D3DView: React.FC<Props> = ({
 
     map.on('error', (e: any) => {
       const src = e?.sourceId;
-      if (src === 'terrainDem') setTileError('Relief 3D indisponible (réseau) : la carte reste affichée à plat.');
-      else if (isBaseError(resolvedBase, src)) {
+      const c = map.getCenter();
+      // fond ou relief gardé ici : seules des tuiles du pourtour manquent, pas de message
+      if (src === 'terrainDem') reliefSaved(c.lng, c.lat).then((ok) => { if (!ok && mapInstanceRef.current === map) setTileError('Relief 3D indisponible (réseau) : la carte reste affichée à plat.'); });
+      else if (isBaseError(resolvedBase, src) && !baseSavedAt(BASE_LABEL[resolvedBase], c)) {
         setTileError(`Fond « ${BASE_LABEL[resolvedBase]} » indisponible (réseau ou serveur). Essaie l’autre fond.`);
       }
     });
@@ -375,7 +379,7 @@ export const Map2D3DView: React.FC<Props> = ({
       for (const o of OVERLAYS) {
         if (!o.url || !overlayAvailable(o, resolvedBase, france)) continue;
         try {
-          map.addSource(`ov-${o.id}`, { type: 'raster', tiles: [o.url], tileSize: 256, attribution: o.attribution, maxzoom: 17 });
+          map.addSource(`ov-${o.id}`, { type: 'raster', tiles: [tileSrc(o.url)], tileSize: 256, attribution: o.attribution, maxzoom: 17 });
           map.addLayer({ id: `ov-${o.id}`, type: 'raster', source: `ov-${o.id}`, layout: { visibility: overlaysRef.current.on[o.id] ? 'visible' : 'none' }, paint: { 'raster-opacity': overlaysRef.current.opacity } });
         } catch { /* optionnel */ }
       }

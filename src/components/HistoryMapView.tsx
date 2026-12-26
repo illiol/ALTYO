@@ -7,6 +7,8 @@ import { getSportById } from '../data/sportsCatalog';
 import { BASE_LABEL, choicesAt, isBaseError, loadBaseChoice, mapOptionsOf, rasterOf, resolveBase, saveBaseChoice, styleOf, type BaseChoice } from '../lib/basemaps';
 import { MAX_ACTIVITIES, RECENT_DAYS, availableSports, availableYears, buildHeat, buildTimeline, favoriteRoutes, filterActivities, hexHeat, hexZoom, nearestActivity, summaryAt, timelineGeoJson, type FavoriteRoute, type HistoryFilter } from '../lib/historyMap';
 import { buildActivitySummary, indexAtKm, profileOf } from '../lib/altyoMapData';
+import { ensureTileProtocol, tileSrc } from '../lib/mapProtocol';
+import { baseSavedAt } from '../lib/mapStatus';
 import { BottomSheet } from './BottomSheet';
 import { activityTitle } from '../lib/journal';
 import { mapColor, useBlock, useLook } from '../lib/theme';
@@ -120,21 +122,22 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
   useEffect(() => {
     if (!containerRef.current || !hasData) return;
     const raster = rasterOf(baseLayer);
+    ensureTileProtocol();
     setTileError('');
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: raster
         ? {
             version: 8,
-            sources: { baseRaster: { type: 'raster', tiles: [raster.url], tileSize: 256, attribution: raster.attribution, ...(raster.maxzoom ? { maxzoom: raster.maxzoom } : {}) } },
+            sources: { baseRaster: { type: 'raster', tiles: [tileSrc(raster.url)], tileSize: 256, attribution: raster.attribution, ...(raster.maxzoom ? { maxzoom: raster.maxzoom } : {}) } },
             layers: [{ id: 'base-layer', type: 'raster', source: 'baseRaster' }]
           }
         : styleOf(baseLayer),
       ...mapOptionsOf(baseLayer),
-      center: viewRef.current?.center ?? [6.5, 45], zoom: viewRef.current?.zoom ?? 5
+      center: viewRef.current?.center ?? [first?.lon ?? 6.5, first?.lat ?? 45], zoom: viewRef.current?.zoom ?? 5
     });
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), 'top-right');
-    map.on('error', (e: any) => { if (isBaseError(baseLayer, e?.sourceId)) setTileError(`Fond « ${BASE_LABEL[baseLayer]} » indisponible (réseau ou serveur). Essaie l’autre fond.`); });
+    map.on('error', (e: any) => { if (isBaseError(baseLayer, e?.sourceId)) setTileError(baseSavedAt(BASE_LABEL[baseLayer], map.getCenter()) ? '' : `Fond « ${BASE_LABEL[baseLayer]} » indisponible (réseau ou serveur). Essaie l’autre fond.`); });
     map.on('load', () => {
       map.addSource('heat', { type: 'geojson', data: EMPTY });
       if (kind === 'hexagones') { map.addSource('hex', { type: 'geojson', data: EMPTY }); setZoom(hexZoom(map.getZoom())); map.on('zoomend', () => setZoom(hexZoom(map.getZoom()))); }

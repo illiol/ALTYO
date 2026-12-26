@@ -5,6 +5,8 @@ import { MAP_LOCALE, TILE_LAYERS, inFrance } from '../../lib/basemaps';
 import { OVERLAYS } from '../../lib/mapOverlays';
 import { enableTerrain, ensureTileProtocol, tileSrc } from '../../lib/mapProtocol';
 import { mapColor } from '../../lib/theme';
+import { reliefSaved } from '../../lib/offlineTiles';
+import { DEM_URL, DEM_ZMAX } from '../../lib/routePlanner';
 import { POI_COLOR, POI_LABEL, poiLetter, type PoiType } from '../../lib/mapLayers';
 
 type LngLat = [number, number];
@@ -48,7 +50,7 @@ const EMPTY = { type: 'FeatureCollection' as const, features: [] };
 const line = (c: LngLat[]) => ({ type: 'Feature' as const, properties: {}, geometry: { type: 'LineString' as const, coordinates: c } });
 const point = (c: LngLat | null) => (c ? { type: 'Feature' as const, properties: {}, geometry: { type: 'Point' as const, coordinates: c } } : EMPTY);
 const DEM_ATTR = 'Relief : Mapzen / AWS Terrain Tiles';
-const dem = () => ({ type: 'raster-dem' as const, tiles: [tileSrc('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png')], encoding: 'terrarium' as const, tileSize: 256, maxzoom: 14, attribution: DEM_ATTR });
+const dem = () => ({ type: 'raster-dem' as const, tiles: [tileSrc(DEM_URL)], encoding: 'terrarium' as const, tileSize: 256, maxzoom: DEM_ZMAX, attribution: DEM_ATTR });
 const CONTOURS = OVERLAYS.find((o) => o.id === 'courbes')!;
 const ROUTE_COLOR: Record<MapLayerVariant, string> = { TOPO_DARK: '#00D2FF', SATELLITE: '#FFD400', IGN_SCAN25: '#2563EB', CLAY_3D: '#2563EB' };
 /** Fond sombre : la couleur de tracé du template v6. Sur un fond clair, le bleu habituel reste le plus lisible. */
@@ -162,7 +164,8 @@ export const AltyoMapCanvas = forwardRef<AltyoMapHandle, Props>(function AltyoMa
     map.on('click', (e) => latest.current.onMapClick?.(e.lngLat.lng, e.lngLat.lat));
     map.on('error', (e: any) => {
       if (e?.sourceId === 'altyo-dem' || String(e?.sourceId ?? '').startsWith('clay-')) {
-        if (++demErrors.current === 3) flat('Relief 3D indisponible (tuiles d’altitude absentes du cache et réseau coupé) : la carte reste à plat.');
+        // relief gardé ici : seules des tuiles du pourtour manquent, il reste affiché
+        if (++demErrors.current === 3) { const c = map.getCenter(); reliefSaved(c.lng, c.lat).then((ok) => { if (ok) demErrors.current = 0; else flat('Relief 3D indisponible (tuiles d’altitude absentes du cache et réseau coupé) : la carte reste à plat.'); }); }
       }
     });
     return () => { cancelAnimationFrame(raf.current); raf.current = 0; map.remove(); mapRef.current = null; fitted.current = false; };

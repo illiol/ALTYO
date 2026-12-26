@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { MAX_TILES, bboxOf, planRect, downloadTiles, reconcileZones, verifyZone, zoneCheck, zoneContains, zoneCoverage, forgetZone, loadZones, planTiles, rememberZone, tileOf, tileUrl, wrapUrl, SCHEME, type Zone } from '../lib/offlineTiles';
+import { MAX_TILES, bboxOf, planRect, downloadTiles, reconcileZones, verifyZone, zoneCheck, zoneContains, zoneCoverage, forgetZone, loadZones, planTiles, reliefSaved, reliefTiles, rememberZone, zoneContent, tileOf, tileUrl, wrapUrl, SCHEME, type Zone } from '../lib/offlineTiles';
 import type { LonLat } from '../lib/routePlanner';
 
 const north = (m: number): LonLat => [6, 45 + m / 111195];
@@ -38,6 +38,26 @@ describe('tuiles hors ligne', () => {
     expect(tiles.length).toBeLessThanOrEqual(500);
     expect(zmax).toBeLessThan(16);
     expect(planTiles([north(0), north(2000)], 11, 16).tiles.length).toBeLessThan(MAX_TILES);
+  });
+  it('relief d’une zone : zooms 8 à 14, sans doublon ni trou, compté dans la zone et dans la taille annoncée', () => {
+    const { tiles } = planTiles([north(0), north(5000)], 11, 16);
+    const dem = reliefTiles(tiles), keys = new Set(dem.map((t) => `${t.z}/${t.x}/${t.y}`));
+    expect(keys.size).toBe(dem.length);
+    expect([...new Set(dem.map((t) => t.z))].sort((a, b) => a - b)).toEqual([8, 9, 10, 11, 12, 13, 14]);
+    for (const t of dem) if (t.z > 8) expect(keys.has(`${t.z - 1}/${t.x >> 1}/${t.y >> 1}`)).toBe(true);
+    for (const m of [0, 2500, 5000]) { const t = tileOf(...north(m), 14); expect(keys.has(`14/${t.x}/${t.y}`)).toBe(true); }
+    const one = zoneContent(tiles, ['https://ign/{z}/{x}/{y}']), two = zoneContent(tiles, ['https://ign/{z}/{x}/{y}', 'https://pentes/{z}/{x}/{y}']);
+    expect(one.urls).toHaveLength(tiles.length + dem.length);
+    expect(two.urls).toHaveLength(tiles.length * 2 + dem.length); // le relief n'est gardé qu'une fois
+    expect(one.estMo).toBeGreaterThan(Math.round((tiles.length * 35) / 1024));
+  });
+  it('relief gardé ici : c’est le cache qui répond ; sans cache, non', async () => {
+    const t = tileOf(6, 45, 12);
+    (globalThis as any).caches = { match: async (u: string) => (u.endsWith(`/terrarium/12/${t.x}/${t.y}.png`) ? new Response('x') : undefined) };
+    expect(await reliefSaved(6, 45)).toBe(true);
+    expect(await reliefSaved(7, 45)).toBe(false);
+    delete (globalThis as any).caches;
+    expect(await reliefSaved(6, 45)).toBe(false);
   });
   it('URL des tuiles et protocole', () => {
     expect(tileUrl('https://x/wmts?TILEMATRIX={z}&TILEROW={y}&TILECOL={x}', { z: 12, x: 2074, y: 1409 })).toBe('https://x/wmts?TILEMATRIX=12&TILEROW=1409&TILECOL=2074');

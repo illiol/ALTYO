@@ -112,6 +112,11 @@ Mis à jour le 27 décembre 2026 · version 6.2.0 · refonte UX sur la branche `
   ouverture 0,8 → 0,5 s sur l'ordinateur de test. L'ancien format se range tout seul au premier lancement, tout ou rien. Contrôlé par `tests-e2e/traces-a-part.cjs`.
   Attention : une version plus ancienne réinstallée par-dessus afficherait les sorties sans leur trace (elles restent dans la base).
   `App.tsx` : 1 992 → 1 490 lignes, code déplacé tel quel dans `src/hooks/`. Non vérifié : vraies connexions Strava, Garmin et Santé Connect.
+- **Cartes hors ligne complétées (branche `carto-hors-ligne`, à valider sur le téléphone)**, contrôlées par `tests-e2e/hors-ligne.cjs` :
+  - une zone enregistrée garde aussi le relief (zooms 8 à 14) : la Maquette 3D et le Replay restent en relief sans réseau ;
+  - Replay 3D et Mes traces lisent les cartes enregistrées (avant : seulement Guider et la Maquette) ;
+  - les zones de parcours déjà gardées passent « Partielle » : « Compléter » n'ajoute que le relief. Les zones libres d'avant restent sans relief : à réenregistrer ;
+  - vérifié avec des tuiles simulées ; taille réelle du relief et fluidité du Replay à mesurer sur le téléphone.
 - **Import GPX (branche `doublons`)** : les points (`wpt`) sont gardés à chaque endroit où l'on choisit un fichier (Carte › Parcours, « + », Journal, Montres, Maquette 3D), même sans nom ou sans trace ; un itinéraire sans trace (`rte`) devient un parcours à suivre. Sur la carte, toucher un point affiche son nom. Contrôlé par `tests-e2e/waypoints.cjs`.
 
 - **ALTYO v6 : templates (branche `v6`, à valider sur le téléphone)**, d'après le canevas « ALTYO – 10 templates complets », contrôlés par `tests-e2e/templates-v6.cjs` :

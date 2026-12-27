@@ -22,6 +22,8 @@ import { RoutePlannerPanel } from './RoutePlannerPanel';
 import { useRoutePlan } from '../hooks/useRoutePlan';
 import { nodePinClass } from '../lib/pathSnap';
 import { ElevationProfile } from './ElevationProfile';
+import { SlopeAhead } from './SlopeAhead';
+import { useBlock } from '../lib/theme';
 import { SunModeButton } from './SunModeButton';
 import { MapLayersSheet, SlopeLegend } from './MapLayersSheet';
 import { MapStatusBar } from './MapStatusBar';
@@ -29,7 +31,7 @@ import { TouchLockOverlay } from './TouchLockOverlay';
 import { OfflineMapsPanel, ZoneBadge } from './OfflineMapsPanel';
 import { coverageAt, statusChips, useOnline, type GpsState } from '../lib/mapStatus';
 import { SLOT_LABEL, cycleSlot, loadSlots, saveSlots, slotValue, type Slots } from '../lib/navSlots';
-import { climbText, nextClimb, windowProfile, windowStartKm } from '../lib/nextClimb';
+import { climbText, gradeAtKm, nextClimb, slopeAhead, windowProfile, windowStartKm } from '../lib/nextClimb';
 import { activityTitle, fullDate, kmText } from '../lib/journal';
 import { initialView, locateOnce } from '../lib/lastPosition';
 import { formatClock, formatDuration, formatNumber, formatTime } from '../lib/format';
@@ -449,7 +451,9 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
   }, [fix]);
   const alongKm = fix ? fix.alongM / 1000 : 0;
   const climb = useMemo(() => (following && profile ? nextClimb(profile, alongKm) : null), [following, profile, Math.round(alongKm * 20)]); // eslint-disable-line react-hooks/exhaustive-deps
-  const ahead = useMemo(() => (following && profile && fix ? { p: windowProfile(profile, alongKm - 0.3, 5), cursor: alongKm - windowStartKm(profile, alongKm - 0.3, 5) } : null), [following, profile, Math.round(alongKm * 20)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ahead = useMemo(() => (following && profile && fix ? { p: windowProfile(profile, alongKm - 0.3, 5), cursor: alongKm - windowStartKm(profile, alongKm - 0.3, 5) } : null), [following, !!fix, profile, Math.round(alongKm * 20)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const showSlope = useBlock('guidage') === 'pente' && !!profile?.some((p) => p.ele !== 0);
+  const slopes = useMemo(() => (following && fix && showSlope ? slopeAhead(profile, alongKm) : []), [following, !!fix, showSlope, profile, Math.round(alongKm * 20)]); // eslint-disable-line react-hooks/exhaustive-deps
   const here = fix ? { lon: fix.lon, lat: fix.lat } : center ?? where;
   const gpsState: GpsState = following ? (navError ? 'error' : fix ? { accuracyM: fix.accuracy } : 'searching') : locAcc !== undefined ? { accuracyM: locAcc } : 'off';
   const chips = statusChips({ online, gps: gpsState, coverage: coverageAt(zones, here.lon, here.lat) });
@@ -530,7 +534,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
           <>
             <div className="absolute bottom-0 inset-x-0 z-10 bg-slate-950/90 backdrop-blur border-t border-slate-700 px-3 pt-2 pb-[max(env(safe-area-inset-bottom),10px)] space-y-2">
               {profile && fix && <p className="text-sm font-semibold text-slate-100" aria-live="polite">{climb ? climbText(climb, alongKm) : 'Pas de côte significative jusqu’à l’arrivée'}</p>}
-              {ahead ? <ElevationProfile profile={ahead.p} cursorKm={ahead.cursor} height={64} slopeColors label="Profil des 5 prochains kilomètres" /> : profile && <ElevationProfile profile={profile} height={56} slopeColors />}
+              {slopes.length ? <SlopeAhead steps={slopes} here={gradeAtKm(profile, alongKm)} /> : ahead ? <ElevationProfile profile={ahead.p} cursorKm={ahead.cursor} height={64} slopeColors label="Profil des 5 prochains kilomètres" /> : profile && <ElevationProfile profile={profile} height={56} slopeColors />}
               <label className="flex items-center gap-2 text-xs text-slate-300 min-h-[48px]"><input type="checkbox" checked={awake} onChange={(e) => setAwake(e.target.checked)} className="w-4 h-4 accent-sky-500" /> Garder l’écran allumé (décoche pour économiser la batterie)</label>
               {rec.active && (
                 <div className="flex items-center gap-2 text-sm" role="status">

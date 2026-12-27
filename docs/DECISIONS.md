@@ -114,6 +114,9 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-27 | Couleurs de pente et de guidage inchangées quel que soit le template | elles ont une légende et un rôle de sécurité | `mapLayers.ts`, `NavigationView.tsx` |
 | 2026-12-27 | Chaleur v6 : seuils des 4 niveaux adaptés à l'endroit le plus parcouru (fixes en dessous de 12 passages) | avec 200 sorties, tout serait « 6 et plus » autour de chez soi ; la légende donne les vrais nombres | `historyMap.ts` (`stepsFor`) |
 | 2026-12-27 | « Tes parcours préférés » compte des sorties entières (tracés communs à 60 %) et reprend leur titre | les maquettes nomment des chemins, mais ALTYO ne connaît pas leur nom : l'inventer serait faux | `historyMap.ts` (`favoriteRoutes`) |
+| 2026-12-27 | Pente à venir : mêmes couleurs que les tranches de pente de la carte, dans tous les templates | elles ont une légende et un rôle de sécurité ; le biseau distingue montée et descente | `SlopeAhead.tsx` |
+| 2026-12-27 | Temps passé : arrêts compris, pauses de l'enregistreur exclues, sorties sans heure écartées et comptées à l'écran | même durée que sur la fiche d'une sortie ; rien n'est estimé | `timeSpent.ts` |
+| 2026-12-27 | La chronologie reste accessible par « Voir mes sorties au fil des dates » | aucune fonction ne doit disparaître avec un changement d'apparence | `HistoryMapView.tsx` |
 | 2026-12-25 | Retour pendant la navigation : confirmation toujours demandée | un appui involontaire en montagne ne doit pas couper le guidage | `NavigationView.tsx` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 

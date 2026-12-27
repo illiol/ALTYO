@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { climbText, eleAtKm, gradeAtKm, nextClimb, windowProfile, windowStartKm, type ProfilePt } from '../lib/nextClimb';
+import { climbText, eleAtKm, gradeAtKm, nextClimb, slopeAhead, windowProfile, windowStartKm, type ProfilePt } from '../lib/nextClimb';
 
 /** Profil par paliers : [km, altitude], relié en ligne droite. */
 const prof = (pts: [number, number][]): ProfilePt[] => pts.map(([km, ele]) => ({ km, ele }));
@@ -15,6 +15,21 @@ describe('profil : altitude, pente', () => {
   it('pente locale', () => {
     expect(gradeAtKm(P, 2.75)).toBeCloseTo(12, 0);
     expect(gradeAtKm(P, 1)).toBe(0);
+  });
+});
+
+describe('pente à venir', () => {
+  it('six tronçons de 500 m, montée et descente signées', () => {
+    const s = slopeAhead(P, 1.5);
+    expect(s.map((x) => Math.round(x.pct))).toEqual([0, 12, 12, 12, 0, 0]);
+    expect(s[5]).toMatchObject({ from: 2.5, to: 3 });
+    expect(slopeAhead(P, 5).map((x) => Math.round(x.pct))).toEqual([-18, -18]);
+  });
+  it('fin du parcours : dernier tronçon raccourci, moins de 100 m ignoré ; sans profil, rien', () => {
+    expect(slopeAhead(P, 5.2).map((x) => +(x.to - x.from).toFixed(2))).toEqual([0.5, 0.3]);
+    expect(slopeAhead(P, 5.45)).toHaveLength(1);
+    expect(slopeAhead(P, 5.95)).toEqual([]);
+    expect(slopeAhead(null, 0)).toEqual([]);
   });
 });
 

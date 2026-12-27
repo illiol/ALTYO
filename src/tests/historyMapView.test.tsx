@@ -5,7 +5,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { ActivityRecord, SportId } from '../types/altyo';
 
-const h = vi.hoisted(() => ({ maps: [] as any[] }));
+const h = vi.hoisted(() => ({ maps: [] as any[], pins: [] as string[] }));
 vi.mock('maplibre-gl', () => {
   class FakeMap {
     opts: any; handlers: Record<string, Function[]> = {}; sources: Record<string, any> = {}; layers: any[] = []; filters: Record<string, any> = {}; layout: Record<string, any> = {};
@@ -21,9 +21,10 @@ vi.mock('maplibre-gl', () => {
     fitBounds(b: any) { this.fit.push(b); }
     getCenter() { return { lng: 7.25, lat: 44.5 }; }
     getZoom() { return 11.5; }
+    getBounds() { return { getWest: () => 5, getSouth: () => 44, getEast: () => 7, getNorth: () => 46 }; }
     remove() { this.removed = true; }
   }
-  return { default: { Map: FakeMap, NavigationControl: class {}, Marker: class { setLngLat() { return this; } addTo() { return this; } } } };
+  return { default: { Map: FakeMap, NavigationControl: class {}, Marker: class { constructor(o: any) { h.pins.push(o?.element?.textContent); } setLngLat() { return this; } addTo() { return this; } remove() {} } } };
 });
 
 const { setTheme } = await import('../lib/theme');
@@ -168,6 +169,38 @@ describe('Carte de l’historique (carte simulée)', () => {
       await act(async () => { button('Carte du temps').click(); });
       expect(last().layout['heat-voile'].visibility).toBe('none');
       expect(q('section[aria-label="Tes parcours préférés"]')).toBeNull();
+    });
+  });
+
+  describe('carte du temps v6', () => {
+    afterEach(() => setTheme('tech', {}));
+    const timed = ACTS.slice(0, 2).map((a, k) => ({ ...a, maxEleM: 1400, minEleM: 1000, points: a.points.map((p, i) => ({ ...p, ele: 1000 + i * 10, time: new Date(new Date('2026-05-02T09:00:00').getTime() + k * 86400000 + i * 90000).toISOString() })) })) as ActivityRecord[];
+    const visible = (id: string) => last().layout[id].visibility;
+    it('altitude : traits, tranches, puis la chronologie d’origine reste accessible', async () => {
+      setTheme('filon', {});
+      await render([...timed, ACTS[2]]);
+      expect(visible('spent-line')).toBe('none');
+      await act(async () => { button('Carte du temps').click(); });
+      expect([visible('spent-line'), visible('time-old')]).toEqual(['visible', 'none']);
+      expect(last().sources.spent.data.features.length).toBeGreaterThan(0);
+      const s = q('section[aria-label="Temps par altitude"]');
+      expect(s.textContent!.replace(/\s/g, ' ')).toContain('temps2 h');
+      expect(s.querySelectorAll('li').length).toBeGreaterThan(3);
+      expect(el.textContent).toContain('1 sortie sans heure dans la trace : pas comptée.');
+      expect(q('input[type=range]')).toBeNull();
+      await act(async () => { button('au fil des dates').click(); });
+      expect([visible('spent-line'), visible('time-old')]).toEqual(['none', 'visible']);
+      expect(q('input[type=range]')).not.toBeNull();
+      await act(async () => { button('Revenir au temps passé').click(); });
+      expect(visible('spent-line')).toBe('visible');
+    });
+    it('cercles : un marqueur par lieu, total de la zone et moments de la journée', async () => {
+      setTheme('topographie', {}); h.pins.length = 0;
+      await render(timed);
+      await act(async () => { button('Carte du temps').click(); });
+      expect(h.pins.length).toBeGreaterThan(0);
+      expect(h.pins.every((t) => /^\d+(,\d)? (h|min)$/.test(t.replace(/\s/g, ' ')))).toBe(true);
+      expect(q('section[aria-label="Temps par lieu"]').textContent!.replace(/\s/g, ' ')).toMatch(/^2 h dans la zone affichée.*Matin 2 h/);
     });
   });
 

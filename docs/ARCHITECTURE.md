@@ -70,6 +70,8 @@ Un template = un style + une présentation par écran. Les écrans reçoivent le
 | `src/lib/theme.ts` | apparence enregistrée ou en aperçu (`useLook`, `useBlock`, `setPreview`, `setTheme`) |
 | `src/features/templates/` | les présentations, dans un seul morceau chargé à la demande (`index.tsx`) |
 | `src/lib/historyMap.ts`, `src/components/HistoryMapView.tsx` | bloc « Carte de chaleur » : calcul (`hexHeat`, `buildHeat`, `favoriteRoutes`), puis couches de la carte (`heatLayers`) |
+| `src/lib/timeSpent.ts`, `src/components/TimeSpentBlocks.tsx` | bloc « Carte du temps » : temps par case de 30 m, par altitude et par moment de la journée |
+| `src/lib/nextClimb.ts` (`slopeAhead`), `src/components/SlopeAhead.tsx` | bloc « Guidage » : pente moyenne par 500 m |
 
 Ajouter un template : un JSON, une ligne dans `V6`, un libellé dans `THEME_LABEL`, une image dans `images.ts`, puis `node scripts/themes.mjs` et `npm test` (le contraste est contrôlé).
 

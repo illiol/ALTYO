@@ -57,6 +57,20 @@ export function nextClimb(profile: ProfilePt[] | null | undefined, alongKm: numb
   return null;
 }
 
+export interface SlopeStep { from: number; to: number; pct: number }
+/** Pente moyenne des `count` prochains tronçons de `stepKm`, distances depuis ta position. Un dernier bout de moins de 100 m est ignoré. */
+export function slopeAhead(profile: ProfilePt[] | null | undefined, alongKm: number, stepKm = 0.5, count = 6): SlopeStep[] {
+  const last = profile?.[profile.length - 1]?.km ?? 0, out: SlopeStep[] = [];
+  for (let i = 0; i < count; i++) {
+    const from = i * stepKm, to = Math.min(from + stepKm, last - alongKm);
+    if (to - from < 0.1) break;
+    const a = eleAtKm(profile, alongKm + from), b = eleAtKm(profile, alongKm + to);
+    if (a === null || b === null) break;
+    out.push({ from, to, pct: (b - a) / ((to - from) * 10) });
+  }
+  return out;
+}
+
 export function climbText(c: Climb, alongKm: number): string {
   if (c.inProgress) return `En montée : encore ${fr1(Math.max(0, c.endKm - alongKm))} km · +${formatNumber(c.gainM, 0)} m · ${fr1(c.avgPct)} %`;
   const d = Math.max(0, c.startKm - alongKm);

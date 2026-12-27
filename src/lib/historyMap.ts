@@ -24,7 +24,7 @@ type LonLat = [number, number];
 const r5 = (v: number) => Math.round(v * 1e5) / 1e5;
 
 /** Trace rééchantillonnée : un point au plus tous les ~25 m (on comble les trous), plafonnée à 3000 points avant comblement. */
-function resample(a: ActivityRecord): LonLat[] {
+export function resample(a: ActivityRecord): LonLat[] {
   const pts = decimateTrackPoints(a.points, 3000);
   const out: LonLat[] = [[r5(pts[0].lon), r5(pts[0].lat)]];
   for (let i = 1; i < pts.length; i++) {
@@ -36,9 +36,10 @@ function resample(a: ActivityRecord): LonLat[] {
   return out;
 }
 
-const cellOf = (c: LonLat): [number, number] => [Math.floor(c[0] / CELL_DEG), Math.floor(c[1] / CELL_DEG)];
+export const cellOf = (c: LonLat): [number, number] => [Math.floor(c[0] / CELL_DEG), Math.floor(c[1] / CELL_DEG)];
 // clé numérique (plus rapide qu’une chaîne sur des millions de points) ; x ∈ ±670 000, y ∈ ±340 000
-const key = (x: number, y: number) => (x + 1e6) * 4e6 + (y + 1e6);
+export const key = (x: number, y: number) => (x + 1e6) * 4e6 + (y + 1e6);
+export const cellXY = (k: number): [number, number] => [Math.floor(k / 4e6) - 1e6, (k % 4e6) - 1e6];
 export const STEPS = [2, 3, 6]; // premiers passages des niveaux 2, 3 et 4
 export const levelOf = (n: number, steps = STEPS) => 1 + steps.filter((s) => n >= s).length;
 /** Seuils adaptés à l'endroit le plus parcouru (progression géométrique) : avec 200 sorties, tout serait « 6 et plus » autour de chez soi. */
@@ -48,6 +49,28 @@ export interface HeatFeature { type: 'Feature'; properties: { lvl: number }; geo
 export interface HeatResult {
   features: HeatFeature[]; maxPasses: number; steps: number[]; used: number; capped: boolean;
   bounds: [[number, number], [number, number]] | null; // [[ouest, sud], [est, nord]]
+}
+
+/** Traces découpées par niveau, d'après la valeur de chaque case. `once` : chaque chemin tracé une seule fois. */
+export function drawLines(lines: LonLat[][], counts: Map<number, number>, steps: number[], once: boolean): HeatFeature[] {
+  const features: HeatFeature[] = [];
+  const drawn = new Set<number>();
+  for (const line of lines) {
+    let run: LonLat[] = [], lvl = 0, over = 2; // over : points de suite déjà tracés ; les 2 premiers font la jonction, sauf au départ
+    const flush = () => { if (run.length >= 2) features.push({ type: 'Feature', properties: { lvl }, geometry: { type: 'LineString', coordinates: run } }); };
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      const cnt = counts.get(key(...cellOf(c))) ?? 1;
+      over = once && drawn.has(key(...cellOf(c))) ? over + 1 : 0;
+      if (over > 2) { flush(); run = [line[i - 1]]; lvl = 0; continue; }
+      const l = levelOf(cnt, steps);
+      if (l !== lvl) { const last = run[run.length - 1]; flush(); run = last ? [last] : []; lvl = l; }
+      run.push(c);
+    }
+    flush();
+    if (once) for (const c of line) { const [x, y] = cellOf(c); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) drawn.add(key(x + dx, y + dy)); }
+  }
+  return features;
 }
 
 /** `once` (lueur) : seuils adaptés, et chaque chemin tracé une seule fois, sinon les halos translucides s'empilent et deviennent opaques. */
@@ -67,28 +90,12 @@ export function buildHeat(acts: ActivityRecord[], once = false): HeatResult {
     }
     for (const k of seen) counts.set(k, (counts.get(k) ?? 0) + 1);
   }
-  const features: HeatFeature[] = [];
   let maxPasses = 0;
   for (const line of lines) for (const c of line) maxPasses = Math.max(maxPasses, counts.get(key(...cellOf(c))) ?? 1);
   const steps = once ? stepsFor(maxPasses) : STEPS;
   let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
-  const drawn = new Set<number>();
-  for (const line of lines) {
-    let run: LonLat[] = [], lvl = 0, over = 2; // over : points de suite déjà tracés ; les 2 premiers font la jonction, sauf au départ
-    const flush = () => { if (run.length >= 2) features.push({ type: 'Feature', properties: { lvl }, geometry: { type: 'LineString', coordinates: run } }); };
-    for (let i = 0; i < line.length; i++) {
-      const c = line[i];
-      const cnt = counts.get(key(...cellOf(c))) ?? 1;
-      w = Math.min(w, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]);
-      over = once && drawn.has(key(...cellOf(c))) ? over + 1 : 0;
-      if (over > 2) { flush(); run = [line[i - 1]]; lvl = 0; continue; }
-      const l = levelOf(cnt, steps);
-      if (l !== lvl) { const last = run[run.length - 1]; flush(); run = last ? [last] : []; lvl = l; }
-      run.push(c);
-    }
-    flush();
-    if (once) for (const c of line) { const [x, y] = cellOf(c); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) drawn.add(key(x + dx, y + dy)); }
-  }
+  for (const line of lines) for (const c of line) { w = Math.min(w, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]); }
+  const features = drawLines(lines, counts, steps, once);
   return { features, maxPasses, steps, used: used.length, capped: all.length > used.length, bounds: used.length ? [[w, s], [e, n]] : null };
 }
 
@@ -151,7 +158,7 @@ function hexOf(x: number, y: number, s: number): [number, number] {
   return [a, b];
 }
 const hexesOf = (line: [number, number][], s: number) => { const seen = new Set<number>(); for (const [x, y] of line) seen.add(key(...hexOf(x, y, s))); return seen; };
-const newest = (acts: ActivityRecord[]) => withGps(acts).sort((x, y) => y.date.localeCompare(x.date)).slice(0, MAX_ACTIVITIES);
+export const newest = (acts: ActivityRecord[]) => withGps(acts).sort((x, y) => y.date.localeCompare(x.date)).slice(0, MAX_ACTIVITIES);
 
 export interface HexResult { features: { type: 'Feature'; properties: { lvl: number; n: number }; geometry: { type: 'Polygon'; coordinates: LonLat[][] } }[]; maxPasses: number; steps: number[] }
 
@@ -166,7 +173,7 @@ export function hexHeat(acts: ActivityRecord[]): (zoom: number) => HexResult {
     let maxPasses = 0;
     for (const n of counts.values()) maxPasses = Math.max(maxPasses, n);
     const steps = stepsFor(maxPasses), features = [...counts].map(([k, n]) => {
-      const q = Math.floor(k / 4e6) - 1e6, r = (k % 4e6) - 1e6, cx = s * Math.sqrt(3) * (q + r / 2), cy = s * 1.5 * r;
+      const [q, r] = cellXY(k), cx = s * Math.sqrt(3) * (q + r / 2), cy = s * 1.5 * r;
       const ring = Array.from({ length: 7 }, (_, i) => { const a = (Math.PI / 3) * i + Math.PI / 6; return toLonLat(cx + 0.93 * s * Math.cos(a), cy + 0.93 * s * Math.sin(a)); });
       return { type: 'Feature' as const, properties: { lvl: levelOf(n, steps), n }, geometry: { type: 'Polygon' as const, coordinates: [ring] } };
     });

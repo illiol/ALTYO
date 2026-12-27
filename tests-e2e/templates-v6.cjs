@@ -25,7 +25,10 @@ for (let w = -4; w < 20; w++) [0, 1, 2, 3, 6].forEach((d, k) => { const n = w * 
   sessions.push({ id: `aaaaaaaa-0000-4000-8000-${String((w + 4) * 7 + d).padStart(12, '0')}`, userId: 'x', programId: 'prog', date: day(n), sport: 'trail', title, sessionType: 'Test', phase: w > 16 ? 'affutage' : w % 4 === 3 ? 'allegee' : 'developpement', targetDurationMin: Math.round(min * f), intensityZone: z, targetLoad: 60, description: 'Échauffement 20 min, puis le bloc, puis 12 min de retour au calme.', status: n < 0 ? 'completed' : 'planned' }); });
 if (!sessions.some((s) => s.date === day(0))) sessions.push({ ...sessions[0], id: 'aaaaaaaa-0000-4000-8000-999999999999', date: day(0), status: 'planned' });
 const next = sessions.find((s) => s.date > day(0) && s.status === 'planned');
-const DATA = { activities, sessions, programs: [{ id: 'prog', userId: 'x', title: 'Trail 42 km', sport: 'trail', goalDescription: '', goalDate: day(19 * 7), daysPerWeek: 5, weeklyHours: 6, constraints: '', createdAt: day(-40) }],
+// Parcours à suivre, qui part de la position simulée (45 N, 6 E)
+const G = Array.from({ length: 121 }, (_, i) => ({ km: +(i * 0.1).toFixed(1), ele: Math.round(1100 + 700 * Math.sin((i / 120) * Math.PI) ** 2 + 60 * Math.sin(i / 4)) }));
+const guides = [{ id: 'g1', name: 'Boucle de la crête', addedAt: day(0), distanceKm: 12, gainM: 900, lossM: 900, profile: G, line: G.map((g) => [+(6 + 0.004 * Math.sin(g.km)).toFixed(6), +(45 + g.km / 111.2).toFixed(6)]) }];
+const DATA = { guides, activities, sessions, programs: [{ id: 'prog', userId: 'x', title: 'Trail 42 km', sport: 'trail', goalDescription: '', goalDate: day(19 * 7), daysPerWeek: 5, weeklyHours: 6, constraints: '', createdAt: day(-40) }],
   goals: [{ id: 'g', userId: 'x', title: 'Trail 42 km', type: 'race', metric: 'distance', targetValue: 42, currentValue: 0, unit: 'km', deadline: day(19 * 7), status: 'active', race: { name: 'Trail 42 km', distanceKm: 42, elevationGainM: 2400, keyPoints: [] } }],
   wellness: Array.from({ length: 28 }, (_, i) => ({ date: day(-i), hrvMs: Math.round(60 + 5 * Math.sin(i) - (i === 6 ? 14 : 0)), restingHr: Math.round(47 + 1.6 * Math.cos(i * 1.3) + (i === 6 ? 7 : 0)), ...(i === 1 ? { fatigueScore: 4, soreness: 3 } : {}) })),
   recommendations: [{ id: 'r1', userId: 'x', createdAt: new Date().toISOString(), style: 'analytique', summary: 'Raccourcir la prochaine séance de 25 min', rationale: 'Ta charge a monté trois semaines de suite.', proposedAction: { type: 'reduce_volume', label: '−25 min', targetSessionId: next.id, deltaDurationMin: -25 }, status: 'pending' }] };
@@ -67,6 +70,9 @@ const DATA = { activities, sessions, programs: [{ id: 'prog', userId: 'x', title
     stats: [async () => { await sub('Statistiques'); }, /Toutes les statistiques/],
     carte: [async () => { await nav('Carte'); await p.waitForTimeout(900); }, /Guider/, /Maquette 3D/],
     traces: [async () => { await sub('Mes traces'); await p.waitForTimeout(900); }, /Chaleur/, /Tes parcours préférés/, /\d+ fois/, /Importer un fichier GPX/],
+    temps: [async () => { await sub('Temps'); await p.waitForTimeout(700); }, /Voir mes sorties au fil des dates/, /Où est passé ton temps|dans la zone affichée/, /Importer un fichier GPX/],
+    guidage: [async () => { await sub('Parcours'); await p.waitForTimeout(700); await p.evaluate(() => localStorage.setItem('altyo.nav.record', '0')); if (await p.getByLabel(/Enregistrer ma sortie/).isChecked()) await p.getByLabel(/Enregistrer ma sortie/).uncheck(); await p.getByRole('button', { name: /Démarrer la navigation|Me guider|Naviguer/ }).click(); await p.waitForTimeout(900); }, /D\+ restant/, /En montée|Côte dans/, /Arrêter la navigation/],
+    finGuidage: [async () => { await p.getByRole('button', { name: 'Arrêter la navigation' }).click(); await p.waitForTimeout(300); }, /Guider/],
     coach: [coach, /Ce que je regarde/, /Appliquer/, /Style de coaching actif/, /Accepter/],
     bienetre: [async () => { await sub('Bien-être'); }, /Notes et sensations/, /Enregistrer mon état du jour/],
     profil: [() => moi('Profil'), /Camille/, /Mes repères/, /Zone 5/],
@@ -84,6 +90,7 @@ const DATA = { activities, sessions, programs: [{ id: 'prog', userId: 'x', title
       try {
         await go(); const txt = await main(), wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         for (const re of must) if (!re.test(txt)) bad.push(`${name} : ${re} absent`);
+        if (name === 'guidage' && /releve|carbone|fibre/.test(t) !== /Pente des 3 prochains kilomètres/.test(txt)) bad.push('guidage : mauvaise présentation de la pente');
         if (wide > 0) bad.push(`${name} : déborde de ${wide} px`);
         if (process.env.SHOT && (!want || want.includes(name))) await p.screenshot({ path: `${process.env.SHOT}/${t}-${name}.jpg`, type: 'jpeg', quality: 75, fullPage: !!process.env.FULL && !/carte|traces/.test(name) });
       } catch (e) { bad.push(`${name} : ${String(e.message).split('\n')[0].slice(0, 120)}`); }

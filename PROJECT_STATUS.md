@@ -3,6 +3,10 @@
 Référence de non-régression : V4.6. Version courante : voir `package.json` (jusqu'à V4.42.0 : versionCode 442) (la section V4.30–V4.38 n'est pas documentée ici ; V4.30.0 était la dernière tenue à jour) (versionCode 431 ; V4.11.0 = prérequis RGPD (consentement, suppression de compte, politique publique, PIN chiffré)). V4.10.0 : import de l'historique complet Garmin.
 Sauvegarde avant étape 1 : `ALTYO-v4.7-avant-etape1-20261214-0123.zip` + commit git 7800dc1.
 
+## v6.2.0 — pente à venir et carte du temps (27 décembre 2026)
+Guidage : pente moyenne des 3 prochains kilomètres par 500 m. Carte › Mes traces › Temps : temps par altitude ou cercles par lieu. L'affichage « Classique » reste proposé. Aucune donnée ni clé de stockage nouvelle.
+Correction : au départ d'un parcours, le guidage montrait le profil entier au lieu des 5 prochains kilomètres tant qu'on n'avait pas fait 50 m.
+
 ## v6.1.0 — carte de chaleur (27 décembre 2026)
 Carte › Mes traces › Chaleur : présentations « Hexagones » et « Lueur », et parcours préférés. L'affichage « Classique » ne change pas. Aucune donnée ni clé de stockage nouvelle.
 

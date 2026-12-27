@@ -15,7 +15,9 @@ export const BLOCKS = {
   bienetre: { label: 'Bien-être', options: { curseurs: 'Curseurs', couloir: 'Couloir personnel' } },
   profil: { label: 'Profil', options: { dossard: 'Dossard' } },
   enregistrer: { label: 'Enregistrement', options: { cadran: 'Grand chrono', tuiles: 'Tuiles' } },
-  chaleur: { label: 'Carte de chaleur', options: { hexagones: 'Hexagones', lueur: 'Lueur' } }
+  chaleur: { label: 'Carte de chaleur', options: { hexagones: 'Hexagones', lueur: 'Lueur' } },
+  temps: { label: 'Carte du temps', options: { altitude: 'Temps par altitude', cercles: 'Cercles par lieu' } },
+  guidage: { label: 'Guidage', options: { pente: 'Pente par 500 m' } }
 } as const;
 export type BlockId = keyof typeof BLOCKS;
 export type Blocks = Partial<Record<BlockId, string>>;
@@ -34,18 +36,18 @@ const mk = (forme: Template['forme'], bar: string, light: boolean, list: string)
   const v = list.split(' ');
   return { forme, bar, ...(light ? { light: true as const } : {}), blocks: Object.fromEntries(BLOCK_IDS.map((b, i) => [b, v[i]])) as Required<Blocks> };
 };
-// Dans l'ordre de BLOCKS : accueil, semaine, programme, séance, historique, fiche, progrès, stats, coach, bien-être, profil, enregistrer, chaleur
+// Dans l'ordre de BLOCKS : accueil, semaine, programme, séance, historique, fiche, progrès, stats, coach, bien-être, profil, enregistrer, chaleur, temps, guidage
 export const V6 = {
-  topographie: mk('plein', '#0E1F1A', false, 'image sentier massif partition galerie carte tableau bilan preuves curseurs dossard cadran lueur'),
-  releve: mk('plein', '#F2F5EE', true, 'maquette sentier barres partition cretes affiche courbes forme preuves couloir dossard tuiles hexagones'),
-  carbone: mk('ligne', '#0C0E0F', false, 'tableau ligne barres blocs galerie carte semaine repartition preuves curseurs dossard tuiles hexagones'),
-  fibre: mk('ligne', '#E9EBEC', true, 'tableau ligne barres blocs cretes affiche regularite mois preuves couloir dossard cadran hexagones'),
-  glacierbleu: mk('pilule', '#EAF3FB', true, 'image sommet massif colonnes galerie carte tableau bilan preuves curseurs dossard cadran lueur'),
-  serac: mk('pilule', '#06182A', false, 'image sommet massif colonnes cretes carte records forme preuves couloir dossard tuiles hexagones'),
-  obsidienne: mk('ligne', '#0B0C0E', false, 'image axe massif courbe cretes affiche regularite annee preuves curseurs dossard cadran lueur'),
-  calcaire: mk('ligne', '#F0EFEC', true, 'maquette axe barres courbe galerie carte courbes bilan preuves couloir dossard tuiles lueur'),
-  filon: mk('ligne', '#0B0A09', false, 'image axe massif courbe cretes affiche records annee preuves curseurs dossard tuiles lueur'),
-  neve: mk('pilule', '#EEF1F3', true, 'maquette sommet barres colonnes galerie carte semaine mois preuves couloir dossard cadran hexagones')
+  topographie: mk('plein', '#0E1F1A', false, 'image sentier massif partition galerie carte tableau bilan preuves curseurs dossard cadran lueur cercles classique'),
+  releve: mk('plein', '#F2F5EE', true, 'maquette sentier barres partition cretes affiche courbes forme preuves couloir dossard tuiles hexagones altitude pente'),
+  carbone: mk('ligne', '#0C0E0F', false, 'tableau ligne barres blocs galerie carte semaine repartition preuves curseurs dossard tuiles hexagones altitude pente'),
+  fibre: mk('ligne', '#E9EBEC', true, 'tableau ligne barres blocs cretes affiche regularite mois preuves couloir dossard cadran hexagones altitude pente'),
+  glacierbleu: mk('pilule', '#EAF3FB', true, 'image sommet massif colonnes galerie carte tableau bilan preuves curseurs dossard cadran lueur cercles classique'),
+  serac: mk('pilule', '#06182A', false, 'image sommet massif colonnes cretes carte records forme preuves couloir dossard tuiles hexagones altitude classique'),
+  obsidienne: mk('ligne', '#0B0C0E', false, 'image axe massif courbe cretes affiche regularite annee preuves curseurs dossard cadran lueur altitude classique'),
+  calcaire: mk('ligne', '#F0EFEC', true, 'maquette axe barres courbe galerie carte courbes bilan preuves couloir dossard tuiles lueur altitude classique'),
+  filon: mk('ligne', '#0B0A09', false, 'image axe massif courbe cretes affiche records annee preuves curseurs dossard tuiles lueur altitude classique'),
+  neve: mk('pilule', '#EEF1F3', true, 'maquette sommet barres colonnes galerie carte semaine mois preuves couloir dossard cadran hexagones altitude classique')
 } satisfies Record<string, Template>;
 export type V6Id = keyof typeof V6;
 export const isV6 = (t: string): t is V6Id => Object.keys(V6).includes(t);

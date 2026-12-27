@@ -5,9 +5,11 @@ Application mobile hybride (React + TypeScript + Tailwind + MapLibre GL 3D + Cap
 ## Nouveautés v6 (templates)
 - **10 templates** dans Moi › Paramètres › Apparence : Topographie, Relevé, Carbone, Fibre, Glacier, Sérac, Obsidienne, Calcaire, Filon, Névé. Les habillages et thèmes d'avant restent disponibles.
 - **Aperçu** dans toute l'appli avant d'enregistrer, puis choix suivi par le compte et la sauvegarde.
-- **Personnalisation écran par écran** : 13 écrans, chacun avec ses présentations et l'affichage « Classique ».
+- **Personnalisation écran par écran** : 15 écrans, chacun avec ses présentations et l'affichage « Classique ».
 - **Nouveaux calculs** : volumes par mois, année comparée à la précédente au même jour, évolution du meilleur passage sur 10 km.
 - **Carte de chaleur** (6.1.0) : hexagones ou traces lumineuses selon le template, niveaux adaptés au nombre de sorties, et « Tes parcours préférés » (parcours refaits au moins deux fois).
+- **Carte du temps** (6.2.0) : temps par altitude ou cercles par lieu, avec le matin, l'après-midi et le soir ; la chronologie d'origine reste à un bouton.
+- **Pente à venir** (6.2.0) : pendant le guidage, pente des 3 prochains kilomètres par 500 m.
 - Ajouter un template : `docs/ARCHITECTURE.md`, section « Templates v6 ».
 
 ## Nouveautés V4.42 (forme, coach Gemini, connexion)

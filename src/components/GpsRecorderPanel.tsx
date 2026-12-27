@@ -33,11 +33,13 @@ interface Props {
   visible: boolean; // monté en permanence : changer d'onglet n'arrête pas l'enregistrement
   onOpen: () => void;
   onFinish: (activity: ActivityRecord) => void;
+  /** « Revenir au départ » : ouvre le guidage sur la trace en cours, l'enregistrement continue. */
+  onBackToStart?: () => void;
 }
 
 
 /** Lot 1.5 : enregistrement d'une sortie (démarrer, pause, reprise, arrêt), brouillon sauvegardé toutes les 30 s. */
-export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen, onFinish }: Props) {
+export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen, onFinish, onBackToStart }: Props) {
   const key = `recording_${userId}`;
   const [draft, setDraft] = useState<RecordingDraft | null>(null);
   const kind = useBlock('enregistrer');
@@ -182,9 +184,11 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
   const stats = draft ? liveStats(draft, now) : null;
   const signal = draft ? signalState(draft, now) : 'ok';
   useEffect(() => {
+    recordingBridge.setTrack(draft?.points ?? []);
     recordingBridge.publish(draft && stats ? { active: true, status: draft.status, external: extState, movingSec: stats.movingSec, distanceKm: stats.distanceKm, error: busError, signal } : NO_REC);
   });
   const tele = draft ? liveTelemetry(draft, now, maxHr) : null;
+  const goBack = onBackToStart && stats && stats.distanceKm >= 0.05 ? () => { recordingBridge.askBack(); onBackToStart(); } : undefined;
 
   if (!visible) {
     return draft ? (
@@ -202,7 +206,7 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
     <section className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-4" aria-label="Enregistrement GPS">
       {draft && tele && hud && (
         <Suspense fallback={null}>
-          <LiveSplitHud draft={draft} tele={tele} onPause={handlePause} onResume={handleResume} onStop={handleStop} onClose={() => setHud(false)} />
+          <LiveSplitHud draft={draft} tele={tele} onPause={handlePause} onResume={handleResume} onStop={handleStop} onClose={() => setHud(false)} onBackToStart={goBack} />
         </Suspense>
       )}
       <h3 className="text-sm font-semibold">Enregistrer une sortie</h3>
@@ -281,6 +285,7 @@ export function GpsRecorderPanel({ userId, defaultSport, maxHr, visible, onOpen,
 
           {asking ? <FinishChoice onFinish={handleStop} onContinue={() => setAsking(false)} /> : <div className="flex flex-wrap gap-2">
             {!hud && <button type="button" onClick={() => setHud(true)} className="px-4 py-2.5 rounded-xl border border-sky-500 text-sky-300 text-sm font-semibold">Carte et tiroir</button>}
+            {goBack && <button type="button" onClick={goBack} className="px-4 py-2.5 rounded-xl border border-sky-500 text-sky-300 text-sm font-semibold">Revenir au départ</button>}
             {draft.status === 'recording' ? (
               <button type="button" onClick={handlePause} className="px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 text-sm font-semibold">
                 Pause

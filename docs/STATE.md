@@ -117,6 +117,10 @@ Mis à jour le 27 décembre 2026 · version 6.2.0 · refonte UX sur la branche `
   - Replay 3D et Mes traces lisent les cartes enregistrées (avant : seulement Guider et la Maquette) ;
   - les zones de parcours déjà gardées passent « Partielle » : « Compléter » n'ajoute que le relief. Les zones libres d'avant restent sans relief : à réenregistrer ;
   - vérifié avec des tuiles simulées ; taille réelle du relief et fluidité du Replay à mesurer sur le téléphone.
+- **Inverser un parcours et revenir au départ (branche `carto-hors-ligne`, à valider sur le téléphone)**, contrôlés par `tests-e2e/retour-depart.cjs` :
+  - fiche du parcours : « Inverser le sens du parcours » (départ, D+/D−, profil) ; les cartes hors ligne restent valables ;
+  - « Revenir au départ » pendant le guidage et pendant un enregistrement : même guidage, sur le chemin déjà fait, impasses et boucles retirées ; « Reprendre le parcours » revient au parcours suivi ;
+  - au départ d'une boucle, l'avancement part de 0 % (il pouvait se placer à l'arrivée).
 - **Import GPX (branche `doublons`)** : les points (`wpt`) sont gardés à chaque endroit où l'on choisit un fichier (Carte › Parcours, « + », Journal, Montres, Maquette 3D), même sans nom ou sans trace ; un itinéraire sans trace (`rte`) devient un parcours à suivre. Sur la carte, toucher un point affiche son nom. Contrôlé par `tests-e2e/waypoints.cjs`.
 
 - **ALTYO v6 : templates (branche `v6`, à valider sur le téléphone)**, d'après le canevas « ALTYO – 10 templates complets », contrôlés par `tests-e2e/templates-v6.cjs` :

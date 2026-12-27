@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { GUIDE_MAX, addGuide, buildGuide, guideFromActivity, type GuideRoute } from '../lib/guide';
+import { GUIDE_MAX, addGuide, backToStart, buildGuide, guideFromActivity, reverseGuide, type GuideRoute } from '../lib/guide';
+import { planTiles } from '../lib/offlineTiles';
 
 const gpx = (pts: string, name = '<name>Tour du lac</name>') =>
   `<?xml version="1.0"?><gpx version="1.1" creator="t" xmlns="http://www.topografix.com/GPX/1/1"><trk>${name}<trkseg>${pts}</trkseg></trk></gpx>`;
@@ -83,5 +84,49 @@ describe('refaire une sortie', () => {
     expect(g.distanceKm).toBe(3.33);
     expect(g.gainM).toBe(250);
     expect(() => guideFromActivity({ title: 'x', points: [], distanceKm: 0 }, NOW)).toThrow(/pas de trace/);
+  });
+});
+
+describe('inverser et revenir au départ', () => {
+  const climb = Array.from({ length: 40 }, (_, i) => ({ lat: 45 + i * 0.001, lon: 6, ele: 1000 + (i < 30 ? i * 10 : 300 - (i - 30) * 10) }));
+  it('inverser : départ, montée, descente et profil échangés ; deux fois rend l’original', () => {
+    const g = guideFromActivity({ title: 'Crête', points: climb, distanceKm: 4.34 }, NOW), r = reverseGuide(g);
+    expect(r).toMatchObject({ id: g.id, name: 'Crête (sens inverse)', distanceKm: g.distanceKm, gainM: g.lossM, lossM: g.gainM });
+    expect(g.gainM).toBeGreaterThan(g.lossM!);
+    expect(r.line[0]).toEqual(g.line[g.line.length - 1]);
+    expect(r.profile![0]).toEqual({ km: 0, ele: g.profile![g.profile!.length - 1].ele });
+    expect(r.profile!.every((p, i, a) => !i || p.km >= a[i - 1].km)).toBe(true);
+    const twice = reverseGuide(r);
+    expect(twice).toMatchObject({ name: 'Crête', line: g.line, gainM: g.gainM, lossM: g.lossM });
+    twice.profile!.forEach((p, i) => { expect(p.km).toBeCloseTo(g.profile![i].km, 2); expect(p.ele).toBe(g.profile![i].ele); });
+  });
+  it('inverser un parcours sans altitude ou d’avant la 4.29 : rien d’inventé', () => {
+    const old = { id: 'a', name: 'Vieux', addedAt: '2026-01-01', distanceKm: 1, gainM: 120, line: [[6, 45], [6, 45.01]] as [number, number][] };
+    expect(reverseGuide(old)).toMatchObject({ gainM: null, lossM: 120 });
+    expect(reverseGuide({ ...old, gainM: null, lossM: null, profile: null })).toMatchObject({ gainM: null, lossM: null, profile: null });
+  });
+  it('inverser garde la même carte hors ligne : mêmes tuiles', () => {
+    const line = climb.map((p, i) => [p.lon + i * 0.0007, p.lat] as [number, number]);
+    const keys = (l: [number, number][]) => planTiles(l, 11, 16).tiles.map((t) => `${t.z}/${t.x}/${t.y}`).sort();
+    expect(keys([...line].reverse())).toEqual(keys(line));
+  });
+  it('retour au départ : la trace à l’envers, mesurée ; un seul point ne suffit pas', () => {
+    const b = backToStart(climb, NOW);
+    expect(b.name).toBe('Retour au départ');
+    expect(b.line[0]).toEqual([6, 45.039]);
+    expect(b.line[b.line.length - 1]).toEqual([6, 45]);
+    expect(b.distanceKm).toBeCloseTo(4.34, 1);
+    expect(() => backToStart(climb.slice(0, 1), NOW)).toThrow();
+  });
+  it('retour au départ : une impasse déjà faite n’est pas refaite', () => {
+    const go = (from: [number, number], to: [number, number], n: number) => Array.from({ length: n }, (_, i) => ({ lat: from[0] + ((to[0] - from[0]) * i) / n, lon: from[1] + ((to[1] - from[1]) * i) / n, ele: 1000 }));
+    // 1 km vers le nord, impasse de 500 m à l'est aller et retour (trace décalée de 3 m), puis 1 km au nord
+    const walk = [...go([45, 6], [45.009, 6], 100), ...go([45.009, 6], [45.009, 6.0063], 50), ...go([45.00903, 6.0063], [45.00903, 6], 50), ...go([45.009, 6], [45.018, 6], 100)];
+    const b = backToStart(walk, NOW);
+    expect(b.distanceKm).toBeGreaterThan(1.9);
+    expect(b.distanceKm).toBeLessThan(2.1); // 3 km parcourus, 2 km pour rentrer
+    expect(Math.max(...b.line.map((p) => p[0]))).toBeLessThan(6.0005);
+    // une ligne sans retour en arrière garde tous ses points
+    expect(backToStart(climb, NOW).line).toHaveLength(climb.length);
   });
 });

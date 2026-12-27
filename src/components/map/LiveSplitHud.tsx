@@ -2,7 +2,7 @@ import { FinishChoice } from '../FinishChoice';
 import { useBack, useModal } from '../../lib/backStack';
 import { ZONE_COLOR as ZONES } from '../../domain/planCalendar';
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { Lock, Pause, Play, Square, Minimize2 } from 'lucide-react';
+import { Lock, Pause, Play, Square, Minimize2, Undo2 } from 'lucide-react';
 import { SIGNAL_TEXT, type RecordingDraft } from '../../lib/gpsRecorder';
 import { type LiveTelemetry } from '../../types/altyoMap';
 import { keepScreenOn } from '../../lib/keepAwake';
@@ -23,6 +23,7 @@ interface Props {
   onResume: () => void;
   onStop: () => void;
   onClose: () => void;
+  onBackToStart?: () => void;
 }
 
 function Stat({ label, value, unit, big }: { label: string; value: string; unit?: string; big?: boolean }) {
@@ -35,7 +36,7 @@ function Stat({ label, value, unit, big }: { label: string; value: string; unit?
 }
 
 /** Enregistrement en direct : carte sombre plein écran et tiroir à trois hauteurs (aperçu, partagé, déplié), écran verrouillable sous la pluie. */
-export function LiveSplitHud({ draft, tele, onPause, onResume, onStop, onClose }: Props) {
+export function LiveSplitHud({ draft, tele, onPause, onResume, onStop, onClose, onBackToStart }: Props) {
   const map = useRef<AltyoMapHandle>(null);
   const [snap, setSnap] = useState<Snap>('SPLIT');
   const [drag, setDrag] = useState<number | null>(null);
@@ -123,6 +124,7 @@ export function LiveSplitHud({ draft, tele, onPause, onResume, onStop, onClose }
               <p className="text-sm text-slate-400">VAP : allure ramenée à plat d’après la pente des 60 dernières secondes (modèle de Minetti, course à pied).</p>
             </>
           )}
+          {snap !== 'PEEK' && onBackToStart && !asking && <button type="button" onClick={onBackToStart} className={`${btn} w-full border border-sky-500 text-sky-300`}><Undo2 className="w-5 h-5" aria-hidden="true" /> Revenir au départ</button>}
           {asking ? <FinishChoice onFinish={onStop} onContinue={() => setAsking(false)} /> : <div className="flex gap-2 pt-1">
             {recording
               ? <button type="button" onClick={onPause} className={`${btn} flex-1 bg-amber-400 text-slate-950`}><Pause className="w-5 h-5" aria-hidden="true" /> Pause</button>

@@ -120,6 +120,8 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-26 | On reste sur MapLibre, pas de Mapbox ; les fonctions carto s'ajoutent à l'appli actuelle | aucune fonction voulue n'a besoin de Mapbox, et un jeton refusé effacerait toutes les cartes, même enregistrées | — |
 | 2026-12-26 | Le relief est gardé avec chaque zone hors ligne, en plus des 3 000 tuiles de fond | peu de tuiles (zoom 14 au plus) ; sans lui, la vue 3D passait à plat en montagne | `zoneContent`, `reliefTiles` dans `offlineTiles.ts` |
 | 2026-12-26 | Relief ou fond gardé au centre de la carte : une tuile manquante au bord ne coupe plus le relief et n'affiche plus d'alerte | trois tuiles du pourtour suffisaient à mettre la carte à plat | `reliefSaved`, `baseSavedAt` |
+| 2026-12-27 | « Revenir au départ » suit le chemin déjà fait, jamais une ligne droite ; un détour est retiré seulement si l'on est repassé à moins de 8 m | en montagne, un raccourci calculé peut mener dans une pente ; 8 m reste dans l'erreur du GPS | `backToStart` dans `guide.ts` |
+| 2026-12-27 | Le parcours de retour est temporaire : ni liste, ni sauvegarde | il ne sert qu'une fois et la liste est limitée à 10 | — |
 | 2026-12-25 | Retour pendant la navigation : confirmation toujours demandée | un appui involontaire en montagne ne doit pas couper le guidage | `NavigationView.tsx` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 

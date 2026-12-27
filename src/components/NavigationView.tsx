@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import maplibregl from 'maplibre-gl';
-import { ArrowUp, Compass, Copy, Crosshair, Lock, LocateFixed, Download, Layers, MessageSquare, Navigation, OctagonAlert, Route as RouteIcon, Share2, Trash2, X, MapPinned, CloudOff } from 'lucide-react';
+import { ArrowUp, Compass, Copy, Crosshair, Lock, LocateFixed, Download, Layers, MessageSquare, Navigation, OctagonAlert, Route as RouteIcon, Share2, Trash2, X, MapPinned, CloudOff, ArrowUpDown, Undo2 } from 'lucide-react';
 import type { ActivityRecord } from '../types/altyo';
 import { BASE_LABEL, inFrance, isBaseError, loadBaseChoice, mapOptionsOf, rasterOf, resolveBase, saveBaseChoice, styleOf, type BaseChoice, type BaseLayerId } from '../lib/basemaps';
-import { GUIDE_ACCEPT, GUIDE_MAX, addGuide, buildGuide, guideFromActivity, type GuideRoute } from '../lib/guide';
+import { GUIDE_ACCEPT, GUIDE_MAX, addGuide, backToStart, buildGuide, guideFromActivity, reverseGuide, type GuideRoute } from '../lib/guide';
 import { OVERLAYS, loadOverlays, overlayAvailable, saveOverlays, type OverlayPrefs } from '../lib/mapOverlays';
-import { bearingDeg, towards, etaOf, nextPoi, remainingElevation, typicalSpeedKmh } from '../lib/guideNav';
+import { bearingDeg, distM, towards, etaOf, nextPoi, remainingElevation, typicalSpeedKmh } from '../lib/guideNav';
 import { PLAN_SPORTS, estimateDurationSec, fetchElevations, resample, typicalPlanSpeed, type LonLat } from '../lib/routePlanner';
 import { useGuideNavigation, type NavFix } from '../lib/useGuideNavigation';
 import { keepScreenOn } from '../lib/keepAwake';
@@ -41,7 +41,7 @@ import { poisFromGpx } from '../lib/poiImport';
 import { toIso } from '../domain/planCalendar';
 import { pluriel } from '../lib/pluriel';
 import { errorText } from '../lib/errorText';
-import { SIGNAL_TEXT } from '../lib/gpsRecorder';
+import { MAX_ACCURACY_M, SIGNAL_TEXT } from '../lib/gpsRecorder';
 const GUIDE_COLOR = '#f472b6';
 const EMPTY = { type: 'FeatureCollection' as const, features: [] };
 const lineFeature = (c: [number, number][]) => ({ type: 'Feature' as const, properties: {}, geometry: { type: 'LineString' as const, coordinates: c } });
@@ -73,22 +73,22 @@ interface Props {
 
 /** Profil du parcours : celui du fichier, sinon relevé sur le fond de carte (réseau requis) ; null tant qu'il n'est pas connu. */
 function useProfile(guide: GuideRoute | null) {
-  const [fetched, setFetched] = useState<{ id: string; profile: { km: number; ele: number }[] | null } | null>(null);
+  const [fetched, setFetched] = useState<{ guide: GuideRoute; profile: { km: number; ele: number }[] | null } | null>(null);
   useEffect(() => {
     if (!guide || guide.profile?.length) return;
     let off = false;
     const pts = resample(guide.line, Math.max(60, Math.round((guide.distanceKm * 1000) / 120)));
     fetchElevations(pts).then((e) => {
       if (off) return;
-      if (e.some((v) => v === null)) return setFetched({ id: guide.id, profile: null });
+      if (e.some((v) => v === null)) return setFetched({ guide, profile: null });
       let km = 0;
       const profile = pts.map((p, i) => { if (i) km += Math.hypot((p[0] - pts[i - 1][0]) * 78700, (p[1] - pts[i - 1][1]) * 111195) / 1000; return { km: Math.round(km * 100) / 100, ele: e[i] as number }; });
-      setFetched({ id: guide.id, profile });
+      setFetched({ guide, profile });
     });
     return () => { off = true; };
   }, [guide]);
   if (!guide) return null;
-  return guide.profile?.length ? guide.profile : fetched?.id === guide.id ? fetched.profile : null;
+  return guide.profile?.length ? guide.profile : fetched?.guide === guide ? fetched.profile : null; // le parcours, pas son identifiant : inversé, il garde le même
 }
 
 /** Navigation : choisir un parcours (importé, tracé ici ou refait d'une sortie), voir sa fiche, puis se faire guider en plein écran. */
@@ -97,7 +97,8 @@ const MARK_TYPES: PoiType[] = ['danger', 'eau', 'refuge', 'col', 'sommet', 'ravi
 
 export function NavigationView({ activities, guides, pois = [], onChangeGuides, onAddPoi, onImportPois, initialGuideId, views }: Props) {
   const [guideId, setGuideId] = useState(initialGuideId ?? guides[0]?.id ?? '');
-  const guide = guides.find((g) => g.id === guideId) ?? null;
+  const [back, setBack] = useState<{ guide: GuideRoute; canResume: boolean } | null>(null); // retour au départ, le temps de la navigation
+  const guide = back?.guide ?? guides.find((g) => g.id === guideId) ?? null;
   const [baseChoice, setBaseChoice] = useState<BaseChoice>(loadBaseChoice);
   const [overlays, setOverlays] = useState<OverlayPrefs>(loadOverlays);
   const [layersOpen, setLayersOpen] = useState(false);
@@ -140,6 +141,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
   planningRef.current = planning;
   const posRef = useRef<maplibregl.Marker | null>(null);
   const lastFix = useRef<NavFix | null>(null);
+  const walked = useRef<{ lat: number; lon: number; ele: number | null }[]>([]); // chemin fait depuis le début du guidage
   const followRef = useRef(follow);
   followRef.current = follow;
   const headUpRef = useRef(headUp);
@@ -162,6 +164,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
   const onFix = (f: NavFix) => {
     lastFix.current = f;
     if (f.time && recordingBridge.getState().external) recordingBridge.send({ type: 'fix', fix: { lat: f.lat, lon: f.lon, alt: f.alt ?? null, accuracy: f.accuracy ?? 999, time: f.time } });
+    if (f.time && (f.accuracy ?? Infinity) <= MAX_ACCURACY_M) walked.current.push({ lat: f.lat, lon: f.lon, ele: f.alt ?? null });
     const map = mapRef.current;
     if (!map) return;
     if (!posRef.current) {
@@ -192,7 +195,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
   const stopFollowing = () => {
     recordingBridge.send({ type: 'nav-ended' });
     setConfirmStop(false); setMarkOpen(false);
-    setFollowing(false); setLocked(false); setShareText(''); setFollow(true); setHeadUp(false); lastFix.current = null;
+    setBack(null); setFollowing(false); setLocked(false); setShareText(''); setFollow(true); setHeadUp(false); lastFix.current = null;
     posRef.current?.remove(); posRef.current = null;
     mapRef.current?.easeTo({ bearing: 0, duration: 300 });
   };
@@ -207,8 +210,16 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
   useBack(following && !!shareText, () => setShareText(''));
   const startNav = () => {
     if (recordOn && !rec.active && guide) recordingBridge.send({ type: 'start', title: guide.name, sport: sportId as SportId });
+    walked.current = [];
     setFollowing(true); setFollow(true); setLayersOpen(false); setPlanning(false);
   };
+  /** Chemin fait : celui de l'enregistrement s'il y en a un (il a pu commencer avant le guidage). */
+  const wayDone = () => (rec.active && recordingBridge.getTrack().length >= 2 ? recordingBridge.getTrack() : walked.current);
+  const goBack = (canResume: boolean) => {
+    try { setBack({ guide: backToStart(wayDone()), canResume }); setFollowing(true); setFollow(true); setLayersOpen(false); }
+    catch { setMsg('Pas encore assez de chemin parcouru pour revenir au départ.'); window.setTimeout(() => setMsg(''), 4000); }
+  };
+  useEffect(() => { if (recordingBridge.takeBack()) goBack(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const markHere = (type: PoiType) => {
     const f = lastFix.current;
     if (!f || !onAddPoi) return;
@@ -297,7 +308,8 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
     if (!map || !ready) return;
     (map.getSource('guide-route') as maplibregl.GeoJSONSource).setData(guide && guide.line.length >= 2 ? lineFeature(guide.line) : EMPTY);
     (map.getSource('plan-route') as maplibregl.GeoJSONSource).setData(plan.line.length >= 2 ? lineFeature(plan.line) : EMPTY);
-    if (guide && fitRef.current !== guide.id) { fitRef.current = guide.id; map.fitBounds(boundsOf(guide.line), { padding: 40, duration: 500 }); }
+    // en marche, la carte reste sur ma position quand le parcours change
+    if (guide && !(following && fitRef.current) && fitRef.current !== guide.id) { fitRef.current = guide.id; map.fitBounds(boundsOf(guide.line), { padding: 40, duration: 500 }); }
   }, [guide, plan.line, ready]);
 
   useEffect(() => {
@@ -438,6 +450,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
   const eta = fix ? etaOf(fix.remainingM, speed) : undefined;
   const rem = fix && profile ? remainingElevation(profile, fix.alongM / 1000) : null;
   const toRoute = fix && fix.off ? bearingDeg(fix.lat, fix.lon, fix.nearLat, fix.nearLon) : 0;
+  const start = wayDone()[0], farFromStart = !!fix && !!start && distM(fix.lat, fix.lon, start.lat, start.lon) > 50;
   const openShare = () => fix && setShareText(positionMessage({ lat: fix.lat, lon: fix.lon, accuracyM: fix.accuracy, routeName: guide?.name, remainingKm: fix.remainingM / 1000 }));
 
   useEffect(() => {
@@ -493,6 +506,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
                   <p className="text-sm text-slate-300 text-center">{Math.round(fix.progress * 100)} %{!eta ? ' · arrivée : pas assez de sorties pour estimer' : ''}{!rem ? ' · D+ : profil indisponible' : ''}</p>
                 </>
               )}
+              {back && <p className="text-sm font-semibold text-center text-sky-300">Retour au départ par le chemin parcouru</p>}
               <MapStatusBar chips={chips} className="justify-center" />
             </div>
           )}
@@ -557,7 +571,12 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
               ) : (
               <div className="flex gap-2">
                 <button type="button" onClick={() => setLocked(true)} aria-label="Verrouiller l’écran" className="min-h-[52px] min-w-[52px] rounded-xl border border-slate-600 text-slate-100 flex items-center justify-center"><Lock className="w-5 h-5" aria-hidden="true" /></button>
-                <button type="button" onClick={askStop} className="flex-1 min-h-[52px] rounded-xl bg-rose-600 text-white text-base font-bold flex items-center justify-center gap-2"><X className="w-5 h-5" aria-hidden="true" /> Arrêter la navigation</button>
+                {(back ? back.canResume : farFromStart) && (
+                  <button type="button" onClick={() => (back ? setBack(null) : goBack(true))} className="flex-1 min-h-[52px] px-2 rounded-xl border border-sky-500 text-sky-300 text-sm leading-tight font-semibold flex items-center justify-center gap-1.5">
+                    {back ? <Navigation className="w-5 h-5 shrink-0" aria-hidden="true" /> : <Undo2 className="w-5 h-5 shrink-0" aria-hidden="true" />} {back ? 'Reprendre le parcours' : 'Revenir au départ'}
+                  </button>
+                )}
+                <button type="button" onClick={askStop} className="flex-1 min-h-[52px] rounded-xl bg-rose-600 text-white text-base font-bold flex items-center justify-center gap-2"><X className="w-5 h-5 shrink-0" aria-hidden="true" /> Arrêter la navigation</button>
               </div>
               )}
             </div>
@@ -610,6 +629,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
             <div className="rounded-xl bg-slate-950/60 border border-slate-800 p-2"><div className="text-xs text-slate-300">Durée</div><div className="font-display text-base font-bold">{dur ? formatDuration(dur) : '—'}</div></div>
           </div>
           {profile ? <ElevationProfile profile={profile} /> : <p className="text-slate-300">Profil d’altitude indisponible{guide.profile === null ? ' (fichier sans altitudes)' : ' pour l’instant (réseau ?)'}.</p>}
+          <button type="button" onClick={() => onChangeGuides(guides.map((g) => (g.id === guide.id ? reverseGuide(g) : g)))} className={`${chip(false)} w-full flex items-center justify-center gap-1.5`}><ArrowUpDown className="w-4 h-4" aria-hidden="true" /> Inverser le sens du parcours</button>
           <label className="block text-slate-300">Sport pour l’estimation de durée
             <select value={sportId} onChange={(e) => setSportId(e.target.value)} className="mt-1 w-full min-h-[44px] rounded-xl bg-slate-950 border border-slate-700 px-3 text-slate-100">{PLAN_SPORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>
           </label>

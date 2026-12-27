@@ -3,6 +3,7 @@
 // Testé par src/tests/guide.test.ts.
 import { analyseRoute, parseRouteGpx, type RoutePoint } from '../domain/targetRace';
 import { toIso } from '../domain/planCalendar';
+import { M_LAT, buildRouteIndex, distM } from './guideNav';
 
 export interface GuideRoute {
   id: string;
@@ -111,4 +112,38 @@ export function guideFromActivity(a: { title: string; points: { lat: number; lon
   // Profil recalculé comme pour un fichier importé (même lissage) ; sans altitudes, il reste absent
   const r = analyseRoute({ name: 'sortie', points: a.points.map((p) => ({ lat: p.lat, lon: p.lon, ele: p.ele ?? null })), waypoints: [] });
   return { id: `guide_${now.getTime()}`, name: a.title?.trim() || 'Sortie sans titre', addedAt: toIso(now), distanceKm: Math.round(a.distanceKm * 100) / 100, gainM: a.elevationGainM || r.gainM, lossM: r.lossM, profile: r.profile, line };
+}
+
+const REVERSED = ' (sens inverse)';
+/** Même parcours dans l'autre sens : départ et arrivée, montée et descente, profil. Deux fois de suite rend l'original ; l'identifiant reste, donc les cartes hors ligne aussi. */
+export function reverseGuide(g: GuideRoute): GuideRoute {
+  const end = g.profile?.length ? g.profile[g.profile.length - 1].km : 0;
+  return {
+    ...g,
+    name: g.name.endsWith(REVERSED) ? g.name.slice(0, -REVERSED.length) : g.name + REVERSED,
+    line: [...g.line].reverse(),
+    gainM: g.lossM ?? null,
+    lossM: g.gainM,
+    profile: g.profile && [...g.profile].reverse().map((p) => ({ km: Math.round((end - p.km) * 1000) / 1000, ele: p.ele }))
+  };
+}
+
+const SAME_PLACE_M = 8;
+/** Chemin utile du départ à la position : quand on repasse au même endroit (impasse, demi-tour, boucle), le détour est retiré. */
+function withoutDetours<T extends { lat: number; lon: number }>(pts: T[]): T[] {
+  const out: T[] = [], cum: number[] = [];
+  for (const p of pts) {
+    const last = out[out.length - 1], here = last ? cum[cum.length - 1] + distM(last.lat, last.lon, p.lat, p.lon) : 0;
+    // 50 m de chemin entre les deux passages : les points voisins d'une marche lente ne sont pas un retour
+    const i = out.findIndex((q, k) => here - cum[k] > 50 && Math.abs(q.lat - p.lat) * M_LAT < SAME_PLACE_M && distM(q.lat, q.lon, p.lat, p.lon) < SAME_PLACE_M);
+    if (i >= 0) { out.length = i + 1; cum.length = i + 1; continue; }
+    out.push(p); cum.push(here);
+  }
+  return out;
+}
+
+/** Retour au départ par le chemin déjà parcouru, sans refaire les détours. Parcours temporaire : il n'est pas ajouté à la liste. */
+export function backToStart(walked: { lat: number; lon: number; ele?: number | null }[], now = new Date()): GuideRoute {
+  const g = guideFromActivity({ title: '', points: withoutDetours(walked), distanceKm: 0 }, now);
+  return { ...reverseGuide(g), name: 'Retour au départ', distanceKm: Math.round(buildRouteIndex(g.line).totalM / 10) / 100 };
 }

@@ -1435,6 +1435,7 @@ export function App() {
             setActiveTab('activites');
             setActivitesSubView('gps');
           }}
+          onBackToStart={() => { setCartesMode('navigation'); setActiveTab('carte'); }}
           onFinish={(activity) => {
             const { imported, note } = handleWearableActivitiesImported([activity]);
             setImportBanner(imported ? `Sortie enregistrée : ${formatNumber(activity.distanceKm)} km.${note}` : 'Sortie déjà présente (doublon).');

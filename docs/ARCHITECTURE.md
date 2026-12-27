@@ -65,10 +65,11 @@ Un template = un style + une présentation par écran. Les écrans reçoivent le
 
 | Fichier | Rôle |
 |---|---|
-| `src/themes/<id>.json` | couleurs, polices, rayons, zones cardiaques, couleur des tracés ; `node scripts/themes.mjs` régénère `src/themes.css` |
+| `src/themes/<id>.json` | couleurs, polices, rayons, zones cardiaques, couleur des tracés, dégradé de la chaleur (`chaleur` : premier et dernier niveau) ; `node scripts/themes.mjs` régénère `src/themes.css` |
 | `src/lib/templates.ts` | `BLOCKS` (écrans et présentations possibles) et `V6` (présentation de chaque écran par template) |
 | `src/lib/theme.ts` | apparence enregistrée ou en aperçu (`useLook`, `useBlock`, `setPreview`, `setTheme`) |
 | `src/features/templates/` | les présentations, dans un seul morceau chargé à la demande (`index.tsx`) |
+| `src/lib/historyMap.ts`, `src/components/HistoryMapView.tsx` | bloc « Carte de chaleur » : calcul (`hexHeat`, `buildHeat`, `favoriteRoutes`), puis couches de la carte (`heatLayers`) |
 
 Ajouter un template : un JSON, une ligne dans `V6`, un libellé dans `THEME_LABEL`, une image dans `images.ts`, puis `node scripts/themes.mjs` et `npm test` (le contraste est contrôlé).
 

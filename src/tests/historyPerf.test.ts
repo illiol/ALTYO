@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildHeat, buildTimeline } from '../lib/historyMap';
+import { buildHeat, buildTimeline, favoriteRoutes, hexHeat } from '../lib/historyMap';
 import type { ActivityRecord } from '../types/altyo';
 
 // Charge réaliste : 800 sorties de ~2000 points (≈ 40 km chacune) sur quelques parcours habituels
@@ -15,7 +15,11 @@ describe('Carte de l’historique : charge', () => {
     const t0 = performance.now();
     const heat = buildHeat(acts);
     const tl = buildTimeline(acts);
-    const ms = performance.now() - t0;
+    const ms = performance.now() - t0, t1 = performance.now();
+    const hex = (buildHeat(acts, true), hexHeat(acts)(14)), t2 = performance.now(), fav = favoriteRoutes(acts, () => 'x'), t3 = performance.now();
+    console.log(`hexagones : ${Math.round(t2 - t1)} ms, ${hex.features.length} ; parcours préférés : ${Math.round(t3 - t2)} ms`);
+    expect(fav[0].count).toBeGreaterThan(20);
+    expect(t3 - t1).toBeLessThan(15000);
     expect(heat.used).toBe(800);
     expect(heat.maxPasses).toBeGreaterThan(20);
     expect(tl.entries).toHaveLength(800);

@@ -39,15 +39,19 @@ function resample(a: ActivityRecord): LonLat[] {
 const cellOf = (c: LonLat): [number, number] => [Math.floor(c[0] / CELL_DEG), Math.floor(c[1] / CELL_DEG)];
 // clé numérique (plus rapide qu’une chaîne sur des millions de points) ; x ∈ ±670 000, y ∈ ±340 000
 const key = (x: number, y: number) => (x + 1e6) * 4e6 + (y + 1e6);
-export const levelOf = (n: number): 1 | 2 | 3 | 4 => (n <= 1 ? 1 : n === 2 ? 2 : n <= 5 ? 3 : 4);
+export const STEPS = [2, 3, 6]; // premiers passages des niveaux 2, 3 et 4
+export const levelOf = (n: number, steps = STEPS) => 1 + steps.filter((s) => n >= s).length;
+/** Seuils adaptés à l'endroit le plus parcouru (progression géométrique) : avec 200 sorties, tout serait « 6 et plus » autour de chez soi. */
+export const stepsFor = (max: number) => (max < 12 ? STEPS : [1, 2, 3].map((i) => Math.round(max ** (i / 4))));
 
 export interface HeatFeature { type: 'Feature'; properties: { lvl: number }; geometry: { type: 'LineString'; coordinates: LonLat[] } }
 export interface HeatResult {
-  features: HeatFeature[]; maxPasses: number; used: number; capped: boolean;
+  features: HeatFeature[]; maxPasses: number; steps: number[]; used: number; capped: boolean;
   bounds: [[number, number], [number, number]] | null; // [[ouest, sud], [est, nord]]
 }
 
-export function buildHeat(acts: ActivityRecord[]): HeatResult {
+/** `once` (lueur) : seuils adaptés, et chaque chemin tracé une seule fois, sinon les halos translucides s'empilent et deviennent opaques. */
+export function buildHeat(acts: ActivityRecord[], once = false): HeatResult {
   const all = withGps(acts).sort((x, y) => y.date.localeCompare(x.date));
   const used = all.slice(0, MAX_ACTIVITIES);
   const lines = used.map(resample);
@@ -64,22 +68,28 @@ export function buildHeat(acts: ActivityRecord[]): HeatResult {
     for (const k of seen) counts.set(k, (counts.get(k) ?? 0) + 1);
   }
   const features: HeatFeature[] = [];
-  let maxPasses = 0, w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  let maxPasses = 0;
+  for (const line of lines) for (const c of line) maxPasses = Math.max(maxPasses, counts.get(key(...cellOf(c))) ?? 1);
+  const steps = once ? stepsFor(maxPasses) : STEPS;
+  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  const drawn = new Set<number>();
   for (const line of lines) {
-    let run: LonLat[] = [], lvl = 0;
+    let run: LonLat[] = [], lvl = 0, over = 2; // over : points de suite déjà tracés ; les 2 premiers font la jonction, sauf au départ
     const flush = () => { if (run.length >= 2) features.push({ type: 'Feature', properties: { lvl }, geometry: { type: 'LineString', coordinates: run } }); };
     for (let i = 0; i < line.length; i++) {
       const c = line[i];
       const cnt = counts.get(key(...cellOf(c))) ?? 1;
-      if (cnt > maxPasses) maxPasses = cnt;
       w = Math.min(w, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]);
-      const l = levelOf(cnt);
+      over = once && drawn.has(key(...cellOf(c))) ? over + 1 : 0;
+      if (over > 2) { flush(); run = [line[i - 1]]; lvl = 0; continue; }
+      const l = levelOf(cnt, steps);
       if (l !== lvl) { const last = run[run.length - 1]; flush(); run = last ? [last] : []; lvl = l; }
       run.push(c);
     }
     flush();
+    if (once) for (const c of line) { const [x, y] = cellOf(c); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) drawn.add(key(x + dx, y + dy)); }
   }
-  return { features, maxPasses, used: used.length, capped: all.length > used.length, bounds: used.length ? [[w, s], [e, n]] : null };
+  return { features, maxPasses, steps, used: used.length, capped: all.length > used.length, bounds: used.length ? [[w, s], [e, n]] : null };
 }
 
 export interface TimelineEntry { id: string; day: number; km: number; gainM: number; coords: LonLat[] }
@@ -122,4 +132,74 @@ export function nearestActivity(acts: ActivityRecord[], lon: number, lat: number
     if (a.points.length) test(a, a.points.length - 1);
   }
   return best;
+}
+
+// ---------- Hexagones ----------
+/** Largeur visée d'un hexagone à l'écran ; au-delà du zoom 14 il ne rétrécit plus (≈ 80 m au sol), sinon l'écart du GPS se verrait. */
+const HEX_PX = 24, HEX_ZOOM = { min: 4, max: 14 };
+export const hexZoom = (zoom: number) => Math.min(HEX_ZOOM.max, Math.max(HEX_ZOOM.min, Math.round(zoom)));
+const toWorld = ([lon, lat]: LonLat): [number, number] => [(lon + 180) / 360, (1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2];
+const toLonLat = (x: number, y: number): LonLat => [+(x * 360 - 180).toFixed(6), +((Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI).toFixed(6)];
+const hexSize = (zoom: number) => HEX_PX / Math.sqrt(3) / (512 * 2 ** zoom); // rayon, en part du monde Mercator
+
+/** Hexagone (pointe en haut) qui contient un point : coordonnées axiales arrondies. */
+function hexOf(x: number, y: number, s: number): [number, number] {
+  const q = ((Math.sqrt(3) / 3) * x - y / 3) / s, r = ((2 / 3) * y) / s, t = -q - r;
+  let a = Math.round(q), b = Math.round(r);
+  const dq = Math.abs(a - q), dr = Math.abs(b - r), dt = Math.abs(Math.round(t) - t);
+  if (dq > dr && dq > dt) a = -b - Math.round(t); else if (dr > dt) b = -a - Math.round(t);
+  return [a, b];
+}
+const hexesOf = (line: [number, number][], s: number) => { const seen = new Set<number>(); for (const [x, y] of line) seen.add(key(...hexOf(x, y, s))); return seen; };
+const newest = (acts: ActivityRecord[]) => withGps(acts).sort((x, y) => y.date.localeCompare(x.date)).slice(0, MAX_ACTIVITIES);
+
+export interface HexResult { features: { type: 'Feature'; properties: { lvl: number; n: number }; geometry: { type: 'Polygon'; coordinates: LonLat[][] } }[]; maxPasses: number; steps: number[] }
+
+/** Passages par hexagone, au zoom demandé (voir hexZoom). Chaque zoom n'est calculé qu'une fois. */
+export function hexHeat(acts: ActivityRecord[]): (zoom: number) => HexResult {
+  const lines = newest(acts).map((a) => resample(a).map(toWorld)), cache = new Map<number, HexResult>();
+  return (zoom) => {
+    const hit = cache.get(zoom);
+    if (hit) return hit;
+    const s = hexSize(zoom), counts = new Map<number, number>();
+    for (const line of lines) for (const k of hexesOf(line, s)) counts.set(k, (counts.get(k) ?? 0) + 1);
+    let maxPasses = 0;
+    for (const n of counts.values()) maxPasses = Math.max(maxPasses, n);
+    const steps = stepsFor(maxPasses), features = [...counts].map(([k, n]) => {
+      const q = Math.floor(k / 4e6) - 1e6, r = (k % 4e6) - 1e6, cx = s * Math.sqrt(3) * (q + r / 2), cy = s * 1.5 * r;
+      const ring = Array.from({ length: 7 }, (_, i) => { const a = (Math.PI / 3) * i + Math.PI / 6; return toLonLat(cx + 0.93 * s * Math.cos(a), cy + 0.93 * s * Math.sin(a)); });
+      return { type: 'Feature' as const, properties: { lvl: levelOf(n, steps), n }, geometry: { type: 'Polygon' as const, coordinates: [ring] } };
+    });
+    const out = { features, maxPasses, steps };
+    cache.set(zoom, out);
+    return out;
+  };
+}
+
+// ---------- Parcours préférés ----------
+export interface FavoriteRoute { title: string; count: number; km: number; last: ActivityRecord }
+const SAME_ROUTE = 0.6;
+
+/**
+ * Parcours refaits au moins deux fois : deux sorties suivent le même quand leurs hexagones (≈ 160 m) se recouvrent à 60 % ou plus,
+ * dans n'importe quel sens. Le nom est le titre le plus fréquent (`title`), la sortie gardée est la plus récente.
+ */
+export function favoriteRoutes(acts: ActivityRecord[], title: (a: ActivityRecord) => string, top = 3): FavoriteRoute[] {
+  const s = hexSize(13), groups: { cells: Set<number>; list: ActivityRecord[] }[] = [];
+  for (const a of newest(acts)) {
+    const cells = hexesOf(resample(a).map(toWorld), s);
+    const same = groups.find((g) => {
+      const [small, big] = g.cells.size < cells.size ? [g.cells, cells] : [cells, g.cells];
+      if (small.size < SAME_ROUTE * big.size) return false;
+      let common = 0;
+      for (const c of small) if (big.has(c)) common++;
+      return common >= SAME_ROUTE * big.size;
+    });
+    if (same) same.list.push(a); else groups.push({ cells, list: [a] });
+  }
+  return groups.filter((g) => g.list.length > 1).sort((x, y) => y.list.length - x.list.length).slice(0, top).map(({ list }) => {
+    const names = new Map<string, number>();
+    for (const a of list) names.set(title(a), (names.get(title(a)) ?? 0) + 1);
+    return { title: [...names].sort((x, y) => y[1] - x[1])[0][0], count: list.length, km: list.reduce((t, a) => t + (a.distanceKm || 0), 0) / list.length, last: list[0] };
+  });
 }

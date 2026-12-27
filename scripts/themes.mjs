@@ -25,6 +25,7 @@ export function themeCss(id, t) {
     `  --altyo-accent: ${v(ac)};`, `  --altyo-ok: ${t.light ? '6 95 70' : '16 185 129'};`, `  --altyo-warn: ${v(wa)};`, `  --altyo-danger: ${t.light ? '225 29 72' : '244 63 94'};`,
     ...(t.display ? [`  --altyo-display: ${t.display};`] : []), ...(t.body ? [`  --altyo-body: ${t.body};`] : []),
     ...(t.fond ? [`  --fond: ${v(hex(t.fond))};`] : []), ...(t.trace ? [`  --trace: ${v(hex(t.trace))};`] : []),
+    ...(t.chaleur ? [0, 1, 2, 3].map((i) => `  --c${i + 1}: rgb(${mix(...t.chaleur.map(hex), i / 3).join(',')});`) : []),
     ...(t.zones ?? []).flatMap((z, i) => [`  --z${i + 1}: ${z};`, `  --zt${i + 1}: ${lum(hex(z)) > 0.18 ? '#0B0F14' : '#FFFFFF'};`]), '}'];
   if (t.light) lines.push(`:root[data-theme="${id}"] { color-scheme: light; }`);
   if (t.radius) lines.push(`:root[data-theme="${id}"] :is(.rounded-3xl, .rounded-2xl, .rounded-xl) { border-radius: ${t.radius}; }`);

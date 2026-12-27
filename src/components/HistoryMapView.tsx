@@ -5,11 +5,12 @@ import maplibregl from 'maplibre-gl';
 import type { ActivityRecord, SportId } from '../types/altyo';
 import { getSportById } from '../data/sportsCatalog';
 import { BASE_LABEL, choicesAt, isBaseError, loadBaseChoice, mapOptionsOf, rasterOf, resolveBase, saveBaseChoice, styleOf, type BaseChoice } from '../lib/basemaps';
-import { RECENT_DAYS, availableSports, availableYears, buildHeat, buildTimeline, filterActivities, nearestActivity, summaryAt, timelineGeoJson, type HistoryFilter } from '../lib/historyMap';
+import { RECENT_DAYS, availableSports, availableYears, buildHeat, buildTimeline, favoriteRoutes, filterActivities, hexHeat, hexZoom, nearestActivity, summaryAt, timelineGeoJson, type FavoriteRoute, type HistoryFilter } from '../lib/historyMap';
 import { buildActivitySummary, indexAtKm, profileOf } from '../lib/altyoMapData';
 import { BottomSheet } from './BottomSheet';
 import { activityTitle } from '../lib/journal';
-import { mapColor } from '../lib/theme';
+import { mapColor, useBlock, useLook } from '../lib/theme';
+import { isClair } from '../features/templates/images';
 import { ElevationProfile } from './ElevationProfile';
 import { formatDuration, formatNumber } from '../lib/format';
 
@@ -20,8 +21,43 @@ const heatStyle = () => [
   { lvl: 3, color: mapColor('--z4', '#FF9500'), width: 3, opacity: 0.9 },
   { lvl: 4, color: mapColor('--z5', '#FF6B00'), width: 3.5, opacity: 1 }
 ];
+/** Dégradé du template, de 1 passage à 6 et plus : clair sur carte assombrie, foncé sur carte éclaircie. */
+const heatRamp = () => [mapColor('--c1', '#0072FF'), mapColor('--c2', '#00D2FF'), mapColor('--c3', '#FF9500'), mapColor('--c4', '#FF6B00')];
+const byLevel = (v: (string | number)[]) => ['match', ['get', 'lvl'], 1, v[0], 2, v[1], 3, v[2], v[3]] as any;
+const passes = (steps: number[]) => [1, ...steps].map((a, i) => (i === 3 ? `${a} et plus` : `${steps[i] - 1 > a ? `${a} à ${steps[i] - 1}` : a}${i ? '' : steps[0] > 2 ? ' passages' : ' passage'}`));
+/** Couches de la chaleur selon la présentation. Hexagones et lueur : la carte est voilée aux couleurs du template pour les faire ressortir. */
+function heatLayers(kind: string): maplibregl.LayerSpecification[] {
+  const round = { 'line-cap': 'round', 'line-join': 'round' } as const;
+  // liseré blanc sous les traces : lisible sur un fond clair (topo, plan) comme sombre (satellite)
+  if (kind === 'classique') return [
+    { id: 'heat-casing', type: 'line', source: 'heat', layout: round, paint: { 'line-color': '#ffffff', 'line-width': 6, 'line-opacity': 0.5 } },
+    ...heatStyle().map((s): maplibregl.LayerSpecification => ({ id: `heat-${s.lvl}`, type: 'line', source: 'heat', filter: ['==', ['get', 'lvl'], s.lvl], layout: round, paint: { 'line-color': s.color, 'line-width': s.width, 'line-opacity': s.opacity } }))
+  ];
+  const clair = isClair(), bg = getComputedStyle(document.documentElement).getPropertyValue('--slate-950').trim().split(/\s+/).join(',');
+  const voile: maplibregl.LayerSpecification = { id: 'heat-voile', type: 'background', paint: { 'background-color': bg ? `rgb(${bg})` : '#0B0F14', 'background-opacity': clair ? 0.45 : 0.72 } };
+  const color = byLevel(heatRamp());
+  if (kind === 'hexagones') return [voile, { id: 'heat-hex', type: 'fill', source: 'hex', paint: { 'fill-color': color, 'fill-opacity': 0.82, 'fill-antialias': true } }];
+  return [voile,
+    { id: 'heat-halo', type: 'line', source: 'heat', layout: round, paint: { 'line-color': color, 'line-width': byLevel([8, 11, 14, 18]), 'line-blur': 5, 'line-opacity': 0.35 } },
+    { id: 'heat-core', type: 'line', source: 'heat', layout: { ...round, 'line-sort-key': ['get', 'lvl'] }, paint: { 'line-color': color, 'line-width': byLevel([2, 2.8, 3.8, 5]) } }];
+}
 const PLAY_SECONDS = 12; // durée de la lecture de toute la chronologie
 const EMPTY = { type: 'FeatureCollection' as const, features: [] as any[] };
+
+/** Les parcours les plus refaits ; en toucher un le montre sur la carte. */
+function Preferes({ routes, count, onPick }: { routes: FavoriteRoute[]; count: number; onPick: (a: ActivityRecord) => void }) {
+  return (
+    <section aria-label="Tes parcours préférés" className="pt-3 space-y-2">
+      <div className="flex items-baseline justify-between gap-3"><h2 className="text-lg font-bold">Tes parcours préférés</h2><span className="text-slate-400">{pluriel(`${count} sortie(s)`)}</span></div>
+      {routes.length ? <ul>{routes.map((r) => (
+        <li key={r.last.id}><button type="button" onClick={() => onPick(r.last)} className="w-full min-h-[52px] py-1.5 text-left space-y-1.5">
+          <span className="flex items-baseline justify-between gap-3 text-sm"><span className="font-semibold nom">{r.title}{r.km > 0 && <span className="font-normal text-slate-400">, {formatNumber(r.km, 1)} km</span>}</span><span className="shrink-0 text-slate-400">{r.count} fois</span></span>
+          <span aria-hidden="true" className="block h-1.5 rounded-full bg-slate-700"><span className="block h-full rounded-full bg-sky-500" style={{ width: `${(r.count / routes[0].count) * 100}%` }} /></span>
+        </button></li>
+      ))}</ul> : <p className="text-sm text-slate-400">Aucun parcours refait avec ces filtres. Deux sorties comptent ensemble quand leurs tracés se recouvrent à 60 % ou plus.</p>}
+    </section>
+  );
+}
 
 /** Toutes vos traces sur une carte : chaleur (nombre de passages) ou chronologie (les sorties apparaissent au fil des dates). */
 export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'chaleur' | 'temps'; onOpenActivity?: (id: string) => void; views?: React.ReactNode }> = ({ activities, mode: forcedMode, onOpenActivity, views }) => {
@@ -42,7 +78,12 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
   const sports = useMemo(() => availableSports(activities), [activities]);
   const filtered = useMemo(() => filterActivities(activities, filter), [activities, filter]);
   const timeline = useMemo(() => buildTimeline(filtered), [filtered]);
-  const heat = useMemo(() => (mode === 'chaleur' ? buildHeat(filtered) : null), [filtered, mode]);
+  const kind = useBlock('chaleur'), theme = useLook().theme;
+  const [zoom, setZoom] = useState(12); // hexagones : leur taille suit le zoom
+  const hexAt = useMemo(() => (mode === 'chaleur' && kind === 'hexagones' ? hexHeat(filtered) : null), [filtered, mode, kind]);
+  const hex = useMemo(() => hexAt?.(zoom) ?? null, [hexAt, zoom]);
+  const favorites = useMemo(() => (mode === 'chaleur' && kind !== 'classique' ? favoriteRoutes(filtered, activityTitle) : []), [filtered, mode, kind]);
+  const heat = useMemo(() => (mode === 'chaleur' ? buildHeat(filtered, kind !== 'classique') : null), [filtered, mode, kind]);
   const summary = summaryAt(timeline, cursor);
   // « Plan » ou « Photo » : IGN si la première sortie est en France, sinon plan OpenStreetMap / satellite
   const first = useMemo(() => activities.find((a) => a.points.length >= 2)?.points[0], [activities]);
@@ -75,9 +116,8 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
     map.on('error', (e: any) => { if (isBaseError(baseLayer, e?.sourceId)) setTileError(`Fond « ${BASE_LABEL[baseLayer]} » indisponible (réseau ou serveur). Essaie l’autre fond.`); });
     map.on('load', () => {
       map.addSource('heat', { type: 'geojson', data: EMPTY });
-      // liseré blanc sous les traces : lisible sur un fond clair (topo, plan) comme sombre (satellite)
-      map.addLayer({ id: 'heat-casing', type: 'line', source: 'heat', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 6, 'line-opacity': 0.5 } });
-      for (const s of heatStyle()) map.addLayer({ id: `heat-${s.lvl}`, type: 'line', source: 'heat', filter: ['==', ['get', 'lvl'], s.lvl], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': s.color, 'line-width': s.width, 'line-opacity': s.opacity } });
+      if (kind === 'hexagones') { map.addSource('hex', { type: 'geojson', data: EMPTY }); setZoom(hexZoom(map.getZoom())); map.on('zoomend', () => setZoom(hexZoom(map.getZoom()))); }
+      for (const l of heatLayers(kind)) map.addLayer(l);
       map.addSource('time', { type: 'geojson', data: EMPTY });
       map.addLayer({ id: 'time-casing', type: 'line', source: 'time', layout: { 'line-cap': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 6, 'line-opacity': 0.5 } });
       map.addLayer({ id: 'time-old', type: 'line', source: 'time', layout: { 'line-cap': 'round' }, paint: { 'line-color': '#0072FF', 'line-width': 2.5, 'line-opacity': 0.85 } });
@@ -91,20 +131,21 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
       setMapGen((g) => g + 1);
     });
     return () => { const c = map.getCenter(); viewRef.current = { center: [c.lng, c.lat], zoom: map.getZoom() }; map.remove(); mapRef.current = null; };
-  }, [baseLayer, hasData]);
+  }, [baseLayer, hasData, kind, theme]);
 
   // Données et cadrage : à chaque changement de filtre ou de mode
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     const heatVisible = mode === 'chaleur', timeVisible = mode === 'temps';
-    for (const id of ['heat-casing', ...heatStyle().map((s) => `heat-${s.lvl}`)]) map.setLayoutProperty(id, 'visibility', heatVisible ? 'visible' : 'none');
+    for (const { id } of heatLayers(kind)) map.setLayoutProperty(id, 'visibility', heatVisible ? 'visible' : 'none');
     map.setLayoutProperty('time-casing', 'visibility', timeVisible ? 'visible' : 'none');
     map.setLayoutProperty('time-old', 'visibility', timeVisible ? 'visible' : 'none');
     map.setLayoutProperty('time-recent', 'visibility', timeVisible ? 'visible' : 'none');
     (map.getSource('heat') as maplibregl.GeoJSONSource).setData(heat ? { type: 'FeatureCollection', features: heat.features as any[] } : EMPTY);
     (map.getSource('time') as maplibregl.GeoJSONSource).setData(timelineGeoJson(timeline) as any);
   }, [mapGen, mode, heat, timeline]);
+  useEffect(() => { (mapRef.current?.getSource('hex') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: hex?.features ?? [] }); }, [mapGen, hex]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -147,6 +188,14 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
     if (!p) return;
     markerRef.current ??= new maplibregl.Marker({ color: '#E5484D' });
     markerRef.current.setLngLat([p.lng, p.lat]).addTo(map);
+  };
+
+  const showRoute = (a: ActivityRecord) => {
+    let w = 180, s = 90, e = -180, n = -90;
+    for (const p of a.points) { w = Math.min(w, p.lon); e = Math.max(e, p.lon); s = Math.min(s, p.lat); n = Math.max(n, p.lat); }
+    setPicked(a);
+    mapRef.current?.fitBounds([[w, s], [e, n]], { padding: { top: 40, left: 40, right: 64, bottom: 110 }, duration: 400, maxZoom: 15 });
+    containerRef.current?.scrollIntoView({ block: 'center' });
   };
 
   // Un nouveau filtre ramène le curseur à la fin (tout est visible)
@@ -210,14 +259,15 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
           <p className="text-slate-400">Aucune sortie avec trace GPS pour ce filtre.</p>
         ) : mode === 'chaleur' && heat ? (
           <div className="space-y-1">
-            <p className="text-slate-300">{pluriel(`${heat.used} sortie(s) · jusqu’à ${heat.maxPasses} passage(s) au même endroit.`)}</p>
+            <p className="text-slate-300">{pluriel(`${heat.used} sortie(s) · jusqu’à ${hex?.maxPasses ?? heat.maxPasses} passage(s) ${hex ? 'par hexagone' : 'au même endroit'}.`)}</p>
             <p className="flex flex-wrap items-center gap-3 text-slate-400">
               Légende :
-              {heatStyle().map((s, i) => [s.color, ['1 passage', '2', '3 à 5', '6 et plus'][i]]).map(([c, t]) => (
-                <span key={t} className="flex items-center gap-1"><span className="inline-block w-4 h-1.5 rounded" style={{ background: c }} />{t}</span>
+              {(kind === 'classique' ? heatStyle().map((s) => s.color) : heatRamp()).map((c, i) => [c, passes(hex?.steps ?? heat.steps)[i]]).map(([c, t]) => (
+                <span key={t} className="flex items-center gap-1"><span className={`inline-block ${kind === 'hexagones' ? 'w-3.5 h-4' : 'w-4 h-1.5 rounded'}`} style={{ background: c, ...(kind === 'hexagones' ? { clipPath: 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)' } : {}) }} />{t}</span>
               ))}
             </p>
             {heat.capped && <p className="text-amber-300">Seules les 800 sorties les plus récentes sont affichées. Filtre par année pour voir les autres.</p>}
+            {kind !== 'classique' && <Preferes routes={favorites} count={filtered.length} onPick={showRoute} />}
           </div>
         ) : (
           <div className="space-y-2">

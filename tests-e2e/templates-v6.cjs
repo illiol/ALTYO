@@ -66,7 +66,7 @@ const DATA = { activities, sessions, programs: [{ id: 'prog', userId: 'x', title
     progres: [async () => { await nav('Journal'); await sub('Progrès'); }, /Tous mes progrès/, /semaine|Records/i],
     stats: [async () => { await sub('Statistiques'); }, /Toutes les statistiques/],
     carte: [async () => { await nav('Carte'); await p.waitForTimeout(900); }, /Guider/, /Maquette 3D/],
-    traces: [async () => { await sub('Mes traces'); await p.waitForTimeout(900); }, /Chaleur/, /Importer un fichier GPX/],
+    traces: [async () => { await sub('Mes traces'); await p.waitForTimeout(900); }, /Chaleur/, /Tes parcours préférés/, /\d+ fois/, /Importer un fichier GPX/],
     coach: [coach, /Ce que je regarde/, /Appliquer/, /Style de coaching actif/, /Accepter/],
     bienetre: [async () => { await sub('Bien-être'); }, /Notes et sensations/, /Enregistrer mon état du jour/],
     profil: [() => moi('Profil'), /Camille/, /Mes repères/, /Zone 5/],

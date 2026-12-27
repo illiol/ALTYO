@@ -112,6 +112,8 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-27 | L'aperçu n'est jamais écrit : appli fermée, l'ancienne apparence revient | essayer ne doit rien engager | `theme.ts` (`setPreview`) |
 | 2026-12-27 | Le template Glacier a l'identifiant `glacierbleu` | `glacier` est un ancien thème, déjà redirigé vers Origine Jour | `theme.ts` (`RENAMED`) |
 | 2026-12-27 | Couleurs de pente et de guidage inchangées quel que soit le template | elles ont une légende et un rôle de sécurité | `mapLayers.ts`, `NavigationView.tsx` |
+| 2026-12-27 | Chaleur v6 : seuils des 4 niveaux adaptés à l'endroit le plus parcouru (fixes en dessous de 12 passages) | avec 200 sorties, tout serait « 6 et plus » autour de chez soi ; la légende donne les vrais nombres | `historyMap.ts` (`stepsFor`) |
+| 2026-12-27 | « Tes parcours préférés » compte des sorties entières (tracés communs à 60 %) et reprend leur titre | les maquettes nomment des chemins, mais ALTYO ne connaît pas leur nom : l'inventer serait faux | `historyMap.ts` (`favoriteRoutes`) |
 | 2026-12-25 | Retour pendant la navigation : confirmation toujours demandée | un appui involontaire en montagne ne doit pas couper le guidage | `NavigationView.tsx` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 

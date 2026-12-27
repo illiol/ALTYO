@@ -76,7 +76,7 @@ export function initTheme() {
 }
 
 /** Couleur d'un tracé posé sur une carte : celle du template v6 affiché, sinon `fallback` (MapLibre ne lit pas les variables CSS). */
-export function mapColor(name: '--trace' | '--z2' | '--z3' | '--z4' | '--z5', fallback: string): string {
+export function mapColor(name: '--trace' | '--c1' | '--c2' | '--c3' | '--c4' | '--z2' | '--z3' | '--z4' | '--z5', fallback: string): string {
   if (typeof document === 'undefined' || !document.documentElement.dataset.forme) return fallback;
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   return !v ? fallback : name === '--trace' ? `rgb(${v.split(/\s+/).join(',')})` : v;

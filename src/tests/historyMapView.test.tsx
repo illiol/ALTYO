@@ -26,8 +26,10 @@ vi.mock('maplibre-gl', () => {
   return { default: { Map: FakeMap, NavigationControl: class {}, Marker: class { setLngLat() { return this; } addTo() { return this; } } } };
 });
 
+const { setTheme } = await import('../lib/theme');
 const { HistoryMapView } = await import('../components/HistoryMapView');
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+Element.prototype.scrollIntoView = () => {}; // absent de jsdom
 
 const M = 1 / 111195;
 const act1 = (id: string, date: string, lat0: number, sport: SportId = 'trail'): ActivityRecord =>
@@ -142,6 +144,31 @@ describe('Carte de l’historique (carte simulée)', () => {
     expect(second.opts.zoom).toBe(11.5);
     expect(second.fit).toHaveLength(0); // pas de recadrage : l'utilisateur garde sa vue
     expect(second.sources.heat.data.features.length).toBe(first.sources.heat.data.features.length);
+  });
+
+  describe('présentations v6', () => {
+    afterEach(() => setTheme('tech', {}));
+    it('hexagones : données et couches, légende, parcours préféré qui s’ouvre sur la carte ; changer de présentation refait la carte', async () => {
+      setTheme('carbone', {});
+      await render(ACTS);
+      const m = last();
+      expect(m.layers.map((l: any) => l.id).slice(0, 2)).toEqual(['heat-voile', 'heat-hex']);
+      expect(m.sources.hex.data.features.length).toBeGreaterThan(5);
+      expect(el.textContent).toContain('3 sorties · jusqu’à 2 passages');
+      const fav = q('section[aria-label="Tes parcours préférés"]');
+      expect(fav.querySelectorAll('li')).toHaveLength(1);
+      expect(fav.textContent).toContain('2 fois');
+      await act(async () => { (fav.querySelector('li button') as HTMLButtonElement).click(); });
+      expect(m.sources.sel.data.geometry.coordinates).toHaveLength(41);
+      expect(m.fit).toHaveLength(2);
+      await act(async () => { setTheme('filon', {}); }); await act(async () => { await Promise.resolve(); });
+      expect(m.removed).toBe(true);
+      expect(last().layers.map((l: any) => l.id).slice(0, 3)).toEqual(['heat-voile', 'heat-halo', 'heat-core']);
+      expect(last().sources.hex).toBeUndefined();
+      await act(async () => { button('Carte du temps').click(); });
+      expect(last().layout['heat-voile'].visibility).toBe('none');
+      expect(q('section[aria-label="Tes parcours préférés"]')).toBeNull();
+    });
   });
 
   describe('lecture de la chronologie', () => {

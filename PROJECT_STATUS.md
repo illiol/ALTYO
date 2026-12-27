@@ -3,6 +3,9 @@
 Référence de non-régression : V4.6. Version courante : voir `package.json` (jusqu'à V4.42.0 : versionCode 442) (la section V4.30–V4.38 n'est pas documentée ici ; V4.30.0 était la dernière tenue à jour) (versionCode 431 ; V4.11.0 = prérequis RGPD (consentement, suppression de compte, politique publique, PIN chiffré)). V4.10.0 : import de l'historique complet Garmin.
 Sauvegarde avant étape 1 : `ALTYO-v4.7-avant-etape1-20261214-0123.zip` + commit git 7800dc1.
 
+## v6.1.0 — carte de chaleur (27 décembre 2026)
+Carte › Mes traces › Chaleur : présentations « Hexagones » et « Lueur », et parcours préférés. L'affichage « Classique » ne change pas. Aucune donnée ni clé de stockage nouvelle.
+
 ## v6.0.0 — templates (27 décembre 2026)
 Branche `v6`, partie de `fondations` (4.43.0). Aucun changement de schéma, de clé de stockage existante ni d'identifiant Android (`com.altyo.outdoor`) : la mise à jour se fait par-dessus.
 Détail : `docs/STATE.md`, `docs/ARCHITECTURE.md` (« Templates v6 »), `docs/DECISIONS.md`. Contrôle : `tests-e2e/templates-v6.cjs`.

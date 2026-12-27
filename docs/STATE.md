@@ -1,6 +1,6 @@
 # ALTYO — État du projet
 
-Mis à jour le 27 décembre 2026 · version 6.2.0 · refonte UX sur la branche `refonte-ux`, corrections sur les branches `fiabilite`, `donnees-sures`, `decoupage-app` puis `profil-parametres`.
+Mis à jour le 27 décembre 2026 · version 6.3.0 · refonte UX sur la branche `refonte-ux`, corrections sur les branches `fiabilite`, `donnees-sures`, `decoupage-app` puis `profil-parametres`.
 
 ## Fait
 
@@ -112,12 +112,12 @@ Mis à jour le 27 décembre 2026 · version 6.2.0 · refonte UX sur la branche `
   ouverture 0,8 → 0,5 s sur l'ordinateur de test. L'ancien format se range tout seul au premier lancement, tout ou rien. Contrôlé par `tests-e2e/traces-a-part.cjs`.
   Attention : une version plus ancienne réinstallée par-dessus afficherait les sorties sans leur trace (elles restent dans la base).
   `App.tsx` : 1 992 → 1 490 lignes, code déplacé tel quel dans `src/hooks/`. Non vérifié : vraies connexions Strava, Garmin et Santé Connect.
-- **Cartes hors ligne complétées (branche `carto-hors-ligne`, à valider sur le téléphone)**, contrôlées par `tests-e2e/hors-ligne.cjs` :
+- **Cartes hors ligne complétées (6.3.0, branche `carto-hors-ligne`, à valider sur le téléphone)**, contrôlées par `tests-e2e/hors-ligne.cjs` :
   - une zone enregistrée garde aussi le relief (zooms 8 à 14) : la Maquette 3D et le Replay restent en relief sans réseau ;
   - Replay 3D et Mes traces lisent les cartes enregistrées (avant : seulement Guider et la Maquette) ;
   - les zones de parcours déjà gardées passent « Partielle » : « Compléter » n'ajoute que le relief. Les zones libres d'avant restent sans relief : à réenregistrer ;
   - vérifié avec des tuiles simulées ; taille réelle du relief et fluidité du Replay à mesurer sur le téléphone.
-- **Inverser un parcours et revenir au départ (branche `carto-hors-ligne`, à valider sur le téléphone)**, contrôlés par `tests-e2e/retour-depart.cjs` :
+- **Inverser un parcours et revenir au départ (6.3.0, branche `carto-hors-ligne`, à valider sur le téléphone)**, contrôlés par `tests-e2e/retour-depart.cjs` :
   - fiche du parcours : « Inverser le sens du parcours » (départ, D+/D−, profil) ; les cartes hors ligne restent valables ;
   - « Revenir au départ » pendant le guidage et pendant un enregistrement : même guidage, sur le chemin déjà fait, impasses et boucles retirées ; « Reprendre le parcours » revient au parcours suivi ;
   - au départ d'une boucle, l'avancement part de 0 % (il pouvait se placer à l'arrivée).

@@ -131,9 +131,6 @@ export const PlanCalendar: React.FC<Props> = ({ sessions, today, goalDate, sport
                     <p className="pt-1">{planBOf(s).text}</p>
                   </details>
                 )}
-                {s.exercises && s.exercises.length > 0 && (
-                  <ul aria-label="Exercices" className="text-xs text-slate-300 list-disc pl-4 space-y-0.5">{s.exercises.map((ex, i) => <li key={i}>{ex}</li>)}</ul>
-                )}
                 <p className="text-sm text-slate-500">{s.targetDurationMin} min · charge {s.targetLoad} · {phaseLabel(s.phase)}</p>
                 <ValidateSession done={done} feedback={s.feedback} rpe={s.rpe} onValidate={(fb, felt) => onToggle(s.id, fb, felt)} className="w-full" />
                 <button type="button" onClick={() => onDelete(s)} className="min-h-[44px] text-xs text-slate-400 underline underline-offset-2 hover:text-rose-400">Supprimer cette séance</button>

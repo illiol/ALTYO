@@ -34,12 +34,6 @@ function PlannedCard({ s, detail, onToggle, onDelete }: { s: PlannedSession; det
         </div>
         <h3 className="font-semibold text-sm nom">{s.title}</h3>
         {detail(s)}
-        {s.exercises && s.exercises.length > 0 && (
-          <details className="pt-1">
-            <summary className="cursor-pointer text-xs text-emerald-300 min-h-[44px] flex items-center">Exercices ({s.exercises.length})</summary>
-            <ul className="text-xs text-slate-300 list-disc pl-4 space-y-0.5">{s.exercises.map((ex, i) => <li key={i}>{ex}</li>)}</ul>
-          </details>
-        )}
         <button type="button" onClick={() => onDelete(s)} className="min-h-[44px] text-xs text-slate-400 underline underline-offset-2 hover:text-rose-400">Supprimer cette séance</button>
       </div>
 

@@ -4,6 +4,7 @@ import { ValidateSession, type SessionFelt } from '../../components/ValidateSess
 import { getSportById } from '../../data/sportsCatalog';
 import type { Advice } from '../../domain/coachAdvice';
 import { canGoEasy, easyVersion, originalVersion } from '../../domain/dayChoice';
+import { bringText, fuelFor } from '../../domain/nutrition';
 import { ZONE_COLOR } from '../../domain/planCalendar';
 import { EFFORT, type Step } from '../../domain/sessionSteps';
 import { fmtDateFr } from '../../lib/agenda';
@@ -38,6 +39,7 @@ export function NextSessionCard({ today: s, other, done, next, hasProgram, hero,
   const [more, setMore] = useState(false);
   const careful = CAREFUL.includes(advice.kind), bar = s ? steps(s) : null;
   const title = s ? s.title : done ? 'C’est fait pour aujourd’hui' : next || hasProgram ? 'Pas de séance aujourd’hui' : 'Aucune séance prévue';
+  const bring = s && !careful ? bringText(fuelFor(s)) : null;
   const showAdvice = careful || (!s && !done && advice.kind !== 'sync');
   const explain = !!s || !done || careful; // séance faite : plus rien à justifier
   return (
@@ -60,6 +62,7 @@ export function NextSessionCard({ today: s, other, done, next, hasProgram, hero,
           ))}
         </ol>
       )}
+      {bring && <p className="text-sm text-slate-300"><span className="text-slate-400">À emporter : </span>{bring}</p>}
       {s && !hero && (
         <button type="button" onClick={onStart} className={`w-full min-h-[56px] rounded-xl text-base font-bold flex items-center justify-center gap-2.5 ${careful ? 'border border-sky-500/50 text-sky-300' : 'bg-sky-500 text-slate-950'}`}>
           <Play className="w-4 h-4 fill-current" aria-hidden="true" /> {careful ? 'Enregistrer une sortie' : 'Démarrer'}

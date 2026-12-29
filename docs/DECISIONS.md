@@ -123,6 +123,8 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-27 | « Revenir au départ » suit le chemin déjà fait, jamais une ligne droite ; un détour est retiré seulement si l'on est repassé à moins de 8 m | en montagne, un raccourci calculé peut mener dans une pente ; 8 m reste dans l'erreur du GPS | `backToStart` dans `guide.ts` |
 | 2026-12-27 | Le parcours de retour est temporaire : ni liste, ni sauvegarde | il ne sert qu'une fois et la liste est limitée à 10 | — |
 | 2026-12-25 | Retour pendant la navigation : confirmation toujours demandée | un appui involontaire en montagne ne doit pas couper le guidage | `NavigationView.tsx` |
+| 2026-12-29 | Dessins d'exercices calculés à partir d'angles, pas des photos ni des vidéos | libres de droits, lisibles hors ligne, aux couleurs du thème, 15 ko environ | `ExerciseList.tsx` |
+| 2026-12-29 | Nutrition : 30 à 60 g de glucides par heure de 1 h 15 à 2 h 30, 60 à 90 au-delà ; 0,4 à 0,8 L d'eau par heure à la soif ; 20 g de protéines après | repères de la position commune ACSM / AND / DC (2016), cités de mémoire, à vérifier par un diététicien ; ni poids, ni calories, ni régime | `nutrition.ts` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 
 ## Questions ouvertes (à trancher avant le lot concerné)

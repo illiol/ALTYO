@@ -82,8 +82,6 @@ describe('PlanCalendar', () => {
     const r = await mount();
     await click(r.querySelector('button[aria-label^="Vendredi 18 déc."]') ?? r.querySelector('button[aria-label*="18 déc."]'));
     expect(r.querySelector('section[aria-label^="Séance du"]')?.textContent).toContain('Séance c');
-    const ex = [...r.querySelectorAll('section[aria-label^="Séance du"] ul[aria-label="Exercices"] li')].map((l) => l.textContent);
-    expect(ex).toEqual(['Squat bulgare : 3 x 8 par jambe', 'Gainage planche : 3 x 40 s']);
     await click(r.querySelector('button[aria-label*="22 déc."]'));
     expect(r.textContent).toContain('Aucune séance prévue ce jour.');
   });

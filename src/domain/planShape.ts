@@ -13,11 +13,13 @@ export const dayDiff = (a: string, b: string) => Math.round((fromIso(b).getTime(
  */
 export const weeksToRace = (date: string, goal: string) => Math.max(0, dayDiff(weekStart(date), weekStart(goal)) / 7 - (dayDiff(weekStart(goal), goal) < 5 ? 1 : 0));
 
-type Goal = Pick<TrainingProgram, 'sport' | 'goalDistanceKm' | 'goalElevationGainM'>;
+type Goal = Pick<TrainingProgram, 'sport' | 'goalDistanceKm' | 'goalElevationGainM' | 'easyPaceSecKm'>;
+/** Allure d'endurance du programme : celle mesurée sur les sorties, sinon la référence du sport (min/km). */
+export const planPace = (p: Pick<TrainingProgram, 'sport' | 'easyPaceSecKm'>) => ((p.sport === 'running' || p.sport === 'trail') && p.easyPaceSecKm ? p.easyPaceSecKm / 60 : paceMinPerKm(p.sport));
 
 /** Durée estimée de la course, en minutes : allure d'endurance de référence, 100 m de D+ comptés comme 1 km à pied, 700 m/h de D+ à vélo. null : distance ou allure inconnue. */
 export function raceMinutes(p: Goal): number | null {
-  const pace = paceMinPerKm(p.sport), km = p.goalDistanceKm, gain = p.goalElevationGainM ?? 0;
+  const pace = planPace(p), km = p.goalDistanceKm, gain = p.goalElevationGainM ?? 0;
   if (!km || !pace) return null;
   return Math.round(p.sport === 'running' || p.sport === 'trail' ? (km + gain / 100) * pace : km * pace + (gain * 60) / 700);
 }

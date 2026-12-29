@@ -14,7 +14,7 @@ import { formatNumber } from '../../lib/format';
 import { toIso } from '../../domain/planCalendar';
 import { errorText } from '../../lib/errorText';
 import { fullDate } from '../../lib/journal';
-import { goalDateError } from '../../domain/planShape';
+import { goalDateError, planPace } from '../../domain/planShape';
 const KM_RANGE: Partial<Record<SportId, { min: number; max: number; step: number; def: number }>> = {
   running: { min: 10, max: 120, step: 5, def: 40 },
   trail: { min: 10, max: 120, step: 5, def: 40 },
@@ -51,6 +51,7 @@ export function useProgramForm() {
 interface Props {
   form: ReturnType<typeof useProgramForm>;
   userId: string;
+  easyPaceSecKm?: number; // allure facile mesurée sur les sorties
   activities: ActivityRecord[];
   savedRaces: GoalItem[];
   onKeepRace: (race: GoalItem) => void; // garder la course sans faire de programme
@@ -80,7 +81,7 @@ export function startProgram(form: ReturnType<typeof useProgramForm>, aim: 'cour
 }
 
 /** Plan › Programme : objectif, volume, progression et créneaux ; rend un brouillon à relire (PlanPreview). */
-export function ProgramForm({ form, userId, activities, savedRaces, onKeepRace, onDraft }: Props) {
+export function ProgramForm({ form, userId, easyPaceSecKm, activities, savedRaces, onKeepRace, onDraft }: Props) {
   const { progRace, setProgRace, progTitle, setProgTitle, progSport, setProgSport, progGoalKm, setProgGoalKm, progGoalDp, setProgGoalDp, progGpxMsg, setProgGpxMsg, progProgression, setProgProgression, progStrength, setProgStrength, progJalons, setProgJalons, progGoalDate, setProgGoalDate, progDays, setProgDays, progHours, setProgHours, progKm, setProgKm, progSlots, setProgSlots, progError, setProgError } = form;
 
   const handleGoalGpx = async (file: File | undefined) => {
@@ -107,13 +108,14 @@ export function ProgramForm({ form, userId, activities, savedRaces, onKeepRace, 
     const refusal = slotError || goalDateError(progGoalDate, toIso());
     if (refusal) return setProgError(refusal);
     setProgError('');
-    const pace = paceMinPerKm(progSport);
+    const pace = planPace({ sport: progSport, easyPaceSecKm });
     const { program, sessions } = generateMultiWeekProgram({
       userId,
       title: progTitle,
       sport: progSport,
       goalDistanceKm: Number(progGoalKm) > 0 ? Number(progGoalKm) : undefined,
       goalElevationGainM: Number(progGoalDp) > 0 ? Number(progGoalDp) : undefined,
+      easyPaceSecKm,
       progression: progProgression,
       strength: progStrength && !NO_STRENGTH_SPORTS.includes(progSport),
       jalons: progJalons,
@@ -219,7 +221,7 @@ export function ProgramForm({ form, userId, activities, savedRaces, onKeepRace, 
               className="w-full accent-emerald-500"
             />
             <span className="text-xs text-slate-500">
-              Soit environ {formatNumber(Math.round(((progKm * (paceMinPerKm(progSport) ?? 6)) / 60) * 10) / 10)} h par semaine, à une allure de footing de référence.
+              Soit environ {formatNumber(Math.round(((progKm * (planPace({ sport: progSport, easyPaceSecKm }) ?? 6)) / 60) * 10) / 10)} h par semaine, {easyPaceSecKm && (progSport === 'running' || progSport === 'trail') ? 'à ton allure facile mesurée.' : 'à une allure de footing de référence.'}
             </span>
           </label>
         ) : (

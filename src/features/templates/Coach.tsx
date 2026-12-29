@@ -17,7 +17,7 @@ const DIT = { normal: 'dans ta norme', prudence: 'à surveiller', recuperation: 
 export function Preuves({ activities, sessions, readiness, recs, onDecide }: { activities: ActivityRecord[]; sessions: PlannedSession[]; readiness: Readiness | null; recs: CoachRecommendation[]; onDecide: (r: CoachRecommendation, ok: boolean) => void }) {
   const today = toIso();
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => { const d = addDays(today, i - 6); return { d, v: activities.filter((a) => a.date.slice(0, 10) === d).reduce((t, a) => t + (a.durationSec ? a.trainingLoad || 0 : 0), 0) }; }), [activities, today]);
-  const max = Math.max(1, ...days.map((x) => x.v)), rec = recs.find((r) => r.status === 'pending');
+  const max = Math.max(1, ...days.map((x) => x.v)), rec = recs.find((r) => r.status === 'pending' && r.proposedAction.type !== 'keep_plan');
   const before = rec && sessions.find((s) => s.id === rec.proposedAction.targetSessionId), after = before && applyProposalToSession(before, rec.proposedAction);
   return (
     <div className="space-y-4">

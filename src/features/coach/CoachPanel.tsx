@@ -117,7 +117,7 @@ export function CoachPanel({ facts, online, word, onRephrase, chatInputs, canAI,
                 </div>
               )}
 
-              {rec.status === 'pending' ? (
+              {rec.status === 'pending' && rec.proposedAction.type === 'keep_plan' ? <p className="text-sm text-slate-400">Rien à décider : ton plan continue tel quel.</p> : rec.status === 'pending' ? (
                 <div className="flex gap-2 pt-1">
                   <button
                     type="button"

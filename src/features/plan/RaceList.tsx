@@ -116,7 +116,8 @@ const when = (date: string, today: string) => {
 };
 
 /** Plan › Programme : les courses à préparer. Une course vient du GPX lu dans le formulaire, avec ou sans programme. */
-export function RaceList({ goals, programs, today, onPrepare, onUpdate, onDelete, onAddSession }: {
+export function RaceList({ time, goals, programs, today, onPrepare, onUpdate, onDelete, onAddSession }: {
+  time?: { id: string; text: string | null } | null; // temps estimé de la prochaine course à pied (Coach › Ton point d'étape)
   goals: GoalItem[]; programs: TrainingProgram[]; today: string; onPrepare: (g: GoalItem) => void; onUpdate: (g: GoalItem) => void; onDelete: (g: GoalItem) => void; onAddSession: (s: PlannedSession) => void;
 }) {
   const races = goals.filter(isRace).sort((a, b) => (a.deadline || '9').localeCompare(b.deadline || '9'));
@@ -133,6 +134,7 @@ export function RaceList({ goals, programs, today, onPrepare, onUpdate, onDelete
               <div className="flex-1 min-w-0">
                 <h3 className="font-semibold nom">{g.title}</h3>
                 <p className="text-sm text-slate-400">{getSportById(g.sport).label}{g.race ? ` · ${formatNumber(g.race.distanceKm)} km · D+ ${dash(g.race.gainM, ' m')}` : ''} · {when(g.deadline, today)}</p>
+                {time?.id === g.id && time.text && <p className="text-sm text-slate-200">Temps estimé : <strong>{time.text}</strong></p>}
               </div>
               <button type="button" onClick={() => onDelete(g)} aria-label={`Supprimer la course ${g.title}`} className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl border border-slate-700 text-slate-300 hover:text-rose-400"><Trash2 className="w-4 h-4" aria-hidden="true" /></button>
             </div>

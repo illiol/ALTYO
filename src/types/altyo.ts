@@ -42,6 +42,9 @@ export interface AthleteProfile {
   thresholdPaceSecKm?: number; // allure de seuil mesurée (test de 30 min), en secondes par km
   thresholdHr?: number;        // fréquence cardiaque de seuil mesurée
   ftpWatts?: number;
+  easyPaceSecKm?: number;      // allure facile sur le plat mesurée sur les sorties (domain/learn.ts), en s/km
+  climbMh?: number;            // vitesse de montée en endurance mesurée sur les sorties, en m/h
+  refsAt?: string;             // dernier point d'étape décidé (YYYY-MM-DD) : le suivant 28 jours après
   coachStyle: CoachStyle;
   physicalLimitations?: string;
   birthYear?: number; // facultatif ; suit le compte en ligne, jamais envoyé à l'IA
@@ -140,6 +143,8 @@ export interface PlannedSession {
   targetLoad: number;
   description: string;
   exercises?: string[];
+  /** Renforcement noté : répétitions (ou secondes) par série et charge, par exercice (`data/exercises.ts`). */
+  sets?: Record<string, { reps: number; kg?: number }>;
   status: 'planned' | 'completed' | 'missed' | 'rest';
   completedActivityId?: string;
   /** Remplacée par « 30 min faciles » : la séance d'origine, pour y revenir. */
@@ -173,6 +178,7 @@ export interface TrainingProgram {
   goalElevationGainM?: number; // D+ de l'objectif ; absent si inconnu
   jalons?: boolean; // retitre la répétition générale (avant-dernière semaine) et un test de forme (mi-parcours) ; ne change ni durée ni charge
   strength?: boolean; // ajoute une séance de renforcement par semaine (sauf semaine d'affûtage)
+  easyPaceSecKm?: number; // allure facile mesurée au moment de créer le programme ; absente : allure de référence du sport
   progression?: Progression; // absent : standard (comportement historique)
   milestones: { date: string; label: string }[];
   createdAt: string;

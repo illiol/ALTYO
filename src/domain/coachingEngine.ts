@@ -3,11 +3,10 @@ import { gainText, knownGain } from '../lib/elevation';
 import { spaceHardSessions } from './coachAdvice';
 import { hrAt, type HrRef } from './loadEngine';
 import { SPORTS_CATALOG } from '../data/sportsCatalog';
-import { paceMinPerKm } from '../lib/performance';
 import { NO_STRENGTH_SPORTS, pickStrengthDay, strengthTemplate } from './strengthSessions';
 import { slotMinutes } from './planSlots';
 import { addDays, fromIso, toIso } from './planCalendar';
-import { dayDiff, defaultSlots, hardDays, hardPerWeek, longShare, maxLongMin, raceMinutes, taperWeeks, weeksToRace } from './planShape';
+import { dayDiff, defaultSlots, hardDays, hardPerWeek, longShare, maxLongMin, planPace, raceMinutes, taperWeeks, weeksToRace } from './planShape';
 import { HR_ZONES as ZONES, computeLoad, hrZoneSeconds, sumZones, type HrZone, type LoadSummary, type Readiness } from './loadEngine';
 import {
   ActivityRecord,
@@ -36,7 +35,7 @@ export function generateTrainingPlan(program: TrainingProgram): PlannedSession[]
   const today = toIso(), goal = program.goalDate.slice(0, 10);
   const days = dayDiff(today, goal);
   const totalWeeks = weeksToRace(today, goal) + 1;
-  const pace = paceMinPerKm(program.sport); // min/km pour les sports avec distance
+  const pace = planPace(program); // min/km pour les sports avec distance
   const prog = PROGRESSION[program.progression ?? 'standard'];
   const raceMin = raceMinutes(program), climb = program.goalDistanceKm && program.goalElevationGainM !== undefined ? program.goalElevationGainM / program.goalDistanceKm : null; // m de D+ par km
   const taper = taperWeeks(raceMin, totalWeeks), lastFull = totalWeeks - 1 - taper;
@@ -366,6 +365,7 @@ export function generateMultiWeekProgram(params: {
   goalDescription?: string;
   goalDistanceKm?: number;
   goalElevationGainM?: number;
+  easyPaceSecKm?: number;
   progression?: TrainingProgram['progression'];
   strength?: boolean;
   jalons?: boolean;
@@ -391,6 +391,7 @@ export function generateMultiWeekProgram(params: {
     goalDescription: params.goalDescription ?? goalLabel,
     goalDistanceKm: params.goalDistanceKm,
     goalElevationGainM: params.goalElevationGainM,
+    easyPaceSecKm: params.easyPaceSecKm,
     progression: params.progression,
     strength: params.strength,
     jalons: params.jalons,

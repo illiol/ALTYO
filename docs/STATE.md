@@ -127,6 +127,14 @@ Mis à jour le 29 décembre 2026 · version 6.4.0 · refonte UX sur la branche `
   - une fiche par exercice (`src/data/exercises.ts`) : dessin en deux temps, consignes, erreur à éviter, version plus facile et plus dure, repos. Les textes du plan ne changent pas : la fiche est retrouvée par le nom ;
   - « Manger et boire » dans le détail de chaque séance et « À emporter » sur l'accueil dès 1 h 15 (`src/domain/nutrition.ts`) : règles fixes selon durée et intensité, sans poids ni calories ;
   - les deux guides complets sont en bas de Plan › Séances types. Non vérifié : relecture par un préparateur physique et un diététicien.
+- **Le coach apprend (6.5.0, branche `coach-apprend`, à valider sur le téléphone)**, contrôlé par `src/tests/learn.test.ts`, `strengthProgress.test.ts` et `tests-e2e/coach-apprend.cjs` :
+  - Coach › « Ton point d'étape » (`CheckpointPanel.tsx`, règles dans `src/domain/learn.ts`), résumé en une ligne sur l'accueil : temps de la prochaine course à pied en fourchette, repères mesurés (allure facile, montée, seuil, VMA), une priorité, bilan de la semaine ;
+  - repères acceptés : allures et FC des séances, durées et distances du prochain programme. Un point toutes les 4 semaines ; 3 sorties comparables avec FC au moins ;
+  - priorité : remplace une séance facile, même durée, réversible ; jamais si la forme est basse ou en affûtage ;
+  - renforcement : répétitions et charge notées par exercice (`sets` de la séance), objectif suivant calculé (`strengthProgress.ts`) ;
+  - FC cible des séances calculée avec la FC de repos, comme les zones de l'analyse (avant : % de la FC max seule) ;
+  - une proposition « ne rien changer » n'attend plus de réponse.
+  Non vérifié : vraies sorties et vraies courses (seuils de `LEARN` à ajuster), vélo et ski non couverts.
 - **ALTYO v6 : templates (branche `v6`, à valider sur le téléphone)**, d'après le canevas « ALTYO – 10 templates complets », contrôlés par `tests-e2e/templates-v6.cjs` :
   - 10 templates (`src/lib/templates.ts`, `src/themes/*.json`) et 15 écrans à présentations multiples (`src/features/templates/`) ; aucun calcul dans les présentations ;
   - sélecteur avec aperçu (`AppearancePanel.tsx`, `PreviewBar.tsx`) ; choix dans le profil, le compte en ligne (`altyo_extras`, réglage `blocks`) et la sauvegarde ;

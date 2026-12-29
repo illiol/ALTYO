@@ -4,7 +4,7 @@ import { SPORTS_CATALOG } from '../data/sportsCatalog';
 import { proposeRecalibration } from './planRecalibrate';
 
 const EASY_MIN = 30;
-const keep = ({ sport, title, sessionType, targetDurationMin, targetDistanceKm, intensityZone, targetLoad, description, exercises }: PlannedSession) =>
+export const keep = ({ sport, title, sessionType, targetDurationMin, targetDistanceKm, intensityZone, targetLoad, description, exercises }: PlannedSession) =>
   ({ sport, title, sessionType, targetDurationMin, targetDistanceKm, intensityZone, targetLoad, description, exercises });
 /** Version facile utile : inutile pour une séance déjà courte et facile, ou une séance en salle. */
 export const canGoEasy = (s: PlannedSession) =>

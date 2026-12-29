@@ -125,6 +125,11 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-25 | Retour pendant la navigation : confirmation toujours demandée | un appui involontaire en montagne ne doit pas couper le guidage | `NavigationView.tsx` |
 | 2026-12-29 | Dessins d'exercices calculés à partir d'angles, pas des photos ni des vidéos | libres de droits, lisibles hors ligne, aux couleurs du thème, 15 ko environ | `ExerciseList.tsx` |
 | 2026-12-29 | Nutrition : 30 à 60 g de glucides par heure de 1 h 15 à 2 h 30, 60 à 90 au-delà ; 0,4 à 0,8 L d'eau par heure à la soif ; 20 g de protéines après | repères de la position commune ACSM / AND / DC (2016), cités de mémoire, à vérifier par un diététicien ; ni poids, ni calories, ni régime | `nutrition.ts` |
+| 2026-12-29 | Allure facile et montée : médiane d'au moins 3 sorties à FC égale, un point toutes les 4 semaines, jamais appliquées sans accord | une seule sortie dépend trop du terrain, de la chaleur et de la fatigue | `learn.ts` |
+| 2026-12-29 | Seuil et VMA : une demi-heure dure les relève, rien ne les baisse seul | un effort tenu prouve un minimum ; un footing ne prouve pas un maximum | `learn.ts` |
+| 2026-12-29 | Temps de course : une fourchette tirée de la vitesse mesurée par pente, exposants de fatigue 0,06 et 0,10 | l'exposant 0,06 est celui de Riegel (cité de mémoire) ; 0,10 est un réglage prudent, à vérifier sur de vraies courses | `learn.ts` |
+| 2026-12-29 | Point faible : la séance ciblée remplace une séance facile, elle ne s'ajoute pas | le volume ne bouge pas, et on peut revenir en arrière | `learn.ts` |
+| 2026-12-29 | FC cible des séances en % de la FC de réserve quand la FC de repos est connue | les séances demandaient une zone et l'analyse en mesurait une autre | `sessionSteps.ts` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 
 ## Questions ouvertes (à trancher avant le lot concerné)

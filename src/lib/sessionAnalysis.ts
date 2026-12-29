@@ -2,6 +2,7 @@ import { fullDate } from './journal';
 import { knownGain } from './elevation';
 import type { HrRef } from '../domain/loadEngine';
 import type { ActivityRecord, PlannedSession } from '../types/altyo';
+import { intensityLine } from '../domain/learn';
 import { hrZoneSeconds } from '../domain/loadEngine';
 import { formatNumber, formatPace } from './format';
 
@@ -104,6 +105,7 @@ export function factLines(f: SessionFacts): string[] {
   if (f.hrDriftPct !== undefined) l.push(`FC de la seconde moitié ${f.hrDriftPct > 0 ? '+' : ''}${formatNumber(f.hrDriftPct)} % par rapport à la première.`);
   if (f.zonesPct) { const top = Object.entries(f.zonesPct).sort((a, b) => b[1] - a[1])[0]; l.push(`Zone dominante ${top[0]} (${top[1]} % du temps).`); }
   if (f.planned) l.push(`Prévu : « ${f.planned.title} » (${f.planned.zone}, ${f.planned.targetDurationMin} min) ; durée réelle ${f.planned.durationDeltaPct > 0 ? '+' : ''}${formatNumber(f.planned.durationDeltaPct)} %.`);
+  if (f.planned && f.zonesPct) l.push(intensityLine(f.planned.zone, f.zonesPct, f.durationMin));
   if (f.previous) {
     const p = f.previous;
     const parts = [p.paceDeltaSec !== undefined ? `allure ${p.paceDeltaSec === 0 ? 'identique' : `${sec(p.paceDeltaSec)}/km ${p.paceDeltaSec < 0 ? 'plus rapide' : 'plus lente'}`}` : null, p.hrDelta !== undefined ? `FC ${p.hrDelta > 0 ? '+' : ''}${p.hrDelta} bpm` : null].filter(Boolean);

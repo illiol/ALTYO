@@ -60,6 +60,7 @@ import { SessionDetail } from './components/SessionDetail';
 import { type SessionFelt } from './components/ValidateSession';
 import { adviceFacts, dailyAdvice } from './domain/coachAdvice';
 import { feedbackProposal } from './domain/feedbackAdjust';
+import type { Dose } from './domain/strengthProgress';
 import { activitiesToCsv, planToIcs } from './lib/exportFiles';
 import { downloadBlob } from './lib/exportMedia';
 import { BodyProfileScreen } from './components/BodyProfileScreen';
@@ -84,6 +85,7 @@ import { useWatchImports } from './hooks/useWatchImports';
 import { mergeWorkspaces } from './lib/mergeWorkspace';
 import { LocalAccountImport } from './components/LocalAccountImport';
 import { AthletePanel } from './features/moi/AthletePanel';
+import { CheckpointPanel, checkpointValue, raceRange, useCheckpoint } from './features/coach/CheckpointPanel';
 import { CoachPanel } from './features/coach/CoachPanel';
 import { isRace, withProgress, withRace } from './domain/goalProgress';
 import { goBack, useBack, useModal } from './lib/backStack';
@@ -282,6 +284,9 @@ export function App() {
     () => (workspace && metrics ? readinessOf(metrics, workspace.wellness[0], Date.now(), mergeReadings(workspace.wellness, hcReadings)) : null),
     [workspace, metrics, hcReadings]
   );
+
+  // Ce que les sorties apprennent au coach : repères, temps de course, priorité, bilan de semaine
+  const rested = readiness?.state === 'normal', checkpoint = useCheckpoint(workspace, goals, rested, toIso());
 
   // Gemini explique une proposition à la demande (bouton) : la politique de confidentialité promet aucun envoi sans action de l'utilisateur
   const [explain, setExplain] = useState<{ id: string; error?: string } | null>(null);
@@ -616,6 +621,12 @@ export function App() {
     if (canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, [changed]);
   };
 
+  /** Renforcement : ce qui a été fait sur un exercice, pour proposer la suite la fois d'après. */
+  const handleLogSet = (sessionId: string, exerciseId: string, dose: Dose) => {
+    const s = workspace?.sessions.find((x) => x.id === sessionId);
+    if (s) handleSwapSession({ ...s, sets: { ...s.sets, [exerciseId]: dose } });
+  };
+
   const handleExportIcs = () => {
     if (!workspace) return;
     downloadBlob(new Blob([planToIcs(workspace.sessions, todayStr, (sp) => getSportById(sp).label)], { type: 'text/calendar;charset=utf-8' }), `altyo-plan-${todayStr}.ics`);
@@ -814,7 +825,7 @@ export function App() {
       </div>
     );
   }
-  if (!currentUser || !workspace || !metrics) {
+  if (!currentUser || !workspace || !metrics || !checkpoint) {
     return <AuthGate onAuthenticated={account.handleAuthenticated} onEnterDemo={account.handleEnterDemo} />;
   }
 
@@ -838,7 +849,7 @@ export function App() {
   const openActivity = (id: string) => { setSelectedActivityId(id); setFicheOpen(true); setActiveTab('activites'); setActivitesSubView('historique'); };
   const openReplay = (id: string) => { setReplayActivityId(id); setCartesMode('replay'); setActiveTab('carte'); };
 
-  const pendingRecs = workspace.recommendations.filter((r) => r.status === 'pending');
+  const pendingRecs = workspace.recommendations.filter((r) => r.status === 'pending' && r.proposedAction.type !== 'keep_plan'); // « ne rien changer » n'attend pas de réponse
   const startRecording = () => { haptic(); setActiveTab('activites'); setFicheOpen(false); setActivitesSubView('gps'); };
   const todayStr = toIso(); // date locale : en UTC, la journée changeait à 1 h du matin en hiver
   const currentPlanIds = [...new Set(workspace.sessions.filter((s) => s.status === 'planned' && s.date >= todayStr).flatMap((s) => s.programId ?? []))]; // programmes encore en cours
@@ -847,7 +858,7 @@ export function App() {
 
   const todayWellness = workspace.wellness.find((w) => w.date === todayStr);
   const { due: backupDue, daysSince: backupDays } = backupStatus(backupState, workspace.activities.length > 0);
-  const refs = { vmaKmh: workspace.profile.vmaKmh, ftpWatts: workspace.profile.ftpWatts, thresholdPaceSecKm: workspace.profile.thresholdPaceSecKm };
+  const refs = { vmaKmh: workspace.profile.vmaKmh, ftpWatts: workspace.profile.ftpWatts, thresholdPaceSecKm: workspace.profile.thresholdPaceSecKm, easyPaceSecKm: workspace.profile.easyPaceSecKm, climbMh: workspace.profile.climbMh, maxHr: workspace.profile.maxHr ? hrRefOf(workspace.profile, []) : undefined };
   const refPill = (what: 'VMA' | 'FTP') => (
     <button type="button" onClick={() => { setActiveTab('plan'); setPlanSubView('bibliotheque'); }} className="min-h-[44px] px-4 rounded-full border border-slate-600 text-sm font-semibold text-slate-200 hover:bg-slate-800">
       Calculer ma {what} →
@@ -856,13 +867,13 @@ export function App() {
   // Déroulé précis de la séance (blocs, durées, cibles) ; repère manquant : un lien qui ouvre directement le calcul
   const sessionDetail = (s: PlannedSession): React.ReactNode => {
     const ref = needsRef(s.sport);
-    const missing = ref === 'vma' ? !refs.vmaKmh && !refs.thresholdPaceSecKm : ref === 'ftp' ? !refs.ftpWatts : false;
+    const missing = ref === 'vma' ? !refs.vmaKmh && !refs.thresholdPaceSecKm && !refs.easyPaceSecKm : ref === 'ftp' ? !refs.ftpWatts : false;
     const refLink = missing ? refPill(ref === 'vma' ? 'VMA' : 'FTP') : null;
     const outing = s.completedActivityId ? workspace.activities.find((a) => a.id === s.completedActivityId) : undefined;
     return (
       <>
         {outing && <button type="button" onClick={() => openActivity(outing.id)} className="min-h-[44px] text-left text-sm text-emerald-300 underline underline-offset-2 nom">Faite avec « {activityTitle(outing)} »{outing.distanceKm ? `, ${kmText(outing.distanceKm)}` : ''}</button>}
-        <SessionDetail session={s} refs={{ ...refs, maxHr: workspace.profile.maxHr }} refLink={refLink} />
+        <SessionDetail session={s} refs={refs} refLink={refLink} log={workspace.sessions.includes(s) ? { sessions: workspace.sessions, tired: !!readiness && readiness.state !== 'normal', onLog: handleLogSet } : undefined} />
       </>
     );
   };
@@ -890,6 +901,7 @@ export function App() {
   const countdown = (date: string) => (date === todayStr ? 'jour J' : `J-${daysUntil(date, todayStr)}`);
   const weekDone = weeksSoFar(workspace.activities, todayStr).cur.hours;
   const weekText = `${formatDuration(weekDone * 3600)}${weekWord.target > 0 ? ` sur ${formatDuration(weekWord.target * 3600)}` : ''}`;
+  const pointValue = checkpointValue(checkpoint);
   const careful = ['douleur', 'surcharge', 'reprise', 'denivele', 'prudence'].includes(weekWord.phrase.situation);
   const formeLabel = { normal: 'Normale', prudence: 'Prudence', recuperation: 'Récupération conseillée', indisponible: 'Pas assez de données' }[readiness?.state ?? 'indisponible'];
   const program = workspace.programs[0], programSessions = program ? workspace.sessions.filter((s) => s.programId === program.id) : [];
@@ -1060,9 +1072,9 @@ export function App() {
               hasProgram={currentPlanIds.length > 0}
               hero={!!currentTemplate() || accueil !== 'classique'}
               advice={dayAdvice}
-              steps={(x) => sessionSteps(x, { ...refs, maxHr: workspace.profile.maxHr })}
+              steps={(x) => sessionSteps(x, refs)}
               detail={sessionDetail}
-              missingRef={needsRef(workspace.profile.primarySport) === 'vma' && !refs.vmaKmh && !refs.thresholdPaceSecKm && refPill('VMA')}
+              missingRef={needsRef(workspace.profile.primarySport) === 'vma' && !refs.vmaKmh && !refs.thresholdPaceSecKm && !refs.easyPaceSecKm && refPill('VMA')}
               onStart={startRecording}
               onSwap={handleSwapSession}
               onAdd={(x, conseil) => handleAddAdvised({
@@ -1119,6 +1131,13 @@ export function App() {
               <Fold title="Course et défis" value={[nextRace && `Course ${countdown(nextRace.deadline)}`, challenges && pluriel(`${challenges} défi(s)`)].filter(Boolean).join(' · ') || 'Aucun'}>
                 <ActiveGoalsCard goals={goals} today={todayStr} onRaces={() => openPlan('generateur')} onManage={() => { setActiveTab('profil'); setProfilSubView('objectifs'); }} />
               </Fold>
+              {workspace.activities.length > 0 && (
+                <button type="button" onClick={openCoach} className="w-full min-h-[52px] flex items-center gap-2 text-left text-sm">
+                  <span className="font-semibold">Ton point d’étape</span>
+                  <span className={`ml-auto text-right tabular-nums ${pointValue.todo ? 'text-amber-300' : 'text-slate-400'}`}>{pointValue.text}</span>
+                  <ChevronRight className="w-4 h-4 shrink-0 text-slate-400" aria-hidden="true" />
+                </button>
+              )}
               <button type="button" onClick={openCoach} className="w-full min-h-[52px] flex items-center gap-2 text-left text-sm">
                 <span className="font-semibold">Demander au coach</span>
                 <span className="ml-auto text-amber-300">{pendingRecs.length > 0 && `${pendingRecs.length} à valider`}</span>
@@ -1173,8 +1192,8 @@ export function App() {
             {planSubView === 'generateur' && !draftPlan && (
               <>
                 {blockOf(look, 'programme') !== 'classique' && programSessions.length > 0 && <Attente h={420}><Programme kind={blockOf(look, 'programme')} sessions={programSessions} today={todayStr} goalDate={program.goalDate} /></Attente>}
-                <RaceList goals={goals} programs={workspace.programs} today={todayStr} onPrepare={(g) => { prepareRace(programForm, g, todayStr); document.getElementById('programme')?.scrollIntoView(); }} onUpdate={saveRace} onDelete={handleDeleteRace} onAddSession={handleAddAdvised} />
-                <ProgramForm form={programForm} userId={workspace.profile.id} activities={workspace.activities} savedRaces={goals} onKeepRace={(g) => { saveRace(g); banner(`Course « ${g.title} » gardée dans « Mes courses ».`); }} onDraft={setDraftPlan} />
+                <RaceList time={checkpoint.race && { id: checkpoint.race.goal.id, text: raceRange(checkpoint) }} goals={goals} programs={workspace.programs} today={todayStr} onPrepare={(g) => { prepareRace(programForm, g, todayStr); document.getElementById('programme')?.scrollIntoView(); }} onUpdate={saveRace} onDelete={handleDeleteRace} onAddSession={handleAddAdvised} />
+                <ProgramForm form={programForm} userId={workspace.profile.id} easyPaceSecKm={workspace.profile.easyPaceSecKm} activities={workspace.activities} savedRaces={goals} onKeepRace={(g) => { saveRace(g); banner(`Course « ${g.title} » gardée dans « Mes courses ».`); }} onDraft={setDraftPlan} />
                 <ProgramList programs={workspace.programs} sessions={workspace.sessions} today={todayStr} onDelete={handleDeleteProgram} />
               </>
             )}
@@ -1285,6 +1304,10 @@ export function App() {
           <div className="space-y-4">
             <SegmentedTabs label="Coach" value={formeSubView} onChange={setFormeSubView} tabs={[{ id: 'coach', label: 'Coach IA' }, { id: 'bienetre', label: 'Bien-être' }] as const} />
 
+            {formeSubView === 'coach' && (
+              <CheckpointPanel point={checkpoint} profile={workspace.profile} sessions={workspace.sessions} activities={workspace.activities} rested={rested} today={todayStr}
+                onProfile={updateProfile} onSwap={handleSwapSession} onRecalibrate={handleRecalibrate} onOpen={openActivity} />
+            )}
             {formeSubView === 'coach' && (
               <CoachPanel
                 facts={{ activities: workspace.activities, sessions: workspace.sessions, readiness }}

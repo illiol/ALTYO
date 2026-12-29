@@ -1,8 +1,9 @@
 import React from 'react';
 import type { PlannedSession } from '../types/altyo';
 import { currentText, sessionSteps, templateOf } from '../domain/sessionSteps';
+import type { HrRef } from '../domain/loadEngine';
 import { sessionTips } from '../domain/sessionTips';
-import { ExerciseList } from './ExerciseList';
+import { ExerciseList, type StrengthLog } from './ExerciseList';
 import { FuelAdvice } from './FuelAdvice';
 import { ZONE_COLOR, ZONE_TEXT } from '../domain/planCalendar';
 import { Attente, Seance } from '../features/templates';
@@ -16,10 +17,10 @@ export function extraNote(s: Pick<PlannedSession, 'sport' | 'sessionType' | 'des
 }
 
 /** Déroulé de la séance (échauffement, corps, retour au calme) avec la cible de chaque bloc ; sinon la description et les exercices. Puis quoi manger et boire. */
-export function SessionDetail({ session, refs, refLink }: { session: PlannedSession; refs: Refs & { maxHr?: number }; refLink?: React.ReactNode }) {
+export function SessionDetail({ session, refs, refLink, log }: { session: PlannedSession; refs: Refs & { maxHr?: HrRef }; refLink?: React.ReactNode; log?: StrengthLog }) {
   const steps = sessionSteps(session, refs), kind = useBlock('seance');
   const tips = templateOf(session) ? sessionTips(session.sport, session.sessionType) : null;
-  if (!steps) return <div className="space-y-2"><p className="text-sm text-slate-400">{session.description}</p><ExerciseList exercises={session.exercises} /><FuelAdvice session={session} /></div>;
+  if (!steps) return <div className="space-y-2"><p className="text-sm text-slate-400">{session.description}</p><ExerciseList exercises={session.exercises} session={session} log={log} /><FuelAdvice session={session} /></div>;
   const note = extraNote(session);
   return (
     <div className="space-y-1.5">

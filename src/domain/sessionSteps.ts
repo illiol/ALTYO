@@ -7,6 +7,7 @@ import type { PlannedSession, SportId } from '../types/altyo';
 import { BIKE_PCT_FTP, RUN_PCT_VMA, type Refs } from '../lib/performance';
 import { SPORTS_CATALOG } from '../data/sportsCatalog';
 import { formatNumber, formatPace } from '../lib/format';
+import { hrAt, type HrRef } from './loadEngine';
 
 type Zone = PlannedSession['intensityZone'];
 /** L'intensité en mots, pour l'accueil et les séances types. */
@@ -25,17 +26,19 @@ const isRun = (s: SportId) => s === 'running' || s === 'trail';
 const isBike = (s: SportId) => s === 'road_cycling' || s === 'gravel' || s === 'mtb';
 
 /** Cible courte d'une zone : chiffres si la référence existe, sinon la sensation. */
-export function zoneCue(sport: SportId, zone: Zone, refs: Refs & { maxHr?: number }): string {
+export function zoneCue(sport: SportId, zone: Zone, refs: Refs & { maxHr?: HrRef }): string {
   const parts: string[] = [];
   if (isRun(sport)) {
     if (zone === 'Z4' && refs.thresholdPaceSecKm) parts.push(`${formatPace(refs.thresholdPaceSecKm * 0.98 / 60)} à ${formatPace(refs.thresholdPaceSecKm * 1.04 / 60)} /km`);
+    else if (refs.easyPaceSecKm && (zone === 'Z1' || zone === 'Z2')) { const [lo, hi] = zone === 'Z2' ? [0.96, 1.06] : [1.06, 1.2]; parts.push(`${formatPace((refs.easyPaceSecKm * lo) / 60)} à ${formatPace((refs.easyPaceSecKm * hi) / 60)} /km`); }
     else if (refs.vmaKmh) { const [lo, hi] = RUN_PCT_VMA[zone]; parts.push(`${formatPace(60 / (refs.vmaKmh * hi))} à ${formatPace(60 / (refs.vmaKmh * lo))} /km`); }
     if (parts.length && sport === 'trail') parts[0] += ' sur le plat';
+    if (sport === 'trail' && zone === 'Z2' && refs.climbMh) parts.push(`en montée, environ ${formatNumber(refs.climbMh, 0)} m/h`);
   } else if (isBike(sport) && refs.ftpWatts) {
     const [lo, hi] = BIKE_PCT_FTP[zone];
     parts.push(`${Math.round(refs.ftpWatts * lo)} à ${Math.round(refs.ftpWatts * hi)} W`);
   }
-  if (refs.maxHr) { const [lo, hi] = HR_PCT[zone]; parts.push(`FC ${Math.round(refs.maxHr * lo)} à ${Math.round(refs.maxHr * hi)}`); }
+  if (refs.maxHr) { const [lo, hi] = HR_PCT[zone]; parts.push(`FC ${hrAt(refs.maxHr, lo)} à ${hrAt(refs.maxHr, hi)}`); }
   return parts.length ? parts.join(' · ') : FEEL[zone];
 }
 
@@ -76,7 +79,7 @@ export function parseReps(text: string): { n: number; effort: number; rest: numb
 }
 
 /** null pour le renforcement (sa liste d'exercices fait foi) et les séances trop courtes pour être découpées. */
-export function sessionSteps(s: Src, refs: Refs & { maxHr?: number }): Step[] | null {
+export function sessionSteps(s: Src, refs: Refs & { maxHr?: HrRef }): Step[] | null {
   const D = s.targetDurationMin;
   if (s.sport === 'strength' || s.exercises?.length || !(D >= 15)) return null;
   const cue = (z: Zone) => zoneCue(s.sport, z, refs);

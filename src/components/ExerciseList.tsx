@@ -1,5 +1,34 @@
 import { ChevronRight } from 'lucide-react';
+import { useState } from 'react';
 import { EXERCISES, exerciseOf, splitDose, type Exercise, type Pose, type Props } from '../data/exercises';
+import { doseOf, nextDose, type Dose } from '../domain/strengthProgress';
+import { formatNumber } from '../lib/format';
+import { shortDate } from '../lib/journal';
+import type { PlannedSession } from '../types/altyo';
+
+/** Suivi des charges : absent dans les séances types, qui n'ont pas de date. */
+export interface StrengthLog { sessions: PlannedSession[]; tired: boolean; onLog: (sessionId: string, exerciseId: string, dose: Dose) => void }
+
+const doseText = (d: Dose, unit: string) => `${d.reps} ${unit}${d.kg ? ` à ${formatNumber(d.kg)} kg` : ''}`;
+
+function Track({ e, line, session, log }: { e: Exercise; line: string; session: PlannedSession; log: StrengthLog }) {
+  const dose = doseOf(line), done = session.sets?.[e.id], next = nextDose(line, session, log.sessions, log.tired), first = done ?? next?.aim;
+  const [reps, setReps] = useState(String(first?.reps ?? dose?.reps ?? '')), [kg, setKg] = useState(first?.kg ? String(first.kg).replace('.', ',') : ''), [saved, setSaved] = useState(!!done);
+  if (!dose) return null;
+  const n = Number(reps), k = kg.trim() ? Number(kg.replace(',', '.')) : 0, ok = Number.isInteger(n) && n >= 1 && n <= 600 && k >= 0 && k <= 300;
+  const input = 'mt-1 w-full min-h-[44px] px-3 rounded-xl bg-slate-950 border border-slate-700 text-base text-slate-100 tabular-nums';
+  return (
+    <div className="rounded-xl border border-slate-700 p-3 space-y-2.5 text-sm text-slate-300">
+      {next && <><p className="text-base font-semibold text-slate-100">Vise {doseText(next.aim, dose.unit)} par série</p><p>{next.why}</p><p className="text-slate-400">La dernière fois ({shortDate(next.last.date)}) : {doseText(next.last, dose.unit)}.</p></>}
+      <div className="grid grid-cols-2 gap-2">
+        <label className="text-slate-400">{dose.unit === 's' ? 'Secondes par série' : 'Répétitions par série'}<input inputMode="numeric" value={reps} onChange={(x) => { setReps(x.target.value); setSaved(false); }} className={input} /></label>
+        <label className="text-slate-400">Charge en kg<input inputMode="decimal" value={kg} placeholder="Sans" onChange={(x) => { setKg(x.target.value); setSaved(false); }} className={input} /></label>
+      </div>
+      {!ok && <p role="alert" className="text-amber-300">Répétitions : de 1 à 600. Charge : de 0 à 300 kg.</p>}
+      <button type="button" disabled={!ok || saved} onClick={() => { log.onLog(session.id, e.id, { reps: n, ...(k ? { kg: k } : {}) }); setSaved(true); }} className="w-full min-h-[44px] rounded-xl border border-sky-500/50 text-sky-300 font-semibold disabled:opacity-60">{saved ? 'C’est noté' : 'Noter ce que j’ai fait'}</button>
+    </div>
+  );
+}
 
 const H = 100, W = 100, L = { torso: 24, arm: 11, thigh: 16, shank: 16, foot: 5 };
 type Pt = [number, number];
@@ -38,7 +67,7 @@ function Figure({ pose, props = {} }: { pose: Pose; props?: Props }) {
 function Sheet({ e }: { e: Exercise }) {
   const [a, b] = e.poses;
   return (
-    <div className="pb-4 space-y-3 text-sm text-slate-300">
+    <div className="py-3 space-y-3 text-sm text-slate-300">
       <div role="img" aria-label={`Dessin du mouvement : ${e.name}`} className="grid grid-cols-2 gap-2">
         {[a, b].map((p, i) => p && <div key={i} className={`rounded-xl bg-slate-950 border border-slate-800 p-2 ${b ? '' : 'col-span-2 mx-auto w-1/2'}`}><Figure pose={p} props={e.props} /><p className="text-sm text-center text-slate-400">{b ? (i ? '2. Mouvement' : '1. Départ') : 'Position à tenir'}</p></div>)}
       </div>
@@ -51,24 +80,25 @@ function Sheet({ e }: { e: Exercise }) {
   );
 }
 
-const Row = ({ e, name, dose }: { e: Exercise; name: string; dose?: string }) => (
+const Row = ({ e, name, dose, track }: { e: Exercise; name: string; dose?: string; track?: React.ReactNode }) => (
   <details className="group border-t border-slate-800 first:border-0">
     <summary className="min-h-[52px] py-2 flex items-center gap-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
       <span className="min-w-0 flex-1 text-sm font-semibold text-slate-100">{name}{dose && <span className="block font-normal text-slate-300">{dose}</span>}</span>
       <ChevronRight className="w-4 h-4 shrink-0 text-slate-400 transition group-open:rotate-90" aria-hidden="true" />
     </summary>
+    {track}
     <Sheet e={e} />
   </details>
 );
 
 /** Exercices d'une séance : une ligne chacun, la fiche (dessin, consignes, versions) au toucher. */
-export function ExerciseList({ exercises }: { exercises?: string[] }) {
+export function ExerciseList({ exercises, session, log }: { exercises?: string[]; session?: PlannedSession; log?: StrengthLog }) {
   if (!exercises?.length) return null;
   return (
     <div role="group" aria-label="Exercices">
       {exercises.map((line, i) => {
         const e = exerciseOf(line), { name, dose } = splitDose(line);
-        return e ? <Row key={i} e={e} name={name} dose={dose} /> : <p key={i} className="py-3 text-sm text-slate-300 border-t border-slate-800 first:border-0">{line}</p>;
+        return e ? <Row key={i} e={e} name={name} dose={dose} track={session && log && <Track e={e} line={line} session={session} log={log} />} /> : <p key={i} className="py-3 text-sm text-slate-300 border-t border-slate-800 first:border-0">{line}</p>;
       })}
       <p className="pt-2 text-sm text-slate-400">Garde 2 répétitions en réserve à chaque série. Une douleur vive ou dans une articulation : arrête l’exercice.</p>
     </div>

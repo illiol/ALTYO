@@ -1,4 +1,4 @@
-# ALTYO v6 — Coach Sportif Intelligent Multisport & Cartographie 2D/3D
+# ALTYO — Coach Sportif Intelligent Multisport & Cartographie 2D/3D
 
 Application mobile hybride (React + TypeScript + Tailwind + MapLibre GL 3D + Capacitor Android + Supabase).
 

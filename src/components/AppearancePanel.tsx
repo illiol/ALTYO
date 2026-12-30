@@ -61,7 +61,7 @@ export function AppearancePanel() {
       <details>
         <summary className="cursor-pointer min-h-[48px] flex items-center text-sm font-semibold text-sky-300">Personnaliser écran par écran{custom > 0 && ` (${custom})`}</summary>
         <div className="space-y-2 pt-2">
-          <p className="text-sm text-slate-400">Chaque écran peut prendre la présentation d’un autre template. « Classique » : l’affichage d’avant la v6.</p>
+          <p className="text-sm text-slate-400">Chaque écran peut prendre la présentation d’un autre template. « Classique » : l’affichage d’origine d’ALTYO.</p>
           {(Object.keys(BLOCKS) as BlockId[]).map((id) => {
             const own = blockOf(base, id), options: Record<string, string> = { ...BLOCKS[id].options, classique: 'Classique' };
             return (

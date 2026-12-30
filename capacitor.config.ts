@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.altyo.outdoor',
-  appName: 'ALTYO v6',
+  appName: 'ALTYO',
   webDir: 'dist',
   backgroundColor: '#0B1120',
   server: {

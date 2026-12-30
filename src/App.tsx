@@ -945,7 +945,6 @@ export function App() {
             <div>
               <div className="flex items-center gap-2">
                 {isV6(look.theme) ? <Logo /> : <img src={motAltyo} alt="ALTYO" className="h-4 w-auto" />}
-                <span className="text-xs font-semibold text-slate-400">v{__VERSION__.split('.')[0]}</span>
                 {workspace.profile.isDemo && (
                   <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-medium">
                     Mode Démo

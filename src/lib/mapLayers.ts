@@ -4,7 +4,7 @@
 
 export type PoiType = 'sommet' | 'col' | 'refuge' | 'eau' | 'ravitaillement' | 'barriere' | 'danger' | 'autre';
 export const POI_LABEL: Record<PoiType, string> = {
-  sommet: 'Sommet', col: 'Col', refuge: 'Refuge', eau: 'Point d’eau', ravitaillement: 'Ravitaillement', barriere: 'Barrière horaire', danger: 'Zone de danger', autre: 'Autre point'
+  sommet: 'Sommet', col: 'Col', refuge: 'Refuge ou abri', eau: 'Point d’eau', ravitaillement: 'Ravitaillement', barriere: 'Barrière horaire', danger: 'Zone de danger', autre: 'Autre point'
 };
 
 /** Lettre de la pastille ; « Autre point » a un rond : un A se lirait « arrivée ». */

@@ -34,6 +34,12 @@ interface Props {
   onTerrainFallback?: (message: string) => void;
   /** Points remarquables posés sur la carte (pastilles) ; au plus 200 sont dessinés. */
   pois?: { id: string; name: string; type: PoiType; lat: number; lon: number }[];
+  /** Couleur de chaque morceau de la trace, du point i au point i + 1 ; absente : une seule couleur. */
+  colors?: string[];
+  /** Autres tracés, fins, sous la trace (montées refaites). */
+  others?: LngLat[][];
+  /** `fixe` : image de carte, sans geste ; `page` : deux doigts pour la déplacer, un doigt fait défiler la page. */
+  gestures?: 'fixe' | 'page';
   onMapClick?: (lng: number, lat: number) => void;
   /** Pour exporter une image de la carte (coûteux : seulement pour la carte de partage). */
   preserveDrawingBuffer?: boolean;
@@ -48,6 +54,16 @@ interface Props {
 
 const EMPTY = { type: 'FeatureCollection' as const, features: [] };
 const line = (c: LngLat[]) => ({ type: 'Feature' as const, properties: {}, geometry: { type: 'LineString' as const, coordinates: c } });
+/** Trace en morceaux d'une même couleur. */
+function routeData(c: LngLat[], colors?: string[]) {
+  if (c.length < 2) return EMPTY;
+  if (!colors || colors.length < c.length - 1) return line(c);
+  const features: object[] = [];
+  for (let i = 0, from = 0; i < c.length - 1; i++) if (i === c.length - 2 || colors[i + 1] !== colors[i]) { features.push({ type: 'Feature', properties: { c: colors[i] }, geometry: { type: 'LineString', coordinates: c.slice(from, i + 2) } }); from = i + 1; }
+  return { type: 'FeatureCollection', features } as any;
+}
+const lineColor = (base: string) => ['coalesce', ['get', 'c'], base] as unknown as string;
+const linesData = (l: LngLat[][] = []) => ({ type: 'FeatureCollection' as const, features: l.filter((c) => c.length > 1).map(line) });
 const point = (c: LngLat | null) => (c ? { type: 'Feature' as const, properties: {}, geometry: { type: 'Point' as const, coordinates: c } } : EMPTY);
 const DEM_ATTR = 'Relief : Mapzen / AWS Terrain Tiles';
 const dem = () => ({ type: 'raster-dem' as const, tiles: [tileSrc(DEM_URL)], encoding: 'terrarium' as const, tileSize: 256, maxzoom: DEM_ZMAX, attribution: DEM_ATTR });
@@ -111,10 +127,14 @@ export const AltyoMapCanvas = forwardRef<AltyoMapHandle, Props>(function AltyoMa
     const p = latest.current;
     demErrors.current = 0;
     if (!map.getSource('altyo-dem')) map.addSource('altyo-dem', dem());
+    if (!map.getSource('altyo-others')) {
+      map.addSource('altyo-others', { type: 'geojson', data: linesData(p.others) });
+      map.addLayer({ id: 'altyo-others', type: 'line', source: 'altyo-others', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#2563EB', 'line-width': 4, 'line-opacity': 0.8 } });
+    }
     if (!map.getSource('altyo-route')) {
-      map.addSource('altyo-route', { type: 'geojson', data: routeRef.current.length > 1 ? line(routeRef.current) : EMPTY });
+      map.addSource('altyo-route', { type: 'geojson', data: routeData(routeRef.current, p.colors) });
       map.addLayer({ id: 'altyo-route-casing', type: 'line', source: 'altyo-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FFFFFF', 'line-width': 8, 'line-opacity': 0.9 } });
-      map.addLayer({ id: 'altyo-route-line', type: 'line', source: 'altyo-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': p.routeColor ?? routeColor(p.variant), 'line-width': 4.5 } });
+      map.addLayer({ id: 'altyo-route-line', type: 'line', source: 'altyo-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': lineColor(p.routeColor ?? routeColor(p.variant)), 'line-width': 4.5 } });
     }
     if (!map.getSource('altyo-cursor')) {
       map.addSource('altyo-cursor', { type: 'geojson', data: point(cursorRef.current) });
@@ -154,7 +174,7 @@ export const AltyoMapCanvas = forwardRef<AltyoMapHandle, Props>(function AltyoMa
     const c: LngLat = p.center ?? p.route[0] ?? [6.5, 45];
     let map: maplibregl.Map;
     try {
-      map = new maplibregl.Map({ locale: MAP_LOCALE, container: box.current, style: styleFor(p.variant, c, p.contours ?? true), center: c, zoom: 12, pitch: p.pitch ?? (p.terrain3d ? 60 : 0), bearing: p.bearing ?? 0, maxPitch: 80, attributionControl: p.attribution === false ? false : undefined, canvasContextAttributes: { preserveDrawingBuffer: !!p.preserveDrawingBuffer }, ...(p.pixelRatio ? { pixelRatio: p.pixelRatio } : {}) });
+      map = new maplibregl.Map({ locale: MAP_LOCALE, interactive: p.gestures !== 'fixe', cooperativeGestures: p.gestures === 'page', container: box.current, style: styleFor(p.variant, c, p.contours ?? true), center: c, zoom: 12, pitch: p.pitch ?? (p.terrain3d ? 60 : 0), bearing: p.bearing ?? 0, maxPitch: 80, ...(p.attribution === false ? { attributionControl: false as const } : {}) /* jamais `undefined` : MapLibre retirerait la mention des sources */, canvasContextAttributes: { preserveDrawingBuffer: !!p.preserveDrawingBuffer }, ...(p.pixelRatio ? { pixelRatio: p.pixelRatio } : {}) });
     } catch (e: any) {
       setUnavailable('Carte indisponible : cet appareil n’a pas pu lancer l’affichage 3D (WebGL). Ferme les autres applis, puis rouvre ALTYO.');
       return;
@@ -210,20 +230,22 @@ export const AltyoMapCanvas = forwardRef<AltyoMapHandle, Props>(function AltyoMa
 
   useEffect(() => {
     const map = mapRef.current;
-    if (map?.getLayer('altyo-route-line')) map.setPaintProperty('altyo-route-line', 'line-color', props.routeColor ?? routeColor(props.variant));
+    if (map?.getLayer('altyo-route-line')) map.setPaintProperty('altyo-route-line', 'line-color', lineColor(props.routeColor ?? routeColor(props.variant)));
   }, [props.routeColor, props.variant]);
 
   useEffect(() => { fitted.current = false; }, [props.fitKey]);
   // Trace fournie par le parent ; cadrage une seule fois, quand elle apparaît
   useEffect(() => {
     routeRef.current = props.route;
-    (mapRef.current?.getSource('altyo-route') as maplibregl.GeoJSONSource | undefined)?.setData(props.route.length > 1 ? line(props.route) : EMPTY);
+    (mapRef.current?.getSource('altyo-route') as maplibregl.GeoJSONSource | undefined)?.setData(routeData(props.route, props.colors));
     if (props.fitOnRoute !== false && props.route.length > 1 && !fitted.current && mapRef.current) {
       fitted.current = true;
       const lons = props.route.map((p) => p[0]), lats = props.route.map((p) => p[1]);
       mapRef.current.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 40, duration: 0, maxZoom: 16 });
     }
-  }, [props.route]);
+  }, [props.route, props.colors, props.fitKey]);
+
+  useEffect(() => { (mapRef.current?.getSource('altyo-others') as maplibregl.GeoJSONSource | undefined)?.setData(linesData(props.others)); }, [props.others]);
 
   return (
     <div className={props.className}>

@@ -39,7 +39,7 @@ export function checkpointValue(c: Checkpoint): { text: string; todo: boolean } 
   const n = c.learned.refs.filter((r) => r.patch).length, time = raceRange(c);
   if (n) return { text: pluriel(`${n} repère(s) à valider`), todo: true };
   if (c.weak?.swap) return { text: '1 séance proposée', todo: true };
-  return { text: time ? `Course en ${time}` : c.week ? `${c.week.done} séance${c.week.done > 1 ? 's' : ''} sur ${c.week.planned}` : 'En attente de sorties', todo: false };
+  return { text: time ? `Course en ${time}` : c.week?.planned ? `${c.week.done} séance${c.week.done > 1 ? 's' : ''} sur ${c.week.planned}`   : c.learned.refs.length ? 'À jour' : 'En attente de sorties', todo: false };
 }
 
 const NAME = { easy: 'Allure facile, sur le plat', climb: 'Vitesse de montée en endurance', threshold: 'Allure de seuil', vma: 'VMA' };

@@ -1,6 +1,6 @@
 # ALTYO — État du projet
 
-Mis à jour le 29 décembre 2026 · version 6.4.0 · refonte UX sur la branche `refonte-ux`, corrections sur les branches `fiabilite`, `donnees-sures`, `decoupage-app` puis `profil-parametres`.
+Mis à jour le 30 décembre 2026 · version 6.6.0 · refonte UX sur la branche `refonte-ux`, corrections sur les branches `fiabilite`, `donnees-sures`, `decoupage-app` puis `profil-parametres`.
 
 ## Fait
 
@@ -135,6 +135,13 @@ Mis à jour le 29 décembre 2026 · version 6.4.0 · refonte UX sur la branche `
   - FC cible des séances calculée avec la FC de repos, comme les zones de l'analyse (avant : % de la FC max seule) ;
   - une proposition « ne rien changer » n'attend plus de réponse.
   Non vérifié : vraies sorties et vraies courses (seuils de `LEARN` à ajuster), vélo et ski non couverts.
+- **La carte au centre (6.6.0, branche `carte-au-centre`, à valider sur le téléphone)**, contrôlé par `tests-e2e/carte-centre.cjs` et `src/tests/{routePick,climbHistory,usefulPoints,outingCurves}.test.ts` :
+  - accueil : un parcours ou une sortie de l'utilisateur qui colle à la séance (`src/lib/routePick.ts`), sur une carte fixe, et « Démarrer avec le guidage » (guidage et enregistrement ensemble, `recordingBridge.askGuide`). Rien quand le conseil est de lever le pied, ni à ski ;
+  - fiche d'une sortie (`OutingMap.tsx`, remplace le dessin `TrackHero`) : trace sur la carte, colorée par le cœur ou la pente ; allure ramenée au plat, battements et altitude avec la cible de la séance ; le doigt sur les courbes déplace le point de la carte ;
+  - Carte › Mes traces › Montées (`ClimbsView.tsx`, `climbHistory.ts`) : montées refaites, tous les passages ;
+  - fiche d'un parcours › Eau, refuges et abris (`UsefulPoints.tsx`, `usefulPoints.ts`) : OpenStreetMap sur demande, date de chaque fiche, gardés hors ligne, annoncés pendant le guidage ;
+  - corrigé : la mention « © IGN » manquait sur les cartes d'`AltyoMapCanvas`.
+  Déjà faits avant ce lot : légende des pentes par classe, mode plein soleil. Non vérifié : vraies tuiles, vrai serveur Overpass, vrai GPS.
 - **ALTYO v6 : templates (branche `v6`, à valider sur le téléphone)**, d'après le canevas « ALTYO – 10 templates complets », contrôlés par `tests-e2e/templates-v6.cjs` :
   - 10 templates (`src/lib/templates.ts`, `src/themes/*.json`) et 15 écrans à présentations multiples (`src/features/templates/`) ; aucun calcul dans les présentations ;
   - sélecteur avec aperçu (`AppearancePanel.tsx`, `PreviewBar.tsx`) ; choix dans le profil, le compte en ligne (`altyo_extras`, réglage `blocks`) et la sauvegarde ;

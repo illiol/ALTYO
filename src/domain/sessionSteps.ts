@@ -14,7 +14,7 @@ type Zone = PlannedSession['intensityZone'];
 export const EFFORT = { Z1: 'très facile', Z2: 'facile', Z3: 'soutenu', Z4: 'intense', Z5: 'très intense' } as const;
 export interface Step { label: string; min: number; zone: Zone; detail?: string; target: string; reps?: { n: number; effort: number; rest: number } }
 
-const HR_PCT: Record<Zone, [number, number]> = { Z1: [0.5, 0.6], Z2: [0.6, 0.7], Z3: [0.7, 0.8], Z4: [0.8, 0.9], Z5: [0.9, 1] };
+export const HR_PCT: Record<Zone, [number, number]> = { Z1: [0.5, 0.6], Z2: [0.6, 0.7], Z3: [0.7, 0.8], Z4: [0.8, 0.9], Z5: [0.9, 1] };
 const FEEL: Record<Zone, string> = {
   Z1: 'très facile, conversation aisée',
   Z2: 'facile, tu parles en phrases',
@@ -25,13 +25,22 @@ const FEEL: Record<Zone, string> = {
 const isRun = (s: SportId) => s === 'running' || s === 'trail';
 const isBike = (s: SportId) => s === 'road_cycling' || s === 'gravel' || s === 'mtb';
 
+/** Allure visée d'une zone à pied, sur le plat, en s/km : [la plus rapide, la plus lente]. null : aucun repère. */
+export function paceRange(sport: SportId, zone: Zone, refs: Refs): [number, number] | null {
+  if (!isRun(sport)) return null;
+  const by = (ref: number, lo: number, hi: number): [number, number] => [ref * lo, ref * hi];
+  if (zone === 'Z4' && refs.thresholdPaceSecKm) return by(refs.thresholdPaceSecKm, 0.98, 1.04);
+  if (refs.easyPaceSecKm && zone === 'Z2') return by(refs.easyPaceSecKm, 0.96, 1.06);
+  if (refs.easyPaceSecKm && zone === 'Z1') return by(refs.easyPaceSecKm, 1.06, 1.2);
+  return refs.vmaKmh ? [3600 / (refs.vmaKmh * RUN_PCT_VMA[zone][1]), 3600 / (refs.vmaKmh * RUN_PCT_VMA[zone][0])] : null;
+}
+
 /** Cible courte d'une zone : chiffres si la référence existe, sinon la sensation. */
 export function zoneCue(sport: SportId, zone: Zone, refs: Refs & { maxHr?: HrRef }): string {
   const parts: string[] = [];
   if (isRun(sport)) {
-    if (zone === 'Z4' && refs.thresholdPaceSecKm) parts.push(`${formatPace(refs.thresholdPaceSecKm * 0.98 / 60)} à ${formatPace(refs.thresholdPaceSecKm * 1.04 / 60)} /km`);
-    else if (refs.easyPaceSecKm && (zone === 'Z1' || zone === 'Z2')) { const [lo, hi] = zone === 'Z2' ? [0.96, 1.06] : [1.06, 1.2]; parts.push(`${formatPace((refs.easyPaceSecKm * lo) / 60)} à ${formatPace((refs.easyPaceSecKm * hi) / 60)} /km`); }
-    else if (refs.vmaKmh) { const [lo, hi] = RUN_PCT_VMA[zone]; parts.push(`${formatPace(60 / (refs.vmaKmh * hi))} à ${formatPace(60 / (refs.vmaKmh * lo))} /km`); }
+    const range = paceRange(sport, zone, refs);
+    if (range) parts.push(`${formatPace(range[0] / 60)} à ${formatPace(range[1] / 60)} /km`);
     if (parts.length && sport === 'trail') parts[0] += ' sur le plat';
     if (sport === 'trail' && zone === 'Z2' && refs.climbMh) parts.push(`en montée, environ ${formatNumber(refs.climbMh, 0)} m/h`);
   } else if (isBike(sport) && refs.ftpWatts) {

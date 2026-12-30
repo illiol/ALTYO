@@ -18,11 +18,13 @@ const Map2D3DView = lazy(() => import('../../components/Map2D3DView').then((m) =
 const ClayExploreView = lazy(() => import('../../components/map/ClayExploreView').then((m) => ({ default: m.ClayExploreView })));
 const AnalysisCockpit = lazy(() => import('../../components/map/AnalysisCockpit').then((m) => ({ default: m.AnalysisCockpit })));
 
-export type CartesMode = 'replay' | 'chaleur' | 'temps' | 'navigation' | 'maquette' | 'analyse';
+const ClimbsView = lazy(() => import('../../components/map/ClimbsView').then((m) => ({ default: m.ClimbsView })));
+
+export type CartesMode = 'replay' | 'chaleur' | 'temps' | 'montees' | 'navigation' | 'maquette' | 'analyse';
 const MAP_GROUPS: { id: string; label: string; modes: [CartesMode, string][] }[] = [
   { id: 'parcours', label: 'Parcours', modes: [['navigation', 'Guider'], ['maquette', 'Maquette 3D']] },
   { id: 'sortie', label: 'Sortie', modes: [['analyse', 'Bilan'], ['replay', 'Replay 3D']] },
-  { id: 'historique', label: 'Mes traces', modes: [['chaleur', 'Chaleur'], ['temps', 'Temps']] }
+  { id: 'historique', label: 'Mes traces', modes: [['chaleur', 'Chaleur'], ['temps', 'Temps'], ['montees', 'Montées']] }
 ];
 const MAP_SKELETON = <div role="status" aria-label="Chargement de la carte" className="h-[60vh] rounded-2xl bg-slate-800/60 animate-pulse" />;
 
@@ -40,7 +42,7 @@ interface Props {
   onImport: () => void;
 }
 
-/** Carte : Parcours (guider, maquette 3D), Sortie (bilan, replay 3D), Mes traces (chaleur, temps). */
+/** Carte : Parcours (guider, maquette 3D), Sortie (bilan, replay 3D), Mes traces (chaleur, temps, montées). */
 export function MapScreen({ mode, onMode, workspace, onChange, racePois, guideId, replayId, onOpenActivity, onAdd, onImport }: Props) {
   const { profile, activities, guides = [], pois = [] } = workspace;
   const mapGroup = MAP_GROUPS.find((g) => g.modes.some((m) => m[0] === mode)) ?? MAP_GROUPS[2];
@@ -78,7 +80,13 @@ export function MapScreen({ mode, onMode, workspace, onChange, racePois, guideId
             onAddPoi={(p) => onChange((prev) => ({ pois: [...(prev.pois ?? []), p] }))}
             onImportPois={(found) => { onChange((prev) => ({ pois: mergePois(prev.pois ?? [], found).list })); return importedPoisText(mergePois(pois, found)); }}
             onChangeGuides={(guides) => onChange(() => ({ guides }))}
+            ownPois={pois}
+            onPois={(pois) => onChange(() => ({ pois }))}
           />
+        </Suspense>
+      ) : mode === 'montees' ? (
+        <Suspense fallback={MAP_SKELETON}>
+          <ClimbsView views={mapViews} activities={activities} onOpenActivity={onOpenActivity} />
         </Suspense>
       ) : mode === 'replay' ? (
         <Suspense fallback={MAP_SKELETON}>

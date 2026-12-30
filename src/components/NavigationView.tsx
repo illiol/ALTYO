@@ -26,6 +26,7 @@ import { SlopeAhead } from './SlopeAhead';
 import { useBlock } from '../lib/theme';
 import { SunModeButton } from './SunModeButton';
 import { MapLayersSheet, SlopeLegend } from './MapLayersSheet';
+import { UsefulPoints } from './UsefulPoints';
 import { MapStatusBar } from './MapStatusBar';
 import { TouchLockOverlay } from './TouchLockOverlay';
 import { OfflineMapsPanel, ZoneBadge } from './OfflineMapsPanel';
@@ -65,6 +66,9 @@ interface Props {
   onAddPoi?: (p: PointOfInterest) => void;
   /** Points d'un GPX importé : les ajoute et renvoie le bilan à afficher. */
   onImportPois?: (found: PointOfInterest[]) => string;
+  /** Points de l'utilisateur seuls (sans ceux des courses), et leur remplacement : eau, refuges et abris du parcours. */
+  ownPois?: PointOfInterest[];
+  onPois?: (next: PointOfInterest[]) => void;
   /** Choix de la vue, posé sous la carte. */
   views?: React.ReactNode;
   /** Parcours à ouvrir directement (depuis la recherche globale) */
@@ -95,10 +99,11 @@ function useProfile(guide: GuideRoute | null) {
 const REC_KEY = 'altyo.nav.record';
 const MARK_TYPES: PoiType[] = ['danger', 'eau', 'refuge', 'col', 'sommet', 'ravitaillement', 'autre'];
 
-export function NavigationView({ activities, guides, pois = [], onChangeGuides, onAddPoi, onImportPois, initialGuideId, views }: Props) {
-  const [guideId, setGuideId] = useState(initialGuideId ?? guides[0]?.id ?? '');
+export function NavigationView({ activities, guides, pois = [], onChangeGuides, onAddPoi, onImportPois, ownPois = [], onPois, initialGuideId, views }: Props) {
+  const [asked, setAsked] = useState(() => recordingBridge.takeGuide()); // « Démarrer avec le guidage » depuis l'accueil, le temps de la navigation
+  const [guideId, setGuideId] = useState(initialGuideId ?? guides.find((g) => g.id === asked?.guide.id)?.id ?? guides[0]?.id ?? '');
   const [back, setBack] = useState<{ guide: GuideRoute; canResume: boolean } | null>(null); // retour au départ, le temps de la navigation
-  const guide = back?.guide ?? guides.find((g) => g.id === guideId) ?? null;
+  const guide = back?.guide ?? asked?.guide ?? guides.find((g) => g.id === guideId) ?? null;
   const [baseChoice, setBaseChoice] = useState<BaseChoice>(loadBaseChoice);
   const [overlays, setOverlays] = useState<OverlayPrefs>(loadOverlays);
   const [layersOpen, setLayersOpen] = useState(false);
@@ -195,7 +200,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
   const stopFollowing = () => {
     recordingBridge.send({ type: 'nav-ended' });
     setConfirmStop(false); setMarkOpen(false);
-    setBack(null); setFollowing(false); setLocked(false); setShareText(''); setFollow(true); setHeadUp(false); lastFix.current = null;
+    setBack(null); setAsked(null); setFollowing(false); setLocked(false); setShareText(''); setFollow(true); setHeadUp(false); lastFix.current = null;
     posRef.current?.remove(); posRef.current = null;
     mapRef.current?.easeTo({ bearing: 0, duration: 300 });
   };
@@ -208,8 +213,8 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
   useBack(confirmStop, () => setConfirmStop(false));
   useBack(markOpen, () => setMarkOpen(false));
   useBack(following && !!shareText, () => setShareText(''));
-  const startNav = () => {
-    if (recordOn && !rec.active && guide) recordingBridge.send({ type: 'start', title: guide.name, sport: sportId as SportId });
+  const startNav = (sport?: SportId) => {
+    if ((recordOn || sport) && !rec.active && guide) recordingBridge.send({ type: 'start', title: guide.name, sport: sport ?? (sportId as SportId) });
     walked.current = [];
     setFollowing(true); setFollow(true); setLayersOpen(false); setPlanning(false);
   };
@@ -219,6 +224,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
     try { setBack({ guide: backToStart(wayDone()), canResume }); setFollowing(true); setFollow(true); setLayersOpen(false); }
     catch { setMsg('Pas encore assez de chemin parcouru pour revenir au départ.'); window.setTimeout(() => setMsg(''), 4000); }
   };
+  useEffect(() => { if (asked) startNav(asked.sport); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (recordingBridge.takeBack()) goBack(false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const markHere = (type: PoiType) => {
     const f = lastFix.current;
@@ -637,6 +643,8 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
           <ShareCardButton source={shareSource} pois={pois} />
           {dur && <p className="text-slate-400">Estimation d’après tes 5 dernières sorties de {sport.label.toLowerCase()}.</p>}
 
+          {onPois && <UsefulPoints key={guide.id} line={guide.line} pois={ownPois} onPois={onPois} />}
+
           <div className="border-t border-slate-800 pt-3 space-y-2" aria-label="Hors ligne">
             <h4 className="font-semibold text-slate-200 flex items-center gap-1.5"><CloudOff className="w-4 h-4 text-sky-400" aria-hidden="true" /> Hors ligne</h4>
             {myZones.map((z) => (
@@ -660,7 +668,7 @@ export function NavigationView({ activities, guides, pois = [], onChangeGuides, 
           </div>
 
           <label className="flex items-center gap-2 min-h-[44px] text-slate-200 text-sm"><input type="checkbox" checked={recordOn && !rec.active} disabled={rec.active} onChange={(e) => setRecordOn(e.target.checked)} className="w-5 h-5 accent-sky-500" /> {rec.active ? 'Un enregistrement est déjà en cours : il continue.' : 'Enregistrer ma sortie pendant la navigation'}</label>
-          <button type="button" onClick={startNav} className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 shadow-xl shadow-black/40 w-full min-h-[56px] rounded-xl bg-sky-500 text-slate-950 text-base font-bold flex items-center justify-center gap-2">
+          <button type="button" onClick={() => startNav()} className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 shadow-xl shadow-black/40 w-full min-h-[56px] rounded-xl bg-sky-500 text-slate-950 text-base font-bold flex items-center justify-center gap-2">
             <Navigation className="w-5 h-5" aria-hidden="true" /> Démarrer la navigation
           </button>
         </section>

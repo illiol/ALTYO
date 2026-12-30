@@ -130,6 +130,9 @@ Chaque décision : ce qui a été choisi, pourquoi, et où c'est appliqué. Les 
 | 2026-12-29 | Temps de course : une fourchette tirée de la vitesse mesurée par pente, exposants de fatigue 0,06 et 0,10 | l'exposant 0,06 est celui de Riegel (cité de mémoire) ; 0,10 est un réglage prudent, à vérifier sur de vraies courses | `learn.ts` |
 | 2026-12-29 | Point faible : la séance ciblée remplace une séance facile, elle ne s'ajoute pas | le volume ne bouge pas, et on peut revenir en arrière | `learn.ts` |
 | 2026-12-29 | FC cible des séances en % de la FC de réserve quand la FC de repos est connue | les séances demandaient une zone et l'analyse en mesurait une autre | `sessionSteps.ts` |
+| 2026-12-30 | Parcours du jour choisi parmi ceux de l'utilisateur, jamais tracé automatiquement ; jamais proposé à ski | un tracé inventé peut passer par un endroit dangereux ou interdit ; à ski, le bulletin avalanche décide | `routePick.ts` |
+| 2026-12-30 | Carte de l'accueil sans geste ; fiche de sortie à deux doigts | la page doit défiler au pouce | `AltyoMapCanvas.tsx` |
+| 2026-12-30 | Eau et refuges : chargés à la demande, tracé simplifié envoyé après l'avoir dit, date de la fiche affichée | position de l'utilisateur ; une source peut être à sec | `usefulPoints.ts` |
 | 2026-12 | Politique de confidentialité hébergée sur GitHub Pages | exigée par Google pour la mise en production | `.github/workflows/pages-confidentialite.yml` |
 
 ## Questions ouvertes (à trancher avant le lot concerné)

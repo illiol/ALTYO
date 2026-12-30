@@ -61,6 +61,8 @@ import { type SessionFelt } from './components/ValidateSession';
 import { adviceFacts, dailyAdvice } from './domain/coachAdvice';
 import { feedbackProposal } from './domain/feedbackAdjust';
 import type { Dose } from './domain/strengthProgress';
+import { recordingBridge } from './lib/recordingBridge';
+import { pickRoutes } from './lib/routePick';
 import { activitiesToCsv, planToIcs } from './lib/exportFiles';
 import { downloadBlob } from './lib/exportMedia';
 import { BodyProfileScreen } from './components/BodyProfileScreen';
@@ -1075,6 +1077,10 @@ export function App() {
               steps={(x) => sessionSteps(x, refs)}
               detail={sessionDetail}
               missingRef={needsRef(workspace.profile.primarySport) === 'vma' && !refs.vmaKmh && !refs.thresholdPaceSecKm && !refs.easyPaceSecKm && refPill('VMA')}
+              routes={(x) => pickRoutes(x, workspace.guides ?? [], workspace.activities, lastPosition() ?? firstTrackPoint, todayStr)}
+              routesKey={[workspace.guides, workspace.activities, todayStr]}
+              onGuide={(r, x) => { haptic(); recordingBridge.askGuide(r.guide(), x.sport); setNavGuideId(undefined); setCartesMode('navigation'); setActiveTab('carte'); }}
+              onOpenRoute={(r) => { if (r.from === 'sortie') openActivity(r.id); else { setNavGuideId(r.id); setCartesMode('navigation'); setActiveTab('carte'); } }}
               onStart={startRecording}
               onSwap={handleSwapSession}
               onAdd={(x, conseil) => handleAddAdvised({
@@ -1252,6 +1258,7 @@ export function App() {
                     hrRef={hrRefOf(workspace.profile, workspace.activities)}
                     gear={workspace.gear ?? []}
                     ctx={analysisCtx}
+                    refs={refs}
                     onBack={() => setFicheOpen(false)}
                     onReplay={() => openReplay(selectedActivity.id)}
                     onAsk={() => { setCoachFocusId(selectedActivity.id); openCoach(); }}

@@ -4,10 +4,11 @@ import { GearSelect } from '../../components/GearPanel';
 import { MediaExportPanel } from '../../components/MediaExportPanel';
 import { SessionAnalysisPanel, type AnalysisContext } from '../../components/SessionAnalysisPanel';
 import { ActivitySportSelect, SkiPhasesPanel } from '../../components/SkiPhasesPanel';
-import { TrackHero } from '../../components/TrackHero';
+import { OutingMap } from '../../components/OutingMap';
 import { getSportById } from '../../data/sportsCatalog';
 import { hrZoneSeconds } from '../../domain/coachingEngine';
 import type { HrRef } from '../../domain/loadEngine';
+import type { Refs } from '../../lib/performance';
 import type { GearItem } from '../../lib/gear';
 import { activityTitle, fullDate } from '../../lib/journal';
 import type { ActivityRecord } from '../../types/altyo';
@@ -23,6 +24,7 @@ interface Props {
   hrRef?: HrRef;
   gear: GearItem[];
   ctx: AnalysisContext;
+  refs?: Refs;
   onBack: () => void;
   onReplay: () => void;
   onAsk: () => void;
@@ -32,7 +34,7 @@ interface Props {
 }
 
 /** Journal : fiche d'une sortie (trace, chiffres, analyse, données de la montre, actions). */
-export function ActivitySheet({ activity: a, hrRef, gear, ctx, onBack, onReplay, onAsk, onFetchRoute, onChange, onDelete }: Props) {
+export function ActivitySheet({ activity: a, hrRef, gear, ctx, refs, onBack, onReplay, onAsk, onFetchRoute, onChange, onDelete }: Props) {
   const zones = hrZoneSeconds(a, hrRef), kind = useBlock('fiche');
   const kcal = measuredCalories(a);
   const st = useMemo(() => outingStats(a), [a]);
@@ -69,7 +71,7 @@ export function ActivitySheet({ activity: a, hrRef, gear, ctx, onBack, onReplay,
       </button>
       {kind === 'affiche' && <Attente h={260}><><Affiche a={a} /><ProfilZones a={a} hrRef={hrRef} /></></Attente>}
       {a.points.length >= 2 ? (
-        <TrackHero points={a.points} onReplay={onReplay} />
+        <OutingMap key={a.id} activity={a} hrRef={hrRef} session={ctx.sessions.find((s) => s.completedActivityId === a.id)} refs={refs} onReplay={onReplay} />
       ) : (
         <p className="text-sm text-slate-500">Pas de trace GPS : carte et replay indisponibles pour cette sortie.</p>
       )}

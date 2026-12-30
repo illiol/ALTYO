@@ -9,17 +9,17 @@ import { buildReplaySamples, type ReplaySample } from './replay3d';
 import { detectClimbs, detectPauses } from './trackInsights';
 
 /** Montée d'au moins 80 m et 5 min ; 4 semaines d'écart au moins, un an au plus ; mêmes bouts à 60 m près, même longueur à 10 % près. */
-const C = { GAIN_M: 80, MIN_SEC: 300, MIN_DAYS: 28, MAX_DAYS: 365, RECENT: 8, NEAR_M: 60, LEN_TOL: 0.1, SAME_PACE: 0.05, HR_SHARE: 0.8, HR_GAP: 3 };
+export const C = { GAIN_M: 80, MIN_SEC: 300, MIN_DAYS: 28, MAX_DAYS: 365, RECENT: 8, NEAR_M: 60, LEN_TOL: 0.1, SAME_PACE: 0.05, HR_SHARE: 0.8, HR_GAP: 3 };
 
 export interface ClimbPass { activityId: string; date: string; sec: number; hr: number | null }
 export interface ClimbProgress { gainM: number; before: ClimbPass; after: ClimbPass }
 
-const meters = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => haversineKm(a.lat, a.lon, b.lat, b.lon) * 1000;
+export const meters = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => haversineKm(a.lat, a.lon, b.lat, b.lon) * 1000;
 const days = (from: string, to: string) => (Date.parse(to.slice(0, 10)) - Date.parse(from.slice(0, 10))) / 86400000;
-const nearest = (v: ReplaySample[], p: ReplaySample) => v.reduce((b, s) => (meters(s, p) < meters(b, p) ? s : b), v[0]);
+export const nearest = (v: ReplaySample[], p: ReplaySample) => v.reduce((b, s) => (meters(s, p) < meters(b, p) ? s : b), v[0]);
 
 /** Durée et fréquence cardiaque moyenne entre deux points ; null si trop court ou coupé par une pause. */
-function passOf(a: ActivityRecord, v: ReplaySample[]): ClimbPass | null {
+export function passOf(a: ActivityRecord, v: ReplaySample[]): ClimbPass | null {
   const sec = (v[v.length - 1].tMs - v[0].tMs) / 1000;
   if (sec < C.MIN_SEC || detectPauses(v).length) return null;
   let beats = 0, covered = 0;
@@ -31,10 +31,10 @@ function passOf(a: ActivityRecord, v: ReplaySample[]): ClimbPass | null {
   return { activityId: a.id, date: a.date, sec: Math.round(sec), hr: covered >= sec * C.HR_SHARE ? Math.round(beats / covered) : null };
 }
 
-const samplesOf = (a: ActivityRecord) => (hasRealTime(a.points) ? buildReplaySamples(a.points, a.durationSec, 900) : []);
+export const samplesOf = (a: ActivityRecord) => (hasRealTime(a.points) ? buildReplaySamples(a.points, a.durationSec, 900) : []);
 
 /** La montée sans le plat d'approche ni celui du sommet : du dernier point à moins de 5 m du bas au premier à moins de 5 m du haut. */
-function slopeOnly(v: ReplaySample[]): ReplaySample[] {
+export function slopeOnly(v: ReplaySample[]): ReplaySample[] {
   const low = v[0].ele + 5, high = v[v.length - 1].ele - 5;
   const s = v.reduce((k, p, i) => (p.ele <= low ? i : k), 0), e = v.findIndex((p, i) => i > s && p.ele >= high);
   return e > s ? v.slice(s, e + 1) : v;

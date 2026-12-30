@@ -9,13 +9,18 @@ import { haversineKm } from './gpxParser';
 
 export interface Peak { id: number; name: string; ele: number | null; lat: number; lon: number }
 
-const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
+export const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
 const CACHE_KEY = 'altyo.peaks.v1';
 const TTL = 30 * 86_400_000;
 const round1 = (v: number) => Math.round(v * 10) / 10;
 
 /** « Mont-Guillaume » ≈ « mont guillaume » : minuscules, sans accents ni tirets. */
 export const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-'’_]/g, ' ').replace(/\s+/g, ' ').trim();
+
+export function overpassError(res: Response) {
+  if (res.status === 429 || res.status === 504) throw new Error('Le serveur OpenStreetMap est surchargé. Réessaie dans une minute.');
+  if (!res.ok) throw new Error(`Le serveur OpenStreetMap a répondu ${res.status}.`);
+}
 
 export function parsePeaks(json: any): Peak[] {
   return (json?.elements ?? [])
@@ -35,8 +40,7 @@ export async function loadPeaks(lat: number, lon: number, fetchFn: typeof fetch 
   } catch { /* cache illisible : nouvelle requête */ }
   const q = `[out:json][timeout:25];node(around:25000,${round1(lat)},${round1(lon)})["natural"="peak"]["name"];out body 1500;`;
   const res = await fetchFn(OVERPASS_URL, { method: 'POST', body: new URLSearchParams({ data: q }) });
-  if (res.status === 429 || res.status === 504) throw new Error('Le serveur OpenStreetMap est surchargé. Réessaie dans une minute.');
-  if (!res.ok) throw new Error(`Le serveur OpenStreetMap a répondu ${res.status}.`);
+  overpassError(res);
   const peaks = parsePeaks(await res.json());
   try { localStorage.setItem(CACHE_KEY, JSON.stringify({ key, at: now, peaks })); } catch { /* non conservé */ }
   return peaks;

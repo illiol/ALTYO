@@ -49,7 +49,7 @@ export const rasterOf = (b: MapBase) => (b in TILE_LAYERS ? TILE_LAYERS[b as Bas
 export const styleOf = (b: MapBase) => VECTOR_STYLES[b as VectorBase]?.style ?? WORLD_PLAN.style;
 /** Réglages de carte propres au Plan IGN HD : son style ne cite pas la source, et ses tuiles s'arrêtent au zoom 18 (carte vide au-delà). */
 /** Boutons de la carte lus par TalkBack : MapLibre les annonce en anglais par défaut. */
-export const MAP_LOCALE = { 'AttributionControl.ToggleAttribution': 'Sources de la carte', 'LogoControl.Title': 'Logo MapLibre', 'Map.Title': 'Carte', 'Marker.Title': 'Repère', 'NavigationControl.ResetBearing': 'Remettre le nord en haut', 'NavigationControl.ZoomIn': 'Zoomer', 'NavigationControl.ZoomOut': 'Dézoomer', 'Popup.Close': 'Fermer' };
+export const MAP_LOCALE = { 'CooperativeGesturesHandler.WindowsHelpText': 'Ctrl + molette pour zoomer', 'CooperativeGesturesHandler.MacHelpText': '⌘ + molette pour zoomer', 'CooperativeGesturesHandler.MobileHelpText': 'Deux doigts pour déplacer la carte', 'AttributionControl.ToggleAttribution': 'Sources de la carte', 'LogoControl.Title': 'Logo MapLibre', 'Map.Title': 'Carte', 'Marker.Title': 'Repère', 'NavigationControl.ResetBearing': 'Remettre le nord en haut', 'NavigationControl.ZoomIn': 'Zoomer', 'NavigationControl.ZoomOut': 'Dézoomer', 'Popup.Close': 'Fermer' };
 export const mapOptionsOf = (b: MapBase) => ({ locale: MAP_LOCALE, ...(b === 'ignhd' ? { maxZoom: 18.9, attributionControl: { customAttribution: '© IGN – Géoplateforme' } } : {}) });
 /** L'erreur de carte vient-elle du fond (et non d'une couche posée dessus ou du relief) ? */
 export const isBaseError = (b: MapBase, sourceId?: string) => (rasterOf(b) ? sourceId === 'baseRaster' : !/^(ov-|terrainDem|hillshadeDem)/.test(sourceId ?? ''));

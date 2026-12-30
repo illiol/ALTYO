@@ -1,6 +1,7 @@
 // Pont entre le guidage (NavigationView) et l'enregistreur (GpsRecorderPanel, monté en permanence) :
 // « Naviguer + enregistrer » n'ouvre qu'UN SEUL suivi GPS, celui du guidage, qui alimente l'enregistrement.
 import type { Fix, SignalState } from './gpsRecorder';
+import type { GuideRoute } from './guide';
 import type { SportId, TrackPoint } from '../types/altyo';
 
 export type RecCommand =
@@ -25,6 +26,7 @@ const stateSubs = new Set<() => void>();
 const cmdSubs = new Set<(c: RecCommand) => void>();
 let track: TrackPoint[] = [];
 let backAsked = false;
+let guideAsked: { guide: GuideRoute; sport: SportId } | null = null;
 
 export const recordingBridge = {
   getState: () => state,
@@ -41,5 +43,8 @@ export const recordingBridge = {
   getTrack: () => track,
   /** « Revenir au départ » demandé depuis l'enregistrement : le guidage le lit une seule fois, à son ouverture. */
   askBack() { backAsked = true; },
-  takeBack() { const b = backAsked; backAsked = false; return b; }
+  takeBack() { const b = backAsked; backAsked = false; return b; },
+  /** « Démarrer avec le guidage » depuis l'accueil : le guidage le lit une seule fois, à son ouverture, et part tout de suite. */
+  askGuide(guide: GuideRoute, sport: SportId) { guideAsked = { guide, sport }; },
+  takeGuide() { const g = guideAsked; guideAsked = null; return g; }
 };

@@ -18,8 +18,8 @@ export function PlanRecalibrate({ sessions, activities, fresh, today, onApply }:
           <>D’après tes sorties, tu as fait {formatDuration(rec.volume.doneMin * 60)} ces 14 derniers jours pour {formatDuration(rec.volume.plannedMin * 60)} prévues.{' '}
             {rec.mode === 'less' ? 'Alléger les deux semaines à venir de 20 % évite de repartir trop fort.' : 'Ta forme est normale : le plan peut monter de 10 %, pas plus.'}</>
         ) : (
-          <>{rec.missed.length > 1 ? `${rec.missed.length} séances prévues n’ont pas pu se faire ces 7 derniers jours.` : '1 séance prévue n’a pas pu se faire ces 7 derniers jours.'}
-            {rec.mode === 'lighten' ? ' Le plus sain est de ne pas les rattraper et d’alléger la semaine qui vient.' : ' On peut les replacer sur les prochains jours libres.'}</>
+          <>{rec.missed.length > 1 ? `${rec.missed.length} séances prévues ces 7 derniers jours sont sans sortie reçue. Faites sans montre ? Dis-le sur l’accueil.` : '1 séance prévue ces 7 derniers jours est sans sortie reçue. Faite sans montre ? Dis-le sur l’accueil.'}
+            {rec.mode === 'lighten' ? ' Sinon, le plus sain est de ne pas les rattraper et d’alléger la semaine qui vient.' : ' Sinon, on peut replacer sur les prochains jours libres.'}</>
         )}
       </p>
       {!open ? (

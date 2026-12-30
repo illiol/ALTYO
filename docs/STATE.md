@@ -1,6 +1,6 @@
 # ALTYO — État du projet
 
-Mis à jour le 30 décembre 2026 · version 6.6.1 · refonte UX sur la branche `refonte-ux`, corrections sur les branches `fiabilite`, `donnees-sures`, `decoupage-app` puis `profil-parametres`.
+Mis à jour le 30 décembre 2026 · version 6.6.2 · refonte UX sur la branche `refonte-ux`, corrections sur les branches `fiabilite`, `donnees-sures`, `decoupage-app` puis `profil-parametres`.
 
 ## Fait
 
@@ -135,6 +135,7 @@ Mis à jour le 30 décembre 2026 · version 6.6.1 · refonte UX sur la branche `
   - FC cible des séances calculée avec la FC de repos, comme les zones de l'analyse (avant : % de la FC max seule) ;
   - une proposition « ne rien changer » n'attend plus de réponse.
   Non vérifié : vraies sorties et vraies courses (seuils de `LEARN` à ajuster), vélo et ski non couverts.
+- **Séance faite sans montre (6.6.2, branche `seance-sans-montre`)** : une séance passée sans sortie reçue déclenche la question sur l’accueil (`MissedCard`). « Oui, sans montre » ouvre la saisie du Journal déjà remplie (durée, effort ressenti), l’ajoute et valide la séance ; « Non » replace, oublie ou allège selon `planRecalibrate`. Contrôlé par `tests-e2e/sans-montre.cjs`.
 - **Nom : « ALTYO » partout (6.6.1, branche `nom-altyo`)** : icône Android, titre, en-tête, sans « v6 ». Identifiant `com.altyo.outdoor` inchangé, la mise à jour garde les données ; la version complète reste dans Moi › Réglages.
 - **La carte au centre (6.6.0, branche `carte-au-centre`, à valider sur le téléphone)**, contrôlé par `tests-e2e/carte-centre.cjs` et `src/tests/{routePick,climbHistory,usefulPoints,outingCurves}.test.ts` :
   - accueil : un parcours ou une sortie de l'utilisateur qui colle à la séance (`src/lib/routePick.ts`), sur une carte fixe, et « Démarrer avec le guidage » (guidage et enregistrement ensemble, `recordingBridge.askGuide`). Rien quand le conseil est de lever le pied, ni à ski ;

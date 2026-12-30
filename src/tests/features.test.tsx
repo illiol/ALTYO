@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ManualActivityDialog, useManualForm } from '../features/journal/ManualActivityDialog';
 import { WellnessForm, useWellnessForm } from '../features/coach/WellnessForm';
 import { AthletePanel } from '../features/moi/AthletePanel';
-import type { ActivityRecord, AthleteProfile, WellnessEntry } from '../types/altyo';
+import type { ActivityRecord, AthleteProfile, PlannedSession, WellnessEntry } from '../types/altyo';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let el: HTMLElement, root: Root;
@@ -25,6 +25,20 @@ it('séance manuelle : les champs laissés vides n’inventent ni fréquence car
   act(() => { el.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
   expect(onAdd.mock.calls[0][0]).toMatchObject({ distanceKm: 0, elevationGainM: 0, avgSpeedKmh: 0, durationSec: 2700 });
   expect(onAdd.mock.calls[0][0].avgHr).toBeUndefined();
+});
+
+it('séance prévue faite sans montre : la saisie part d’elle et la renvoie à l’enregistrement, puis redevient libre', () => {
+  const onAdd = vi.fn(), s = { id: 's1', title: 'Côtes', sport: 'trail', date: '2027-01-07', targetDurationMin: 70 } as PlannedSession;
+  let form!: ReturnType<typeof useManualForm>;
+  const Host = () => { form = useManualForm(); return <ManualActivityDialog form={form} userId="fictif" onAdd={onAdd} onClose={() => {}} />; };
+  const submit = () => act(() => { el.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
+  act(() => root.render(<Host />));
+  act(() => form.fillFrom(s)); act(() => form.setManualRpe('6'));
+  submit();
+  expect(onAdd.mock.calls[0]).toMatchObject([{ title: 'Côtes', sport: 'trail', date: '2027-01-07', durationSec: 4200, rpe: 6 }, { id: 's1' }]);
+  submit();
+  expect(onAdd.mock.calls[1][1]).toBeNull();
+  expect(onAdd.mock.calls[1][0].rpe).toBeUndefined();
 });
 
 it('profil : les repères se tapent chiffre par chiffre ; une valeur impossible est signalée et l’ancienne reste utilisée', () => {

@@ -237,7 +237,9 @@ export function App() {
   useBack(activeTab === 'activites' && activitesSubView === 'historique' && ficheOpen, () => setFicheOpen(false));
   const quickAddBox = useModal(showQuickAdd);
   useBack(showQuickAdd, () => setShowQuickAdd(false));
-  useBack(showManualModal, () => setShowManualModal(false));
+  // Fermée sans enregistrer : la prochaine saisie libre ne repart pas de la séance prévue
+  const closeManual = () => { if (manualForm.planned) manualForm.clear(); setShowManualModal(false); };
+  useBack(showManualModal, closeManual);
   useBack(account.showDeleteModal, closeDelete);
   useBack(showPrivacyModal, () => setShowPrivacyModal(false));
   const tabRef = useRef(activeTab); tabRef.current = activeTab;
@@ -533,9 +535,15 @@ export function App() {
     banner('Programme supprimé.');
   };
 
-  const handleAddManualActivity = (newAct: ActivityRecord) => {
+  const handleAddManualActivity = (newAct: ActivityRecord, planned: PlannedSession | null) => {
     if (!workspace) return;
-    const plan = linkToPlan([newAct]);
+    // « Oui, sans montre » : l'athlète a dit quelle séance c'était, pas besoin de la deviner d'après la date et la durée
+    const done = planned && { ...planned, status: 'completed' as const, completedActivityId: newAct.id, rpe: newAct.rpe };
+    const plan = done ? { sessions: workspace.sessions.map((s) => (s.id === done.id ? done : s)), note: ' Le plan continue.' } : linkToPlan([newAct]);
+    if (done) {
+      setWorkspace((prev) => (prev ? { ...prev, sessions: prev.sessions.map((s) => (s.id === done.id ? done : s)) } : prev));
+      if (canSyncCloud(workspace.profile)) pushSessionsToCloud(workspace.profile, [done]);
+    }
     const rec = generateAdaptiveRecommendation(
       workspace.profile.id,
       workspace.profile.coachStyle,
@@ -1041,6 +1049,10 @@ export function App() {
                 onAim={(aim) => { startProgram(programForm, aim, workspace.profile.primarySport); openPlan('generateur'); window.scrollTo(0, 0); }} />
             ) : (
             <>
+            {/* Question en attente : passe avant tout, même la grande image */}
+            <MissedCard sessions={workspace.sessions} today={todayStr} onApply={handleRecalibrate}
+              onDone={(s) => { manualForm.fillFrom(s); setShowManualModal(true); }} />
+
             {/* Salutation, ou grande image de tête dans un thème à image */}
             {accueil !== 'classique' ? (
               <Attente h={560}><Accueil kind={accueil} theme={look.theme} date={new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} firstName={firstName} session={todaySession}
@@ -1062,8 +1074,6 @@ export function App() {
                 className="shrink-0 min-h-[44px] px-3 rounded-full border border-slate-700 text-sm text-slate-200 inline-flex items-center gap-1.5 tabular-nums"><Flag className="w-3.5 h-3.5" aria-hidden="true" /> Course {countdown(nextRace.deadline)}</button>}
             </div>
             )}
-
-            <MissedCard sessions={workspace.sessions} today={todayStr} onApply={handleRecalibrate} />
 
             <NextSessionCard
               today={todaySession}
@@ -1527,7 +1537,7 @@ export function App() {
           onSave={saveDated} onRoute={() => undatedToRoute(undated[0])} onSkip={() => setUndated((prev) => prev.slice(1))} />
       )}
       {showManualModal && (
-        <ManualActivityDialog form={manualForm} userId={workspace.profile.id} onAdd={handleAddManualActivity} onClose={() => setShowManualModal(false)} />
+        <ManualActivityDialog form={manualForm} userId={workspace.profile.id} onAdd={handleAddManualActivity} onClose={closeManual} />
       )}
       {account.showDeleteModal && (
         <DeleteAccountDialog

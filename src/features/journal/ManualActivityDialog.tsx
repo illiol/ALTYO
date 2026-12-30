@@ -2,7 +2,7 @@ import { X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { SPORTS_CATALOG, getSportById } from '../../data/sportsCatalog';
 import { toIso } from '../../domain/planCalendar';
-import type { ActivityRecord, SportId } from '../../types/altyo';
+import type { ActivityRecord, PlannedSession, SportId } from '../../types/altyo';
 import { useModal } from '../../lib/backStack';
 import { estimatedLoad } from '../../lib/gpxParser';
 
@@ -16,20 +16,25 @@ export function useManualForm() {
   const [manualDistanceKm, setManualDistanceKm] = useState('');
   const [manualElevGain, setManualElevGain] = useState('');
   const [manualAvgHr, setManualAvgHr] = useState('');
-  return { manualTitle, setManualTitle, manualSport, setManualSport, manualDate, setManualDate, manualDurationMin, setManualDurationMin, manualDistanceKm, setManualDistanceKm, manualElevGain, setManualElevGain, manualAvgHr, setManualAvgHr };
+  const [manualRpe, setManualRpe] = useState('');
+  /** Séance prévue faite sans montre : la saisie part d'elle et la valide. */
+  const [planned, setPlanned] = useState<PlannedSession | null>(null);
+  const clear = () => { setManualTitle(''); setManualDistanceKm(''); setManualElevGain(''); setManualAvgHr(''); setManualRpe(''); setPlanned(null); };
+  const fillFrom = (s: PlannedSession) => { clear(); setPlanned(s); setManualTitle(s.title); setManualSport(s.sport); setManualDate(s.date); setManualDurationMin(s.targetDurationMin); };
+  return { manualRpe, setManualRpe, planned, clear, fillFrom, manualTitle, setManualTitle, manualSport, setManualSport, manualDate, setManualDate, manualDurationMin, setManualDurationMin, manualDistanceKm, setManualDistanceKm, manualElevGain, setManualElevGain, manualAvgHr, setManualAvgHr };
 }
 
 interface Props {
   form: ReturnType<typeof useManualForm>;
   userId: string;
-  onAdd: (activity: ActivityRecord) => void;
+  onAdd: (activity: ActivityRecord, planned: PlannedSession | null) => void;
   onClose: () => void;
 }
 
 /** Journal : ajouter une séance sans fichier ni montre. */
 export function ManualActivityDialog({ form, userId, onAdd, onClose }: Props) {
   const box = useModal();
-  const { manualTitle, setManualTitle, manualSport, setManualSport, manualDate, setManualDate, manualDurationMin, setManualDurationMin, manualDistanceKm, setManualDistanceKm, manualElevGain, setManualElevGain, manualAvgHr, setManualAvgHr } = form;
+  const { manualRpe, setManualRpe, planned, clear, manualTitle, setManualTitle, manualSport, setManualSport, manualDate, setManualDate, manualDurationMin, setManualDurationMin, manualDistanceKm, setManualDistanceKm, manualElevGain, setManualElevGain, manualAvgHr, setManualAvgHr } = form;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -53,13 +58,14 @@ export function ManualActivityDialog({ form, userId, onAdd, onClose }: Props) {
       avgSpeedKmh,
       avgHr: Number(manualAvgHr) || undefined,
       trainingLoad,
+      rpe: Number(manualRpe) || undefined,
       source: 'manual',
       hash: `manual_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       points: [],
       splits: []
     };
-    onAdd(newAct);
-    setManualTitle(''); setManualDistanceKm(''); setManualElevGain(''); setManualAvgHr('');
+    onAdd(newAct, planned);
+    clear();
   };
 
   return (
@@ -69,11 +75,13 @@ export function ManualActivityDialog({ form, userId, onAdd, onClose }: Props) {
         className="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-4 text-xs"
       >
         <div className="flex items-center justify-between">
-          <h3 id="manual-title" className="text-base font-bold">Ajouter une séance manuelle</h3>
+          <h3 id="manual-title" className="text-base font-bold">{planned ? 'Séance faite sans montre' : 'Ajouter une séance manuelle'}</h3>
           <button type="button" onClick={onClose} aria-label="Fermer" className="w-11 h-11 -mr-2 flex items-center justify-center">
             <X className="w-4 h-4 text-slate-400" />
           </button>
         </div>
+
+        {planned && <p className="text-sm text-slate-300">Corrige la durée si elle a changé. L’effort ressenti suffit pour compter cette séance dans ta charge.</p>}
 
         <div className="space-y-3">
           <label className="block space-y-1">
@@ -120,6 +128,20 @@ export function ManualActivityDialog({ form, userId, onAdd, onClose }: Props) {
                 min={5}
                 value={manualDurationMin}
                 onChange={(e) => setManualDurationMin(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
+              />
+            </label>
+
+            <label className="space-y-1">
+              <span className="text-slate-400">Effort ressenti (1 à 10)</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={10}
+                value={manualRpe}
+                onChange={(e) => setManualRpe(e.target.value)}
+                placeholder="Facultatif"
                 className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"
               />
             </label>

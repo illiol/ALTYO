@@ -38,15 +38,15 @@ export function otherVersion(s: PlannedSession, activities: ActivityRecord[], to
 export const originalVersion = (s: PlannedSession): PlannedSession => (s.replaced ? { ...s, ...s.replaced, replaced: undefined } : s);
 
 /**
- * Séances des 7 derniers jours qui n'ont pas pu se faire. Peu : on demande pour la première, `keep` la replace au prochain jour libre (absent : aucun
+ * Séances des 7 derniers jours sans sortie reçue ni validation : l'accueil demande d'abord si elles ont été faites sans montre ; la suite vaut pour un « non ». Peu : on demande pour la première, `keep` la replace au prochain jour libre (absent : aucun
  * jour libre). Beaucoup : `keep` ne rattrape rien et allège la semaine qui vient. `forget` : rien d'autre ne change dans le plan.
  */
-export function missedChoice(sessions: PlannedSession[], today: string): { session: PlannedSession; count: number; to?: string; keep?: PlannedSession[]; forget: PlannedSession[] } | null {
+export function missedChoice(sessions: PlannedSession[], today: string): { session: PlannedSession; count: number; missed: PlannedSession[]; to?: string; keep?: PlannedSession[]; forget: PlannedSession[] } | null {
   const rec = proposeRecalibration(sessions, today), first = rec.missed[0];
   if (!first) return null;
   const many = rec.mode === 'lighten', gone = new Set((many ? rec.missed : [first]).map((s) => s.id));
   const forget = sessions.map((s) => (gone.has(s.id) ? { ...s, status: 'missed' as const } : s));
-  if (many) return { session: first, count: rec.missed.length, keep: rec.next, forget };
+  if (many) return { session: first, count: rec.missed.length, missed: rec.missed, keep: rec.next, forget };
   const moved = rec.next.find((s) => s.id === first.id && s.status === 'planned');
-  return { session: first, count: 1, forget, ...(moved ? { to: moved.date, keep: sessions.map((s) => (s.id === first.id ? moved : s)).sort((a, b) => a.date.localeCompare(b.date)) } : {}) };
+  return { session: first, count: 1, missed: [first], forget, ...(moved ? { to: moved.date, keep: sessions.map((s) => (s.id === first.id ? moved : s)).sort((a, b) => a.date.localeCompare(b.date)) } : {}) };
 }

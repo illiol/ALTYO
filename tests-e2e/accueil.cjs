@@ -39,9 +39,11 @@ const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `$
 
   await patch({ sessions: [session({ id: 'aaaaaaaa-0000-4000-8000-000000000001', date: day(0) }), session({ id: 'aaaaaaaa-0000-4000-8000-000000000002', date: day(-2), title: 'Endurance vallonnée' }), session({ id: 'aaaaaaaa-0000-4000-8000-000000000003', date: day(-1), status: 'completed' })] });
   t = await main(); await shot('ecart');
-  report(/« Endurance vallonnée » n’a pas pu se faire/.test(t) && !/manquée|pas faite/.test(t), 'séance pas faite : une question, sans reproche');
-  await btn(/^La garder, demain/).click(); await p.waitForTimeout(400);
-  report(!/n’a pas pu se faire/.test(await main()) && /Séance replacée : demain/.test(await p.locator('body').innerText()), '« La garder » la replace au prochain jour libre');
+  report(/« Endurance vallonnée » : tu l’as faite \?/.test(t) && !/manquée/.test(t), 'séance sans sortie reçue : ALTYO demande si elle a été faite');
+  await btn('Oui, sans montre').click(); await p.waitForTimeout(300); await shot('sans-montre');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  await btn(/^Non, la replacer demain/).click(); await p.waitForTimeout(400);
+  report(!/tu l’as faite/.test(await main()) && /Séance replacée : demain/.test(await p.locator('body').innerText()), '« Non » la replace au prochain jour libre');
   await p.waitForTimeout(3600); await shot('jour');
   const start = await btn(/^Démarrer/).boundingBox(); const feel = await btn('Fatigué').boundingBox();
   report(start.height >= 56 && start.y + start.height < 690 && feel.y + feel.height < 690, `« Démarrer » et le ressenti tiennent sur le premier écran (${Math.round(feel.y + feel.height)} px)`);

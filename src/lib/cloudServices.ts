@@ -165,10 +165,13 @@ export function listenSignInCallback(onResult: (user: { id: string; email?: stri
 
 async function invoke<T>(name: string, body?: unknown): Promise<T> {
   if (!supabase) throw new Error('Supabase non configuré');
-  const { data, error } = await supabase.functions.invoke(name, { body });
+  // Coach et avalanche : 90 s. Les autres fonctions écrivent sur le serveur : on n'abandonne qu'après lui (coupé vers 150 s),
+  // sinon des sorties Strava déjà marquées comme remises seraient perdues.
+  const { data, error } = await supabase.functions.invoke(name, { body: body as any, timeout: /^(gemini-|bera)/.test(name) ? 90_000 : 160_000 });
   if (error) {
     // Le message utile est dans le corps de la réponse de la fonction
     const ctx = (error as any).context;
+    if (ctx?.name === 'AbortError') throw new Error(errorText(ctx));
     const detail = await ctx?.json?.().catch(() => null);
     throw new Error(functionErrorMessage(name, ctx?.status, detail?.error, (error as any).name, error.message));
   }

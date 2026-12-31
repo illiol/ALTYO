@@ -1,6 +1,7 @@
 // Cartes hors ligne : l'utilisateur enregistre, pour UN parcours, les tuiles IGN et le relief d'un couloir autour du tracé (Cache API de l'appareil).
 // Limites volontaires : fonds de l'IGN et relief Terrarium (données ouvertes) seulement (les CGU de la Géoplateforme ne limitent pas le WMTS et ne parlent pas du stockage
 // local ; elles interdisent de nuire au service), téléchargement lancé par l'utilisateur, 4 requêtes en parallèle, 3 000 tuiles de fond au plus.
+import { fetchWithin } from './fetchWithin';
 import { DEM_URL, DEM_ZMAX, resample, type LonLat } from './routePlanner';
 import { getLocal, setLocal } from './localStore';
 
@@ -94,7 +95,10 @@ export async function tileHandler(params: { url: string }, abort?: AbortControll
     const hit = await caches.match(url); // cherche dans toutes les zones enregistrées
     if (hit) return { data: await hit.arrayBuffer() };
   } catch { /* cache indisponible : on passe par le réseau */ }
-  const res = await fetch(url, { signal: abort?.signal });
+  const res = await fetchWithin(20_000, url, { signal: abort?.signal }).catch((e) => {
+    // MapLibre tait un abandon : seul le sien doit l'être, un délai dépassé est une vraie erreur
+    throw abort?.signal.aborted || e?.name !== 'AbortError' ? e : new Error('Tuile non reçue à temps.');
+  });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return { data: await res.arrayBuffer() };
 }
@@ -128,7 +132,7 @@ export async function downloadTiles(zoneId: string, urls: string[], onProgress: 
       try {
         const hit = await cache.match(urls[i]);
         if (hit) { bytes += (await hit.blob()).size; ok++; reused++; onProgress(++done, urls.length); continue; }
-        const res = await fetch(urls[i], { signal });
+        const res = await fetchWithin(20_000, urls[i], { signal });
         if (!res.ok) throw new Error(String(res.status));
         const buf = await res.arrayBuffer();
         await cache.put(urls[i], new Response(buf, { headers: { 'content-type': res.headers.get('content-type') ?? 'image/png' } }));

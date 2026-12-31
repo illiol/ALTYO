@@ -1,4 +1,5 @@
 // Planificateur de parcours : l'utilisateur pose des points, reliés par les chemins de l'IGN (pathSnap.ts) ou en ligne droite. L'altitude vient du relevé du fond de carte (tuiles Terrarium), le temps de vos propres sorties.
+import { fetchWithin } from './fetchWithin';
 import type { ActivityRecord } from '../types/altyo';
 import { analyseRoute, cumulativeM } from '../domain/targetRace';
 import { M_LAT, mLon } from './guideNav';
@@ -49,7 +50,7 @@ async function loadTile(z: number, x: number, y: number): Promise<Uint8ClampedAr
   if (!tiles.has(key)) {
     tiles.set(key, (async () => {
       try {
-        const res = await fetch(DEM_URL.replace('{z}/{x}/{y}', key));
+        const res = await fetchWithin(20_000, DEM_URL.replace('{z}/{x}/{y}', key));
         if (!res.ok) return null;
         const bmp = await createImageBitmap(await res.blob());
         const c = document.createElement('canvas');
@@ -57,7 +58,7 @@ async function loadTile(z: number, x: number, y: number): Promise<Uint8ClampedAr
         const ctx = c.getContext('2d', { willReadFrequently: true })!;
         ctx.drawImage(bmp, 0, 0);
         return ctx.getImageData(0, 0, 256, 256).data;
-      } catch { return null; }
+      } catch { tiles.delete(key); return null; } // réseau coupé ou trop lent : redemandée au prochain calcul
     })());
   }
   return tiles.get(key)!;

@@ -1,5 +1,6 @@
 // Eau, refuges et abris le long d'un parcours, d'après OpenStreetMap (Overpass). Chargés sur demande seulement : le tracé simplifié part au
 // serveur, et l'écran le dit avant. Ils deviennent des points de la carte, lisibles ensuite sans réseau. Testé par src/tests/usefulPoints.test.ts.
+import { fetchWithin } from './fetchWithin';
 import { distM } from './guideNav';
 import type { PointOfInterest } from './mapLayers';
 import { OVERPASS_URL, overpassError } from './summits';
@@ -41,7 +42,7 @@ export function parseUseful(json: any, line: [number, number][]): PointOfInteres
 }
 
 export async function loadUseful(line: [number, number][], fetchFn: typeof fetch = fetch): Promise<PointOfInterest[]> {
-  const res = await fetchFn(OVERPASS_URL, { method: 'POST', body: new URLSearchParams({ data: usefulQuery(line) }) });
+  const res = await fetchWithin(35_000, OVERPASS_URL, { method: 'POST', body: new URLSearchParams({ data: usefulQuery(line) }) }, fetchFn);
   overpassError(res);
   return parseUseful(await res.json(), line);
 }

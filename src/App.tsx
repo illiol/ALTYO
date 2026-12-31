@@ -77,7 +77,8 @@ import {
   canSyncCloud,
   deleteSessionsFromCloud,
   pushActivitiesToCloud,
-  pushSessionsToCloud
+  pushSessionsToCloud,
+  useCloudState
 } from './sync/cloudSync';
 import { mergeActivities, MergeResult } from './lib/dedup';
 import { loadWorkspace } from './data/storage';
@@ -203,6 +204,7 @@ export function App() {
   const [replayActivityId, setReplayActivityId] = useState<string>('');
   const [importBanner, setImportBanner] = useState<string>('');
   const { cloudStatus, setCloudStatus, restoring, profilePending, extrasState, updateProfile, openCloud } = useCloudSync({ workspace, setWorkspace, wsRef, online });
+  const { problem: cloudProblem } = useCloudState(workspace?.profile.id ?? ''); // un échec reste affiché jusqu'au prochain échange réussi
   const watches = useWatchImports({ profile: workspace?.profile, wsRef, setWorkspace, onImport: (acts, opts) => handleWearableActivitiesImported(acts, opts), setImportBanner });
   const { hcReadings } = watches;
 
@@ -971,7 +973,7 @@ export function App() {
             <span
               title={
                 cloudStatus === 'synced'
-                  ? 'Compte en ligne'
+                  ? cloudProblem || 'Compte en ligne'
                   : cloudStatus === 'syncing'
                   ? 'Synchronisation en cours...'
                   : 'Stockage local hors-ligne'
@@ -980,6 +982,8 @@ export function App() {
             >
               {cloudStatus === 'local' ? (
                 <><CloudOff className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" /> Compte local</>
+              ) : cloudStatus === 'synced' && cloudProblem ? (
+                <><CloudOff className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" /> Non synchronisé</>
               ) : (
                 <><Cloud className="w-3.5 h-3.5 text-emerald-400" /> Cloud</>
               )}

@@ -2,6 +2,7 @@
 // Source : Open-Meteo (gratuit, sans clé). La position envoyée est arrondie à 0,1° (environ 10 km) et n'est envoyée
 // qu'après accord de l'utilisateur. Rien n'est calculé ici : on affiche la prévision telle quelle, avec sa source et
 // son heure. Testé par src/tests/conditions.test.ts.
+import { fetchWithin } from './fetchWithin';
 
 export interface Conditions {
   tempC: number; tMinC: number; tMaxC: number; weatherCode: number; windKmh: number; gustKmh: number;
@@ -58,7 +59,7 @@ export async function loadConditions(lat: number, lon: number, now = Date.now())
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
     if (c?.key === key && now - c.data.fetchedAt < TTL) return c.data;
   } catch { /* cache illisible : on refait la requête */ }
-  const res = await fetch(conditionsUrl(lat, lon));
+  const res = await fetchWithin(15_000, conditionsUrl(lat, lon));
   if (!res.ok) throw new Error(`Open-Meteo a répondu ${res.status}`);
   const data = parseConditions(await res.json(), now);
   try { localStorage.setItem(CACHE_KEY, JSON.stringify({ key, data })); } catch { /* non conservé */ }

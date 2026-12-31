@@ -44,7 +44,7 @@ describe('Connexion avec Google, Apple, Strava', () => {
     h.invoke.mockResolvedValue({ data: { token_hash: 'th' }, error: null });
     h.verifyOtp.mockResolvedValue({ data: { user: { id: 'u9' } }, error: null });
     await back(`code=abc&state=${encodeURIComponent(state)}`);
-    expect(h.invoke).toHaveBeenCalledWith('strava-login', { body: { code: 'abc' } });
+    expect(h.invoke).toHaveBeenCalledWith('strava-login', { body: { code: 'abc' }, timeout: 160_000 });
     expect(h.verifyOtp).toHaveBeenCalledWith({ token_hash: 'th', type: 'magiclink' });
     expect(result).toEqual([['u9', undefined]]);
     expect(localStorage.getItem('altyo_strava_connected_u9')).toBe('1');
@@ -88,7 +88,7 @@ describe('Connexion avec Google, Apple, Strava', () => {
   it('Garmin : démarrage côté serveur, puis résultat transmis ; valeur inconnue = échec', async () => {
     h.invoke.mockResolvedValue({ data: { url: 'https://connect.garmin.com/oauth2Confirm?x=1' }, error: null });
     await openGarminAuthorization();
-    expect(h.invoke).toHaveBeenCalledWith('wearables-oauth', { body: { provider: 'garmin', action: 'start' } });
+    expect(h.invoke).toHaveBeenCalledWith('wearables-oauth', { body: { provider: 'garmin', action: 'start' }, timeout: 160_000 });
     expect(h.opened).toEqual(['https://connect.garmin.com/oauth2Confirm?x=1']);
 
     const got: string[] = [];

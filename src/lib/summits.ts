@@ -2,6 +2,7 @@
 // Sommets : nœuds OpenStreetMap natural=peak nommés autour de la dernière position (Overpass), chargés à la demande,
 // gardés 30 jours sur l'appareil. Tout le reste est calculé sur les données de l'utilisateur, sans rien inventer :
 // une altitude ou un dénivelé inconnu reste « inconnu ». Testé par src/tests/summits.test.ts.
+import { fetchWithin } from './fetchWithin';
 import { knownGain } from './elevation';
 import type { ActivityRecord } from '../types/altyo';
 import type { GuideRoute } from './guide';
@@ -39,7 +40,7 @@ export async function loadPeaks(lat: number, lon: number, fetchFn: typeof fetch 
     if (c?.key === key && now - c.at < TTL) return c.peaks;
   } catch { /* cache illisible : nouvelle requête */ }
   const q = `[out:json][timeout:25];node(around:25000,${round1(lat)},${round1(lon)})["natural"="peak"]["name"];out body 1500;`;
-  const res = await fetchFn(OVERPASS_URL, { method: 'POST', body: new URLSearchParams({ data: q }) });
+  const res = await fetchWithin(35_000, OVERPASS_URL, { method: 'POST', body: new URLSearchParams({ data: q }) }, fetchFn); // le serveur se donne 25 s
   overpassError(res);
   const peaks = parsePeaks(await res.json());
   try { localStorage.setItem(CACHE_KEY, JSON.stringify({ key, at: now, peaks })); } catch { /* non conservé */ }

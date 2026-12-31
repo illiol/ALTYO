@@ -42,6 +42,8 @@ const DATA = { guides, activities, sessions, programs: [{ id: 'prog', userId: 'x
   const main = () => p.locator('main').innerText();
   const nav = async (t) => { await p.locator('[data-bottom-nav] button', { hasText: t }).click(); await p.waitForTimeout(200); };
   const sub = async (t) => { await p.locator('main .seg-tab', { hasText: t }).first().click(); await p.waitForTimeout(250); };
+  // « Mes traces » se calcule en arrière-plan : on attend le résultat, pas une durée
+  const shown = (re) => p.waitForFunction((x) => new RegExp(x).test(document.querySelector('main').innerText), re);
   const moi = async (t) => { await p.getByRole('button', { name: /^Moi/ }).first().click(); await p.waitForTimeout(200); await sub(t); };
   const coach = async () => { await nav('Aujourd'); await p.getByRole('button', { name: /Demander au coach/ }).click(); await p.waitForTimeout(250); };
 
@@ -69,8 +71,8 @@ const DATA = { guides, activities, sessions, programs: [{ id: 'prog', userId: 'x
     progres: [async () => { await nav('Journal'); await sub('Progrès'); }, /Tous mes progrès/, /semaine|Records/i],
     stats: [async () => { await sub('Statistiques'); }, /Toutes les statistiques/],
     carte: [async () => { await nav('Carte'); await p.waitForTimeout(900); }, /Guider/, /Maquette 3D/],
-    traces: [async () => { await sub('Mes traces'); await p.waitForTimeout(900); }, /Chaleur/, /Tes parcours préférés/, /\d+ fois/, /Importer un fichier GPX/],
-    temps: [async () => { await sub('Temps'); await p.waitForTimeout(700); }, /Voir mes sorties au fil des dates/, /Où est passé ton temps|dans la zone affichée/, /Importer un fichier GPX/],
+    traces: [async () => { await sub('Mes traces'); await shown('Tes parcours préférés'); }, /Chaleur/, /Tes parcours préférés/, /\d+ fois/, /Importer un fichier GPX/],
+    temps: [async () => { await sub('Temps'); await shown('Où est passé ton temps|dans la zone affichée'); }, /Voir mes sorties au fil des dates/, /Où est passé ton temps|dans la zone affichée/, /Importer un fichier GPX/],
     guidage: [async () => { await sub('Parcours'); await p.waitForTimeout(700); await p.evaluate(() => localStorage.setItem('altyo.nav.record', '0')); if (await p.getByLabel(/Enregistrer ma sortie/).isChecked()) await p.getByLabel(/Enregistrer ma sortie/).uncheck(); await p.getByRole('button', { name: /Démarrer la navigation|Me guider|Naviguer/ }).click(); await p.waitForTimeout(900); }, /D\+ restant/, /En montée|Côte dans/, /Arrêter la navigation/],
     finGuidage: [async () => { await p.getByRole('button', { name: 'Arrêter la navigation' }).click(); await p.waitForTimeout(300); }, /Guider/],
     coach: [coach, /Ce que je regarde/, /Appliquer/, /Style de coaching actif/, /Accepter/],

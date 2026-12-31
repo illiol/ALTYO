@@ -1,11 +1,12 @@
 // Carte du temps v6 : où, à quelle altitude et à quel moment de la journée le temps a passé. Calcul pur et local (src/tests/timeSpent.test.ts).
 // Temps = heures de la trace, arrêts compris, pauses de l'enregistreur exclues (comme la durée d'une sortie).
-import type { ActivityRecord } from '../types/altyo';
+import type { ActivityRecord, TrackPoint } from '../types/altyo';
 import { hasAltitude } from './elevation';
 import { haversineKm } from './gpxParser';
 import { CELL_DEG, cellOf, cellXY, drawLines, key, newest, resample, type HeatFeature } from './historyMap';
 
 const ALT_BIN = 10; // m
+const msOf = (p: TrackPoint & { ms?: number }) => p.ms ?? Date.parse(p.time ?? ''); // `ms` : heure déjà lue (historyCalc.ts)
 /** cells : secondes par case de 30 m, séparées en matin / après-midi / soir ; alt : secondes par tranche de 10 m. */
 export interface TimeSpent { sec: number; altSec: number; skipped: number; acts: ActivityRecord[]; cells: Map<number, [number, number, number]>; alt: Map<number, number> }
 
@@ -13,12 +14,12 @@ export function timeSpent(all: ActivityRecord[]): TimeSpent {
   const out: TimeSpent = { sec: 0, altSec: 0, skipped: 0, acts: [], cells: new Map(), alt: new Map() };
   for (const a of newest(all)) {
     const pts = a.points, n = pts.length, step = Math.ceil(n / 3000), withAlt = hasAltitude(a);
-    let p = pts[0], t = Date.parse(p.time ?? ''), paused = 0, total = 0;
+    let p = pts[0], t = msOf(p), paused = 0, total = 0;
     const offset = Number.isNaN(t) ? 0 : new Date(t).getTimezoneOffset() / 60;
     for (let i = 1; i < n; i++) {
       paused += pts[i].pausedMs ?? 0;
       if (i % step && i < n - 1) continue;
-      const q = pts[i], t1 = Date.parse(q.time ?? ''), sec = (t1 - t - paused) / 1000;
+      const q = pts[i], t1 = msOf(q), sec = (t1 - t - paused) / 1000;
       if (!(sec > 0)) continue; // heure absente ou en double : le temps revient au segment suivant
       const m = Math.max(1, Math.min(400, Math.ceil((haversineKm(p.lat, p.lon, q.lat, q.lon) * 1000) / 25)));
       const h = (((t / 3600000 - offset) % 24) + 24) % 24, part = h < 12 ? 0 : h < 18 ? 1 : 2;

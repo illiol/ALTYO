@@ -6,7 +6,7 @@ const m = (v: number) => formatNumber(v, 0);
 const head = 'flex items-baseline justify-between gap-3';
 
 /** Temps passé par tranche d'altitude. `one` : une seule sortie, dans le panneau de la trace touchée. */
-export function Altitudes({ spent, one }: { spent: TimeSpent; one?: boolean }) {
+export function Altitudes({ spent, one }: { spent: Pick<TimeSpent, 'sec' | 'altSec' | 'alt'>; one?: boolean }) {
   const bands = altitudeBands(spent.alt), top = Math.max(1, ...bands.map((b) => b.sec));
   if (one && !bands.length) return null;
   return (

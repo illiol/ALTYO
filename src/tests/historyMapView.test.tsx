@@ -38,13 +38,13 @@ const act1 = (id: string, date: string, lat0: number, sport: SportId = 'trail'):
 const ACTS = [act1('a', '2025-01-10', 45), act1('b', '2026-02-10', 45), act1('c', '2026-03-10', 45.1, 'road_cycling')];
 
 let root: Root, el: HTMLElement;
-const render = async (acts: ActivityRecord[]) => { await act(async () => { root.render(<HistoryMapView activities={acts} />); }); await act(async () => { await Promise.resolve(); }); };
+const render = async (acts: ActivityRecord[]) => { await act(async () => { root.render(<HistoryMapView activities={acts} />); }); await act(async () => { await new Promise((r) => setTimeout(r)); }); };
 const q = (sel: string) => el.querySelector(sel) as HTMLElement;
 const button = (text: string) => [...el.querySelectorAll('button')].find((b) => b.textContent?.includes(text)) as HTMLButtonElement;
 const setSelect = async (label: string, value: string) => {
   const s = q(`select[aria-label="${label}"]`) as HTMLSelectElement;
   await act(async () => { Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(s, value); s.dispatchEvent(new Event('change', { bubbles: true })); });
-  await act(async () => { await Promise.resolve(); }); // laisse l'événement « load » de la nouvelle carte se produire
+  await act(async () => { await new Promise((r) => setTimeout(r)); }); // laisse l'événement « load » de la nouvelle carte se produire
 };
 const setRange = async (v: number) => {
   const r = q('input[type=range]') as HTMLInputElement;
@@ -162,7 +162,7 @@ describe('Carte de l’historique (carte simulée)', () => {
       await act(async () => { (fav.querySelector('li button') as HTMLButtonElement).click(); });
       expect(m.sources.sel.data.geometry.coordinates).toHaveLength(41);
       expect(m.fit).toHaveLength(2);
-      await act(async () => { setTheme('filon', {}); }); await act(async () => { await Promise.resolve(); });
+      await act(async () => { setTheme('filon', {}); }); await act(async () => { await new Promise((r) => setTimeout(r)); });
       expect(m.removed).toBe(true);
       expect(last().layers.map((l: any) => l.id).slice(0, 3)).toEqual(['heat-voile', 'heat-halo', 'heat-core']);
       expect(last().sources.hex).toBeUndefined();

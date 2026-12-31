@@ -5,14 +5,15 @@ import maplibregl from 'maplibre-gl';
 import type { ActivityRecord, SportId } from '../types/altyo';
 import { getSportById } from '../data/sportsCatalog';
 import { BASE_LABEL, choicesAt, isBaseError, loadBaseChoice, mapOptionsOf, rasterOf, resolveBase, saveBaseChoice, styleOf, type BaseChoice } from '../lib/basemaps';
-import { MAX_ACTIVITIES, RECENT_DAYS, availableSports, availableYears, buildHeat, buildTimeline, favoriteRoutes, filterActivities, hexHeat, hexZoom, nearestActivity, summaryAt, timelineGeoJson, type FavoriteRoute, type HistoryFilter } from '../lib/historyMap';
+import { MAX_ACTIVITIES, RECENT_DAYS, availableSports, availableYears, buildTimeline, filterActivities, hexZoom, nearestActivity, summaryAt, timelineGeoJson, type FavoriteRoute, type HistoryFilter } from '../lib/historyMap';
 import { buildActivitySummary, indexAtKm, profileOf } from '../lib/altyoMapData';
 import { ensureTileProtocol, tileSrc } from '../lib/mapProtocol';
 import { baseSavedAt } from '../lib/mapStatus';
 import { BottomSheet } from './BottomSheet';
 import { activityTitle } from '../lib/journal';
 import { mapColor, useBlock, useLook } from '../lib/theme';
-import { circleRadiusKm, placesIn, timeLines, timeSpent } from '../lib/timeSpent';
+import { circleRadiusKm, timeSpent } from '../lib/timeSpent';
+import { startHistoryCalc, type Calc, type HistoryCalc } from '../lib/historyCalc';
 import { Altitudes, Lieux, SansHeure } from './TimeSpentBlocks';
 import { isClair } from '../features/templates/images';
 import { ElevationProfile } from './ElevationProfile';
@@ -59,6 +60,19 @@ function heatLayers(kind: string): maplibregl.LayerSpecification[] {
 const PLAY_SECONDS = 12; // durée de la lecture de toute la chronologie
 const EMPTY = { type: 'FeatureCollection' as const, features: [] as any[] };
 
+/** Résultat calculé hors du fil principal ; null tant qu'il n'est pas prêt ou si `args` est null. Gardé à l'écran quand seuls `args` changent (zoom, zone). */
+function useCalc<K extends keyof Calc>(calc: HistoryCalc | null, filter: HistoryFilter, fn: K, args: Parameters<Calc[K]> | null): ReturnType<Calc[K]> | null {
+  const [got, setGot] = useState<{ calc: HistoryCalc; filter: HistoryFilter; out: ReturnType<Calc[K]> } | null>(null);
+  const key = JSON.stringify(args);
+  useEffect(() => {
+    if (!calc || !args) return;
+    let on = true;
+    calc.ask(filter, fn, ...args).then((out) => on && setGot({ calc, filter, out }), (e) => on && setGot(() => { throw e; }));
+    return () => { on = false; };
+  }, [calc, filter, fn, key]);
+  return args && got?.calc === calc && got.filter === filter ? got.out : null;
+}
+
 /** Les parcours les plus refaits ; en toucher un le montre sur la carte. */
 function Preferes({ routes, count, onPick }: { routes: FavoriteRoute[]; count: number; onPick: (a: ActivityRecord) => void }) {
   return (
@@ -95,18 +109,21 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
   const timeline = useMemo(() => buildTimeline(filtered), [filtered]);
   const kind = useBlock('chaleur'), theme = useLook().theme;
   const [zoom, setZoom] = useState(12); // hexagones : leur taille suit le zoom
-  const hexAt = useMemo(() => (mode === 'chaleur' && kind === 'hexagones' ? hexHeat(filtered) : null), [filtered, mode, kind]);
-  const hex = useMemo(() => hexAt?.(zoom) ?? null, [hexAt, zoom]);
-  const favorites = useMemo(() => (mode === 'chaleur' && kind !== 'classique' ? favoriteRoutes(filtered, activityTitle) : []), [filtered, mode, kind]);
-  const heat = useMemo(() => (mode === 'chaleur' ? buildHeat(filtered, kind !== 'classique') : null), [filtered, mode, kind]);
+  const [calc, setCalc] = useState<HistoryCalc | null>(null);
+  useEffect(() => { const c = startHistoryCalc(activities); setCalc(c); return () => c.stop(); }, [activities]);
+  const hex = useCalc(calc, filter, 'hex', mode === 'chaleur' && kind === 'hexagones' ? [zoom] : null);
+  const heat = useCalc(calc, filter, 'heat', mode === 'chaleur' && kind !== 'hexagones' ? [kind !== 'classique'] : null);
+  const found = useCalc(calc, filter, 'favorites', mode === 'chaleur' && kind !== 'classique' ? [] : null);
+  const favorites = useMemo(() => found?.flatMap(({ lastId, ...r }) => { const last = filtered.find((a) => a.id === lastId); return last ? [{ ...r, last }] : []; }), [found, filtered]);
+  const passed = kind === 'hexagones' ? hex : heat;
   // Carte du temps v6 ; « au fil des dates » rouvre la chronologie d'origine
   const spentKind = useBlock('temps'), [replay, setReplay] = useState(false);
   const showSpent = mode === 'temps' && spentKind !== 'classique' && !replay;
-  const spent = useMemo(() => (showSpent ? timeSpent(filtered) : null), [filtered, showSpent]);
-  const spentData = useMemo(() => (!spent ? EMPTY : spentKind === 'altitude' ? { type: 'FeatureCollection' as const, features: timeLines(spent) } : timelineGeoJson(timeline)), [spent, spentKind, timeline]);
+  const spent = useCalc(calc, filter, 'spent', showSpent ? [spentKind === 'altitude'] : null);
+  const spentData = useMemo(() => (!spent ? EMPTY : spentKind === 'altitude' ? { type: 'FeatureCollection' as const, features: spent.lines } : timelineGeoJson(timeline)), [spent, spentKind, timeline]);
   const [view, setView] = useState<{ bbox: [number, number, number, number]; zoom: number } | null>(null);
   const radiusKm = view ? circleRadiusKm(view.zoom, (view.bbox[1] + view.bbox[3]) / 2) : 0.5;
-  const places = useMemo(() => (spent && spentKind === 'cercles' && view ? placesIn(spent, view.bbox, radiusKm) : null), [spent, spentKind, view, radiusKm]);
+  const places = useCalc(calc, filter, 'places', showSpent && spentKind === 'cercles' && view ? [view.bbox, radiusKm] : null);
   const summary = summaryAt(timeline, cursor);
   // « Plan » ou « Photo » : IGN si la première sortie est en France, sinon plan OpenStreetMap / satellite
   const first = useMemo(() => activities.find((a) => a.points.length >= 2)?.points[0], [activities]);
@@ -174,7 +191,7 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
     map.setLayoutProperty('time-old', 'visibility', timeVisible ? 'visible' : 'none');
     map.setLayoutProperty('time-recent', 'visibility', timeVisible ? 'visible' : 'none');
     (map.getSource('heat') as maplibregl.GeoJSONSource).setData(heat ? { type: 'FeatureCollection', features: heat.features as any[] } : EMPTY);
-    (map.getSource('time') as maplibregl.GeoJSONSource).setData(timelineGeoJson(timeline) as any);
+    (map.getSource('time') as maplibregl.GeoJSONSource).setData((timeVisible ? timelineGeoJson(timeline) : EMPTY) as any);
   }, [mapGen, mode, heat, timeline, showSpent, spentKind]);
   useEffect(() => { (mapRef.current?.getSource('spent') as maplibregl.GeoJSONSource | undefined)?.setData(spentData as any); }, [mapGen, spentData]);
   // Cercles : marqueurs HTML (le texte d'une couche demanderait des polices en ligne), sans bloquer le doigt sur la carte
@@ -304,19 +321,19 @@ export const HistoryMapView: React.FC<{ activities: ActivityRecord[]; mode?: 'ch
 
         {!hasData ? (
           <p className="text-slate-400">Aucune sortie avec trace GPS pour ce filtre.</p>
-        ) : mode === 'chaleur' && heat ? (
+        ) : mode === 'chaleur' ? !passed ? <p role="status" className="text-slate-300">Calcul de tes traces…</p> : (
           <div className="space-y-1">
-            <p className="text-slate-300">{pluriel(`${heat.used} sortie(s) · jusqu’à ${hex?.maxPasses ?? heat.maxPasses} passage(s) ${hex ? 'par hexagone' : 'au même endroit'}.`)}</p>
+            <p className="text-slate-300">{pluriel(`${Math.min(filtered.length, MAX_ACTIVITIES)} sortie(s) · jusqu’à ${passed.maxPasses} passage(s) ${hex ? 'par hexagone' : 'au même endroit'}.`)}</p>
             <p className="flex flex-wrap items-center gap-3 text-slate-400">
               Légende :
-              {(kind === 'classique' ? heatStyle().map((s) => s.color) : heatRamp()).map((c, i) => [c, passes(hex?.steps ?? heat.steps)[i]]).map(([c, t]) => (
+              {(kind === 'classique' ? heatStyle().map((s) => s.color) : heatRamp()).map((c, i) => [c, passes(passed.steps)[i]]).map(([c, t]) => (
                 <span key={t} className="flex items-center gap-1"><span className={`inline-block ${kind === 'hexagones' ? 'w-3.5 h-4' : 'w-4 h-1.5 rounded'}`} style={{ background: c, ...(kind === 'hexagones' ? { clipPath: 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)' } : {}) }} />{t}</span>
               ))}
             </p>
-            {heat.capped && <p className="text-amber-300">Seules les 800 sorties les plus récentes sont affichées. Filtre par année pour voir les autres.</p>}
-            {kind !== 'classique' && <Preferes routes={favorites} count={filtered.length} onPick={showRoute} />}
+            {filtered.length > MAX_ACTIVITIES && <p className="text-amber-300">Seules les 800 sorties les plus récentes sont affichées. Filtre par année pour voir les autres.</p>}
+            {favorites && <Preferes routes={favorites} count={filtered.length} onPick={showRoute} />}
           </div>
-        ) : spent ? (
+        ) : showSpent ? !spent ? <p role="status" className="text-slate-300">Calcul du temps passé…</p> : (
           <div className="space-y-3">
             {spentKind === 'altitude' ? <Altitudes spent={spent} /> : places && <Lieux places={places} radiusKm={radiusKm} />}
             <SansHeure n={spent.skipped} />

@@ -1,7 +1,7 @@
 import { pluriel } from '../lib/pluriel';
 // Moteur de charge déterministe (aucune IA, aucune donnée inventée) : zones de FC, TRIMP, CTL/ATL/TSB, ACWR, monotonie,
 // et état de récupération à partir des seuls signaux réellement disponibles. Testé par src/tests/loadEngine.test.ts.
-import { ActivityRecord, PlannedSession, WellnessEntry } from '../types/altyo';
+import { ActivityRecord, PlannedSession, TrackPoint, WellnessEntry } from '../types/altyo';
 import { formatNumber } from '../lib/format';
 import { toIso } from './planCalendar';
 
@@ -44,24 +44,36 @@ export function effectiveMaxHr(profileMaxHr: number | undefined, activities: Act
 
 export const sumZones = (z: Record<HrZone, number>) => HR_ZONES.reduce((t, k) => t + z[k], 0);
 
+// Une trace n'est jamais modifiée sur place : ses secondes par zone sont lues une seule fois, tant que les repères cardiaques ne changent pas
+const zoneCache = new WeakMap<TrackPoint[], { max: number; rest?: number; zones: Record<HrZone, number>; total: number }>();
+
+function pointZones(points: TrackPoint[], ref: HrRef) {
+  const max = refMax(ref)!, rest = refRest(ref), known = zoneCache.get(points);
+  if (known && known.max === max && known.rest === rest) return known;
+  const zones: Record<HrZone, number> = { Z1: 0, Z2: 0, Z3: 0, Z4: 0, Z5: 0 };
+  let total = 0;
+  for (let i = 1; i < points.length; i++) {
+    const p = points[i];
+    const prevT = points[i - 1].time;
+    if (!p.hr || !p.time || !prevT) continue;
+    const dt = (Date.parse(p.time) - Date.parse(prevT)) / 1000;
+    if (dt > 0 && dt <= 30) { // au-delà : pause, non comptée
+      zones[hrZoneOf(p.hr, ref)] += dt;
+      total += dt;
+    }
+  }
+  const read = { max, rest, zones, total };
+  zoneCache.set(points, read);
+  return read;
+}
+
 /** Secondes par zone d'après la FC de chaque point ; à défaut, toute la durée dans la zone de la FC moyenne. null sans FC. */
 export function hrZoneSecondsEx(
   act: ActivityRecord,
   maxHr: HrRef | undefined
 ): { zones: Record<HrZone, number>; fromPoints: boolean } | null {
   if (!refMax(maxHr)) return null;
-  const z: Record<HrZone, number> = { Z1: 0, Z2: 0, Z3: 0, Z4: 0, Z5: 0 };
-  let total = 0;
-  for (let i = 1; i < act.points.length; i++) {
-    const p = act.points[i];
-    const prevT = act.points[i - 1].time;
-    if (!p.hr || !p.time || !prevT) continue;
-    const dt = (Date.parse(p.time) - Date.parse(prevT)) / 1000;
-    if (dt > 0 && dt <= 30) { // au-delà : pause, non comptée
-      z[hrZoneOf(p.hr, maxHr!)] += dt;
-      total += dt;
-    }
-  }
+  const { zones, total } = pointZones(act.points, maxHr!), z = { ...zones };
   if (total > 0) return { zones: z, fromPoints: true };
   if (!act.avgHr || !act.durationSec) return null;
   z[hrZoneOf(act.avgHr, maxHr!)] = act.durationSec;

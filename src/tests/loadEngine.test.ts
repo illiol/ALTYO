@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeLoad, readinessOf, trimpOf } from '../domain/loadEngine';
+import { computeLoad, formHistory, hrZoneSeconds, readinessOf, trimpOf } from '../domain/loadEngine';
 import { computeTrainingMetrics } from '../domain/coachingEngine';
 import type { ActivityRecord, WellnessEntry } from '../types/altyo';
 
@@ -31,6 +31,37 @@ describe('TRIMP (Edwards)', () => {
   it('FC moyenne seule : calculé mais signalé « moyenne »', () => {
     const a = act(1, undefined, { avgHr: 130, points: [] });
     expect(trimpOf(a, 190)).toEqual({ value: 120, basis: 'moyenne' });
+  });
+});
+
+describe('Trace déjà lue', () => {
+  const counted = () => {
+    let reads = 0;
+    const a = act(1, 130);
+    const points = new Proxy(a.points, { get: (t, k, r) => { if (typeof k === 'string' && /^\d+$/.test(k)) reads++; return Reflect.get(t, k, r); } });
+    return { a: { ...a, points }, reads: () => reads };
+  };
+  it('le résumé et la courbe de forme ne relisent pas les points, même avec un nouvel objet de repères', () => {
+    const { a, reads } = counted();
+    computeLoad([a], { max: 190, rest: 50 }, NOW);
+    const once = reads();
+    expect(once).toBeGreaterThan(0);
+    computeLoad([{ ...a, title: 'renommée' }], { max: 190, rest: 50 }, NOW);
+    formHistory([a], { max: 190, rest: 50 }, 56, NOW);
+    expect(reads()).toBe(once);
+  });
+  it('repères cardiaques ou trace changés : le calcul est refait', () => {
+    const a = act(1, 130);
+    expect(trimpOf(a, 190)?.value).toBe(120);
+    expect(trimpOf(a, 145)?.value).toBe(240); // 130 / 145 = 90 % : juste sous Z5
+    expect(trimpOf(a, { max: 190, rest: 50 })?.value).toBe(60); // 57 % de la réserve : Z1
+    expect(trimpOf({ ...a, points: act(1, 160).points }, 190)?.value).toBe(240);
+    expect(trimpOf(a, 190)?.value).toBe(120);
+  });
+  it('modifier les zones reçues ne change pas la lecture suivante', () => {
+    const a = act(1, 130);
+    hrZoneSeconds(a, 190)!.Z2 = 0;
+    expect(hrZoneSeconds(a, 190)!.Z2).toBe(3600);
   });
 });
 

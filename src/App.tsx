@@ -1,6 +1,6 @@
 import { localOwner } from './lib/localStore';
 import { pluriel } from './lib/pluriel';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronRight,
   Cloud,
@@ -38,7 +38,6 @@ import { ReadinessCard } from './components/ReadinessCard';
 import { FormeEnClair } from './components/FormeEnClair';
 import { WeekStrip } from './components/WeekStrip';
 import { SegmentedTabs } from './components/SegmentedTabs';
-import { SettingsPanel } from './components/SettingsPanel';
 import { analysisState, factsHash } from './lib/analysisStore';
 import { buildSessionFacts } from './lib/sessionAnalysis';
 import { AutoAnalysis, type AnalysisContext } from './components/SessionAnalysisPanel';
@@ -50,10 +49,8 @@ import { importedPoisText, isRouteOnlyGpx, mergePois, poisFromGpx } from './lib/
 import { homePhrase, sessionAdvice } from './domain/homeSummary';
 import { needsRef } from './lib/performance';
 import { ActivityList } from './components/ActivityJournal';
-import { PlanPreview } from './components/PlanPreview';
 import { QuickWellness } from './components/QuickWellness';
 import { ConditionsCard } from './components/ConditionsCard';
-import { GlobalSearch } from './components/GlobalSearch';
 import { lastPosition } from './lib/lastPosition';
 import { haptic } from './lib/haptic';
 import { SessionDetail } from './components/SessionDetail';
@@ -87,16 +84,12 @@ import { useCloudSync } from './hooks/useCloudSync';
 import { useWatchImports } from './hooks/useWatchImports';
 import { mergeWorkspaces } from './lib/mergeWorkspace';
 import { LocalAccountImport } from './components/LocalAccountImport';
-import { AthletePanel } from './features/moi/AthletePanel';
 import { CheckpointPanel, checkpointValue, raceRange, useCheckpoint } from './features/coach/CheckpointPanel';
-import { CoachPanel } from './features/coach/CoachPanel';
 import { isRace, withProgress, withRace } from './domain/goalProgress';
 import { goBack, useBack, useModal } from './lib/backStack';
 import { InventedDurations } from './features/journal/InventedDurations';
 import { UndatedImport, UndatedOutings } from './features/journal/Undated';
 import { hasNoDate, sameUndatedTrack } from './lib/gpxParser';
-import { ActivitySheet } from './features/journal/ActivitySheet';
-import { StatsPanel } from './features/journal/StatsPanel';
 import { WeekCard } from './features/aujourdhui/WeekCard';
 import { NextSessionCard } from './features/aujourdhui/NextSessionCard';
 import { Fold } from './features/aujourdhui/Fold';
@@ -109,15 +102,11 @@ import { gainText, knownGain } from './lib/elevation';
 import { PendingAdvice } from './features/aujourdhui/PendingAdvice';
 import { LastActivityCard } from './features/aujourdhui/LastActivityCard';
 import { ActiveGoalsCard } from './features/aujourdhui/ActiveGoalsCard';
-import { AgendaPanel } from './features/plan/AgendaPanel';
 import { MapScreen, type CartesMode } from './features/carte/MapScreen';
 import { ProgramForm, prepareRace, useProgramForm, startProgram } from './features/plan/ProgramForm';
-import { ProgramList } from './features/plan/ProgramList';
-import { RaceList } from './features/plan/RaceList';
 import { deletedOuting, sessionsToCome, wasDeleted, withoutPrograms } from './lib/deleted';
 import { forgetAnalysis } from './lib/analysisStore';
 import { fmtDateFr } from './lib/agenda';
-import { SessionLibrary } from './features/plan/SessionLibrary';
 import { WellnessForm, useWellnessForm } from './features/coach/WellnessForm';
 import { GoalsPanel, useGoalForm } from './features/moi/GoalsPanel';
 import { DeleteAccountDialog, PrivacyDialog } from './features/moi/AccountDialogs';
@@ -131,12 +120,11 @@ import { cleanBlocks, isV6 } from './lib/templates';
 import { Logo } from './components/Logo';
 import { PreviewBar } from './components/PreviewBar';
 import { Accueil, Attente, Programme } from './features/templates';
+import { ActivitySheet, AgendaPanel, AthletePanel, CoachPanel, GlobalSearch, PlanPreview, ProgramList, ProgressPanel, RaceList, SessionLibrary, SettingsPanel, StatsPanel, WearableConnectionsPanel, chargerEcrans } from './features/ecrans';
 import { plannedHoursByDay } from './lib/stats';
 import { weekHours } from './domain/weekRidge';
 import { toIso, weekStart } from './domain/planCalendar';
 import { buildWeeklySummary, weeksSoFar } from './domain/weeklySummary';
-import { WearableConnectionsPanel } from './components/WearableConnectionsPanel';
-import { ProgressPanel } from './components/ProgressPanel';
 import { GpsRecorderPanel } from './components/GpsRecorderPanel';
 import { isCloudConfigured } from './lib/supabase';
 import {
@@ -179,6 +167,8 @@ export function App() {
   const [reminderStatus, setReminderStatus] = useState<ReminderStatus | null>(null);
   // Changer d'onglet ramène en haut de page (sinon l'écran s'ouvre au milieu, là où on défilait avant)
   useEffect(() => { window.scrollTo(0, 0); }, [activeTab]);
+  // Les autres écrans arrivent une fois l'accueil affiché 
+  useEffect(() => { const t = setTimeout(() => void chargerEcrans().catch(() => {}), 500); return () => clearTimeout(t); }, []);
 
   // Sub-views inside the 5 ergonomic tabs
   const [planSubView, setPlanSubView] = useState<'calendrier' | 'generateur' | 'bibliotheque'>('calendrier');
@@ -1171,6 +1161,8 @@ export function App() {
           </div>
         )}
 
+        {/* L'enregistreur GPS reste hors de cette attente : il doit rester monté */}
+        <Suspense fallback={<div role="status" aria-label="Chargement" className="h-[60vh] rounded-2xl bg-slate-800/40" />}>
         {/* ==================== 2. PLAN (CALENDRIER / GÉNÉRATEUR / BIBLIOTHÈQUE) ==================== */}
         {activeTab === 'plan' && (
           <div className="space-y-4">
@@ -1469,6 +1461,8 @@ export function App() {
           </div>
         )}
 
+        </Suspense>
+
         <GpsRecorderPanel
           userId={workspace.profile.id}
           defaultSport={workspace.profile.primarySport}
@@ -1490,7 +1484,7 @@ export function App() {
 
       {/* Barre de navigation basse ergonomique (extraite dans BottomNav) */}
       {showSearch && (
-        <GlobalSearch
+        <Suspense fallback={null}><GlobalSearch
           activities={workspace.activities}
           guides={workspace.guides ?? []}
           position={(() => { const last = lastPosition(); const t = workspace.activities.find((a) => a.points.length > 0); return last ?? (t ? { lat: t.points[0].lat, lon: t.points[0].lon } : null); })()}
@@ -1506,7 +1500,7 @@ export function App() {
             setActiveTab('plan'); setPlanSubView('generateur');
           }}
           onClose={() => setShowSearch(false)}
-        />
+        /></Suspense>
       )}
 
       <PreviewBar onApply={updateProfile} />
